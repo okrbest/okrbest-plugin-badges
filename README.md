@@ -1,147 +1,147 @@
-# Badges plugin
-Let your users show appreciation for their fellow colleagues by granting badges.
+# Badges 플러그인
+사용자가 배지를 부여하여 동료들에게 감사를 표시할 수 있도록 합니다.
 
-## Install
-Get the latest release from [GitHub](https://github.com/larkox/mattermost-plugin-badges/releases) and [install it manually](https://developers.mattermost.com/integrate/plugins/server/hello-world/#installing-the-plugin) on your server.
+## 설치
+[GitHub](https://github.com/larkox/mattermost-plugin-badges/releases)에서 최신 릴리스를 다운로드하고 서버에 [수동으로 설치](https://developers.mattermost.com/integrate/plugins/server/hello-world/#installing-the-plugin)하세요.
 
-## Configuration
+## 설정
 
 ![Screenshot from 2022-03-16 11-02-13](https://user-images.githubusercontent.com/1933730/158565396-9d637c4c-6772-449f-81cb-2b73f8f6670e.png)
 
-- **Badges admin**: Every System Admin is considered a badges admin. System Admins can assign the badges admin role to a single person by specifying their username. Only a single badge admin assignment is permitted.
+- **Badges 관리자**: 모든 시스템 관리자는 배지 관리자로 간주됩니다. 시스템 관리자는 사용자 이름을 지정하여 단일 사용자에게 배지 관리자 역할을 할당할 수 있습니다. 배지 관리자 할당은 한 명만 허용됩니다.
 
-## Usage
-### Creating a type
-Badge admins can create different types of badges, and each type of badge can have its own permissions. You must be a badge admin to create a badge type.
-Run the slash command `/badges create type` to open the creation dialog.
+## 사용법
+### 타입 생성하기
+배지 관리자는 다양한 타입의 배지를 생성할 수 있으며, 각 배지 타입은 고유한 권한을 가질 수 있습니다. 배지 타입을 생성하려면 배지 관리자여야 합니다.
+슬래시 명령어 `/badges create type`을 실행하여 생성 대화 상자를 엽니다.
 
 ![Screenshot from 2022-03-16 11-14-31](https://user-images.githubusercontent.com/1933730/158567578-1241cc93-6964-4dc7-a56b-a5b3729229b7.png)
 
-- **Name**: The type of badge that's visible in the badges description.
-- **Everyone can create badge**: If you mark this checkbox, every user in your Mattermost instance can create badges of this type.
-- **Can create allowlist**: This list contains the usernames (comma separated) of all the people allowed to create badges of this type.
-- **Everyone can grant badge**: If you mark this checkbox, every user in your Mattermost instance can grant any badge of this type.
-- **Can grant allowlist**: This list contains the usernames (comma separated) of all the people allowed to grant badges of this type.
+- **이름**: 배지 설명에 표시되는 배지 타입입니다.
+- **모든 사용자가 배지 생성 가능**: 이 확인란을 선택하면 Mattermost 인스턴스의 모든 사용자가 이 타입의 배지를 생성할 수 있습니다.
+- **생성 허용 목록**: 이 타입의 배지를 생성할 수 있는 모든 사용자의 사용자 이름(쉼표로 구분) 목록입니다.
+- **모든 사용자가 배지 부여 가능**: 이 확인란을 선택하면 Mattermost 인스턴스의 모든 사용자가 이 타입의 배지를 부여할 수 있습니다.
+- **부여 허용 목록**: 이 타입의 배지를 부여할 수 있는 모든 사용자의 사용자 이름(쉼표로 구분) 목록입니다.
 
-### Permissions details
-Badge admins can always create types, create badges for any type, and grant badges from any type, regardless of the permissions in place for a given badge type.
-A badge creator can always grant the badge they created.
-Any other user is subject to the permissions defined as part of the badge type.
+### 권한 세부사항
+배지 관리자는 항상 타입을 생성하고, 모든 타입의 배지를 생성하며, 모든 타입의 배지를 부여할 수 있습니다. 이는 특정 배지 타입에 설정된 권한과 관계없이 적용됩니다.
+배지 생성자는 항상 자신이 생성한 배지를 부여할 수 있습니다.
+다른 모든 사용자는 배지 타입의 일부로 정의된 권한의 적용을 받습니다.
 
-Some examples of badge permissions by type are included below. Remember that badge admins have full control over badges, and badge creators can always grant badges. The examples below are intended to demonstrate how badge permissions can be configured for non-admin users to get the most out of badges. 
-(ECC: Everyone Can Create, CC: Can Create Allowlist, ECG: Everyone Can Grant, CG: Can Grant Allowlist)
-| Permissions                                                                                  | Example                                                                                                                                                 | ECC   | ECG   | CC           | CG           |
+아래에는 타입별 배지 권한의 몇 가지 예시가 포함되어 있습니다. 배지 관리자는 배지에 대한 완전한 제어권을 가지며, 배지 생성자는 항상 배지를 부여할 수 있다는 점을 기억하세요. 아래 예시는 관리자가 아닌 사용자에게 배지 권한을 구성하여 배지를 최대한 활용하는 방법을 보여줍니다.
+(ECC: 모든 사용자 생성 가능, CC: 생성 허용 목록, ECG: 모든 사용자 부여 가능, CG: 부여 허용 목록)
+| 권한                                                                                  | 예시                                                                                                                                                 | ECC   | ECG   | CC           | CG           |
 |----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|-------|-------|--------------|--------------|
-| Only badge admins can create and grant badges                                                |                                                                                                                                                         | false | false | empty        | empty        |
-| Only user1 can create badges, but everyone can grant them                                    | for peer appreciation badges, like "Thank you" badge                                                                                                    | false | true  | user1        | empty        |
-| Only user1 can create badges, and only user2 and user3 can grant them                        | lead appreciation badges, like "MVP" badge, where the management create the badges, and the team leads are the ones granting them to their team members | false | false | user1        | user2, user3 |
-| Only user1 and user2 can create badges, but they can only grant the badges they have created | can be used to have team specific badges without creating a new type for every team                                                                     | false | false | user1, user2 | empty        |
-| Everyone can create badges, but can only grant the badges they have created                  |                                                                                                                                                         | true  | false | empty        | empty        |
-| Everyone can create and grant any badge                                                      |                                                                                                                                                         | true  | true  | empty        | empty        |
+| 배지 관리자만 배지를 생성하고 부여할 수 있음                                                |                                                                                                                                                         | false | false | empty        | empty        |
+| user1만 배지를 생성할 수 있지만, 모든 사용자가 부여할 수 있음                                    | 동료 감사 배지(예: "감사합니다" 배지)                                                                                                    | false | true  | user1        | empty        |
+| user1만 배지를 생성할 수 있고, user2와 user3만 부여할 수 있음                        | 리더 감사 배지(예: "MVP" 배지), 관리자가 배지를 생성하고 팀 리더가 팀원들에게 부여하는 경우 | false | false | user1        | user2, user3 |
+| user1과 user2만 배지를 생성할 수 있지만, 자신이 생성한 배지만 부여할 수 있음 | 팀별 배지를 만들기 위해 각 팀마다 새 타입을 만들지 않고도 사용할 수 있음                                                                     | false | false | user1, user2 | empty        |
+| 모든 사용자가 배지를 생성할 수 있지만, 자신이 생성한 배지만 부여할 수 있음                  |                                                                                                                                                         | true  | false | empty        | empty        |
+| 모든 사용자가 배지를 생성하고 부여할 수 있음                                                      |                                                                                                                                                         | true  | true  | empty        | empty        |
 
-### Creating a badge
-Run the slash command `/badges create badge` to open the creation dialog.
+### 배지 생성하기
+슬래시 명령어 `/badges create badge`를 실행하여 생성 대화 상자를 엽니다.
 
 ![Screenshot from 2022-03-16 11-37-32](https://user-images.githubusercontent.com/1933730/158571687-4983f7e4-1cf9-4fa1-a3f1-6f80918e28e3.png)
 
-- **Name**: Name of the badge.
-- **Description**: Description of the badge.
-- **Image**: Only emojis are allowed. You must input the emoji name as you would to add it to a message (e.g. `:+1:` or `:smile:`). Custom emojis are also allowed.
-- **Type**: The type of badge. This list will show only types you have permissions to create.
-- **Multiple**: Whether this badge can be granted more than once to the same person.
+- **이름**: 배지의 이름입니다.
+- **설명**: 배지에 대한 설명입니다.
+- **이미지**: 이모지만 허용됩니다. 메시지에 추가할 때와 동일하게 이모지 이름을 입력해야 합니다(예: `:+1:` 또는 `:smile:`). 커스텀 이모지도 허용됩니다.
+- **타입**: 배지의 타입입니다. 이 목록에는 생성 권한이 있는 타입만 표시됩니다.
+- **다중 부여**: 이 배지를 같은 사람에게 여러 번 부여할 수 있는지 여부입니다.
 
-### Details about Multiple
-All badges can be assigned to any number of people. What the **Multiple** setting controls is whether this badge can be granted more than once to the same person. For example, a "Thank you" badge should be grantable many times (many people can be thankful to you on more than one occasion), and therefore, a Thank You badge should have the **Multiple** option selected. However, a "First year in the company" badge should be granted only once since a user won't celebrate this milestone multiple times at the same company. This type of badge should have the **Multiple** option unselected.
+### 다중 부여에 대한 세부사항
+모든 배지는 여러 사람에게 할당할 수 있습니다. **다중 부여** 설정이 제어하는 것은 이 배지를 같은 사람에게 여러 번 부여할 수 있는지 여부입니다. 예를 들어, "감사합니다" 배지는 여러 번 부여할 수 있어야 합니다(많은 사람들이 여러 번 감사할 수 있으므로). 따라서 감사 배지는 **다중 부여** 옵션을 선택해야 합니다. 그러나 "회사 입사 1주년" 배지는 한 번만 부여되어야 합니다. 사용자가 같은 회사에서 이 이정표를 여러 번 기념하지 않기 때문입니다. 이러한 유형의 배지는 **다중 부여** 옵션을 선택하지 않아야 합니다.
 
-### Granting a badge
-There are two ways to open the grant dialog:
-- Run the `/badges grant` command.
-- Click on the **Grant badge** link available in the Profile Popover, visible when you click on someone's username.
+### 배지 부여하기
+부여 대화 상자를 여는 방법은 두 가지입니다:
+- `/badges grant` 명령어를 실행합니다.
+- 사용자 이름을 클릭하면 표시되는 프로필 팝오버에서 **배지 부여** 링크를 클릭합니다.
 
 ![Screenshot from 2022-03-16 11-47-14](https://user-images.githubusercontent.com/1933730/158573673-723e77a2-6d58-4aa5-8a89-6adcbce50e13.png)
 
-The dialog looks like this:
+대화 상자는 다음과 같습니다:
 
 ![Screenshot from 2022-03-16 11-51-05](https://user-images.githubusercontent.com/1933730/158573834-70ea72b0-4a03-4b09-a694-751c0ca1ba04.png)
 
-- **User**: The user you want to grant the badge to (may be prepopulated if you clicked the grant button from the profile popover, or added the username in the command).
-- **Badge**: The badge you want to grant (may be prepopulated if you added the badge id in the command).
-- **Reason**: An optional reason why you are awarding this badge. (Specially useful for badges like "Thank you").
-- **Notify on this channel**: If you select this option, a message from the badges bot will be posted in the current channel, letting everyone in that channel know that you granted this badge to that person.
-The user that received the badge will always receive a DM from the badges bot letting them know they have been awarded a badge. In addition, the following may happen:
-- If **Notify on this channel** was marked, the badges bot will post a message on the current channel letting everyone know that the user has been awarded a badge.
-- If a subscription for this badge type is set, the badges bot will post a message on all subscribed channels letting everyone know that the user has been awarded a badge.
+- **사용자**: 배지를 부여할 사용자입니다(프로필 팝오버에서 부여 버튼을 클릭했거나 명령어에 사용자 이름을 추가한 경우 미리 채워질 수 있음).
+- **배지**: 부여할 배지입니다(명령어에 배지 ID를 추가한 경우 미리 채워질 수 있음).
+- **사유**: 이 배지를 수여하는 선택적 사유입니다("감사합니다"와 같은 배지에 특히 유용함).
+- **이 채널에 알림**: 이 옵션을 선택하면 배지 봇이 현재 채널에 메시지를 게시하여 해당 채널의 모든 사용자에게 이 배지를 부여했음을 알립니다.
+배지를 받은 사용자는 항상 배지 봇으로부터 DM을 받아 배지를 수여받았음을 알게 됩니다. 또한 다음이 발생할 수 있습니다:
+- **이 채널에 알림**이 선택된 경우, 배지 봇이 현재 채널에 메시지를 게시하여 모든 사용자에게 해당 사용자가 배지를 수여받았음을 알립니다.
+- 이 배지 타입에 대한 구독이 설정된 경우, 배지 봇이 구독된 모든 채널에 메시지를 게시하여 모든 사용자에게 해당 사용자가 배지를 수여받았음을 알립니다.
 
 ![Screenshot from 2022-03-16 12-28-45](https://user-images.githubusercontent.com/1933730/158580318-592bb139-6c43-48f0-99c3-79d868aa8024.png)
 
-If you try to award a badge that can't be awarded more than once to a single recipient, the badge won't be granted.
+한 수신자에게 한 번만 수여할 수 있는 배지를 수여하려고 하면 배지가 부여되지 않습니다.
 
-### Subscriptions
-In order to create a subscription, you must be a badges admin.
-Subscriptions will create posts into a channel every time a badge is granted. There is no limit to the number of subscriptions per channel or per type.
-There are two ways to open the subscription creation dialog:
-- Run the `/badges subscription create` command.
-- Click on the **Add badge subscription** menu from the channel menu.
+### 구독
+구독을 생성하려면 배지 관리자여야 합니다.
+구독은 배지가 부여될 때마다 채널에 게시물을 생성합니다. 채널당 또는 타입당 구독 수에는 제한이 없습니다.
+구독 생성 대화 상자를 여는 방법은 두 가지입니다:
+- `/badges subscription create` 명령어를 실행합니다.
+- 채널 메뉴에서 **배지 구독 추가** 메뉴를 클릭합니다.
 
 ![Screenshot from 2022-03-16 12-16-16](https://user-images.githubusercontent.com/1933730/158578166-1ae6f5de-a53b-4e46-95ba-4fd57f50a315.png)
 
-The dialog looks like this:
+대화 상자는 다음과 같습니다:
 
 ![Screenshot from 2022-03-16 12-16-55](https://user-images.githubusercontent.com/1933730/158578272-dc6644a1-3a8b-4f54-8c83-d192d8fab273.png)
 
-- **Type**: The type of badges you want to subscribe to this channel.
+- **타입**: 이 채널에 구독할 배지 타입입니다.
 
-In order to remove subscriptions, a similar dialog can be opened by using the `/badges subscription remove` and the **Remove badge subscription** option from the channel menu.
+구독을 제거하려면 `/badges subscription remove` 명령어와 채널 메뉴의 **배지 구독 제거** 옵션을 사용하여 유사한 대화 상자를 열 수 있습니다.
 
-### Editing a deleting badges and types
-In order to edit or delete types you must be a badge admin. In order to edit or delete a badge, you must be a badge admin or the creator.
-Run `/badges edit type --type typeID` or `/badges edit badge --id badgeID` to open a dialog pretty similar to the creation dialog. IDs are not human readable, but Autocomplete will help you select the right badge.
+### 배지 및 타입 편집 및 삭제
+타입을 편집하거나 삭제하려면 배지 관리자여야 합니다. 배지를 편집하거나 삭제하려면 배지 관리자이거나 생성자여야 합니다.
+`/badges edit type --type typeID` 또는 `/badges edit badge --id badgeID`를 실행하여 생성 대화 상자와 매우 유사한 대화 상자를 엽니다. ID는 사람이 읽을 수 없지만 자동 완성이 올바른 배지를 선택하는 데 도움이 됩니다.
 
 ![Screenshot from 2022-03-16 12-22-49](https://user-images.githubusercontent.com/1933730/158579272-7a7164da-0b90-412f-94f5-7a10fe5f1a1a.png)
 ![Screenshot from 2022-03-16 12-21-21](https://user-images.githubusercontent.com/1933730/158579256-58b3ad7b-f0c2-44f9-9d33-4679a87cd034.png)
 
-The only difference to the creation is one extra checkbox to remove the current type or badge. If you mark this checkbox and click **Edit**, the badge or type will be removed.
-When you remove a badge, the badge is deleted permanently, along with any information about who that badge was granted to. When you remove a type, the type and all the associated badges are removed completely.
+생성과의 유일한 차이점은 현재 타입이나 배지를 제거하기 위한 추가 확인란입니다. 이 확인란을 선택하고 **편집**을 클릭하면 배지나 타입이 제거됩니다.
+배지를 제거하면 배지가 영구적으로 삭제되며, 해당 배지가 부여된 사용자에 대한 모든 정보도 함께 삭제됩니다. 타입을 제거하면 타입과 관련된 모든 배지가 완전히 제거됩니다.
 
-### Badge list
-Badges show on several places. On the profile popover of the users, they show up to the last 20 badges granted to that user. Hovering over the badges will give you more information, and cliking on them will open the Right Hand Sidebar (RHS) with the badge details.
+### 배지 목록
+배지는 여러 위치에 표시됩니다. 사용자의 프로필 팝오버에서는 해당 사용자에게 부여된 최근 20개의 배지가 표시됩니다. 배지 위에 마우스를 올리면 더 많은 정보를 볼 수 있으며, 클릭하면 배지 세부 정보가 포함된 오른쪽 사이드바(RHS)가 열립니다.
 
 ![Screenshot from 2022-03-16 12-29-39](https://user-images.githubusercontent.com/1933730/158580433-ca57a911-1397-432d-a739-0f06ac474845.png)
 
-The channel header button will open the RHS with the list of all badges.
+채널 헤더 버튼을 클릭하면 모든 배지 목록이 포함된 RHS가 열립니다.
 
 ![Screenshot from 2022-03-16 12-31-18](https://user-images.githubusercontent.com/1933730/158580823-997df585-c775-43ff-9475-7a5900b151e6.png)
 ![Screenshot from 2022-03-16 12-32-31](https://user-images.githubusercontent.com/1933730/158580924-e24e4884-d321-465c-bd92-8c41c286612e.png)
 
-Clicking on any badge will lead you to the badge details. Here you can check all the users that have been granted this badge.
+배지를 클릭하면 배지 세부 정보로 이동합니다. 여기에서 이 배지를 받은 모든 사용자를 확인할 수 있습니다.
 
 ![Screenshot from 2022-03-16 12-33-17](https://user-images.githubusercontent.com/1933730/158581085-454ff9b8-1614-4625-a4e3-16f2b0356ac8.png)
 
-Clicking on any username on the badge details screen will lead you to the badges granted to that user.
+배지 세부 정보 화면에서 사용자 이름을 클릭하면 해당 사용자에게 부여된 배지로 이동합니다.
 
 ![Screenshot from 2022-03-16 12-34-31](https://user-images.githubusercontent.com/1933730/158581257-ca614b71-3093-48fe-909d-c706c348891e.png)
 
-## Using the Plugin API to create and grant badges
-This plugin can be integrated with any other plugin in your system, to automatize the creation and granting of badges.
+## 플러그인 API를 사용하여 배지 생성 및 부여
+이 플러그인은 시스템의 다른 플러그인과 통합하여 배지 생성 및 부여를 자동화할 수 있습니다.
 
-Using the [PluginHTTP](https://developers.mattermost.com/integrate/plugins/server/reference/#API.PluginHTTP) API method, you can create a request to the badges plugin to "Ensure" and to "Grant" the badges needed.
+[PluginHTTP](https://developers.mattermost.com/integrate/plugins/server/reference/#API.PluginHTTP) API 메서드를 사용하여 배지 플러그인에 요청을 생성하여 필요한 배지를 "확보(Ensure)"하고 "부여(Grant)"할 수 있습니다.
 
-The badges plugin exposes the `badgesmodel` package to simplify handling several parts of this process. Some important exposed objects:
-- badgesmodel.PluginPath (`/com.mattermost.badges`): The base URL for the plugin (the plugin id).
-- badgesmodel.PluginAPIPath (`/papi/v1`): The plugin api route.
-- badgesmodel.PluginAPIPathEnsure (`/ensure`): The ensure endpoint route.
-- badgesmodel.PluginAPIPathGrant (`/grant`): The grant endpoint route.
-- badgesmodel.Badge: The data model for badges.
-- badgesmodel.EnsureBadgesRequest: The data model of the body of a Ensure Badges Request.
-- badgesmodel.GrantBadgeRequest: The data model of the body of a Grant Badge Request.
-- badgesmodel.ImageTypeEmoj (`emoji`): The emoji image type. Other image types are considered, but we recommend using emojis.
+배지 플러그인은 이 프로세스의 여러 부분을 처리하기 쉽게 하기 위해 `badgesmodel` 패키지를 노출합니다. 중요한 노출된 객체들:
+- badgesmodel.PluginPath (`/com.mattermost.badges`): 플러그인의 기본 URL(플러그인 ID)입니다.
+- badgesmodel.PluginAPIPath (`/papi/v1`): 플러그인 API 경로입니다.
+- badgesmodel.PluginAPIPathEnsure (`/ensure`): 확보 엔드포인트 경로입니다.
+- badgesmodel.PluginAPIPathGrant (`/grant`): 부여 엔드포인트 경로입니다.
+- badgesmodel.Badge: 배지의 데이터 모델입니다.
+- badgesmodel.EnsureBadgesRequest: 배지 확보 요청 본문의 데이터 모델입니다.
+- badgesmodel.GrantBadgeRequest: 배지 부여 요청 본문의 데이터 모델입니다.
+- badgesmodel.ImageTypeEmoj (`emoji`): 이모지 이미지 타입입니다. 다른 이미지 타입도 고려되지만 이모지 사용을 권장합니다.
 
-### Ensure badges
+### 배지 확보
 URL: `/com.mattermost.badges/papi/v1/ensure`
 
 Method: `POST`
 
-Body example:
+Body 예시:
 ```json
 {
    "Badges":[
@@ -156,14 +156,14 @@ Body example:
    "BotId":"myBotId"
 }
 ```
-Ensure badges will create badges if they already do not exist, and return the list of badges including the ids. In order to check whether a badge exist or not, it will only check the name of the badge.
+배지 확보는 배지가 아직 존재하지 않는 경우 배지를 생성하고 ID를 포함한 배지 목록을 반환합니다. 배지가 존재하는지 확인하기 위해 배지의 이름만 확인합니다.
 
-### Grant badges
+### 배지 부여
 URL: `/com.mattermost.badges/papi/v1/grant`
 
 Method: `POST`
 
-Body example:
+Body 예시:
 ```json
 {
    "BadgeID":"badgeID",
@@ -172,4 +172,4 @@ Body example:
    "Reason":""
 }
 ```
-Grant badges will grant the badge with the badge id provided from the bot to the user defined. Reason is optional.
+배지 부여는 제공된 배지 ID를 사용하여 봇에서 정의된 사용자에게 배지를 부여합니다. 사유는 선택 사항입니다.
