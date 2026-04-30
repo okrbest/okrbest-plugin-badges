@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
-	"github.com/mattermost/mattermost-server/v5/model"
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 // HTTPHandlerFuncWithUser is http.HandleFunc but userID is already exported
@@ -50,6 +52,7 @@ func (p *Plugin) initializeAPI() {
 
 	pluginAPIRouter.HandleFunc(badgesmodel.PluginAPIPathEnsure, checkPluginRequest(p.ensureBadges)).Methods(http.MethodPost)
 	pluginAPIRouter.HandleFunc(badgesmodel.PluginAPIPathGrant, checkPluginRequest(p.grantBadge)).Methods(http.MethodPost)
+	pluginAPIRouter.HandleFunc(badgesmodel.PluginAPIPathBadgeCount, checkPluginRequest(p.handleGetBadgeCount)).Methods(http.MethodGet)
 
 	autocompleteRouter.HandleFunc(AutocompletePathBadgeSuggestions, p.extractUserMiddleWare(p.getBadgeSuggestions, ResponseTypeJSON)).Methods(http.MethodGet)
 	autocompleteRouter.HandleFunc(AutocompletePathEditBadgeSuggestions, p.extractUserMiddleWare(p.getEditBadgeSuggestions, ResponseTypeJSON)).Methods(http.MethodGet)
@@ -67,6 +70,11 @@ func (p *Plugin) initializeAPI() {
 	dialogRouter.HandleFunc(DialogPathDeleteSubscription, p.extractUserMiddleWare(p.dialogDeleteSubscription, ResponseTypeDialog)).Methods(http.MethodPost)
 	dialogRouter.HandleFunc(DialogPathUngrant, p.extractUserMiddleWare(p.dialogUngrant, ResponseTypeDialog)).Methods(http.MethodPost)
 
+	dashboardRouter := p.router.PathPrefix("/api/v4").Subrouter()
+	dashboardRouter.HandleFunc("/users/me/badges/granted", p.extractUserMiddleWare(p.handleGetGrantedBadges, ResponseTypeJSON)).Methods(http.MethodGet)
+	dashboardRouter.HandleFunc("/teams/{team_id}/dashboard/member-badges", p.extractUserMiddleWare(p.handleGetMemberBadges, ResponseTypeJSON)).Methods(http.MethodGet)
+	dashboardRouter.HandleFunc("/org/{org_id}/dashboard/encouragement", p.extractUserMiddleWare(p.handleGetEncouragement, ResponseTypeJSON)).Methods(http.MethodGet)
+
 	p.router.PathPrefix("/").HandlerFunc(p.defaultHandler)
 }
 
@@ -75,28 +83,32 @@ func (p *Plugin) defaultHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotFound)
 }
 
-func dialogError(w http.ResponseWriter, text string, errors map[string]string) {
+func dialogError(w http.ResponseWriter, text string, errs map[string]string) {
 	resp := &model.SubmitDialogResponse{
 		Error:  "Error: " + text,
-		Errors: errors,
+		Errors: errs,
 	}
-	_, _ = w.Write(resp.ToJson())
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
 }
 
 func dialogOK(w http.ResponseWriter) {
 	resp := &model.SubmitDialogResponse{}
-	_, _ = w.Write(resp.ToJson())
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
 }
 
 func dialogKeepOpen(w http.ResponseWriter) {
 	resp := &model.SubmitDialogResponse{
 		Error: "_",
 	}
-	_, _ = w.Write(resp.ToJson())
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
 }
 
 func (p *Plugin) dialogCreateBadge(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -176,7 +188,8 @@ func (p *Plugin) dialogCreateBadge(w http.ResponseWriter, r *http.Request, userI
 }
 
 func (p *Plugin) dialogCreateType(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -226,7 +239,7 @@ func (p *Plugin) dialogCreateType(w http.ResponseWriter, r *http.Request, userID
 
 	if grantAllowList != "" {
 		toCreate.CanGrant.AllowList = map[string]bool{}
-		usernames := strings.Split(createAllowList, ",")
+		usernames := strings.Split(grantAllowList, ",")
 		for _, username := range usernames {
 			username = strings.TrimSpace(username)
 			if username == "" {
@@ -258,7 +271,8 @@ func (p *Plugin) dialogCreateType(w http.ResponseWriter, r *http.Request, userID
 
 // This is not working on the current webapp architecture. A similar approach should be handled using Apps.
 func (p *Plugin) dialogSelectType(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -298,7 +312,8 @@ func (p *Plugin) dialogSelectType(w http.ResponseWriter, r *http.Request, userID
 }
 
 func (p *Plugin) dialogEditType(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -391,7 +406,8 @@ func (p *Plugin) dialogEditType(w http.ResponseWriter, r *http.Request, userID s
 
 // This is not working on the current webapp architecture. A similar approach should be handled using Apps.
 func (p *Plugin) dialogSelectBadge(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -431,7 +447,8 @@ func (p *Plugin) dialogSelectBadge(w http.ResponseWriter, r *http.Request, userI
 }
 
 func (p *Plugin) dialogEditBadge(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -519,7 +536,8 @@ func (p *Plugin) dialogEditBadge(w http.ResponseWriter, r *http.Request, userID 
 }
 
 func (p *Plugin) dialogGrant(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -706,7 +724,8 @@ func (p *Plugin) ungrantBadge(w http.ResponseWriter, r *http.Request, actingUser
 }
 
 func (p *Plugin) dialogUngrant(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -769,7 +788,8 @@ func (p *Plugin) dialogUngrant(w http.ResponseWriter, r *http.Request, userID st
 }
 
 func (p *Plugin) dialogCreateSubscription(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -807,7 +827,8 @@ func (p *Plugin) dialogCreateSubscription(w http.ResponseWriter, r *http.Request
 }
 
 func (p *Plugin) dialogDeleteSubscription(w http.ResponseWriter, r *http.Request, userID string) {
-	req := model.SubmitDialogRequestFromJson(r.Body)
+	var req *model.SubmitDialogRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
 	if req == nil {
 		dialogError(w, "could not get the dialog request", nil)
 		return
@@ -987,14 +1008,16 @@ func (p *Plugin) getBadgeSuggestions(w http.ResponseWriter, r *http.Request, act
 	u, err := p.mm.User.Get(actingUserID)
 	if err != nil {
 		p.mm.Log.Debug("Error getting user", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
 	bb, err := p.filterGrantBadges(u)
 	if err != nil {
 		p.mm.Log.Debug("Error getting suggestions", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
@@ -1007,7 +1030,8 @@ func (p *Plugin) getBadgeSuggestions(w http.ResponseWriter, r *http.Request, act
 
 		out = append(out, s)
 	}
-	_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+	b, _ := json.Marshal(out)
+	_, _ = w.Write(b)
 }
 
 func (p *Plugin) getEditBadgeSuggestions(w http.ResponseWriter, r *http.Request, actingUserID string) {
@@ -1015,14 +1039,16 @@ func (p *Plugin) getEditBadgeSuggestions(w http.ResponseWriter, r *http.Request,
 	u, err := p.mm.User.Get(actingUserID)
 	if err != nil {
 		p.mm.Log.Debug("Error getting user", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
 	bb, err := p.filterEditBadges(u)
 	if err != nil {
 		p.mm.Log.Debug("Error getting suggestions", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
@@ -1035,7 +1061,8 @@ func (p *Plugin) getEditBadgeSuggestions(w http.ResponseWriter, r *http.Request,
 
 		out = append(out, s)
 	}
-	_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+	b, _ := json.Marshal(out)
+	_, _ = w.Write(b)
 }
 
 func (p *Plugin) getBadgeTypeSuggestions(w http.ResponseWriter, r *http.Request, actingUserID string) {
@@ -1043,14 +1070,16 @@ func (p *Plugin) getBadgeTypeSuggestions(w http.ResponseWriter, r *http.Request,
 	u, err := p.mm.User.Get(actingUserID)
 	if err != nil {
 		p.mm.Log.Debug("Error getting user", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
 	types, err := p.filterCreateBadgeTypes(u)
 	if err != nil {
 		p.mm.Log.Debug("Error getting suggestions", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
@@ -1062,7 +1091,8 @@ func (p *Plugin) getBadgeTypeSuggestions(w http.ResponseWriter, r *http.Request,
 
 		out = append(out, s)
 	}
-	_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+	b, _ := json.Marshal(out)
+	_, _ = w.Write(b)
 }
 
 func (p *Plugin) getEditBadgeTypeSuggestions(w http.ResponseWriter, r *http.Request, actingUserID string) {
@@ -1070,14 +1100,16 @@ func (p *Plugin) getEditBadgeTypeSuggestions(w http.ResponseWriter, r *http.Requ
 	u, err := p.mm.User.Get(actingUserID)
 	if err != nil {
 		p.mm.Log.Debug("Error getting user", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
 	types, err := p.filterEditTypes(u)
 	if err != nil {
 		p.mm.Log.Debug("Error getting suggestions", "error", err)
-		_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+		b, _ := json.Marshal(out)
+		_, _ = w.Write(b)
 		return
 	}
 
@@ -1089,7 +1121,8 @@ func (p *Plugin) getEditBadgeTypeSuggestions(w http.ResponseWriter, r *http.Requ
 
 		out = append(out, s)
 	}
-	_, _ = w.Write(model.AutocompleteStaticListItemsToJSON(out))
+	b, _ := json.Marshal(out)
+	_, _ = w.Write(b)
 }
 
 func (p *Plugin) getUserBadges(w http.ResponseWriter, r *http.Request, actingUserID string) {
@@ -1229,4 +1262,255 @@ func (p *Plugin) getPluginURL() string {
 
 func (p *Plugin) getDialogURL() string {
 	return p.getPluginURL() + DialogPath
+}
+
+// --- Dashboard API handlers ---
+
+func (p *Plugin) handleGetGrantedBadges(w http.ResponseWriter, r *http.Request, userID string) {
+	period := r.URL.Query().Get("period")
+	if period == "" {
+		period = "day"
+	}
+	dateStr := r.URL.Query().Get("date")
+	if dateStr == "" {
+		dateStr = time.Now().Format("2006-01-02")
+	}
+
+	date, err := time.Parse("2006-01-02", dateStr)
+	if err != nil {
+		p.writeAPIError(w, &APIErrorResponse{ID: "bad_request", Message: "invalid date format, expected YYYY-MM-DD", StatusCode: http.StatusBadRequest})
+		return
+	}
+
+	startMs, endMs := periodToRange(date, period)
+
+	rows, err := p.sqlStore.GetGrantedBadges(userID, startMs, endMs)
+	if err != nil {
+		p.writeAPIError(w, &APIErrorResponse{ID: "store_error", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+		return
+	}
+
+	resp := map[string]interface{}{
+		"count":  len(rows),
+		"badges": rows,
+	}
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
+}
+
+func (p *Plugin) handleGetMemberBadges(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := mux.Vars(r)["team_id"]
+	limit := 10
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			limit = n
+		}
+	}
+
+	memberIDs := p.getAllTeamMemberIDs(teamID)
+	if len(memberIDs) == 0 {
+		resp := map[string]interface{}{"members": []interface{}{}}
+		b, _ := json.Marshal(resp)
+		_, _ = w.Write(b)
+		return
+	}
+
+	rows, err := p.sqlStore.GetRecentMemberBadges(memberIDs, len(memberIDs))
+	if err != nil {
+		p.writeAPIError(w, &APIErrorResponse{ID: "store_error", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+		return
+	}
+
+	type memberBadgeResponse struct {
+		UserID             string `json:"user_id"`
+		DisplayName        string `json:"display_name"`
+		BadgeID            string `json:"badge_id"`
+		BadgeName          string `json:"badge_name"`
+		GrantedAt          int64  `json:"granted_at"`
+		GrantedDateDisplay string `json:"granted_date_display"`
+		HasBadge           bool   `json:"has_badge"`
+	}
+
+	hasBadge := make(map[string]bool, len(rows))
+	withBadge := make([]memberBadgeResponse, 0, len(rows))
+	for _, row := range rows {
+		hasBadge[row.UserID] = true
+		displayName := row.UserID
+		if u, appErr := p.API.GetUser(row.UserID); appErr == nil {
+			displayName = u.GetDisplayName(model.ShowNicknameFullName)
+		}
+		withBadge = append(withBadge, memberBadgeResponse{
+			UserID:             row.UserID,
+			DisplayName:        displayName,
+			BadgeID:            row.BadgeID,
+			BadgeName:          row.BadgeName,
+			GrantedAt:          row.GrantedAt,
+			GrantedDateDisplay: time.UnixMilli(row.GrantedAt).Format("2006-01-02"),
+			HasBadge:           true,
+		})
+	}
+
+	var withoutBadge []memberBadgeResponse
+	for _, uid := range memberIDs {
+		if hasBadge[uid] {
+			continue
+		}
+		displayName := uid
+		if u, appErr := p.API.GetUser(uid); appErr == nil {
+			displayName = u.GetDisplayName(model.ShowNicknameFullName)
+		}
+		withoutBadge = append(withoutBadge, memberBadgeResponse{
+			UserID:      uid,
+			DisplayName: displayName,
+			HasBadge:    false,
+		})
+	}
+
+	out := append(withBadge, withoutBadge...)
+	if len(out) > limit {
+		out = out[:limit]
+	}
+
+	resp := map[string]interface{}{"members": out}
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
+}
+
+func (p *Plugin) handleGetEncouragement(w http.ResponseWriter, r *http.Request, userID string) {
+	orgMemberIDs := p.getOrgMemberIDs(userID)
+
+	now := time.Now()
+	curEnd := now.UnixMilli()
+	curStart := now.AddDate(0, 0, -7).UnixMilli()
+	prevEnd := curStart
+	prevStart := now.AddDate(0, 0, -14).UnixMilli()
+
+	var curStats, prevStats *sqlstore.BadgePeriodStats
+	var err error
+
+	if len(orgMemberIDs) > 0 {
+		curStats, err = p.sqlStore.GetBadgePeriodStatsForUsers(orgMemberIDs, curStart, curEnd)
+		if err != nil {
+			p.writeAPIError(w, &APIErrorResponse{ID: "store_error", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+			return
+		}
+		prevStats, err = p.sqlStore.GetBadgePeriodStatsForUsers(orgMemberIDs, prevStart, prevEnd)
+	} else {
+		curStats, err = p.sqlStore.GetBadgePeriodStats(curStart, curEnd)
+		if err != nil {
+			p.writeAPIError(w, &APIErrorResponse{ID: "store_error", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+			return
+		}
+		prevStats, err = p.sqlStore.GetBadgePeriodStats(prevStart, prevEnd)
+	}
+	if err != nil {
+		p.writeAPIError(w, &APIErrorResponse{ID: "store_error", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+		return
+	}
+
+	resp := map[string]interface{}{
+		"badge_count":             curStats.TotalCount,
+		"badge_trend":             curStats.TotalCount - prevStats.TotalCount,
+		"encouraged_member_count": curStats.UniqueUserCount,
+		"encouraged_member_trend": curStats.UniqueUserCount - prevStats.UniqueUserCount,
+	}
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
+}
+
+func periodToRange(date time.Time, period string) (startMs, endMs int64) {
+	loc := date.Location()
+	switch period {
+	case "week":
+		weekday := int(date.Weekday())
+		if weekday == 0 {
+			weekday = 7
+		}
+		start := time.Date(date.Year(), date.Month(), date.Day()-(weekday-1), 0, 0, 0, 0, loc)
+		startMs = start.UnixMilli()
+		endMs = start.AddDate(0, 0, 7).UnixMilli() - 1
+	case "month":
+		start := time.Date(date.Year(), date.Month(), 1, 0, 0, 0, 0, loc)
+		endMs = start.AddDate(0, 1, 0).UnixMilli() - 1
+		startMs = start.UnixMilli()
+	default: // "day"
+		start := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, loc)
+		startMs = start.UnixMilli()
+		endMs = start.Add(24*time.Hour).UnixMilli() - 1
+	}
+	return
+}
+
+// getAllTeamMemberIDs returns all unique member IDs for a team using pagination.
+func (p *Plugin) getAllTeamMemberIDs(teamID string) []string {
+	var allIDs []string
+	page := 0
+	perPage := 200
+	for {
+		members, appErr := p.API.GetTeamMembers(teamID, page, perPage)
+		if appErr != nil || len(members) == 0 {
+			break
+		}
+		for _, m := range members {
+			allIDs = append(allIDs, m.UserId)
+		}
+		if len(members) < perPage {
+			break
+		}
+		page++
+	}
+	return allIDs
+}
+
+// getOrgMemberIDs collects all unique user IDs across every team
+// the requesting user belongs to. This approximates "org members"
+// in Mattermost's team-based model (single-org deployments).
+func (p *Plugin) getOrgMemberIDs(requestingUserID string) []string {
+	teamMemberships, appErr := p.API.GetTeamMembersForUser(requestingUserID, 0, 200)
+	if appErr != nil || len(teamMemberships) == 0 {
+		return nil
+	}
+
+	seen := make(map[string]bool)
+	var allIDs []string
+	for _, tm := range teamMemberships {
+		memberIDs := p.getAllTeamMemberIDs(tm.TeamId)
+		for _, id := range memberIDs {
+			if !seen[id] {
+				seen[id] = true
+				allIDs = append(allIDs, id)
+			}
+		}
+	}
+	return allIDs
+}
+
+// handleGetBadgeCount exposes badge count for inter-plugin communication.
+// GET /papi/v1/badge-count?user_id=xxx&start_ms=xxx&end_ms=xxx
+func (p *Plugin) handleGetBadgeCount(w http.ResponseWriter, r *http.Request, _ string) {
+	userID := r.URL.Query().Get("user_id")
+	if userID == "" {
+		p.writeAPIError(w, &APIErrorResponse{ID: "bad_request", Message: "user_id is required", StatusCode: http.StatusBadRequest})
+		return
+	}
+	startMs, err := strconv.ParseInt(r.URL.Query().Get("start_ms"), 10, 64)
+	if err != nil {
+		p.writeAPIError(w, &APIErrorResponse{ID: "bad_request", Message: "invalid start_ms", StatusCode: http.StatusBadRequest})
+		return
+	}
+	endMs, err := strconv.ParseInt(r.URL.Query().Get("end_ms"), 10, 64)
+	if err != nil {
+		p.writeAPIError(w, &APIErrorResponse{ID: "bad_request", Message: "invalid end_ms", StatusCode: http.StatusBadRequest})
+		return
+	}
+
+	count, err := p.sqlStore.GetBadgeCountByUser(userID, startMs, endMs)
+	if err != nil {
+		p.writeAPIError(w, &APIErrorResponse{ID: "store_error", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+		return
+	}
+
+	resp := map[string]interface{}{"count": count}
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
 }
