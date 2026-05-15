@@ -8,8 +8,8 @@ const (
 	ImageTypeRelativeURL ImageType = "rel_url"
 	ImageTypeAbsoluteURL ImageType = "abs_url"
 
-	PluginPath          = "/com.mattermost.badges"
-	PluginAPIPath       = "/papi/v1"
+	PluginPath              = "/com.mattermost.badges"
+	PluginAPIPath           = "/papi/v1"
 	PluginAPIPathEnsure     = "/ensure"
 	PluginAPIPathGrant      = "/grant"
 	PluginAPIPathBadgeCount = "/badge-count"
