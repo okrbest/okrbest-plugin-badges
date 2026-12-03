@@ -1,0 +1,56 @@
+# spec-workflow v1.4.0
+schema_version: "1.0"
+preset:
+  id: project-workflow
+  name: "okrbest-plugin-badges workflow"
+  version: "1.4.0"
+  description: Project rules and Superpowers discipline composed with Spec Kit core (spec-workflow v1.4.0).
+  author: "okrbest-plugin-badges"
+requires:
+  speckit_version: ">=1.4.5"
+provides:
+  templates:
+    - type: command
+      name: speckit.specify
+      file: commands/project.md
+      strategy: prepend
+    - type: command
+      name: speckit.plan
+      file: commands/project.md
+      strategy: prepend
+    - type: command
+      name: speckit.tasks
+      file: commands/project.md
+      strategy: prepend
+    - type: command
+      name: speckit.implement
+      file: commands/implementation.md
+      strategy: prepend
+    - type: command
+      name: speckit.clarify
+      file: commands/project.md
+      strategy: prepend
+    - type: command
+      name: speckit.analyze
+      file: commands/project.md
+      strategy: prepend
+    - type: command
+      name: speckit.checklist
+      file: commands/project.md
+      strategy: prepend
+    - type: command
+      name: speckit.constitution
+      file: commands/project.md
+      strategy: prepend
+    - type: command
+      name: speckit.converge
+      file: commands/implementation.md
+      strategy: prepend
+    - type: template
+      name: plan-template
+      file: templates/plan.md
+      strategy: append
+    - type: template
+      name: tasks-template
+      file: templates/tasks.md
+      strategy: append

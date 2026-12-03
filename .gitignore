@@ -9,3 +9,11 @@ vendor/
 
 # Jetbrains
 .idea/
+
+
+# spec-workflow v1.4.0: local state and scratch, never portable project instructions
+/.specify/feature.json
+/.worktrees/
+/.superpowers/
+/docs/superpowers/
+/.claude/settings.local.json

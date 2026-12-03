@@ -1,0 +1,28 @@
+# spec-workflow v1.4.0
+name: Workflow wiring
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  workflow:
+    name: Workflow wiring
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # These dependency-free scripts use the Node.js supplied by the hosted runner.
+      - run: node .specify/scripts/check-workflow-wiring.mjs
+      - run: node .specify/scripts/tests/workflow-env.test.mjs
+      - run: node .specify/scripts/tests/workflow-wiring.test.mjs
+      - run: node .specify/scripts/tests/upgrade-integrations.test.mjs
+      - run: node .specify/scripts/tests/agent-setup.test.mjs
+      - run: node .specify/scripts/tests/upstream-sync.test.mjs
+      - run: node .specify/scripts/tests/ui-skills.test.mjs

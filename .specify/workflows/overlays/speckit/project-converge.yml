@@ -1,0 +1,12 @@
+id: project-converge
+extends: speckit
+edits:
+- insert_after: implement
+  step:
+    id: converge
+    command: speckit.converge
+    integration: '{{ inputs.integration }}'
+    input:
+      args: Assess implementation against spec.md and record remaining tasks; do not
+        infer completion from task checkboxes.
+priority: 10
