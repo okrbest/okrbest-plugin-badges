@@ -12,7 +12,7 @@ var manifest *model.Manifest
 
 const manifestStr = `
 {
-  "id": "com.mattermost.badges",
+  "id": "com.okrbest.badges",
   "name": "Badges for Mattermost",
   "description": "This plugin add badges support to Mattermost.",
   "homepage_url": "https://github.com/larkox/mattermost-plugin-badges",
