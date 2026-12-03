@@ -105,3 +105,14 @@
   - 보류: 호스트 제공 라이브러리 판을 두 곳에서 관리한다(contracts에 이미 적혀 있다).
   - 보류: 번들 크기 증가(이미 기록됨).
 - 리뷰어가 T029에서 확인하라고 한 항목: 프로필 팝오버의 react-bootstrap 툴팁, RHS 스크롤, "Set status to this badge", 사용자 지정 이모지 배지 표시.
+
+## 화면 확인 준비(T028~T029, 진행 중)
+
+- 대상 서버: 이 기기의 로컬 개발 서버(OKR.BEST 12.2.0, `localhost:8065`). 로컬 모드 소켓으로 배포하므로 계정 정보가 필요 없다. QA 팀 `badgesqa`와 QA 계정 2개(`badgesqa-admin`·`badgesqa-member`)를 로컬 모드로 만들었다. 비밀번호는 저장소에 두지 않는다.
+- 설치·활성화(US1 시나리오 1): 갱신 전 배포판(`min_server_version` 5.12.0)과 갱신 후 배포판(12.2.0)을 `build/bin/pluginctl deploy`로 차례로 올렸고, 둘 다 `active`가 되었다. 현재는 갱신 후 배포판이 올라가 있다.
+- **이미 있던 결함 발견(0-3과 무관)**: 배지 유형 만들기 대화상자를 서버 API(`/api/v4/actions/dialogs/submit` → `/createType`)로 제출하면 갱신 전·후 모두 실패한다.
+  - 갱신 전: `failed to insert type …: pq: unsupported jsonb version number 123`
+  - 갱신 후: 같은 오류에 `(XX000)`이 붙는다.
+  - 원인: `server/sqlstore/type_store.go:18-19`가 권한 정보(`can_grant`·`can_create`)를 `[]byte`로 jsonb 컬럼에 넘긴다. lib/pq는 `[]byte`를 바이너리 형식으로 보내고, PostgreSQL은 jsonb 바이너리의 첫 바이트를 판 번호로 읽는데 그 자리에 JSON의 `{`(123)가 온다. KV→SQL 이전 커밋(`c87faa5`)부터 있던 코드다.
+  - 영향: 새 DB에서 배지 유형을 만들 수 없어 배지 만들기·부여·화면의 배지 표시를 확인할 수 없다.
+- 브라우저 확인: Playwright(호스트 e2e 도구)의 Chromium·Firefox는 시스템 라이브러리(`libnspr4`, `libnss3`, `libasound2t64`)가 없어 실행되지 않았다. 설치하려면 `sudo`가 필요하다.
