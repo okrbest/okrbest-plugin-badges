@@ -121,6 +121,7 @@ class BadgeList extends React.PureComponent<Props, State> {
             }
             const badgeComponent = (
                 <OverlayTrigger
+                    key={`${badge.id}-${badge.time}`}
                     overlay={<Tooltip id='badgeTooltip'>
                         <div>{badge.name}</div>
                         <div>{markdown(badge.description)}</div>
