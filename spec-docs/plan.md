@@ -410,7 +410,7 @@ func (p *Plugin) notifyGrant(badgeID BadgeID, granterID string,
 **목적**: 다른 플러그인에서 배지를 생성하거나 기존 배지 ID를 확보
 
 ```go
-// POST /plugins/com.mattermost.badges/papi/v1/ensure
+// POST /plugins/com.okrbest.badges/papi/v1/ensure
 func (p *Plugin) ensureBadges(w http.ResponseWriter, r *http.Request, pluginID string) {
     // 1. 요청 본문 파싱
     var req *badgesmodel.EnsureBadgesRequest
@@ -437,7 +437,7 @@ func (s *store) EnsureBadges(badges []*Badge, pluginID, botID string) ([]*Badge,
 **목적**: 다른 플러그인에서 배지를 자동 부여
 
 ```go
-// POST /plugins/com.mattermost.badges/papi/v1/grant
+// POST /plugins/com.okrbest.badges/papi/v1/grant
 func (p *Plugin) grantBadge(w http.ResponseWriter, r *http.Request, pluginID string) {
     // 1. 요청 본문 파싱
     var req *badgesmodel.GrantBadgeRequest
@@ -465,7 +465,7 @@ func (p *Plugin) grantBadge(w http.ResponseWriter, r *http.Request, pluginID str
 ```typescript
 // webapp/src/reducers/index.ts
 {
-    'plugins-com.mattermost.badges': {
+    'plugins-com.okrbest.badges': {
         showRHS: Function | null,    // RHS 표시 액션 함수
         rhsView: RHSState,           // 'my' | 'all' | 'user' | 'badge'
         rhsUser: string | null,      // 선택된 사용자 ID
@@ -491,7 +491,7 @@ const ActionTypes = {
 ```typescript
 // webapp/src/client/api.ts
 class Client {
-    private url = '/plugins/com.mattermost.badges/api/v1';
+    private url = '/plugins/com.okrbest.badges/api/v1';
     
     async getUserBadges(userID: string): Promise<UserBadge[]> {
         return this.doGet(`${this.url}/getUserBadges/${userID}`);
@@ -653,7 +653,7 @@ p.API.PublishWebSocketEvent(
 ```typescript
 // 웹앱: WebSocket 이벤트 핸들러 등록
 registry.registerWebSocketEventHandler(
-    'custom_com.mattermost.badges_badge_granted',
+    'custom_com.okrbest.badges_badge_granted',
     (event) => {
         store.dispatch(refreshUserBadges(event.data.user_id));
     }

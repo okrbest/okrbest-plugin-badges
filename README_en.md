@@ -4,6 +4,8 @@ Let your users show appreciation for their fellow colleagues by granting badges.
 ## Install
 Get the latest release from [GitHub](https://github.com/larkox/mattermost-plugin-badges/releases) and [install it manually](https://developers.mattermost.com/integrate/plugins/server/hello-world/#installing-the-plugin) on your server.
 
+This plugin's ID is `com.okrbest.badges`. If the original (Mattermost) Badges plugin is installed on the server, disable and remove it first. Both plugins use the same database tables.
+
 ## Configuration
 
 ![Screenshot from 2022-03-16 11-02-13](https://user-images.githubusercontent.com/1933730/158565396-9d637c4c-6772-449f-81cb-2b73f8f6670e.png)
@@ -127,7 +129,7 @@ This plugin can be integrated with any other plugin in your system, to automatiz
 Using the [PluginHTTP](https://developers.mattermost.com/integrate/plugins/server/reference/#API.PluginHTTP) API method, you can create a request to the badges plugin to "Ensure" and to "Grant" the badges needed.
 
 The badges plugin exposes the `badgesmodel` package to simplify handling several parts of this process. Some important exposed objects:
-- badgesmodel.PluginPath (`/com.mattermost.badges`): The base URL for the plugin (the plugin id).
+- badgesmodel.PluginPath (`/com.okrbest.badges`): The base URL for the plugin (the plugin id).
 - badgesmodel.PluginAPIPath (`/papi/v1`): The plugin api route.
 - badgesmodel.PluginAPIPathEnsure (`/ensure`): The ensure endpoint route.
 - badgesmodel.PluginAPIPathGrant (`/grant`): The grant endpoint route.
@@ -137,7 +139,7 @@ The badges plugin exposes the `badgesmodel` package to simplify handling several
 - badgesmodel.ImageTypeEmoj (`emoji`): The emoji image type. Other image types are considered, but we recommend using emojis.
 
 ### Ensure badges
-URL: `/com.mattermost.badges/papi/v1/ensure`
+URL: `/com.okrbest.badges/papi/v1/ensure`
 
 Method: `POST`
 
@@ -159,7 +161,7 @@ Body example:
 Ensure badges will create badges if they already do not exist, and return the list of badges including the ids. In order to check whether a badge exist or not, it will only check the name of the badge.
 
 ### Grant badges
-URL: `/com.mattermost.badges/papi/v1/grant`
+URL: `/com.okrbest.badges/papi/v1/grant`
 
 Method: `POST`
 

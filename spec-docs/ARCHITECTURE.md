@@ -42,7 +42,7 @@
 
 | 항목 | 값 |
 |------|-----|
-| Plugin ID | `com.mattermost.badges` |
+| Plugin ID | `com.okrbest.badges` |
 | 버전 | 0.2.1 |
 | 최소 서버 버전 | 5.12.0 |
 
@@ -81,8 +81,8 @@ make clean
 
 ```
 dist/
-├── com.mattermost.badges-0.2.1.tar.gz   # 배포용 플러그인 번들
-└── com.mattermost.badges/
+├── com.okrbest.badges-0.2.1.tar.gz   # 배포용 플러그인 번들
+└── com.okrbest.badges/
     ├── plugin.json
     ├── assets/
     ├── server/dist/
@@ -357,7 +357,7 @@ class Client {
 
 ```typescript
 {
-    'plugins-com.mattermost.badges': {
+    'plugins-com.okrbest.badges': {
         showRHS: Function,      // RHS 표시 액션
         rhsView: RHSState,      // 현재 RHS 뷰 상태
         rhsUser: string | null, // 선택된 사용자 ID
@@ -473,7 +473,7 @@ func (s *store) doAtomic(f func() (bool, error)) error {
 
 새 배지를 생성하거나 기존 배지를 반환합니다.
 
-**URL**: `POST /plugins/com.mattermost.badges/papi/v1/ensure`
+**URL**: `POST /plugins/com.okrbest.badges/papi/v1/ensure`
 
 **요청 본문**:
 ```json
@@ -493,7 +493,7 @@ func (s *store) doAtomic(f func() (bool, error)) error {
 
 #### 배지 부여 (Grant)
 
-**URL**: `POST /plugins/com.mattermost.badges/papi/v1/grant`
+**URL**: `POST /plugins/com.okrbest.badges/papi/v1/grant`
 
 **요청 본문**:
 ```json

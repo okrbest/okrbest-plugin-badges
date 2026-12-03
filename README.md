@@ -4,6 +4,8 @@
 ## 설치
 [GitHub](https://github.com/larkox/mattermost-plugin-badges/releases)에서 최신 릴리스를 다운로드하고 서버에 [수동으로 설치](https://developers.mattermost.com/integrate/plugins/server/hello-world/#installing-the-plugin)하세요.
 
+이 플러그인의 ID는 `com.okrbest.badges`입니다. 서버에 원본(Mattermost) Badges 플러그인이 설치되어 있으면 먼저 끄고 제거하세요. 두 플러그인은 같은 데이터베이스 테이블을 씁니다.
+
 ## 설정
 
 ![Screenshot from 2022-03-16 11-02-13](https://user-images.githubusercontent.com/1933730/158565396-9d637c4c-6772-449f-81cb-2b73f8f6670e.png)
@@ -127,7 +129,7 @@
 [PluginHTTP](https://developers.mattermost.com/integrate/plugins/server/reference/#API.PluginHTTP) API 메서드를 사용하여 배지 플러그인에 요청을 생성하여 필요한 배지를 "확보(Ensure)"하고 "부여(Grant)"할 수 있습니다.
 
 배지 플러그인은 이 프로세스의 여러 부분을 처리하기 쉽게 하기 위해 `badgesmodel` 패키지를 노출합니다. 중요한 노출된 객체들:
-- badgesmodel.PluginPath (`/com.mattermost.badges`): 플러그인의 기본 URL(플러그인 ID)입니다.
+- badgesmodel.PluginPath (`/com.okrbest.badges`): 플러그인의 기본 URL(플러그인 ID)입니다.
 - badgesmodel.PluginAPIPath (`/papi/v1`): 플러그인 API 경로입니다.
 - badgesmodel.PluginAPIPathEnsure (`/ensure`): 확보 엔드포인트 경로입니다.
 - badgesmodel.PluginAPIPathGrant (`/grant`): 부여 엔드포인트 경로입니다.
@@ -137,7 +139,7 @@
 - badgesmodel.ImageTypeEmoj (`emoji`): 이모지 이미지 타입입니다. 다른 이미지 타입도 고려되지만 이모지 사용을 권장합니다.
 
 ### 배지 확보
-URL: `/com.mattermost.badges/papi/v1/ensure`
+URL: `/com.okrbest.badges/papi/v1/ensure`
 
 Method: `POST`
 
@@ -159,7 +161,7 @@ Body 예시:
 배지 확보는 배지가 아직 존재하지 않는 경우 배지를 생성하고 ID를 포함한 배지 목록을 반환합니다. 배지가 존재하는지 확인하기 위해 배지의 이름만 확인합니다.
 
 ### 배지 부여
-URL: `/com.mattermost.badges/papi/v1/grant`
+URL: `/com.okrbest.badges/papi/v1/grant`
 
 Method: `POST`
 
