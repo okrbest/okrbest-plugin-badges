@@ -1,1 +1,4 @@
+# Keep LF in the working tree regardless of core.autocrlf, so manifest hashes match.
+* text=auto eol=lf
+
 server/manifest.go linguist-generated=true
