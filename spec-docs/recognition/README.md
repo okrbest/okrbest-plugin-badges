@@ -8,6 +8,7 @@ OKR.BEST 메신저에서 감사와 칭찬을 주고받는 기능의 벤치마킹
 | [01-benchmark.md](01-benchmark.md) | Matter·Teamflect·Recognize 기능 비교와 차별화 기회 |
 | [02-design.md](02-design.md) | 목적, 목표·비목표, 제약, 접근 방식, 기능·권한·데이터·인터페이스 설계, 성공 지표 |
 | [03-roadmap.md](03-roadmap.md) | 0~6단계 구현 순서와 단계별 완료 기준, 개시 기준, 개시 이후 확장 후보 |
+| [HANDOFF.md](HANDOFF.md) | 다음 작업자를 위한 시작 안내 |
 
 ## 핵심 결정
 
