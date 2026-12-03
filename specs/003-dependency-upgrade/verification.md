@@ -68,3 +68,21 @@
 - T020 단계 검사: go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0.
   - `main.js` 3,725,304 bytes(단계 ② 2,705,060). 번들에 들어가는 mattermost-redux 11의 새 의존성 때문이다(plan Performance Goals, 기록만).
   - `npm audit`: 전체 24(**critical 0**, high 0, moderate 24, low 0).
+
+## 단계 ④ React 계열(T021~T027)
+
+- T021: react·react-dom 19.3.1, react-intl 7.1.14(dependencies → devDependencies), `@types/react`·`@types/react-dom` 19.3.0(호스트와 같은 판), core-js 3.51.0(템플릿 판), memoize-one 6.0.0(최신, 유지), react-custom-scrollbars 4.2.1(유지).
+  - 제거: `@emotion/react`, `@emotion/core`, `babel-plugin-typescript-to-proptypes`(Babel 설정에서도 제거), `@types/react-intl`, 그리고 `webapp/src`에서 쓰지 않는 `@types/react-router-dom`·`@types/react-transition-group`(FR-009).
+  - `@types/react-bootstrap`은 빼지 않고 호스트와 같은 0.32.37로 올림. `badge_list.tsx`가 `Tooltip`·`OverlayTrigger` 타입을 쓰고, 호스트도 같은 타입 판을 쓴다(research.md R4 "호스트와 같은 판의 타입").
+  - `npm ls`의 `react-custom-scrollbars` peer 범위(`^16` 이하) 불일치는 React 17일 때도 같았고 `--legacy-peer-deps` 설치 방식에서 무시된다. 소스는 클래스 컴포넌트·콜백 ref만 쓴다(research.md).
+  - tsc 오류 0건(React 19 타입에서 새 오류 없음).
+- RED(이 단계의 실패 검사): quickstart 4절 번들 검사 `bundled host libs: 6`(react-intl 6개 모듈), 제거 API 검색 1건(`src/components/utils/emoji.tsx:49` `defaultProps`).
+- T022: externals에 `react-dom: ReactDOM`, `react/jsx-runtime: ReactJSXRuntime`, `react-intl: ReactIntl` 추가.
+- T023: `RenderEmoji`의 `defaultProps`(`emojiStyle: {}`, `size: 16`, 쓰이지 않는 `emoji: ''`)를 기본 매개변수 `emojiStyle = {}`, `size = 16`으로 옮김. 렌더 결과는 같다.
+- T024: preset-react `runtime: 'automatic'`, tsconfig `jsx: react-jsx`, `.eslintrc.json`에 템플릿의 `react/jsx-uses-react`·`react/react-in-jsx-scope` off 추가. 템플릿의 `src/jsx_runtime.ts` 우회 파일은 가져오지 않음. 기존 `import React`는 `React.CSSProperties` 등 타입 참조가 있고 lint가 요구하지 않아 그대로 둠.
+- T025: React 19·react-intl 7·react-redux 9 타입에서 고칠 오류 없음. `rhs_scrollbars.tsx`·`badge_list.tsx` 빌드 정상. 화면 동작은 T029에서 확인.
+- T026(SC-003·SC-004): 예전 경로 import 0, 제거 API 0(`defaultProps|findDOMNode|ReactDOM.render|contextTypes|childContextTypes`), 문자열 ref 0, `bundled host libs: 0`, externals `React, ReactIntl, ReactJSXRuntime, ReactRedux, Redux, ReactBootstrap, PropTypes`(`react-dom`은 소스가 import하지 않아 목록에 없음). 개발용 판: react 19.3.1, react-dom 19.3.1, react-intl 7.1.14, redux 5.0.1, react-redux 9.3.1 — 호스트 주 판(19, 19, 7, 5, 9)과 5/5 일치.
+- T027 단계 검사: go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0. 주석 문구 수정 뒤 lint·tsc·build·make dist를 다시 실행해 모두 0.
+  - `main.js` 3,664,208 bytes.
+  - `npm audit`: 전체 24(**critical 0**, high 0, moderate 24, low 0). 갱신 전 44(critical 2, high 7, moderate 25, low 10).
+  - Go 쪽 SC-008: `govulncheck` 실행 동의를 사용자에게 요청 중. 동의가 없으면 T034에서 푸시 후 Dependabot 수치로 판정한다.

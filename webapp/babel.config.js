@@ -16,15 +16,15 @@ module.exports = {
             useBuiltIns: 'usage',
             shippedProposals: true,
         }],
+
+        // The automatic runtime imports react/jsx-runtime, which webpack maps to the host's
+        // window.ReactJSXRuntime (OKR.BEST 12.2+).
         ['@babel/preset-react', {
-            runtime: 'classic',
+            runtime: 'automatic',
         }],
         ['@babel/preset-typescript', {
             allExtensions: true,
             isTSX: true,
         }],
-    ],
-    plugins: [
-        'babel-plugin-typescript-to-proptypes',
     ],
 };

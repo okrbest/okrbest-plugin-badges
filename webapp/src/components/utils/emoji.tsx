@@ -14,7 +14,8 @@ interface ComponentProps {
     emojiStyle?: React.CSSProperties;
 }
 
-const RenderEmoji = ({emojiName, emojiStyle, size}: ComponentProps) => {
+// React 19 ignores static default props on function components, so defaults live in the parameters.
+const RenderEmoji = ({emojiName, emojiStyle = {}, size = 16}: ComponentProps) => {
     const emojiMap = useSelector((state: GlobalState) => getEmojiMap(state));
 
     if (!emojiName) {
@@ -44,12 +45,6 @@ const RenderEmoji = ({emojiName, emojiStyle, size}: ComponentProps) => {
             }}
         />
     );
-};
-
-RenderEmoji.defaultProps = {
-    emoji: '',
-    emojiStyle: {},
-    size: 16,
 };
 
 export default React.memo(RenderEmoji);
