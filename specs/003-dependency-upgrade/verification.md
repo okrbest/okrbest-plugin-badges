@@ -115,4 +115,8 @@
   - 갱신 후: 같은 오류에 `(XX000)`이 붙는다.
   - 원인: `server/sqlstore/type_store.go:18-19`가 권한 정보(`can_grant`·`can_create`)를 `[]byte`로 jsonb 컬럼에 넘긴다. lib/pq는 `[]byte`를 바이너리 형식으로 보내고, PostgreSQL은 jsonb 바이너리의 첫 바이트를 판 번호로 읽는데 그 자리에 JSON의 `{`(123)가 온다. KV→SQL 이전 커밋(`c87faa5`)부터 있던 코드다.
   - 영향: 새 DB에서 배지 유형을 만들 수 없어 배지 만들기·부여·화면의 배지 표시를 확인할 수 없다.
+  - **해결(별도 국소 버그 수정, master `29bf4c9`)**: 분류 6(국소 버그 수정)으로 `fix/type-jsonb-binary` 브랜치에서 고쳤다. 권한 정보를 문자열(텍스트 JSON)로 넘기도록 `marshalPermissionScheme`을 바꿨고, 같은 함수를 쓰는 KV→SQL 유형 이전 경로도 함께 고쳐졌다. 이 브랜치는 그 위로 rebase했다.
+    - 회귀 테스트: `server/sqlstore/type_store_test.go`(`binary_parameters=yes`, 임시 스키마). 수정 전에는 위 오류로 실패했고(RED), 수정 후에는 통과했다(GREEN). `BADGES_TEST_POSTGRES_DSN`이 없으면 건너뛴다. DSN은 실행할 때 서버 설정에서 읽고 저장소에 두지 않는다.
+    - 독립 리뷰: Critical·Important 없음, 병합 가능. Minor M1(URL이 아닌 DSN 안내)은 반영했다. M2(KV 이전 경로 전용 테스트), M3(CI에서 Go 테스트를 돌리지 않음), M4(플러그인 RPC SQL 경로는 단위 테스트가 거치지 않음; 아래 실제 서버 확인으로 대신함), M5(강제 종료 시 임시 스키마가 남음)는 보류했다.
+    - rebase 후 확인: 게이트 7/7 통과, audit critical 0. 회귀 테스트도 0-3 의존성에서 통과했다. 갱신 후 배포판을 로컬 12.2.0에 다시 올렸고, `/createType`이 200을 돌려주며 `badge_types`에 권한 JSON이 올바르게 저장되었다.
 - 브라우저 확인: Playwright(호스트 e2e 도구)의 Chromium·Firefox는 시스템 라이브러리(`libnspr4`, `libnss3`, `libasound2t64`)가 없어 실행되지 않았다. 설치하려면 `sudo`가 필요하다.
