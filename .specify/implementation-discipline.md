@@ -88,7 +88,8 @@ Critical·Important 문제는 해결하고 다시 검사한다. 미해결 중요
 
 | 영역 | 명령 | 비고 |
 |---|---|---|
-| 서버 단위 | `go vet ./server/...`, `go test -race ./server/...` | 저장소 루트에서 실행한다 |
+| 서버 단위 | `go vet ./server/... ./badgesmodel/...`, `go test -race ./server/...` | 저장소 루트에서 실행한다 |
+| 서버 저장소 계층 | PostgreSQL을 띄워 `server/sqlstore`를 검사한다 | 자동화된 테스트 환경은 로드맵 0-4에서 만든다. 그 전에는 임시 PostgreSQL 컨테이너로 확인하고 결과를 기록한다 |
 | 서버 lint | `golangci-lint run ./server/...` | `.golangci.yml`은 v2 형식이므로 golangci-lint v2가 필요하다 |
 | 웹앱 | `cd webapp && npm run lint && npm run check-types && npm test` | jest는 `--passWithNoTests`로 실행한다 |
 | 빌드 | `make dist` | 서버 바이너리 3종과 웹앱 번들을 만든다 |
@@ -112,6 +113,10 @@ Critical·Important 문제는 해결하고 다시 검사한다. 미해결 중요
 | `npm test` | 0 | 통과. 테스트 파일이 없다 |
 | `npm run build` | 0 | 통과. 번들 크기(2.62 MiB) 권고 경고 3개 |
 | `make dist` | 0 | 배포판 생성 |
+
+SQL 저장소 통합 후(2026-12-03, develop 통합): 위 웹앱·빌드 결과가 같고, `make dist`는 linux·darwin의 amd64·arm64와 windows-amd64 바이너리를 만든다.
+`go vet`·`go test`는 통과했다(`server/sqlstore`도 테스트 파일 없음). 임시 PostgreSQL 16에서 마이그레이션, KV→SQL 이전(재실행 시 중복 없음), 부여 시각 기준 회수를 확인했다.
+golangci-lint v2 기준선은 아직 측정하지 않았다.
 
 서버와 웹앱에는 아직 테스트가 없으므로, 동작을 바꾸는 첫 기능에서 해당 영역의 테스트 환경을 함께 만든다.
 변경 전후에 같은 명령을 실행하고 실패 목록을 비교한다. 기준선 대비 새 실패가 0개인지 `verification.md`에 기록한다.

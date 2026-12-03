@@ -223,6 +223,9 @@ bash .specify/scripts/bash/upstream-sync.sh signals <hash>  # 현재 HEAD 기준
 | `README.md` | 한국어로 번역했다. 영어 원문은 `README_en.md`로 옮겼다 | 한국어 사용자를 위한 포크 |
 | `webapp/package-lock.json` | `81de54b`에서 삭제된 뒤 Node 24.13.1·npm 11.8.0으로 다시 만들었다 | 재현 가능한 설치 |
 | `webapp/package.json`, `webapp/tests/setup.tsx`, `.nvmrc` | `mattermost-webapp` git 의존성을 빼고 webpack·babel-loader를 올렸다. react-intl·memoize-one·react-custom-scrollbars를 추가했다 | Node 24에서 빌드하기 위해서, 그리고 다국어 지원 |
+| `server/store.go`, `server/store_atomic.go`(삭제), `server/sqlstore/` | KV store를 PostgreSQL 저장소로 바꿨다. 원본의 배지 회수를 SQL로 다시 구현했다(`DeleteOwnershipEntry`) | 트랜잭션이 필요한 기능(포인트 장부 등)의 기반 |
+| `server/api.go`, `server/command.go`, `server/utils.go`, `server/plugin.go` | `mattermost/server/public` 라이브러리로 옮기고 다이얼로그 요청 해석을 바꿨다. 쓰이지 않는 대시보드 API를 지웠다 | SQL 저장소 통합 |
+| `go.mod`, `go.sum`, `build/`, `Makefile`, `plugin.json` | Go 1.22·`mattermost/server/public`으로 올리고 arm64 빌드를 추가했다 | SQL 저장소 통합, ARM 서버 지원 |
 | `webapp/i18n/`, `webapp/src/` 컴포넌트 | 사용자 문자열을 react-intl 메시지(en·ko)로 옮겼다(PR #1 반영) | 한국어 지원 |
 | `.gitignore` | spec-workflow의 로컬 상태 무시 규칙을 추가했다 | 워크플로 도입 |
 | `AGENTS.md`, `CLAUDE.md` | 새로 만들었다(원본에는 없다) | 에이전트 문맥 파일 |

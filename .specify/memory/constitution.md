@@ -27,7 +27,9 @@ cherry-pick·adapt·exclude·spec·건너뜀 중 하나로 처리한다. 커밋�
 
 이 저장소는 Mattermost(OKR.BEST) 서버에 설치하는 Badges 플러그인이다. 영역은 다음과 같이 나뉜다.
 
-- `server/`: Go 플러그인 백엔드다. KV store 저장, HTTP API(`server/api.go`), 슬래시 명령, 봇 알림을 담당한다.
+- `server/`: Go 플러그인 백엔드다. HTTP API(`server/api.go`), 슬래시 명령, 봇 알림을 담당한다.
+  데이터는 PostgreSQL에 저장한다(`server/sqlstore/`, morph 마이그레이션). 처음 활성화할 때 예전 KV store 데이터를 한 번 옮긴다.
+  스키마는 `server/sqlstore/migrations/`에 새 번호로만 추가하고, 이미 배포한 마이그레이션은 고치지 않는다.
 - `webapp/`: React·TypeScript·Redux 웹앱 번들이다. 서버 API는 `webapp/src/client/`를 통해서만 호출한다.
 - `badgesmodel/`: 서버와 다른 플러그인이 함께 쓰는 공개 Go 모델이다. 필드를 바꾸면 호환성 변경으로 다룬다.
 - `build/`: Mattermost 플러그인 빌드 도구다. 원본 템플릿에서 온 파일이므로 필요한 경우에만 고친다.
@@ -116,6 +118,6 @@ UI 작업에 쓰는 디자인 스킬과 검증 절차는 [운영 문서](../../s
 - 실행 지침: [운영 문서](../../spec-docs/workflow.md), [구현 규율](../implementation-discipline.md)
 - 원본 반영: [원본 정책](../upstream-policy.md)과 `speckit-sync` 스킬
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.0.2 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
 
 <!-- spec-workflow v1.4.0 -->

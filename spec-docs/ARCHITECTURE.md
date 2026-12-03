@@ -430,6 +430,8 @@ type Subscription struct {
 
 ### 6.2 KV Store 키 구조
 
+> 2026-12-03부터 데이터는 PostgreSQL(`server/sqlstore/`)에 저장한다. 이 절의 KV 구조는 이전 판의 구조이며, 처음 활성화할 때 SQL로 한 번 옮기는 원본 데이터 형식으로만 남아 있다.
+
 Mattermost의 KV Store를 사용하여 데이터를 저장합니다.
 
 | 키 | 타입 | 설명 |
