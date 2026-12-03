@@ -221,7 +221,9 @@ bash .specify/scripts/bash/upstream-sync.sh signals <hash>  # 현재 HEAD 기준
 | 파일 | 수정 내용 | 이유 |
 |---|---|---|
 | `README.md` | 한국어로 번역했다. 영어 원문은 `README_en.md`로 옮겼다 | 한국어 사용자를 위한 포크 |
-| `webapp/package-lock.json` | 삭제되었다(`81de54b`) | 문서 커밋에 함께 포함되었다. 의도와 복원 여부를 확인해야 한다 |
+| `webapp/package-lock.json` | `81de54b`에서 삭제된 뒤 Node 24.13.1·npm 11.8.0으로 다시 만들었다 | 재현 가능한 설치 |
+| `webapp/package.json`, `webapp/tests/setup.tsx`, `.nvmrc` | `mattermost-webapp` git 의존성을 빼고 webpack·babel-loader를 올렸다. react-intl·memoize-one·react-custom-scrollbars를 추가했다 | Node 24에서 빌드하기 위해서, 그리고 다국어 지원 |
+| `webapp/i18n/`, `webapp/src/` 컴포넌트 | 사용자 문자열을 react-intl 메시지(en·ko)로 옮겼다(PR #1 반영) | 한국어 지원 |
 | `.gitignore` | spec-workflow의 로컬 상태 무시 규칙을 추가했다 | 워크플로 도입 |
 | `AGENTS.md`, `CLAUDE.md` | 새로 만들었다(원본에는 없다) | 에이전트 문맥 파일 |
 | `.github/workflows/workflow-check.yml` | 새로 만들었다(원본 CI는 `.circleci/`) | 워크플로 구성 검사 |

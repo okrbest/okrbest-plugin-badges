@@ -40,7 +40,8 @@
 
 - **브랜치 통합**: develop의 3개 커밋을 `master` 위에 다시 쌓는다(cherry-pick 또는 rebase). merge commit을 만들지 않는다. 원본 0.2.2의 수정(배지 회수 때 부여 시각까지 비교)이 SQL 저장소에도 들어가야 한다.
 - **플러그인 ID**: `com.okrbest.badges`로 바꾼다. 운영 중인 설치가 없으므로 데이터 이전은 하지 않는다. KV→SQL 이전 코드는 테스트 데이터로만 검증한다.
-- **lockfile**: `webapp/package-lock.json`이 커밋 `81de54b`에서 삭제되었다. 원본 판을 복원하거나 새로 만든 뒤 웹앱 기준선을 측정한다.
+- **Node·lockfile**: `.nvmrc`의 Node 24.13.1을 쓴다. `webapp/package-lock.json`은 이 판으로 다시 만들었고, 웹앱 기준선은 [구현 규율](../../.specify/implementation-discipline.md#이-프로젝트의-검증-수단)에 있다.
+- **다국어**: PR #1(react-intl, en·ko 메시지)을 master에 반영했다. 0-5에서는 남은 문자열(슬래시 명령·다이얼로그 등 서버 쪽)과 서버 i18n을 이어서 한다.
 - **lint**: `.golangci.yml`은 v2 형식이다. golangci-lint v2로 기준선을 측정한다.
 - **원본 동기화**: `upstream-master` 브랜치는 원본만 따라가는 mirror다. 자체 커밋을 넣지 않는다. develop 통합 뒤 `UPSTREAM_MIGRATION_PATHS`에 `server/sqlstore/migrations/`를 넣는다.
 

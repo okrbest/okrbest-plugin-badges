@@ -84,7 +84,7 @@ Critical·Important 문제는 해결하고 다시 검사한다. 미해결 중요
 
 ## 이 프로젝트의 검증 수단
 
-서버는 Go 모듈, 웹앱은 npm으로 관리한다. `make test`는 `webapp/node_modules`가 없으면 먼저 `npm install --ignore-scripts --legacy-peer-deps`를 실행한다.
+서버는 Go 모듈, 웹앱은 npm으로 관리한다. Node는 `.nvmrc`의 24.13.1을 쓴다(`nvm use`). `make test`는 `webapp/node_modules`가 없으면 먼저 `npm install --ignore-scripts --legacy-peer-deps`를 실행한다.
 
 | 영역 | 명령 | 비고 |
 |---|---|---|
@@ -103,8 +103,17 @@ Critical·Important 문제는 해결하고 다시 검사한다. 미해결 중요
 | `golangci-lint run ./server/...` | 3 | 미실행. 로컬 v1.64.8이 v2 설정을 거부했다 |
 | 웹앱 lint·타입·jest | - | 미측정. `webapp/package-lock.json`이 없고 `node_modules`도 설치되지 않았다 |
 
-서버에는 아직 테스트가 없으므로, 서버 동작을 바꾸는 첫 기능에서 해당 영역의 테스트 환경을 함께 만든다.
-웹앱 기준선은 의존성 설치 방법(lockfile 복원 여부)을 정한 뒤 처음 실행할 때 측정해서 이 표에 추가한다.
+웹앱 기준선(2026-12-03, Node 24.13.1·npm 11.8.0, lockfile 복원 후):
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| `npm run lint` | 0 | 통과 |
+| `npm run check-types` | 0 | 통과 |
+| `npm test` | 0 | 통과. 테스트 파일이 없다 |
+| `npm run build` | 0 | 통과. 번들 크기(2.62 MiB) 권고 경고 3개 |
+| `make dist` | 0 | 배포판 생성 |
+
+서버와 웹앱에는 아직 테스트가 없으므로, 동작을 바꾸는 첫 기능에서 해당 영역의 테스트 환경을 함께 만든다.
 변경 전후에 같은 명령을 실행하고 실패 목록을 비교한다. 기준선 대비 새 실패가 0개인지 `verification.md`에 기록한다.
 
 기록에는 명령, 검사 대상 커밋이나 작업 트리, 종료 코드, 결과, 한계를 포함한다.
