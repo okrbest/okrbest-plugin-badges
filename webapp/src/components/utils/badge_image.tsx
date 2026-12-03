@@ -1,8 +1,8 @@
 import React from 'react';
 
-import {Badge} from '../../types/badges';
-import RenderEmoji from '../utils/emoji';
 import {IMAGE_TYPE_ABSOLUTE_URL, IMAGE_TYPE_EMOJI} from '../../constants';
+import type {Badge} from '../../types/badges';
+import RenderEmoji from '../utils/emoji';
 
 type Props = {
     badge: Badge;

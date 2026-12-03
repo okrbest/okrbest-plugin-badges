@@ -1,17 +1,16 @@
 import React from 'react';
+import type {IntlShape} from 'react-intl';
+import {injectIntl} from 'react-intl';
 
 import {systemEmojis} from 'mattermost-redux/actions/emojis';
 
-import {injectIntl, IntlShape} from 'react-intl';
-
-import {BadgeID, AllBadgesBadge} from '../../types/badges';
-import Client from '../../client/api';
-
-import {RHSState} from '../../types/general';
-import {IMAGE_TYPE_EMOJI, RHS_STATE_DETAIL} from '../../constants';
-
 import AllBadgesRow from './all_badges_row';
 import RHSScrollbars from './rhs_scrollbars';
+
+import Client from '../../client/api';
+import {IMAGE_TYPE_EMOJI, RHS_STATE_DETAIL} from '../../constants';
+import type {BadgeID, AllBadgesBadge} from '../../types/badges';
+import type {RHSState} from '../../types/general';
 
 import './all_badges.scss';
 
@@ -61,7 +60,7 @@ class AllBadges extends React.PureComponent<Props, State> {
     onBadgeClick = (badge: AllBadgesBadge) => {
         this.props.actions.setRHSBadge(badge.id);
         this.props.actions.setRHSView(RHS_STATE_DETAIL);
-    }
+    };
 
     render() {
         const {intl} = this.props;

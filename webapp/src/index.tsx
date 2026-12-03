@@ -1,32 +1,25 @@
-import {Store} from 'redux';
-
-import {GlobalState} from 'mattermost-redux/types/store';
-
-import {GenericAction} from 'mattermost-redux/types/actions';
-
-import {getConfig} from 'mattermost-redux/selectors/entities/general';
-
-import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
 import React from 'react';
-
 import {createIntl, createIntlCache} from 'react-intl';
+import type {Store} from 'redux';
+
+import {getConfig} from 'mattermost-redux/selectors/entities/general';
+import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
+import type {GenericAction} from 'mattermost-redux/types/actions';
+import type {GlobalState} from 'mattermost-redux/types/store';
 
 import {openAddSubscription, openCreateBadge, openCreateType, openRemoveSubscription, setRHSView, setShowRHSAction} from 'actions/actions';
 
+import ChannelHeaderButton from 'components/channel_header_button';
 import RHS from 'components/rhs';
 
-import ChannelHeaderButton from 'components/channel_header_button';
-
-import Reducer from './reducers';
-
-import manifest from './manifest';
-
 // eslint-disable-next-line import/no-unresolved
-import {PluginRegistry} from './types/mattermost-webapp';
 import BadgeList from './components/user_popover/';
 import {RHS_STATE_ALL} from './constants';
 import {getMessages} from './i18n';
+import manifest from './manifest';
+import Reducer from './reducers';
+import type {PluginRegistry} from './types/mattermost-webapp';
 
 export default class Plugin {
     public async initialize(registry: PluginRegistry, store: Store<GlobalState, GenericAction>) {

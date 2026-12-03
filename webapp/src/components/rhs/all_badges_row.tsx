@@ -1,10 +1,9 @@
 import React from 'react';
-
 import {useIntl} from 'react-intl';
-
-import {AllBadgesBadge} from '../../types/badges';
-import BadgeImage from '../utils/badge_image';
 import {markdown} from 'utils/markdown';
+
+import type {AllBadgesBadge} from '../../types/badges';
+import BadgeImage from '../utils/badge_image';
 
 import './all_badges_row.scss';
 

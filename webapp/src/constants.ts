@@ -1,4 +1,4 @@
-import {PluginState, RHSState} from 'types/general';
+import type {PluginState, RHSState} from 'types/general';
 
 export const IMAGE_TYPE_EMOJI = 'emoji';
 export const IMAGE_TYPE_RELATIVE_URL = 'rel_url';

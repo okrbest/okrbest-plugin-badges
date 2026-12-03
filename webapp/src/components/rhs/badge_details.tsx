@@ -1,20 +1,18 @@
 import React from 'react';
+import type {IntlShape} from 'react-intl';
+import {injectIntl} from 'react-intl';
+import {markdown} from 'utils/markdown';
 
 import {systemEmojis} from 'mattermost-redux/actions/emojis';
 
-import {injectIntl, IntlShape} from 'react-intl';
-
-import {BadgeDetails, BadgeID, Ownership} from '../../types/badges';
-import Client from '../../client/api';
-
-import {RHSState} from '../../types/general';
-import {RHS_STATE_MY, RHS_STATE_OTHER} from '../../constants';
-import BadgeImage from '../utils/badge_image';
-
-import {markdown} from 'utils/markdown';
-
 import RHSScrollbars from './rhs_scrollbars';
 import UserRow from './user_row';
+
+import Client from '../../client/api';
+import {RHS_STATE_MY, RHS_STATE_OTHER} from '../../constants';
+import type {BadgeDetails, BadgeID, Ownership} from '../../types/badges';
+import type {RHSState} from '../../types/general';
+import BadgeImage from '../utils/badge_image';
 
 import './badge_details.scss';
 
@@ -85,7 +83,7 @@ class BadgeDetailsComponent extends React.PureComponent<Props, State> {
                 });
             }
         });
-    }
+    };
 
     onUserClick = (user: string) => {
         if (user === this.props.currentUserID) {
@@ -95,7 +93,7 @@ class BadgeDetailsComponent extends React.PureComponent<Props, State> {
 
         this.props.actions.setRHSUser(user);
         this.props.actions.setRHSView(RHS_STATE_OTHER);
-    }
+    };
 
     render() {
         const {intl} = this.props;

@@ -1,18 +1,18 @@
 import React from 'react';
+import type {IntlShape} from 'react-intl';
+import {injectIntl} from 'react-intl';
 
-import {UserProfile} from 'mattermost-redux/types/users';
 import {systemEmojis} from 'mattermost-redux/actions/emojis';
+import type {UserProfile} from 'mattermost-redux/types/users';
 
-import {injectIntl, IntlShape} from 'react-intl';
+import type {RHSState} from 'types/general';
 
-import {BadgeID, UserBadge} from '../../types/badges';
-import Client from '../../client/api';
-
-import {RHSState} from 'types/general';
-import {IMAGE_TYPE_EMOJI, RHS_STATE_DETAIL} from '../../constants';
-
-import UserBadgeRow from './user_badge_row';
 import RHSScrollbars from './rhs_scrollbars';
+import UserBadgeRow from './user_badge_row';
+
+import Client from '../../client/api';
+import {IMAGE_TYPE_EMOJI, RHS_STATE_DETAIL} from '../../constants';
+import type {BadgeID, UserBadge} from '../../types/badges';
 
 import './user_badges.scss';
 
@@ -79,7 +79,7 @@ class UserBadges extends React.PureComponent<Props, State> {
     onBadgeClick = (badge: UserBadge) => {
         this.props.actions.setRHSBadge(badge.id);
         this.props.actions.setRHSView(RHS_STATE_DETAIL);
-    }
+    };
 
     onRemoveBadge = (badge: UserBadge) => {
         if (!this.props.user) {
@@ -93,7 +93,7 @@ class UserBadges extends React.PureComponent<Props, State> {
                 });
             }
         });
-    }
+    };
 
     render() {
         const {intl} = this.props;

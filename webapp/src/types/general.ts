@@ -1,4 +1,4 @@
-import {BadgeID} from './badges';
+import type {BadgeID} from './badges';
 
 export type RHSState = string;
 

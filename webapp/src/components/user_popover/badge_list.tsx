@@ -1,20 +1,19 @@
-import {UserProfile} from 'mattermost-redux/types/users';
+import Client from 'client/api';
 import React from 'react';
-
-import {Tooltip, OverlayTrigger} from 'react-bootstrap';
-
-import {GlobalState} from 'mattermost-redux/types/store';
+import {Tooltip, OverlayTrigger} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's components/overlay_trigger wrapper is not exported to plugins
+import type {IntlShape} from 'react-intl';
+import {injectIntl} from 'react-intl';
+import {markdown} from 'utils/markdown';
 
 import {systemEmojis} from 'mattermost-redux/actions/emojis';
+import type {GlobalState} from 'mattermost-redux/types/store';
+import type {UserProfile} from 'mattermost-redux/types/users';
 
-import {injectIntl, IntlShape} from 'react-intl';
+import type {BadgeID, UserBadge} from 'types/badges';
+import type {RHSState} from 'types/general';
 
-import {BadgeID, UserBadge} from 'types/badges';
-import Client from 'client/api';
-import BadgeImage from '../utils/badge_image';
-import {RHSState} from 'types/general';
 import {IMAGE_TYPE_EMOJI, RHS_STATE_DETAIL, RHS_STATE_MY, RHS_STATE_OTHER} from '../../constants';
-import {markdown} from 'utils/markdown';
+import BadgeImage from '../utils/badge_image';
 
 import './badge_list.scss';
 
@@ -88,7 +87,7 @@ class BadgeList extends React.PureComponent<Props, State> {
         this.props.actions.setRHSView(RHS_STATE_OTHER);
         this.props.openRHS();
         this.props.hide();
-    }
+    };
 
     onBadgeClick = (badge: UserBadge) => {
         if (!this.props.openRHS) {
@@ -99,12 +98,12 @@ class BadgeList extends React.PureComponent<Props, State> {
         this.props.actions.setRHSView(RHS_STATE_DETAIL);
         this.props.openRHS();
         this.props.hide();
-    }
+    };
 
     onGrantClick = () => {
         this.props.actions.openGrant(this.props.user.username);
         this.props.hide();
-    }
+    };
 
     render() {
         const {intl} = this.props;

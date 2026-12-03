@@ -1,29 +1,26 @@
 // Copyright (c) 2017-present Mattermost, Inc. All Rights Reserved.
 // See License for license information.
 
+import React from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
-import {getCurrentUser} from 'mattermost-redux/selectors/entities/common';
-
-import React from 'react';
-
-import {getUser} from 'mattermost-redux/selectors/entities/users';
-
-import {GlobalState} from 'mattermost-redux/types/store';
-
 import {getCustomEmojiByName, getCustomEmojisByName} from 'mattermost-redux/actions/emojis';
+import {getCurrentUser} from 'mattermost-redux/selectors/entities/common';
+import {getUser} from 'mattermost-redux/selectors/entities/users';
+import type {GlobalState} from 'mattermost-redux/types/store';
 
-import IntlProviderWrapper from '../intl_provider_wrapper';
-
-import {getRHSBadge, getRHSUser, getRHSView} from 'selectors';
-import {RHS_STATE_ALL, RHS_STATE_DETAIL, RHS_STATE_OTHER, RHS_STATE_MY} from '../../constants';
-import {RHSState} from 'types/general';
 import {setRHSBadge, setRHSUser, setRHSView} from 'actions/actions';
-import {BadgeID} from 'types/badges';
+import {getRHSBadge, getRHSUser, getRHSView} from 'selectors';
 
-import UserBadges from './user_badges';
-import BadgeDetailsComponent from './badge_details';
+import type {BadgeID} from 'types/badges';
+import type {RHSState} from 'types/general';
+
 import AllBadges from './all_badges';
+import BadgeDetailsComponent from './badge_details';
+import UserBadges from './user_badges';
+
+import {RHS_STATE_ALL, RHS_STATE_DETAIL, RHS_STATE_OTHER, RHS_STATE_MY} from '../../constants';
+import IntlProviderWrapper from '../intl_provider_wrapper';
 
 const RHSContent: React.FC = () => {
     const dispatch = useDispatch();

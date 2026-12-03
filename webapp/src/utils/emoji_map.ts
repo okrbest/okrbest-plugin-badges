@@ -1,13 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {CustomEmoji} from 'mattermost-redux/types/emojis';
+import type {CustomEmoji} from 'mattermost-redux/types/emojis';
 
 import * as Emoji from './emoji';
 
 export default class EmojiMap {
     private customEmojis: Map<string, CustomEmoji>;
-    private customEmojisArray: [string, CustomEmoji][];
+    private customEmojisArray: Array<[string, CustomEmoji]>;
 
     constructor(customEmojis: Map<string, CustomEmoji>) {
         this.customEmojis = customEmojis;

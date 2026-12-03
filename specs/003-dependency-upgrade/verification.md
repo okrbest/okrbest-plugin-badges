@@ -36,3 +36,21 @@
   - GREEN: `grep -rn SlackAttachment --include=*.go server badgesmodel` 0건, `go build`·`go vet` 0, `go test -race` 통과.
 - T007 단계 검사: go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0. 웹앱 결과·`main.js` 크기(2,751,176)·audit(44/critical 2)는 기준선과 같다.
 - 범위: `git diff master -- badgesmodel/ server/sqlstore/ build/ Makefile .github/` 출력 없음.
+
+## 단계 ② 웹앱 빌드 도구(T008~T016)
+
+- T008: TypeScript 5.6.3(dependencies → devDependencies), Babel 7.29.7(core·preset-env·preset-react·preset-typescript), eslint 8.57.1, `@typescript-eslint` 7.18.0, `@mattermost/eslint-plugin` 1.1.0-0, eslint-plugin-import 2.32.0·react 7.37.5·react-hooks 4.6.0, jest 30.5.2 + jest-environment-jsdom 30.5.2, jest-junit 17, `@types/jest` 30.0.0, `@types/node` 24.19.2, webpack-cli 6.0.1, babel-loader 10.1.1, css-loader 7.1.5, style-loader 4.0.0.
+  - 제거: enzyme 3종, `@types/enzyme`, babel-eslint, babel-jest, `@emotion/babel-preset-css-prop`, `@babel/polyfill`, 개별 Babel proposal·syntax 플러그인 4개, `@babel/cli`, `@babel/runtime`, eslint-import-resolver-webpack, jest-canvas-mock.
+- T009: `babel.config.js`를 템플릿 preset 구성으로. JSX 런타임은 단계 ④까지 classic 유지. `babel-plugin-typescript-to-proptypes`는 단계 ④(T021)에서 패키지와 함께 뺀다.
+- T010: `tsconfig.json`을 템플릿 기준(`module: esnext`, `moduleResolution: bundler`, `types: [jest, node]`, `include: [src, tests]`)으로. `jsx: react`(단계 ④까지), 기존 `typeRoots`(`src/types`)는 유지.
+- T011: `.eslintrc.json`을 템플릿(`plugin:@mattermost/react`)으로. `react/jsx-uses-react`·`react/react-in-jsx-scope` 끄기는 JSX 런타임을 바꾸는 단계 ④(T024)에서 넣는다.
+- T012: jest 설정을 템플릿 기준(jsdom, `testEnvironmentOptions.url`)으로. `tests/setup.tsx`의 enzyme 설정 제거. `jest.resolver.js`(jest 26의 `node:` 접두사 우회)는 jest 30에서 필요 없어 삭제. `--passWithNoTests`는 테스트 0개라 유지.
+- T013: `webpack.config.js`의 `resolve.extensions`에서 webpack 5가 쓰지 않는 `'*'` 제거. SCSS(`.scss` 7개)와 PNG(`apple-sheet.png`)를 쓰므로 sass-loader·file-loader 규칙은 유지.
+- T014 RED: 새 규칙 기준 lint 172건(24개 파일) — import/order 106, consistent-type-imports 48, semi 10, react/jsx-indent 3, type-annotation-spacing 2, ban-ts-comment 1, no-restricted-imports 1, array-type 1. 타입 오류 0건.
+- T015 수정(동작 불변): `eslint --fix`로 167건 자동 수정(import 정리·세미콜론·타입 표기). 자동 수정 diff에서 import 외 변경은 `;`·공백·`Array<…>` 표기뿐임을 확인.
+  - `src/components/rhs/rhs_scrollbars.tsx`: JSX 닫는 괄호 줄바꿈(서식).
+  - `src/actions/actions.ts`: `@ts-ignore` 제거. `@ts-expect-error`로 바꾸자 TS2578(쓰지 않는 지시문)이 나와 지시문 자체가 필요 없음을 확인.
+  - **끈 규칙**: `src/components/user_popover/badge_list.tsx`의 `react-bootstrap` import 한 줄에서 `no-restricted-imports`. 규칙은 호스트 내부 래퍼(`components/overlay_trigger`)를 쓰라고 하지만 플러그인에는 제공되지 않는다. 바꾸면 툴팁 동작이 바뀐다(FR-007).
+- T016 단계 검사: go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0.
+  - `main.js` 2,705,060 bytes(기준선 2,751,176). build의 sass `legacy-js-api` 경고는 기준선에도 있다(14줄).
+  - `npm audit`: 전체 33(critical 2, high 1, moderate 30, low 0).

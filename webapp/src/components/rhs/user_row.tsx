@@ -1,13 +1,12 @@
 import React from 'react';
-
-import {useSelector} from 'react-redux';
-import {getUser} from 'mattermost-redux/selectors/entities/users';
-import {GlobalState} from 'mattermost-redux/types/store';
-import {UserProfile} from 'mattermost-redux/types/users';
-
 import {useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
-import {Ownership} from '../../types/badges';
+import {getUser} from 'mattermost-redux/selectors/entities/users';
+import type {GlobalState} from 'mattermost-redux/types/store';
+import type {UserProfile} from 'mattermost-redux/types/users';
+
+import type {Ownership} from '../../types/badges';
 
 import './user_row.scss';
 type Props = {

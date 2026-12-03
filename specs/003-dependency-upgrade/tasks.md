@@ -52,15 +52,15 @@ description: "003 서버 기준·의존성 갱신 실행 태스크"
 
 근거: [research.md R2](research.md#r2-웹앱-빌드-도구), [data-model.md 웹앱 도구 목표 판](data-model.md#웹앱-도구-목표-판템플릿-기준)
 
-- [ ] T008 [US2] `webapp/package.json`의 빌드 도구 판을 `data-model.md` 웹앱 도구 목표 판의 typescript, @babel/core 등, eslint / @typescript-eslint, @mattermost/eslint-plugin, jest / @types/jest, webpack-cli, babel-loader / css-loader / style-loader 행대로 올린다(Babel은 `data-model.md` 웹앱 도구 목표 판의 @babel/* 행에 적힌 패키지). 템플릿의 `jest-environment-jsdom`, `@types/node` 24를 더한다. `data-model.md` 제거하는 의존성 중 빌드 도구 항목(enzyme 3종, @types/enzyme, babel-eslint, @emotion/babel-preset-css-prop, @babel/polyfill, 개별 Babel proposal 플러그인)을 뺀다. 이 단계에서 react·redux·mattermost-redux 판은 그대로 둔다
-- [ ] T009 [P] [US2] `webapp/babel.config.js`를 템플릿 preset 구성(preset-env 템플릿 대상 브라우저, preset-react, preset-typescript)으로 바꾸고 emotion preset과 개별 proposal 플러그인을 뺀다. JSX 런타임 전환(automatic)은 T024에서 하므로 이 단계에서는 현재 런타임을 유지한다
-- [ ] T010 [P] [US2] `webapp/tsconfig.json`을 템플릿 기준(`moduleResolution: "bundler"`, `strict`, `isolatedModules`, `types: ["jest", "node"]`)으로 맞춘다. `jsx`는 T024 전까지 현재 값을 유지한다. 템플릿의 `@testing-library/jest-dom` 타입은 의존성이 없으므로 넣지 않는다
-- [ ] T011 [P] [US2] `webapp/.eslintrc.json`을 템플릿 파일로 바꾼다(`@mattermost/eslint-plugin` 규칙 묶음)
-- [ ] T012 [P] [US2] `webapp/package.json`의 `jest` 설정을 템플릿 기준(jsdom, `moduleNameMapper`, `setupFilesAfterEnv: tests/setup.tsx`)으로 바꾸고 enzyme 직렬화기를 뺀다. `webapp/tests/setup.tsx`(현재 enzyme 설정뿐)에서 enzyme 설정을 빼 최소 파일로 남기고, `webapp/jest.resolver.js`에서 제거한 의존성을 쓰는 부분을 정리한다
-- [ ] T013 [US2] `webapp/webpack.config.js`를 webpack-cli 6·babel-loader 10·css-loader 7·style-loader 4 옵션에 맞춘다. externals는 이 단계에서 바꾸지 않는다
-- [ ] T014 [US2] `cd webapp && npm install --ignore-scripts --legacy-peer-deps`로 `webapp/package-lock.json`을 다시 만든다. 완료 조건(RED): `npm run lint`·`npm run check-types`의 새 위반 목록을 `specs/003-dependency-upgrade/verification.md`에 기록한다
-- [ ] T015 [US2] `webapp/src/**`의 lint·타입 위반을 동작을 바꾸지 않는 수정(자동 수정, import 순서, 타입 표기)으로 고친다. 동작을 바꿔야 하는 규칙만 `webapp/.eslintrc.json`에서 끄고 규칙·이유를 `specs/003-dependency-upgrade/verification.md`에 기록한다(FR-008)
-- [ ] T016 [US2] 단계 검사 7개를 실행해 기록하고(GREEN), 단계 ② 커밋을 만든다(`build(003): upgrade webapp build tooling to template`)
+- [X] T008 [US2] `webapp/package.json`의 빌드 도구 판을 `data-model.md` 웹앱 도구 목표 판의 typescript, @babel/core 등, eslint / @typescript-eslint, @mattermost/eslint-plugin, jest / @types/jest, webpack-cli, babel-loader / css-loader / style-loader 행대로 올린다(Babel은 `data-model.md` 웹앱 도구 목표 판의 @babel/* 행에 적힌 패키지). 템플릿의 `jest-environment-jsdom`, `@types/node` 24를 더한다. `data-model.md` 제거하는 의존성 중 빌드 도구 항목(enzyme 3종, @types/enzyme, babel-eslint, @emotion/babel-preset-css-prop, @babel/polyfill, 개별 Babel proposal 플러그인)을 뺀다. 이 단계에서 react·redux·mattermost-redux 판은 그대로 둔다
+- [X] T009 [P] [US2] `webapp/babel.config.js`를 템플릿 preset 구성(preset-env 템플릿 대상 브라우저, preset-react, preset-typescript)으로 바꾸고 emotion preset과 개별 proposal 플러그인을 뺀다. JSX 런타임 전환(automatic)은 T024에서 하므로 이 단계에서는 현재 런타임을 유지한다
+- [X] T010 [P] [US2] `webapp/tsconfig.json`을 템플릿 기준(`moduleResolution: "bundler"`, `strict`, `isolatedModules`, `types: ["jest", "node"]`)으로 맞춘다. `jsx`는 T024 전까지 현재 값을 유지한다. 템플릿의 `@testing-library/jest-dom` 타입은 의존성이 없으므로 넣지 않는다
+- [X] T011 [P] [US2] `webapp/.eslintrc.json`을 템플릿 파일로 바꾼다(`@mattermost/eslint-plugin` 규칙 묶음)
+- [X] T012 [P] [US2] `webapp/package.json`의 `jest` 설정을 템플릿 기준(jsdom, `moduleNameMapper`, `setupFilesAfterEnv: tests/setup.tsx`)으로 바꾸고 enzyme 직렬화기를 뺀다. `webapp/tests/setup.tsx`(현재 enzyme 설정뿐)에서 enzyme 설정을 빼 최소 파일로 남기고, `webapp/jest.resolver.js`에서 제거한 의존성을 쓰는 부분을 정리한다
+- [X] T013 [US2] `webapp/webpack.config.js`를 webpack-cli 6·babel-loader 10·css-loader 7·style-loader 4 옵션에 맞춘다. externals는 이 단계에서 바꾸지 않는다
+- [X] T014 [US2] `cd webapp && npm install --ignore-scripts --legacy-peer-deps`로 `webapp/package-lock.json`을 다시 만든다. 완료 조건(RED): `npm run lint`·`npm run check-types`의 새 위반 목록을 `specs/003-dependency-upgrade/verification.md`에 기록한다
+- [X] T015 [US2] `webapp/src/**`의 lint·타입 위반을 동작을 바꾸지 않는 수정(자동 수정, import 순서, 타입 표기)으로 고친다. 동작을 바꿔야 하는 규칙만 `webapp/.eslintrc.json`에서 끄고 규칙·이유를 `specs/003-dependency-upgrade/verification.md`에 기록한다(FR-008)
+- [X] T016 [US2] 단계 검사 7개를 실행해 기록하고(GREEN), 단계 ② 커밋을 만든다(`build(003): upgrade webapp build tooling to template`)
 
 **Checkpoint**: 새 빌드 도구에서 웹앱 검사 4종 통과
 

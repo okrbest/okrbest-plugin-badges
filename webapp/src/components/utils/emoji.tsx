@@ -2,11 +2,11 @@
 // See LICENSE.txt for license information.
 import React from 'react';
 import {useSelector} from 'react-redux';
+import {getEmojiImageUrl} from 'utils/emoji';
 
-import {GlobalState} from 'mattermost-redux/types/store';
+import type {GlobalState} from 'mattermost-redux/types/store';
 
 import {getEmojiMap} from 'selectors';
-import {getEmojiImageUrl} from 'utils/emoji';
 
 interface ComponentProps {
     emojiName: string;

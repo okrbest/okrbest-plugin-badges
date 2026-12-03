@@ -1,14 +1,14 @@
-import {AnyAction, Dispatch} from 'redux';
+import ActionTypes from 'action_types/';
+import type {AnyAction, Dispatch} from 'redux';
 
+import {IntegrationTypes} from 'mattermost-redux/action_types';
+import {Client4} from 'mattermost-redux/client';
 import {getCurrentChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
-import {GetStateFunc} from 'mattermost-redux/types/actions';
-import {Client4} from 'mattermost-redux/client';
-import {IntegrationTypes} from 'mattermost-redux/action_types';
+import type {GetStateFunc} from 'mattermost-redux/types/actions';
 
-import ActionTypes from 'action_types/';
-import {BadgeID} from 'types/badges';
-import {RHSState} from 'types/general';
+import type {BadgeID} from 'types/badges';
+import type {RHSState} from 'types/general';
 
 /**
  * Stores`showRHSPlugin` action returned by
@@ -117,7 +117,6 @@ export async function clientExecuteCommand(dispatch: Dispatch<AnyAction>, getSta
     };
 
     try {
-        //@ts-ignore Typing in mattermost-redux is wrong
         const data = await Client4.executeCommand(command, args);
         dispatch(setTriggerId(data?.trigger_id));
     } catch (error) {

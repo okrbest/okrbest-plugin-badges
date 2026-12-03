@@ -1,5 +1,4 @@
 import React from 'react';
-
 import Scrollbars from 'react-custom-scrollbars';
 
 function renderView(props: any) {
@@ -7,7 +6,8 @@ function renderView(props: any) {
         <div
             {...props}
             className='scrollbar--view'
-        />);
+        />
+    );
 }
 
 function renderThumbHorizontal(props: any) {
@@ -15,7 +15,8 @@ function renderThumbHorizontal(props: any) {
         <div
             {...props}
             className='scrollbar--horizontal'
-        />);
+        />
+    );
 }
 
 function renderThumbVertical(props: any) {
@@ -23,7 +24,8 @@ function renderThumbVertical(props: any) {
         <div
             {...props}
             className='scrollbar--vertical'
-        />);
+        />
+    );
 }
 
 const RHSScrollbars = ({children}: {children: React.ReactNode[]}) => {

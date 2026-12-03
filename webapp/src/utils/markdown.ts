@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 
 export function markdown(text: string, siteURL?: string): React.ReactNode {
     const PostUtils = (window as any).PostUtils; // import the post utilities

@@ -1,7 +1,8 @@
-import {GenericAction} from 'mattermost-redux/types/actions';
-import {Channel, ChannelMembership} from 'mattermost-redux/types/channels';
-import React from 'react';
-import {Reducer} from 'redux';
+import type React from 'react';
+import type {Reducer} from 'redux';
+
+import type {GenericAction} from 'mattermost-redux/types/actions';
+import type {Channel, ChannelMembership} from 'mattermost-redux/types/channels';
 
 export interface PluginRegistry {
     registerPostTypeComponent(typeName: string, component: React.ElementType);

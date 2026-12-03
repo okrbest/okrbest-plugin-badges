@@ -3,23 +3,22 @@
 
 import React from 'react';
 import {connect} from 'react-redux';
-import {ActionCreatorsMapObject, bindActionCreators, Dispatch} from 'redux';
-
-import {GlobalState} from 'mattermost-redux/types/store';
-
-import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
+import type {ActionCreatorsMapObject, Dispatch} from 'redux';
+import {bindActionCreators} from 'redux';
 
 import {getCustomEmojisByName} from 'mattermost-redux/actions/emojis';
-
-import {setRHSView, setRHSBadge, setRHSUser, openGrant} from '../../actions/actions';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
+import type {GlobalState} from 'mattermost-redux/types/store';
 
 import {getShowRHS} from 'selectors';
-import {RHSState} from 'types/general';
-import {BadgeID} from 'types/badges';
 
-import IntlProviderWrapper from '../intl_provider_wrapper';
+import type {BadgeID} from 'types/badges';
+import type {RHSState} from 'types/general';
 
 import BadgeList from './badge_list';
+
+import {setRHSView, setRHSBadge, setRHSUser, openGrant} from '../../actions/actions';
+import IntlProviderWrapper from '../intl_provider_wrapper';
 
 function mapStateToProps(state: GlobalState) {
     return {

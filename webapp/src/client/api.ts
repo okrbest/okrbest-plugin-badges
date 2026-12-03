@@ -1,11 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import manifest from 'manifest';
+
 import {Client4} from 'mattermost-redux/client';
 import {ClientError} from 'mattermost-redux/client/client4';
 
-import manifest from 'manifest';
-import {AllBadgesBadge, BadgeDetails, BadgeID, UserBadge} from 'types/badges';
+import type {AllBadgesBadge, BadgeDetails, BadgeID, UserBadge} from 'types/badges';
 
 export default class Client {
     private url: string;
@@ -50,7 +51,7 @@ export default class Client {
         }
     }
 
-    private doPost = async (url: string, body: unknown, headers: {[x:string]: string} = {}) => {
+    private doPost = async (url: string, body: unknown, headers: {[x: string]: string} = {}) => {
         headers['X-Timezone-Offset'] = String(new Date().getTimezoneOffset());
 
         const options = {
@@ -75,9 +76,9 @@ export default class Client {
             status_code: response.status,
             url,
         });
-    }
+    };
 
-    private doGet = async (url: string, headers: {[x:string]: string} = {}) => {
+    private doGet = async (url: string, headers: {[x: string]: string} = {}) => {
         headers['X-Timezone-Offset'] = String(new Date().getTimezoneOffset());
 
         const options = {
@@ -98,5 +99,5 @@ export default class Client {
             status_code: response.status,
             url,
         });
-    }
+    };
 }

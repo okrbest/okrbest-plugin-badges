@@ -1,12 +1,11 @@
 import React from 'react';
+import {useIntl} from 'react-intl';
+import {markdown} from 'utils/markdown';
 
 import Client4 from 'mattermost-redux/client/client4';
 
-import {useIntl} from 'react-intl';
-
-import {UserBadge} from '../../types/badges';
+import type {UserBadge} from '../../types/badges';
 import BadgeImage from '../utils/badge_image';
-import {markdown} from 'utils/markdown';
 
 import './user_badge_row.scss';
 
