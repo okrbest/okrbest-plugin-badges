@@ -1,11 +1,10 @@
 import {combineReducers} from 'redux';
-
-import type {GenericAction} from 'mattermost-redux/types/actions';
+import type {AnyAction} from 'redux';
 
 import ActionTypes from '../action_types';
 import {RHS_STATE_MY} from '../constants';
 
-function showRHS(state = null, action: GenericAction) {
+function showRHS(state = null, action: AnyAction) {
     switch (action.type) {
     case ActionTypes.RECEIVED_SHOW_RHS_ACTION:
         return action.showRHSPluginAction;
@@ -14,7 +13,7 @@ function showRHS(state = null, action: GenericAction) {
     }
 }
 
-function rhsView(state = RHS_STATE_MY, action: GenericAction) {
+function rhsView(state = RHS_STATE_MY, action: AnyAction) {
     switch (action.type) {
     case ActionTypes.RECEIVED_RHS_VIEW:
         return action.data;
@@ -23,7 +22,7 @@ function rhsView(state = RHS_STATE_MY, action: GenericAction) {
     }
 }
 
-function rhsUser(state = null, action: GenericAction) {
+function rhsUser(state = null, action: AnyAction) {
     switch (action.type) {
     case ActionTypes.RECEIVED_RHS_USER:
         return action.data;
@@ -32,7 +31,7 @@ function rhsUser(state = null, action: GenericAction) {
     }
 }
 
-function rhsBadge(state = null, action: GenericAction) {
+function rhsBadge(state = null, action: AnyAction) {
     switch (action.type) {
     case ActionTypes.RECEIVED_RHS_BADGE:
         return action.data;

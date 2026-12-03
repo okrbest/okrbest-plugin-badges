@@ -5,9 +5,10 @@ import type {IntlShape} from 'react-intl';
 import {injectIntl} from 'react-intl';
 import {markdown} from 'utils/markdown';
 
+import type {GlobalState} from '@mattermost/types/store';
+import type {UserProfile} from '@mattermost/types/users';
+
 import {systemEmojis} from 'mattermost-redux/actions/emojis';
-import type {GlobalState} from 'mattermost-redux/types/store';
-import type {UserProfile} from 'mattermost-redux/types/users';
 
 import type {BadgeID, UserBadge} from 'types/badges';
 import type {RHSState} from 'types/general';

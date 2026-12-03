@@ -54,3 +54,17 @@
 - T016 단계 검사: go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0.
   - `main.js` 2,705,060 bytes(기준선 2,751,176). build의 sass `legacy-js-api` 경고는 기준선에도 있다(14줄).
   - `npm audit`: 전체 33(critical 2, high 1, moderate 30, low 0).
+
+## 단계 ③ Mattermost 웹앱 라이브러리와 redux(T017~T020)
+
+- T017: `mattermost-redux` 11.9.0, `@mattermost/types`·`@mattermost/client` 11.9.0, redux 5.0.1·react-redux 9.3.1(dependencies → devDependencies), `@types/react-redux` 제거. `npm ls redux`에 5.0.1 하나만 보임(모두 deduped).
+  - RED: `tsc` 오류 22건 — 예전 경로 모듈 없음(TS2307) 14건, `GenericAction` 없음(TS2305) 2건, `reselect` 모듈 없음 1건과 그에 딸린 암시적 any 5건.
+- T018: 타입 import를 `@mattermost/types/{store,users,channels,emojis}`로, `Client4` 클래스·`ClientError`를 `@mattermost/client`로 옮김. 그대로 두는 경로(`mattermost-redux/client`의 Client4 인스턴스, actions, selectors)는 유지.
+- T019:
+  - `GenericAction`(mattermost-redux 11에서 제거) → redux의 `AnyAction`(같은 모양: `type` + 임의 필드). `src/index.tsx`, `src/reducers/index.ts`, `src/types/mattermost-webapp/index.d.ts`.
+  - `reselect`는 예전에 mattermost-redux 5를 통해 간접 설치되던 패키지였다. 새 의존성을 더하지 않고 `mattermost-redux/selectors/create_selector`(reselect 4 기반, 첫 인자로 이름)로 바꿈(`src/selectors/index.ts`, selector 5개).
+  - `src/components/rhs/user_badge_row.tsx`: 12.2 타입에서 `UserCustomStatus.duration`이 필수가 됨. 요청 본문을 바꾸지 않으려고(FR-007) 값은 그대로 두고 `as UserCustomStatus`로 단언. **배지로 상태 설정 동작은 T029 화면 확인에서 확인한다.**
+  - GREEN: 예전 경로 import 0건(`grep -rnE "mattermost-redux/types/(store|users|channels|emojis)|mattermost-redux/client/client4" webapp/src`), tsc 0, lint 0.
+- T020 단계 검사: go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0.
+  - `main.js` 3,725,304 bytes(단계 ② 2,705,060). 번들에 들어가는 mattermost-redux 11의 새 의존성 때문이다(plan Performance Goals, 기록만).
+  - `npm audit`: 전체 24(**critical 0**, high 0, moderate 24, low 0).

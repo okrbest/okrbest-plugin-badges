@@ -2,7 +2,8 @@ import React from 'react';
 import {useIntl} from 'react-intl';
 import {markdown} from 'utils/markdown';
 
-import Client4 from 'mattermost-redux/client/client4';
+import {Client4} from '@mattermost/client';
+import type {UserCustomStatus} from '@mattermost/types/users';
 
 import type {UserBadge} from '../../types/badges';
 import BadgeImage from '../utils/badge_image';
@@ -30,7 +31,9 @@ const UserBadgeRow: React.FC<Props> = ({badge, onClick, isCurrentUser, onRemove}
                 <a
                     onClick={() => {
                         const c = new Client4();
-                        c.updateCustomStatus({emoji: badge.image, text: badge.name});
+
+                        // Keep the request body unchanged from before the upgrade (no duration field).
+                        c.updateCustomStatus({emoji: badge.image, text: badge.name} as UserCustomStatus);
                     }}
                 >
                     {intl.formatMessage({id: 'UserBadgeRow.setStatus', defaultMessage: 'Set status to this badge'})}

@@ -6,9 +6,10 @@ import {connect} from 'react-redux';
 import type {ActionCreatorsMapObject, Dispatch} from 'redux';
 import {bindActionCreators} from 'redux';
 
+import type {GlobalState} from '@mattermost/types/store';
+
 import {getCustomEmojisByName} from 'mattermost-redux/actions/emojis';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
-import type {GlobalState} from 'mattermost-redux/types/store';
 
 import {getShowRHS} from 'selectors';
 

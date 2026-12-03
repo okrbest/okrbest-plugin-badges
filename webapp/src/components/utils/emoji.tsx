@@ -4,7 +4,7 @@ import React from 'react';
 import {useSelector} from 'react-redux';
 import {getEmojiImageUrl} from 'utils/emoji';
 
-import type {GlobalState} from 'mattermost-redux/types/store';
+import type {GlobalState} from '@mattermost/types/store';
 
 import {getEmojiMap} from 'selectors';
 

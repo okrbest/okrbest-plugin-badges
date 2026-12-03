@@ -76,10 +76,10 @@ description: "003 서버 기준·의존성 갱신 실행 태스크"
 
 근거: [research.md R3](research.md#r3-mattermost-redux-11-경로)
 
-- [ ] T017 [US3] `webapp/package.json`에서 `mattermost-redux`를 11.9.0으로 올리고 `@mattermost/types`·`@mattermost/client` 11.9.0을 더한다(`data-model.md` 웹앱 도구 목표 판의 mattermost-redux, @mattermost/types, @mattermost/client 행). `mattermost-redux` 11.9가 redux 5에 의존하므로 redux·react-redux도 `data-model.md` 호스트 제공 라이브러리의 redux, react-redux 행의 목표 판으로 올려 `devDependencies`로 옮기고 `@types/react-redux`를 뺀다(research.md R3). `npm ls redux`에 판이 하나만 보여야 한다. lockfile을 다시 만들고, 완료 조건(RED): `npm run check-types`의 오류 목록을 `specs/003-dependency-upgrade/verification.md`에 기록한다
-- [ ] T018 [US3] `webapp/src/**`의 `mattermost-redux/types/{store,users,emojis,channels}` import를 `@mattermost/types/*`로, `mattermost-redux/client/client4`의 `Client4` 클래스 import를 `@mattermost/client`로 옮긴다(research.md R3 표, 약 14곳)
-- [ ] T019 [US3] 타입 검사에서 드러난 selector·action의 시그니처·반환 타입 변화와 redux 5·react-redux 9 타입 변화를 같은 동작을 유지하도록 `webapp/src/**`에서 맞춘다. 완료 조건: `grep -rnE "mattermost-redux/types/(store|users|channels|emojis)|mattermost-redux/client/client4" webapp/src` 0건
-- [ ] T020 [US3] 단계 검사 7개와 `npm audit` 집계를 실행해 기록하고(GREEN), 단계 ③ 커밋을 만든다(`build(003): migrate to mattermost-redux 11, redux 5 and @mattermost/types`)
+- [X] T017 [US3] `webapp/package.json`에서 `mattermost-redux`를 11.9.0으로 올리고 `@mattermost/types`·`@mattermost/client` 11.9.0을 더한다(`data-model.md` 웹앱 도구 목표 판의 mattermost-redux, @mattermost/types, @mattermost/client 행). `mattermost-redux` 11.9가 redux 5에 의존하므로 redux·react-redux도 `data-model.md` 호스트 제공 라이브러리의 redux, react-redux 행의 목표 판으로 올려 `devDependencies`로 옮기고 `@types/react-redux`를 뺀다(research.md R3). `npm ls redux`에 판이 하나만 보여야 한다. lockfile을 다시 만들고, 완료 조건(RED): `npm run check-types`의 오류 목록을 `specs/003-dependency-upgrade/verification.md`에 기록한다
+- [X] T018 [US3] `webapp/src/**`의 `mattermost-redux/types/{store,users,emojis,channels}` import를 `@mattermost/types/*`로, `mattermost-redux/client/client4`의 `Client4` 클래스 import를 `@mattermost/client`로 옮긴다(research.md R3 표, 약 14곳)
+- [X] T019 [US3] 타입 검사에서 드러난 selector·action의 시그니처·반환 타입 변화와 redux 5·react-redux 9 타입 변화를 같은 동작을 유지하도록 `webapp/src/**`에서 맞춘다. 완료 조건: `grep -rnE "mattermost-redux/types/(store|users|channels|emojis)|mattermost-redux/client/client4" webapp/src` 0건
+- [X] T020 [US3] 단계 검사 7개와 `npm audit` 집계를 실행해 기록하고(GREEN), 단계 ③ 커밋을 만든다(`build(003): migrate to mattermost-redux 11, redux 5 and @mattermost/types`)
 
 ### 단계 ④ React 계열(호스트 기준)
 

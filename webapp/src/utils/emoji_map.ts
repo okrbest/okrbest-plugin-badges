@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {CustomEmoji} from 'mattermost-redux/types/emojis';
+import type {CustomEmoji} from '@mattermost/types/emojis';
 
 import * as Emoji from './emoji';
 

@@ -1,12 +1,12 @@
 
 import React from 'react';
 import {createIntl, createIntlCache} from 'react-intl';
-import type {Store} from 'redux';
+import type {Store, AnyAction} from 'redux';
+
+import type {GlobalState} from '@mattermost/types/store';
 
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
-import type {GenericAction} from 'mattermost-redux/types/actions';
-import type {GlobalState} from 'mattermost-redux/types/store';
 
 import {openAddSubscription, openCreateBadge, openCreateType, openRemoveSubscription, setRHSView, setShowRHSAction} from 'actions/actions';
 
@@ -22,7 +22,7 @@ import Reducer from './reducers';
 import type {PluginRegistry} from './types/mattermost-webapp';
 
 export default class Plugin {
-    public async initialize(registry: PluginRegistry, store: Store<GlobalState, GenericAction>) {
+    public async initialize(registry: PluginRegistry, store: Store<GlobalState, AnyAction>) {
         const state = store.getState();
         const currentUser = getCurrentUser(state);
         const locale = (currentUser?.locale || 'ko').split('-')[0];

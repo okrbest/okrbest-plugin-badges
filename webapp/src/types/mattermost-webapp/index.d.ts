@@ -1,8 +1,7 @@
 import type React from 'react';
-import type {Reducer} from 'redux';
+import type {Reducer, AnyAction} from 'redux';
 
-import type {GenericAction} from 'mattermost-redux/types/actions';
-import type {Channel, ChannelMembership} from 'mattermost-redux/types/channels';
+import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 
 export interface PluginRegistry {
     registerPostTypeComponent(typeName: string, component: React.ElementType);
@@ -19,7 +18,7 @@ export interface PluginRegistry {
 
 type RegisterRightHandSidebarComponentReturn = {
     id: string;
-    showRHSPlugin: GenericAction;
-    hideRHSPlugin: GenericAction;
-    toggleRHSPlugin: GenericAction;
+    showRHSPlugin: AnyAction;
+    hideRHSPlugin: AnyAction;
+    toggleRHSPlugin: AnyAction;
 }

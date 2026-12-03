@@ -4,10 +4,11 @@
 import React from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
+import type {GlobalState} from '@mattermost/types/store';
+
 import {getCustomEmojiByName, getCustomEmojisByName} from 'mattermost-redux/actions/emojis';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/common';
 import {getUser} from 'mattermost-redux/selectors/entities/users';
-import type {GlobalState} from 'mattermost-redux/types/store';
 
 import {setRHSBadge, setRHSUser, setRHSView} from 'actions/actions';
 import {getRHSBadge, getRHSUser, getRHSView} from 'selectors';

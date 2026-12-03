@@ -3,8 +3,9 @@
 
 import manifest from 'manifest';
 
+import {ClientError} from '@mattermost/client';
+
 import {Client4} from 'mattermost-redux/client';
-import {ClientError} from 'mattermost-redux/client/client4';
 
 import type {AllBadgesBadge, BadgeDetails, BadgeID, UserBadge} from 'types/badges';
 

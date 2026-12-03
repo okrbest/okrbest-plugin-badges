@@ -3,7 +3,7 @@
 /* eslint-disable */
 
 import { Client4 } from 'mattermost-redux/client';
-import { CustomEmoji, Emoji, SystemEmoji } from 'mattermost-redux/types/emojis';
+import { CustomEmoji, Emoji, SystemEmoji } from '@mattermost/types/emojis';
 import memoize from 'memoize-one';
 
 import emojis from 'utils/emoji.json';

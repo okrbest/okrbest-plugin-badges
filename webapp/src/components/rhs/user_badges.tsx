@@ -2,8 +2,9 @@ import React from 'react';
 import type {IntlShape} from 'react-intl';
 import {injectIntl} from 'react-intl';
 
+import type {UserProfile} from '@mattermost/types/users';
+
 import {systemEmojis} from 'mattermost-redux/actions/emojis';
-import type {UserProfile} from 'mattermost-redux/types/users';
 
 import type {RHSState} from 'types/general';
 
