@@ -140,6 +140,14 @@
 - 콘솔 오류(관리자·멤버 세션 합계):
   - 호스트 403: 갱신 전 3건, 갱신 후 3건. 플러그인 요청이 아니며 두 판에 모두 나온다.
   - `/api/v4/emoji/name/<시스템 이모지>` 404: 갱신 전 46건, 갱신 후 0건. 예전 번들은 시스템 이모지도 사용자 정의 이모지 API로 찾았다.
-  - React 개발 모드 경고 `Each child in a list should have a unique "key" prop`: 두 판 모두 세션마다 1건. 프로필 팝오버를 열 때 나온다. 원인은 `webapp/src/components/user_popover/badge_list.tsx`가 key 없이 배열에 넣는 배지 요소다. 갱신 전부터 있던 플러그인 경고이며, 개발 모드 호스트에서만 출력된다. SC-005(플러그인 콘솔 오류 0건) 판정은 이 경고 처리 방침에 따른다.
+  - React 개발 모드 경고 `Each child in a list should have a unique "key" prop`: 두 판 모두 세션마다 1건. 프로필 팝오버를 열 때 나온다. 원인은 `webapp/src/components/user_popover/badge_list.tsx`가 key 없이 배열에 넣는 배지 요소다. 갱신 전부터 있던 플러그인 경고이며, 개발 모드 호스트에서만 출력된다.
+    - **해결(분류 6 국소 버그 수정, 이 브랜치 커밋 `9c0a35f`)**: 사용자가 별도 수정을 골랐다. master의 jest 26 환경은 `node:stream`을 해석하지 못해 컴포넌트 테스트를 하나도 돌릴 수 없으므로, 사용자 결정에 따라 테스트 환경이 갖춰진 이 브랜치에 별도 커밋으로 넣었다.
+    - 수정: 팝오버 배지 요소에 `key={`${badge.id}-${badge.time}`}`를 붙였다. 같은 배지를 여러 번 받을 수 있고(`multiple`), 서로 다른 배지의 부여 시각이 같을 수 있어 둘을 묶었다.
+    - 회귀 테스트: `webapp/src/components/user_popover/badge_list.test.tsx`. 수정 전에는 key가 null이라 실패했고(RED), 수정 후에는 통과한다. key를 `badge.id`만으로 바꾸면 실패하는 것도 확인했다.
+    - 독립 리뷰: Critical·Important 없음, 병합 가능. 같은 id 데이터를 테스트에 넣으라는 Minor는 반영했다. 다음 Minor는 보류했다.
+      - `rhs/user_badges.tsx:118`의 `key={badge.time}`, `rhs/badge_details.tsx:116`의 `key={ownership.time}`: 같은 밀리초에 동시에 부여할 때만 겹친다.
+      - 테스트가 `#contentContainer`의 첫 자식이라는 위치에 의존한다.
+    - 확인: 게이트 7/7 통과, audit critical 0. 다시 배포한 뒤 같은 화면 스크립트로 확인했다. 10개 항목이 모두 통과했고, key 경고는 0건이었다.
+  - 남은 콘솔 오류는 호스트 403(`/api/v4/trial-license/prev` 등) 3건뿐이다. 플러그인에서 나온 오류는 0건이다.
 - US1 시나리오 4(12.2 미만 서버에서 설치 거부): 12.2 미만 서버가 없어 미검증이다.
 - 스크린숏과 스크립트는 저장소 밖 임시 경로에 두었고, 저장소에는 넣지 않았다.
