@@ -92,3 +92,16 @@
 - T030(SC-001): `git -c core.autocrlf=false archive HEAD`(커밋 `8424929`)를 빈 디렉터리에 풀고 `npm ci --ignore-scripts --legacy-peer-deps`(0) 후 7개 검사 — go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0. **7/7 통과.** worktree 세션에서 저장소 밖으로 `git clone`하는 명령이 거부되어 `git archive`로 대신했다. 추적 파일만 들어 있고 `node_modules`·미추적 파일이 없다는 점은 새 clone과 같다.
 - T031(FR-011): `git diff --stat master -- badgesmodel/ server/sqlstore/ build/ Makefile .github/` 출력 없음. `plugin.json` `id` `com.okrbest.badges`, `version` `0.2.2` 그대로.
 - T032(SC-007): `node .specify/scripts/check-workflow-wiring.mjs` 종료 코드 0, `Workflow wiring OK: 3 integrations × 11 skills (fork)`.
+
+## 코드 리뷰(T033)
+
+- 방식: requesting-code-review. 독립 리뷰 서브에이전트(opus)에게 범위 `29832ed..8424929`, spec·plan·research·contracts·verification, ledger의 판단 기록을 넘겼다. 리뷰어는 gate를 직접 실행하지 않고, diff와 `node_modules`, 호스트 `export.ts`, 호스트의 사용자 상태 검증 코드, 빌드된 `dist/main.js`를 읽었다.
+- 결과: Critical 0, Important 0, Minor 5. 판정: "12.2 화면 확인(T029) 통과 후 병합 가능".
+- 리뷰어가 확인한 근거(요약): 번들의 externals가 호스트 전역을 가리키고 React·react-intl·`jsxDEV` 코드가 번들에 없다. debug 빌드도 `react/jsx-runtime`만 쓴다. 호스트 `CustomStatus.AreDurationAndExpirationTimeValid`가 빈 duration을 허용하므로 `as UserCustomStatus` 단언은 안전하다. `@mattermost/client` 11.9의 `Client4`는 예전과 같은 상대 URL·쿠키 인증·CSRF 방식이다. `create_selector`는 reselect 4와 같다. `react-custom-scrollbars`는 React 19에서 제거된 API를 쓰지 않는다. v0.6.0에서 쓰는 pluginapi 호출이 모두 남아 있다. lint 자동 수정은 형식만 바꿨다.
+- Minor 처리:
+  - 반영: `.eslintrc.json`의 `header/header: off` 이유를 남긴다 → 템플릿과 같은 설정이며, 이 포크의 소스는 라이선스 헤더 규칙을 따르지 않는다(`webapp/src`의 ts·tsx 30개 중 7개에만 헤더가 있다). 끄지 않으면 헤더가 없는 기존 파일 전부에 헤더를 추가해야 하는데, 이는 동작과 무관한 대량 변경이다(FR-008).
+  - 보류: `@mattermost/client`를 런타임 import하는데 devDependency에 있다. webpack이 모두 번들하므로 동작에는 영향이 없다.
+  - 보류: `src/index.tsx`의 선행 빈 줄과 위치가 어긋난 `import/no-unresolved` disable 주석(형식).
+  - 보류: 호스트 제공 라이브러리 판을 두 곳에서 관리한다(contracts에 이미 적혀 있다).
+  - 보류: 번들 크기 증가(이미 기록됨).
+- 리뷰어가 T029에서 확인하라고 한 항목: 프로필 팝오버의 react-bootstrap 툴팁, RHS 스크롤, "Set status to this badge", 사용자 지정 이모지 배지 표시.
