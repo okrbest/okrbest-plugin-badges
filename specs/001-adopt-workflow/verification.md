@@ -29,7 +29,8 @@
 `node .specify/scripts/check-ui-skills.mjs`:
 
 - Claude: frontend-design, web-design-guidelines, ui-ux-pro-max 모두 개인 범위에서 ok
-- Codex·Cursor: frontend-design, web-design-guidelines는 ok, ui-ux-pro-max는 missing. 홈 디렉터리를 바꾸는 설치이므로 실행하지 않았다
+- Codex·Cursor: frontend-design, web-design-guidelines는 ok. ui-ux-pro-max는 처음에 missing이었고, 사용자 동의를 받아
+  `npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -g -a codex cursor -y`로 설치한 뒤 다시 검사해서 ok를 확인했다
 
 ## 미검증 항목
 

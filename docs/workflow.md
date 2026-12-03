@@ -169,7 +169,7 @@ make dist          # 서버·웹앱 빌드와 배포판 생성
 
 | 스킬 | 역할 | 설치 범위 |
 |---|---|---|
-| `ui-ux-pro-max` | 빠진 UX 근거와 React 스택 지침을 검색한다 | 개인(`-g`). 2026-12-03 기준 Claude에만 있고 Codex·Cursor에는 없다 |
+| `ui-ux-pro-max` | 빠진 UX 근거와 React 스택 지침을 검색한다 | 개인(`-g`). Claude는 `~/.claude/skills`, Codex·Cursor는 `~/.agents/skills`(2026-12-03 설치) |
 | `frontend-design` | 새 화면의 정보 위계·레이아웃을 구체화한다 | 개인(`-g`) |
 | `web-design-guidelines` | 변경한 UI 코드의 접근성·포커스·반응형을 검토한다 | 개인(`-g`) |
 
