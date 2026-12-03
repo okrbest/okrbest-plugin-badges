@@ -148,11 +148,11 @@ func (p *Plugin) notifyGrant(badgeID badgesmodel.BadgeID, granter string, grante
 		if reason != "" {
 			dmText += "\nWhy? " + reason
 		}
-		dmAttachment := model.SlackAttachment{
+		dmAttachment := model.MessageAttachment{
 			Title: fmt.Sprintf("%sbadge granted!", image),
 			Text:  dmText,
 		}
-		model.ParseSlackAttachment(dmPost, []*model.SlackAttachment{&dmAttachment})
+		model.ParseMessageAttachment(dmPost, []*model.MessageAttachment{&dmAttachment})
 		err := p.mm.Post.DM(p.BotUserID, granted.Id, dmPost)
 		if err != nil {
 			p.mm.Log.Debug("dm error", "err", err)
@@ -166,11 +166,11 @@ func (p *Plugin) notifyGrant(badgeID badgesmodel.BadgeID, granter string, grante
 		if reason != "" {
 			text += "\nWhy? " + reason
 		}
-		attachment := model.SlackAttachment{
+		attachment := model.MessageAttachment{
 			Title: fmt.Sprintf("%sbadge granted!", image),
 			Text:  text,
 		}
-		model.ParseSlackAttachment(&basePost, []*model.SlackAttachment{&attachment})
+		model.ParseMessageAttachment(&basePost, []*model.MessageAttachment{&attachment})
 		for _, sub := range subs {
 			post := basePost.Clone()
 			post.ChannelId = sub
@@ -215,11 +215,11 @@ func (p *Plugin) notifyUngrant(badgeID badgesmodel.BadgeID, revoker string, revo
 
 		dmPost := &model.Post{}
 		dmText := fmt.Sprintf("@%s removed the %s`%s` badge from you.", revokerUser.Username, image, b.Name)
-		dmAttachment := model.SlackAttachment{
+		dmAttachment := model.MessageAttachment{
 			Title: fmt.Sprintf("%sbadge removed", image),
 			Text:  dmText,
 		}
-		model.ParseSlackAttachment(dmPost, []*model.SlackAttachment{&dmAttachment})
+		model.ParseMessageAttachment(dmPost, []*model.MessageAttachment{&dmAttachment})
 		err := p.mm.Post.DM(p.BotUserID, revokedUser.Id, dmPost)
 		if err != nil {
 			p.mm.Log.Debug("dm error", "err", err)

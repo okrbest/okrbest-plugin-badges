@@ -20,7 +20,7 @@ const manifestStr = `
   "release_notes_url": "https://github.com/larkox/mattermost-plugin-badges/releases/tag/v0.2.2",
   "icon_path": "assets/starter-template-icon.svg",
   "version": "0.2.2",
-  "min_server_version": "5.12.0",
+  "min_server_version": "12.2.0",
   "server": {
     "executables": {
       "darwin-amd64": "server/dist/plugin-darwin-amd64",

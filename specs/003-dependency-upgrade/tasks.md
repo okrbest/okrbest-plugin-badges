@@ -25,9 +25,9 @@ description: "003 서버 기준·의존성 갱신 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선 준비
 
-- [ ] T001 메인 체크아웃을 `master`로 돌린 뒤 `.worktrees/003-dependency-upgrade`에 `003-dependency-upgrade` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/003-dependency-upgrade"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 `specs/003-dependency-upgrade/`의 spec·plan·tasks가 보인다
-- [ ] T002 worktree에서 Node 24.13.1을 쓰고 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행한다. 완료 조건: 종료 코드 0
-- [ ] T003 변경 전 기준선을 측정해 `specs/003-dependency-upgrade/verification.md`를 만들고 기록한다: 단계 검사 7개, `node .specify/scripts/check-workflow-wiring.mjs`, `cd webapp && npm ls react react-dom react-intl redux react-redux --depth=0`, `npm audit --json`의 `metadata.vulnerabilities`(`data-model.md` 보안 취약점 집계.`critical` 등 갱신 전 행과 비교), `webapp/dist/main.js` 크기. 웹앱 테스트 파일이 0개라 `npm test`가 `--passWithNoTests`로 형식적으로 통과한다는 사실도 적는다. golangci-lint v2가 없으면 미실행으로 적는다
+- [X] T001 메인 체크아웃을 `master`로 돌린 뒤 `.worktrees/003-dependency-upgrade`에 `003-dependency-upgrade` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/003-dependency-upgrade"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 `specs/003-dependency-upgrade/`의 spec·plan·tasks가 보인다
+- [X] T002 worktree에서 Node 24.13.1을 쓰고 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행한다. 완료 조건: 종료 코드 0
+- [X] T003 변경 전 기준선을 측정해 `specs/003-dependency-upgrade/verification.md`를 만들고 기록한다: 단계 검사 7개, `node .specify/scripts/check-workflow-wiring.mjs`, `cd webapp && npm ls react react-dom react-intl redux react-redux --depth=0`, `npm audit --json`의 `metadata.vulnerabilities`(`data-model.md` 보안 취약점 집계.`critical` 등 갱신 전 행과 비교), `webapp/dist/main.js` 크기. 웹앱 테스트 파일이 0개라 `npm test`가 `--passWithNoTests`로 형식적으로 통과한다는 사실도 적는다. golangci-lint v2가 없으면 미실행으로 적는다
 
 ---
 
@@ -35,10 +35,10 @@ description: "003 서버 기준·의존성 갱신 실행 태스크"
 
 **Purpose**: 서버 쪽 기준을 12.2로 올린다. 이후 모든 스토리의 `make dist`와 서버 검사가 이 위에서 돈다. 근거: [research.md R1](research.md#r1-서버-플러그인-api-모듈-v060), [contracts/server-compatibility.md](contracts/server-compatibility.md)
 
-- [ ] T004 `plugin.json`의 `min_server_version`을 `12.2.0`으로 바꾸고 `make apply`로 `server/manifest.go`를 다시 만든다(`data-model.md` 최소 서버 판.`min_server_version`, 최소 서버 판.생성 값). 생성 파일은 손으로 고치지 않는다
-- [ ] T005 `go get github.com/mattermost/mattermost/server/public@v0.6.0`와 `go mod tidy`로 `go.mod`·`go.sum`을 갱신한다(`data-model.md` 서버 플러그인 API 모듈.`server/public`, 서버 플러그인 API 모듈.go 지시어). Go 모듈 경로는 바꾸지 않는다(서버 플러그인 API 모듈.Go 모듈 경로). 완료 조건(RED): `go build ./...`가 `undefined: model.SlackAttachment`로 실패하는 것을 기록한다
-- [ ] T006 `server/utils.go`의 `model.SlackAttachment` → `model.MessageAttachment`, `model.ParseSlackAttachment` → `model.ParseMessageAttachment`로 바꾼다. 완료 조건(GREEN): `grep -rn SlackAttachment --include=*.go server badgesmodel`이 0건이고 `go vet ./...`, `go test -race ./server/... ./badgesmodel/...`가 통과한다
-- [ ] T007 단계 검사 7개와 [quickstart.md 2절](quickstart.md#2-서버-기준sc-002)을 실행해 `specs/003-dependency-upgrade/verification.md`에 기록하고, 단계 ① 커밋을 만든다(`build(003): raise server baseline to 12.2 and server/public v0.6.0`). 웹앱 결과는 T003 기준선과 같아야 한다
+- [X] T004 `plugin.json`의 `min_server_version`을 `12.2.0`으로 바꾸고 `make apply`로 `server/manifest.go`를 다시 만든다(`data-model.md` 최소 서버 판.`min_server_version`, 최소 서버 판.생성 값). 생성 파일은 손으로 고치지 않는다
+- [X] T005 `go get github.com/mattermost/mattermost/server/public@v0.6.0`와 `go mod tidy`로 `go.mod`·`go.sum`을 갱신한다(`data-model.md` 서버 플러그인 API 모듈.`server/public`, 서버 플러그인 API 모듈.go 지시어). Go 모듈 경로는 바꾸지 않는다(서버 플러그인 API 모듈.Go 모듈 경로). 완료 조건(RED): `go build ./...`가 `undefined: model.SlackAttachment`로 실패하는 것을 기록한다
+- [X] T006 `server/utils.go`의 `model.SlackAttachment` → `model.MessageAttachment`, `model.ParseSlackAttachment` → `model.ParseMessageAttachment`로 바꾼다. 완료 조건(GREEN): `grep -rn SlackAttachment --include=*.go server badgesmodel`이 0건이고 `go vet ./...`, `go test -race ./server/... ./badgesmodel/...`가 통과한다
+- [X] T007 단계 검사 7개와 [quickstart.md 2절](quickstart.md#2-서버-기준sc-002)을 실행해 `specs/003-dependency-upgrade/verification.md`에 기록하고, 단계 ① 커밋을 만든다(`build(003): raise server baseline to 12.2 and server/public v0.6.0`). 웹앱 결과는 T003 기준선과 같아야 한다
 
 **Checkpoint**: 서버 기준 갱신 완료. SC-002 확인 가능
 
