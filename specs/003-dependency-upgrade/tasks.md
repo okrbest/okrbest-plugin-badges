@@ -103,8 +103,8 @@ description: "003 서버 기준·의존성 갱신 실행 태스크"
 
 **Independent Test**: [quickstart.md 7절](quickstart.md#7-okrbest-122-서버-화면-확인sc-005-us1)
 
-- [ ] T028 [US1] 사용자에게 OKR.BEST 12.2 서버 주소와 관리자 계정을 요청한다. 받은 정보는 저장소·`specs/003-dependency-upgrade/verification.md`·커밋 메시지에 쓰지 않는다. 화면 비교를 위해 갱신 전 배포판(`master`에서 `make dist`)도 준비해 먼저 설치해 본다. 갱신 전 배포판이 12.2(React 19 호스트)에서 켜지지 않거나 화면이 깨지면 그 사실을 기록하고, 코드에서 정리한 기대 동작(다섯 화면의 구성 요소와 부여 흐름)을 비교 기준으로 쓴다
-- [ ] T029 [US1] `dist/com.okrbest.badges-0.2.2.tar.gz`를 사용자 제공 서버에 설치·활성화하고 quickstart 7절의 다섯 화면과 슬래시 명령 부여 흐름을 콘솔을 연 채 확인한다. 결과(서버 판, 화면별 결과, 콘솔 오류 수)를 `specs/003-dependency-upgrade/verification.md`에 기록한다. US1 시나리오 4는 12.2 미만 서버가 없으면 미검증으로 남긴다. 화면이 깨지면 멈추고 사용자에게 묻는다
+- [X] T028 [US1] 사용자에게 OKR.BEST 12.2 서버 주소와 관리자 계정을 요청한다. 받은 정보는 저장소·`specs/003-dependency-upgrade/verification.md`·커밋 메시지에 쓰지 않는다. 화면 비교를 위해 갱신 전 배포판(`master`에서 `make dist`)도 준비해 먼저 설치해 본다. 갱신 전 배포판이 12.2(React 19 호스트)에서 켜지지 않거나 화면이 깨지면 그 사실을 기록하고, 코드에서 정리한 기대 동작(다섯 화면의 구성 요소와 부여 흐름)을 비교 기준으로 쓴다
+- [X] T029 [US1] `dist/com.okrbest.badges-0.2.2.tar.gz`를 사용자 제공 서버에 설치·활성화하고 quickstart 7절의 다섯 화면과 슬래시 명령 부여 흐름을 콘솔을 연 채 확인한다. 결과(서버 판, 화면별 결과, 콘솔 오류 수)를 `specs/003-dependency-upgrade/verification.md`에 기록한다. US1 시나리오 4는 12.2 미만 서버가 없으면 미검증으로 남긴다. 화면이 깨지면 멈추고 사용자에게 묻는다
 
 **Checkpoint**: SC-005 확인. 이 확인 전에는 기능을 완료로 판정하지 않는다
 
