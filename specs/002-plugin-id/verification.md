@@ -89,3 +89,4 @@
 
 - 1차: partial 1건(FR-007, HANDOFF 0-4 행에 KV→SQL 이전 검증 없음) → T020 추가
 - T020: HANDOFF 0-4 완료 기준에 문구 추가. 문서 변경이라 테스트 없이 구성 검사(`Workflow wiring OK`, 종료 코드 0)로 확인했다
+- 2차: 발견 0건. Converged
