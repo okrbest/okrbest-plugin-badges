@@ -84,3 +84,8 @@
 | SC-003 | 미검증 | 서버 없음. 빈 KV에서 KV→SQL 이전이 활성화를 막지 않는다는 판단은 코드 확인(`server/sqlstore/kv_migration.go`)만 했고, 실행 확인은 0-4로 넘긴다. 독립 리뷰도 같은 결론을 코드에서 확인했다 |
 | SC-004 | 통과 | quickstart 8 |
 | SC-005 | 통과 | quickstart 7 |
+
+## Converge (T018)
+
+- 1차: partial 1건(FR-007, HANDOFF 0-4 행에 KV→SQL 이전 검증 없음) → T020 추가
+- T020: HANDOFF 0-4 완료 기준에 문구 추가. 문서 변경이라 테스트 없이 구성 검사(`Workflow wiring OK`, 종료 코드 0)로 확인했다

@@ -140,3 +140,7 @@ T014 spec-docs/recognition/HANDOFF.md
 - 동작 테스트에는 구현 전 실패와 구현 후 통과를 연결한다. 문서·번역만 바꾸면 해당 없음과 이유를 기록한다.
 - 브랜치 마무리: 최신 검증과 converge 뒤에 진행한다. 남은 과제가 있으면 구현·리뷰·검증으로 돌아간다.
 - 원본 관련 변경이면 원본 SHA와 cherry-pick·adapt·exclude·spec·건너뜀·기준선 판정을 남긴다. 이 기능은 원본 커밋을 반영하지 않으므로 해당 없음이다.
+
+## Phase 7: Convergence
+
+- [X] T020 `spec-docs/recognition/HANDOFF.md` 0-4 행의 완료 기준에 "KV→SQL 이전 코드를 테스트 데이터로 검증한다"를 추가해 로드맵 0-4와 맞춘다 per FR-007 (partial)
