@@ -31,7 +31,7 @@
 | 0-4 검증 환경 | PostgreSQL을 띄워 저장소 계층을 검사하는 Go 테스트 환경, 웹앱 jest 환경, golangci-lint v2를 갖춘다 | 저장소 계층 테스트가 CI에서 돈다. 웹앱·서버 기준선을 구현 규율에 기록한다 |
 | 0-5 다국어 기반 | 웹앱 react-intl과 서버 i18n을 갖추고 기존 문자열을 ko·en으로 옮긴다(`spec-docs/i18n-task.md`) | 한국어 로캘에서 기존 화면에 영어 문자열이 남지 않는다 |
 | 0-6 배포 경로 | spec 034 방식으로 OKR.BEST 서버에 플러그인을 배포하는 경로를 만든다 | 스테이징 서버에 CI 산출물을 설치할 수 있다 |
-| 0-7 구성 정리 | `workflow.env`의 운영 문서 경로를 `spec-docs/workflow.md`로 맞추고, SQL 마이그레이션 경로를 원본 동기화 보호 대상에 넣는다 | 구성 검사가 통과한다 |
+| 0-7 구성 정리 | 운영 문서 경로(`spec-docs/workflow.md`)는 2026-12-03에 정리했다. develop을 통합한 뒤 `UPSTREAM_MIGRATION_PATHS`에 `server/sqlstore/migrations/`를 넣는다 | 구성 검사가 통과한다 |
 
 ## 1단계. 칭찬 핵심 (첫 파일럿)
 
