@@ -4,7 +4,7 @@
 ## 설치
 [GitHub](https://github.com/larkox/mattermost-plugin-badges/releases)에서 최신 릴리스를 다운로드하고 서버에 [수동으로 설치](https://developers.mattermost.com/integrate/plugins/server/hello-world/#installing-the-plugin)하세요.
 
-이 플러그인의 ID는 `com.okrbest.badges`입니다. 서버에 원본(Mattermost) Badges 플러그인이 설치되어 있으면 먼저 끄고 제거하세요. 두 플러그인은 같은 데이터베이스 테이블을 씁니다.
+이 플러그인의 ID는 `com.okrbest.badges`입니다. 서버에 원본(Mattermost) Badges 플러그인이나 예전 ID로 빌드한 이 플러그인이 설치되어 있으면 먼저 끄고 제거하세요. 두 플러그인은 같은 `/badges` 명령과 `badges` 봇을 쓰고, 예전 ID로 빌드한 이 플러그인과는 데이터베이스 테이블도 함께 씁니다. 원본 플러그인에 저장된 배지 데이터는 옮겨 오지 않습니다.
 
 ## 설정
 
