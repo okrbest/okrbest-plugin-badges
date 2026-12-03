@@ -112,9 +112,9 @@ description: "003 서버 기준·의존성 갱신 실행 태스크"
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T030 [quickstart.md 6절](quickstart.md#6-새-clone-검사sc-001)대로 새 clone에서 7개 검사를 실행하고 결과(7/7)를 `specs/003-dependency-upgrade/verification.md`에 기록한다(SC-001)
-- [ ] T031 [P] `git diff master -- badgesmodel/ server/sqlstore/ build/ Makefile .github/`가 비어 있고 `plugin.json`의 `id`·`version`이 그대로인지 확인해 기록한다(FR-011, [contracts/server-compatibility.md](contracts/server-compatibility.md#바뀌지-않는-것fr-011))
-- [ ] T032 [P] `node .specify/scripts/check-workflow-wiring.mjs`를 실행해 기록한다(SC-007)
+- [X] T030 [quickstart.md 6절](quickstart.md#6-새-clone-검사sc-001)대로 새 clone에서 7개 검사를 실행하고 결과(7/7)를 `specs/003-dependency-upgrade/verification.md`에 기록한다(SC-001)
+- [X] T031 [P] `git diff master -- badgesmodel/ server/sqlstore/ build/ Makefile .github/`가 비어 있고 `plugin.json`의 `id`·`version`이 그대로인지 확인해 기록한다(FR-011, [contracts/server-compatibility.md](contracts/server-compatibility.md#바뀌지-않는-것fr-011))
+- [X] T032 [P] `node .specify/scripts/check-workflow-wiring.mjs`를 실행해 기록한다(SC-007)
 - [ ] T033 requesting-code-review로 독립 리뷰를 받는다(diff, spec, contracts 전달. FR-007 화면 불변, FR-011 범위 중점). Critical·Important 지적을 해결하고 검사를 다시 실행해 `specs/003-dependency-upgrade/verification.md`에 기록한다
 - [ ] T034 `spec-docs/recognition/HANDOFF.md`·`spec-docs/recognition/03-roadmap.md`의 0-3 상태와 작업 환경 설명(Go 판, 웹앱 도구 판)을 갱신하고, `verification.md`에 SC-001~SC-008별 결과와 `npm audit` 전후 표를 정리해 문서 커밋을 만든다. T027에서 govulncheck를 실행하지 않았다면, 푸시를 사용자가 승인한 뒤 Dependabot 수치를 `data-model.md` 보안 취약점 집계 표의 갱신 후 행에 기록한다
 

@@ -86,3 +86,9 @@
   - `main.js` 3,664,208 bytes.
   - `npm audit`: 전체 24(**critical 0**, high 0, moderate 24, low 0). 갱신 전 44(critical 2, high 7, moderate 25, low 10).
   - Go 쪽 SC-008: `govulncheck` 실행 동의를 사용자에게 요청 중. 동의가 없으면 T034에서 푸시 후 Dependabot 수치로 판정한다.
+
+## 마무리 검사(T030~T032)
+
+- T030(SC-001): `git -c core.autocrlf=false archive HEAD`(커밋 `8424929`)를 빈 디렉터리에 풀고 `npm ci --ignore-scripts --legacy-peer-deps`(0) 후 7개 검사 — go vet 0, go test -race 0, lint 0, check-types 0, npm test 0(테스트 0개), build 0, make dist 0. **7/7 통과.** worktree 세션에서 저장소 밖으로 `git clone`하는 명령이 거부되어 `git archive`로 대신했다. 추적 파일만 들어 있고 `node_modules`·미추적 파일이 없다는 점은 새 clone과 같다.
+- T031(FR-011): `git diff --stat master -- badgesmodel/ server/sqlstore/ build/ Makefile .github/` 출력 없음. `plugin.json` `id` `com.okrbest.badges`, `version` `0.2.2` 그대로.
+- T032(SC-007): `node .specify/scripts/check-workflow-wiring.mjs` 종료 코드 0, `Workflow wiring OK: 3 integrations × 11 skills (fork)`.
