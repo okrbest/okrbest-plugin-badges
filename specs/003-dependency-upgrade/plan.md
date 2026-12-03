@@ -12,8 +12,8 @@
 
 1. **서버 기준**: `min_server_version` 12.2.0과 `make apply`. `server/public` v0.6.0(go 1.26.10)과 `go mod tidy`. 바뀐 API는 하나다. `model.SlackAttachment`·`ParseSlackAttachment`를 `MessageAttachment`·`ParseMessageAttachment`로 바꾼다(`server/utils.go`). 사전 시험에서 build·vet·test가 통과했다.
 2. **웹앱 빌드 도구**: TypeScript 5.6, Babel 7.29, webpack-cli 6, 로더, eslint 8.57 + `@mattermost/eslint-plugin`, jest 30 + jsdom으로 올린다. 설정 파일(`tsconfig.json`, `babel.config.js`, `.eslintrc.json`, jest 설정)은 템플릿을 따른다. 쓰지 않는 enzyme·emotion·`babel-eslint`를 뺀다.
-3. **Mattermost 웹앱 라이브러리**: `mattermost-redux`·`@mattermost/types`·`@mattermost/client` 11.9.0. 타입 import는 `@mattermost/types/*`로, `Client4` 클래스 import는 `@mattermost/client`로 옮긴다([research.md](research.md#r3-mattermost-redux-11-경로)).
-4. **React 계열(호스트 기준)**: React 19.3.1, react-intl 7.1.14, redux 5.0.1, react-redux 9.3.1을 개발용으로 맞춘다. 웹팩 externals에 `react-dom`·`react-intl`·JSX 런타임을 더한다([contracts/host-libraries.md](contracts/host-libraries.md)). `emoji.tsx`의 `defaultProps`를 기본 매개변수로 옮긴다.
+3. **Mattermost 웹앱 라이브러리**: `mattermost-redux`·`@mattermost/types`·`@mattermost/client` 11.9.0. `mattermost-redux` 11.9가 `redux ^5`에 직접 의존하므로 redux 5.0.1·react-redux 9.3.1도 이 단계에서 올린다. 타입 import는 `@mattermost/types/*`로, `Client4` 클래스 import는 `@mattermost/client`로 옮긴다([research.md](research.md#r3-mattermost-redux-11-경로)).
+4. **React 계열(호스트 기준)**: React·react-dom 19.3.1, react-intl 7.1.14를 개발용으로 맞춘다. 웹팩 externals에 `react-dom`·`react-intl`·JSX 런타임을 더한다([contracts/host-libraries.md](contracts/host-libraries.md)). `emoji.tsx`의 `defaultProps`를 기본 매개변수로 옮긴다.
 
 화면은 바꾸지 않는다. 끝으로 새 clone 검사와 사용자가 제공하는 12.2 서버의 화면 확인을 거친다([quickstart.md](quickstart.md)).
 
@@ -31,11 +31,11 @@
 
 **Project Type**: 서버 플러그인(Go 백엔드 + React 웹앱 번들)
 
-**Performance Goals**: 해당 없음. 번들은 호스트 제공 라이브러리를 빼므로 줄거나 같아야 한다(참고 기록)
+**Performance Goals**: 해당 없음. 번들 크기(`webapp/dist/main.js`)는 전후 값을 기록만 한다. 호스트 제공 라이브러리는 빠지지만, 번들에 들어가는 `mattermost-redux` 11.9의 새 의존성(lodash, moment-timezone 등) 때문에 커질 수 있다
 
 **Constraints**: 생성 파일은 `make apply`로만 만든다(원칙 II). 플러그인 ID·이름·판 번호·Go 모듈 경로·`build/`·Makefile·CI는 바꾸지 않는다(FR-011). 화면을 바꾸지 않는다(FR-007). 서버 주소·계정은 저장소에 기록하지 않는다(SC-005)
 
-**Scale/Scope**: Go 파일 1개 + `go.mod`·`go.sum`, 웹앱 설정 5개 + `package.json`·lockfile, 웹앱 import 이전 약 20곳(파일 약 15개), React 19 수정 1곳
+**Scale/Scope**: Go 파일 1개 + `go.mod`·`go.sum`, 웹앱 설정 5개 + `package.json`·lockfile, 웹앱 import 이전 14곳(그대로 두는 `mattermost-redux` import 25곳), React 19 수정 1곳
 
 ## Constitution Check
 
@@ -45,7 +45,7 @@
 |---|---|---|
 | I. 작업 브랜치·선형 반영 | 통과 | `003-dependency-upgrade`에서 작업하고 `--ff-only`로 반영한다. 단계 커밋 4개를 그대로 남긴다 |
 | II. 기존 아키텍처·규칙 | 통과 | `server/manifest.go`는 `make apply`로 만든다. `badgesmodel` 공개 계약은 바꾸지 않는다([contracts/server-compatibility.md](contracts/server-compatibility.md)). 보호 경로(`plugin.json`, `go.mod`, `webapp/package*.json`)의 포크 변경은 원본 동기화에서 유지한다 |
-| III. 도구·검사 통일 | 조건부 통과 | 구현 시작 시 기준선을 다시 잰다. 판이 바뀌면 lint 규칙 묶음도 바뀌므로 lint 결과는 "새 규칙 기준 0건"으로 판정하고, 끈 규칙은 이유를 기록한다(FR-008). Go 1.26.10은 모듈 캐시에 자동으로 받는다(설계에서 승인). golangci-lint는 기준선이 없어 미실행으로 기록한다 |
+| III. 도구·검사 통일 | 조건부 통과 | 웹앱에는 테스트 파일이 없어 `npm test`는 `--passWithNoTests`로 형식적으로 통과한다. verification.md에 "테스트 0개"를 함께 적는다. 구현 시작 시 기준선을 다시 잰다. 판이 바뀌면 lint 규칙 묶음도 바뀌므로 lint 결과는 "새 규칙 기준 0건"으로 판정하고, 끈 규칙은 이유를 기록한다(FR-008). Go 1.26.10은 모듈 캐시에 자동으로 받는다(설계에서 승인). golangci-lint는 기준선이 없어 미실행으로 기록한다 |
 | IV. 증거 | 통과 | 단계별 검사 결과와 SC별 결과를 `verification.md`에 남긴다. 이번 변경은 의존성·설정 변경이라 새 동작 테스트를 만들지 않고, 기존 테스트·타입 검사·빌드와 화면 확인으로 검증한다. SC-005는 사용자 서버에서 확인하기 전까지 완료로 판정하지 않는다 |
 | V. spec-kit·Superpowers 역할 | 통과 | tasks.md를 입력으로 구현 규율을 따른다 |
 | VI. 경로 이식성 | 통과 | 저장소 상대 경로만 쓴다. 서버 주소·계정·개인 경로를 산출물에 쓰지 않는다 |

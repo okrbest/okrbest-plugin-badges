@@ -34,13 +34,14 @@
   | `mattermost-redux/client/client4` | `@mattermost/client`(`Client4` 클래스) | 2 |
   | `mattermost-redux/types/actions`, `actions/*`, `selectors/entities/*`, `action_types`, `client` | 그대로 | 25 |
 
+- **함께 올리는 것**: `mattermost-redux` 11.9.0은 `redux ^5.0.0`과 `redux-thunk ^3`에 직접 의존한다(`npm view`, 2026-12-03). 최상위 redux를 4로 두면 redux 5가 따로 중첩 설치되어 `Dispatch`·`Store`·thunk 타입이 어긋난다. 그래서 redux 5.0.1과 그 타입에 맞는 react-redux 9.3.1을 이 단계에서 올린다(호스트 판, R4 표 기준).
 - **Rationale**: 11.9의 `mattermost-redux`에는 `types/actions`와 `client`(Client4 인스턴스 재수출)가 남아 있고, 엔티티 타입은 `@mattermost/types`로 옮겨졌다. 템플릿도 같은 구성을 쓴다.
 - **Alternatives considered**: 경로 별칭으로 예전 import를 살리기. 오래된 경로가 남아 SC-004를 어기므로 제외.
 - **남은 위험**: selector·action의 시그니처나 반환 타입이 바뀐 곳은 타입 검사에서 드러난다. 같은 동작을 유지하도록 맞춘다.
 
 ## R4. React 계열(호스트 기준)
 
-- **Decision**: 개발용 판을 호스트와 맞춘다. react·react-dom 19.3.1, `@types/react` 19.3.0, `@types/react-dom` 19, react-intl 7.1.14, redux 5.0.1, react-redux 9.3.1. 호스트 제공 라이브러리는 `devDependencies`로 두고 번들에 넣지 않는다([contracts/host-libraries.md](contracts/host-libraries.md)).
+- **Decision**: 개발용 판을 호스트와 맞춘다. react·react-dom 19.3.1, `@types/react` 19.3.0, `@types/react-dom` 19, react-intl 7.1.14, redux 5.0.1, react-redux 9.3.1. redux·react-redux는 R3의 이유로 단계 ③에서 먼저 올리고, 단계 ④는 React·react-dom·react-intl·JSX 런타임을 다룬다. 호스트 제공 라이브러리는 `devDependencies`로 두고 번들에 넣지 않는다([contracts/host-libraries.md](contracts/host-libraries.md)).
 - **Rationale**: 호스트 `webapp/channels/src/plugins/export.ts`가 `window.React`, `ReactDOM`, `ReactJSXRuntime`, `ReactIntl`, `Redux`, `ReactRedux`, `ReactBootstrap`, `ReactRouterDom`, `PropTypes`를 제공한다(2026-12-03 확인). 실행 판과 같은 판으로 타입·lint를 검사해야 한다(US3). 템플릿은 React 18.2지만 사용자가 호스트 기준을 택했다.
 - **React 19 점검 결과**: 웹앱 소스 검색에서 제거·무시 API 사용처는 함수 컴포넌트 `defaultProps` 1곳(`webapp/src/components/utils/emoji.tsx:49`)뿐이다. 문자열 ref, legacy context, `ReactDOM.render`, `findDOMNode`, `propTypes` 직접 사용은 없다. `defaultProps`는 기본 매개변수로 옮긴다. `babel-plugin-typescript-to-proptypes`는 React 19가 propTypes를 검사하지 않으므로 뺀다.
 - **유지하는 라이브러리**: `react-custom-scrollbars` 4.2.1(사용처 `webapp/src/components/rhs/rhs_scrollbars.tsx`)과 호스트 `react-bootstrap`의 `Tooltip`·`OverlayTrigger`(사용처 `webapp/src/components/user_popover/badge_list.tsx`)는 빌드와 화면에서 확인한다. 동작하지 않으면 멈추고 사용자에게 묻는다.
@@ -60,7 +61,8 @@
   - `npm audit`(현재 lockfile): 전체 44건, critical 2(form-data, mattermost-redux), high 7, moderate 25, low 10.
   - GitHub Dependabot: 41건, 모두 npm(critical 1, high 23, moderate 13, low 4). Go 경고 없음.
 - **Rationale**: 두 출처는 집계 방식이 달라 숫자가 다르다. 둘 다 기록한다. critical 두 건은 각각 `mattermost-redux` 5.33과 그 의존성(form-data)에서 오므로 단계 3에서 사라질 것으로 예상한다.
-- **Go**: Dependabot 경고가 없다. `govulncheck`는 모듈 캐시에 도구를 받아야 하므로 실행 전 사용자에게 확인하고, 실행하지 않으면 미검증으로 기록한다.
+- **Go**: 갱신 전 Dependabot 경고가 없다. 갱신 후 판정은 ① `govulncheck`(모듈 캐시에 도구를 받으므로 실행 전 사용자 동의) ② 동의가 없으면 푸시 후 Dependabot 수치(푸시는 사용자 승인 후) 순서로 한다. 둘 다 없으면 서버 쪽 SC-008은 미검증으로 기록한다.
+- **번들 크기**: `webapp/dist/main.js` 크기를 갱신 전후로 기록한다(목표 아님).
 
 ## R7. 화면 검증 서버
 

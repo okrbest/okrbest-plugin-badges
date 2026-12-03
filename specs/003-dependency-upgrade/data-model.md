@@ -34,6 +34,7 @@
 | react-redux | 7.2.3 | 9.3.1 | 9.3.1 | ✓ |
 
 - 규칙: 주 판이 호스트와 같다. 번들 모듈 목록에 이 라이브러리 구현이 없다.
+- 갱신 단계: redux·react-redux는 단계 ③(`mattermost-redux` 11.9가 redux 5에 의존), react·react-dom·react-intl은 단계 ④.
 
 ## 웹앱 도구 목표 판(템플릿 기준)
 
@@ -42,7 +43,7 @@
 | mattermost-redux | 5.33.1 | 11.9.0 |
 | @mattermost/types, @mattermost/client | 없음 | 11.9.0 |
 | typescript | 4.9.5 | 5.6.3 |
-| @babel/core 등 | 7.13 | 7.29.x |
+| @babel/core, @babel/cli, @babel/runtime, @babel/preset-env, @babel/preset-react, @babel/preset-typescript | 7.13 | 7.29.x(템플릿 판) |
 | eslint / @typescript-eslint | 7.24.0 / 4.22.0 | 8.57.1 / 7.18.0 |
 | @mattermost/eslint-plugin | 없음 | 1.1.0-0 |
 | jest / @types/jest | 26.6.3 / 26.0.22 | 30.5.2 / 30.0.0 |

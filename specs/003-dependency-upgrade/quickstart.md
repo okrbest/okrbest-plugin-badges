@@ -26,7 +26,7 @@ cd ..
 make dist
 ```
 
-- 기대: 모두 종료 코드 0. `make dist`가 `dist/com.okrbest.badges-0.2.2.tar.gz`를 만든다.
+- 기대: 모두 종료 코드 0. 웹앱 테스트 파일이 없으면 `npm test`는 형식적 통과이므로 그 사실을 함께 적는다. `make dist`가 `dist/com.okrbest.badges-0.2.2.tar.gz`를 만든다.
 - 단계 ①만 끝난 상태에서는 웹앱이 바뀌지 않았으므로 웹앱 결과가 기준선과 같아야 한다.
 
 ## 2. 서버 기준(SC-002)
