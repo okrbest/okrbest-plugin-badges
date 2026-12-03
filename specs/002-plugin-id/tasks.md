@@ -93,8 +93,8 @@ description: "002 플러그인 ID 변경 실행 태스크"
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T016 requesting-code-review로 독립 리뷰를 받는다(입력: `master..HEAD` diff, spec.md, contracts/plugin-path.md). Critical·Important 문제를 receiving-code-review로 처리한다. 독립 리뷰를 못 하면 한계를 기록한다
-- [ ] T017 [quickstart.md](quickstart.md) 1~8단계를 실행하고 verification.md에 명령·종료 코드·결과, SC-001~SC-005 판정, 기준선 대비 새 실패 수를 기록한다. 서버가 없으면 SC-003은 미검증으로 적는다. 함께 확인한다: `git diff master -- plugin.json`이 `id` 줄만 바꿨다(FR-008). 빈 KV에서 KV→SQL 이전이 활성화를 막지 않는다는 판단은 코드 확인(`server/sqlstore/kv_migration.go`)만 했고 실행 확인은 0-4로 넘긴다고 적는다(spec.md Edge Cases 둘째 항목)
+- [X] T016 requesting-code-review로 독립 리뷰를 받는다(입력: `master..HEAD` diff, spec.md, contracts/plugin-path.md). Critical·Important 문제를 receiving-code-review로 처리한다. 독립 리뷰를 못 하면 한계를 기록한다
+- [X] T017 [quickstart.md](quickstart.md) 1~8단계를 실행하고 verification.md에 명령·종료 코드·결과, SC-001~SC-005 판정, 기준선 대비 새 실패 수를 기록한다. 서버가 없으면 SC-003은 미검증으로 적는다. 함께 확인한다: `git diff master -- plugin.json`이 `id` 줄만 바꿨다(FR-008). 빈 KV에서 KV→SQL 이전이 활성화를 막지 않는다는 판단은 코드 확인(`server/sqlstore/kv_migration.go`)만 했고 실행 확인은 0-4로 넘긴다고 적는다(spec.md Edge Cases 둘째 항목)
 - [ ] T018 speckit-converge로 명세와 구현의 차이를 확인한다. 남은 일은 이 파일에 태스크로 추가한다
 - [ ] T019 finishing-a-development-branch로 마무리한다. `master`에 `--ff-only`로 반영하고, 병합 후 로드맵 0-2에 완료 날짜를 적을지 사용자에게 확인한다. SC-003이 미검증이면 "완료(설치 미검증, 0-6 배포 경로에서 확인)"처럼 미검증을 함께 적는다. 확인하지 않은 설치를 완료로 쓰지 않는다. push는 사용자 확인 후 한다
 

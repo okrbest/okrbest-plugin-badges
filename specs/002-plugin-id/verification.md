@@ -47,3 +47,40 @@
 - `TestManifestID`는 상수 값을 확인한다. 원본 동기화나 재생성으로 ID가 원본 값으로 돌아가는 사고를 잡으려고 둔다.
 - 로드맵 0-2 완료 기준에서 KV→SQL 이전 검증만 0-4로 옮기고, 설치·활성화 기준은 남겼다.
 - README 설치 안내는 FR-005를 지키려고 예전 ID 문자열 없이 "원본(Mattermost) Badges 플러그인"으로 적었다.
+
+## 코드 리뷰 (T016)
+
+| 항목 | 내용 |
+|---|---|
+| 방식 | requesting-code-review. 독립 리뷰 서브에이전트(opus)에 `214f676..ab2df53` diff, spec·plan·contracts·tasks, 실행 결정 목록을 전달했다 |
+| 판정 | With fixes. Critical 0, Important 1, Minor 4 |
+| Important 1 | README 설치 안내가 원본 플러그인과 "같은 DB 테이블을 쓴다"고 잘못 적었다. `upstream-master`에 `sqlstore`가 없고 데이터를 KV(`KVGet`)에 저장함을 확인했다. 안내를 "`/badges` 명령과 `badges` 봇이 겹치고, 예전 ID의 포크 빌드와만 테이블을 함께 쓰며, 원본 데이터는 옮기지 않는다"로 고치고 spec.md Edge Cases 첫 항목도 맞췄다(커밋 `35601ef`). 문서 변경이라 실패 테스트 대신 사실 확인과 SC-001 검색으로 검증했다 |
+| Minor(미반영) | HANDOFF 0-4 행에 KV→SQL 이전 검증 문구 없음 / README 설치 링크가 원본 릴리스(FR-008 범위 밖) / `plugin_id_test.go` 표 케이스 중복 / ARCHITECTURE.md 판 번호 0.2.1(기존 문제) |
+
+## 종단 검증 (T017, 커밋 `35601ef`)
+
+| quickstart | 명령 | 종료 코드 | 결과 |
+|---|---|---|---|
+| 1 | `go test -race -count=1 ./server/... ./badgesmodel/...` | 0 | `server` ok(테스트 2개), 나머지 테스트 없음 |
+| 1 | `go vet ./server/... ./badgesmodel/...` | 0 | 통과 |
+| 2 | `git grep -n 'com.mattermost.badges' -- plugin.json badgesmodel server webapp/src README.md README_en.md spec-docs/ARCHITECTURE.md spec-docs/plan.md` | 1 | 출력 없음 |
+| 3 | `make dist`(내부 `make apply`) 후 `git diff --exit-code server/manifest.go` | 0 | 커밋한 생성 파일과 같다 |
+| 4 | `npm run lint`·`npm run check-types`·`npm test` | 0·0·0 | 기준선과 같다 |
+| 5 | `make dist`, `tar -xzOf … plugin.json` | 0 | `dist/com.okrbest.badges-0.2.2.tar.gz` 1개, `"id": "com.okrbest.badges"`. 번들 `main.js`에 새 ID 1건, 예전 ID 0건 |
+| 6 | 서버 설치 | - | **미검증.** 이 환경에 OKR.BEST 서버와 관리자 계정이 없다 |
+| 7 | 로드맵 확인 | - | 0-4 완료 기준에 KV→SQL 이전 검증이 있다. 0-2에는 "0-4에서 한다"는 이월 표기만 있다 |
+| 8 | `node .specify/scripts/check-workflow-wiring.mjs` | 0 | `Workflow wiring OK` |
+| FR-008 | `git diff master -- plugin.json` | - | `id` 줄만 바뀌었다 |
+| - | `golangci-lint run ./server/...` | - | 미실행. 도구 없음(기준선과 같음) |
+
+기준선 대비 새 실패: 0개.
+
+## SC 판정
+
+| SC | 판정 | 근거 |
+|---|---|---|
+| SC-001 | 통과 | quickstart 2 |
+| SC-002 | 통과 | quickstart 5 |
+| SC-003 | 미검증 | 서버 없음. 빈 KV에서 KV→SQL 이전이 활성화를 막지 않는다는 판단은 코드 확인(`server/sqlstore/kv_migration.go`)만 했고, 실행 확인은 0-4로 넘긴다. 독립 리뷰도 같은 결론을 코드에서 확인했다 |
+| SC-004 | 통과 | quickstart 8 |
+| SC-005 | 통과 | quickstart 7 |
