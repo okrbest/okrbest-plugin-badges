@@ -50,7 +50,7 @@ description: "002 플러그인 ID 변경 실행 태스크"
 
 - [ ] T005 [US1] `plugin.json`의 `id`를 `com.okrbest.badges`로 바꾼다. 다른 필드(이름·판·URL)는 바꾸지 않는다(FR-008)
 - [ ] T006 [US1] `make apply`로 `server/manifest.go`를 다시 만든다. 손으로 고치지 않는다. `webapp/src/manifest.ts`는 바꾸지 않는다(research.md R2). 완료 조건: `TestManifestID` 통과
-- [ ] T007 [US1] 웹앱 검사(`cd webapp && npm run lint && npm run check-types && npm test`)와 `make dist`를 실행한다. 완료 조건: 기준선 대비 새 실패 0개, `dist/com.okrbest.badges-0.2.2.tar.gz` 안의 `plugin.json` ID가 `com.okrbest.badges`(quickstart 5단계). 커밋: `feat(002): ...`
+- [ ] T007 [US1] 웹앱 검사(`cd webapp && npm run lint && npm run check-types && npm test`)와 `make dist`를 실행한다. 완료 조건: 기준선 대비 새 실패 0개, `dist/com.okrbest.badges-0.2.2.tar.gz` 안의 `plugin.json` ID가 `com.okrbest.badges`(quickstart 5단계), 빌드한 `webapp/dist/main.js`에 `com.okrbest.badges`가 있고 `com.mattermost.badges`가 없다(FR-004). 커밋: `feat(002): ...`
 
 **Checkpoint**: 새 ID로 배포판이 만들어진다. 공개 경로 상수는 아직 예전 값이다.
 
@@ -80,7 +80,7 @@ description: "002 플러그인 ID 변경 실행 태스크"
 
 **Independent Test**: [quickstart.md](quickstart.md) 2·7단계
 
-- [ ] T010 [P] [US3] `README.md`, `README_en.md`의 `com.mattermost.badges`를 `com.okrbest.badges`로 바꾼다(`PluginPath` 설명, ensure·grant URL 예시)
+- [ ] T010 [P] [US3] `README.md`, `README_en.md`의 `com.mattermost.badges`를 `com.okrbest.badges`로 바꾼다(`PluginPath` 설명, ensure·grant URL 예시). 설치 안내에 "원본(Mattermost) Badges 플러그인이 설치되어 있으면 먼저 끄고 지운다. 두 플러그인은 같은 데이터 테이블을 쓴다"를 추가한다(spec.md Edge Cases 첫 항목). FR-005를 지키도록 안내 문장에 예전 ID 문자열을 쓰지 않는다
 - [ ] T011 [P] [US3] `spec-docs/ARCHITECTURE.md`의 Plugin ID 표, 배포판 경로, 스토어 키, API URL 예시를 새 ID로 바꾼다
 - [ ] T012 [P] [US3] `spec-docs/plan.md`의 API URL, 스토어 키, 클라이언트 URL, 웹소켓 이벤트 이름 예시를 새 ID로 바꾼다
 - [ ] T013 [P] [US3] `spec-docs/recognition/03-roadmap.md`에서 0-2 완료 기준의 KV→SQL 이전 검증을 빼고 0-4 완료 기준에 넣는다(research.md R5, 2026-12-03 사용자 결정). 0-2 행에 완료 날짜는 넣지 않는다(병합 후 갱신)
@@ -94,9 +94,9 @@ description: "002 플러그인 ID 변경 실행 태스크"
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [ ] T016 requesting-code-review로 독립 리뷰를 받는다(입력: `master..HEAD` diff, spec.md, contracts/plugin-path.md). Critical·Important 문제를 receiving-code-review로 처리한다. 독립 리뷰를 못 하면 한계를 기록한다
-- [ ] T017 [quickstart.md](quickstart.md) 1~8단계를 실행하고 verification.md에 명령·종료 코드·결과, SC-001~SC-005 판정, 기준선 대비 새 실패 수를 기록한다. 서버가 없으면 SC-003은 미검증으로 적는다
+- [ ] T017 [quickstart.md](quickstart.md) 1~8단계를 실행하고 verification.md에 명령·종료 코드·결과, SC-001~SC-005 판정, 기준선 대비 새 실패 수를 기록한다. 서버가 없으면 SC-003은 미검증으로 적는다. 함께 확인한다: `git diff master -- plugin.json`이 `id` 줄만 바꿨다(FR-008). 빈 KV에서 KV→SQL 이전이 활성화를 막지 않는다는 판단은 코드 확인(`server/sqlstore/kv_migration.go`)만 했고 실행 확인은 0-4로 넘긴다고 적는다(spec.md Edge Cases 둘째 항목)
 - [ ] T018 speckit-converge로 명세와 구현의 차이를 확인한다. 남은 일은 이 파일에 태스크로 추가한다
-- [ ] T019 finishing-a-development-branch로 마무리한다. `master`에 `--ff-only`로 반영하고, 병합 후 로드맵 0-2에 완료 날짜를 적을지 사용자에게 확인한다. push는 사용자 확인 후 한다
+- [ ] T019 finishing-a-development-branch로 마무리한다. `master`에 `--ff-only`로 반영하고, 병합 후 로드맵 0-2에 완료 날짜를 적을지 사용자에게 확인한다. SC-003이 미검증이면 "완료(설치 미검증, 0-6 배포 경로에서 확인)"처럼 미검증을 함께 적는다. 확인하지 않은 설치를 완료로 쓰지 않는다. push는 사용자 확인 후 한다
 
 ---
 
