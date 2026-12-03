@@ -41,12 +41,15 @@ func (r *BadgeTypeRow) ToBadgeTypeDefinition() (*badgesmodel.BadgeTypeDefinition
 	return t, nil
 }
 
-func marshalPermissionScheme(ps badgesmodel.PermissionScheme) ([]byte, error) {
+// marshalPermissionScheme returns the JSON as a string so lib/pq sends it as text.
+// A []byte argument goes out in binary format when the DSN has binary_parameters=yes,
+// and PostgreSQL then rejects it as a jsonb value ("unsupported jsonb version number").
+func marshalPermissionScheme(ps badgesmodel.PermissionScheme) (string, error) {
 	b, err := json.Marshal(ps)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to marshal permission scheme")
+		return "", errors.Wrap(err, "failed to marshal permission scheme")
 	}
-	return b, nil
+	return string(b), nil
 }
 
 func (s *SQLStore) InsertType(t *badgesmodel.BadgeTypeDefinition) error {
