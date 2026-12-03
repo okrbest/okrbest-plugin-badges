@@ -3,7 +3,7 @@
 <!-- spec-workflow v1.4.0: handoff -->
 ## spec-kit + Superpowers 워크플로
 
-요청을 받으면 [운영 문서](docs/workflow.md)의 분류 절차를 읽고 적용한다. 변경 작업에는 [constitution](.specify/memory/constitution.md)도 확인한다.
+요청을 받으면 [운영 문서](spec-docs/workflow.md)의 분류 절차를 읽고 적용한다. 변경 작업에는 [constitution](.specify/memory/constitution.md)도 확인한다.
 원본 동기화 전에는 [원본 정책](.specify/upstream-policy.md)도 읽는다. `upstream-master` 브랜치는 원본을 따라가는 mirror이며 자체 커밋을 넣지 않는다.
 `master` 브랜치는 공표 기준이다. 편집 전에 작업 브랜치를 준비하거나 기존 작업 브랜치를 확인한다. 반영은 선형(`--ff-only` 또는 rebase merge)으로만 한다.
 spec-kit 스킬은 .claude/skills, .agents/skills, .cursor/skills에 있다. Superpowers 규율은 자동으로 적용되지 않는다. 단계마다 해당 스킬을 실제로 로드한다.

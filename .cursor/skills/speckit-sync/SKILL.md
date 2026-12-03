@@ -29,7 +29,7 @@ $ARGUMENTS
 
 규모(파일 수, 줄 수)는 판단 재료일 뿐 spec 전환 기준이 아니다. 큰 커밋도 포크와 겹치지 않으면 cherry-pick 후보다.
 
-정본 규칙은 저장소 루트의 `.specify/memory/constitution.md`(원칙 I), `.specify/upstream-policy.md`, `docs/workflow.md`다.
+정본 규칙은 저장소 루트의 `.specify/memory/constitution.md`(원칙 I), `.specify/upstream-policy.md`, `spec-docs/workflow.md`다.
 처리 여부는 커밋 본문의 원본 기록과 ledger(`spec-docs/upstream/upstream-unmerged-commits.md`)의 부록으로 추적한다. 별도 상태 파일은 없다.
 원본 링크 형식은 `https://github.com/larkox/mattermost-plugin-badges/commit/<전체 해시>`다.
 
@@ -163,7 +163,7 @@ golangci-lint v2가 없거나 웹앱 기준선이 미측정이면 [구현 규율
 
 ## 3. 세션 마감
 
-1. 품질 게이트: 운영 문서(`docs/workflow.md`)의 품질 게이트를 실행하고, 세션 시작 전 기준선과 비교한다.
+1. 품질 게이트: 운영 문서(`spec-docs/workflow.md`)의 품질 게이트를 실행하고, 세션 시작 전 기준선과 비교한다.
    통과 증거를 보인 뒤에만 완료를 말한다(verification-before-completion).
 2. ledger 커밋: `SYNC update`를 실행한 뒤 ledger만 커밋한다.
 

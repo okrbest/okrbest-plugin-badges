@@ -33,7 +33,7 @@ cherry-pick·adapt·exclude·spec·건너뜀 중 하나로 처리한다. 커밋�
 - `build/`: Mattermost 플러그인 빌드 도구다. 원본 템플릿에서 온 파일이므로 필요한 경우에만 고친다.
 
 서버와 웹앱의 계약은 HTTP API와 `badgesmodel/`이다. 두 영역을 함께 바꾸는 변경은 API·모델 변경을 먼저 명세한다.
-구조를 바꾸기 전에 [아키텍처 문서](../../docs/ARCHITECTURE.md)를 읽는다.
+구조를 바꾸기 전에 [아키텍처 문서](../../spec-docs/ARCHITECTURE.md)를 읽는다.
 
 `server/manifest.go`와 `webapp/src/manifest.ts`는 `plugin.json`에서 `make apply`로 생성한다. 직접 고치지 않는다.
 `dist/`, `server/dist/`, `webapp/dist/`는 빌드 산출물이며 커밋하지 않는다.
@@ -97,14 +97,14 @@ Superpowers 규율은 자동으로 적용되지 않는다. 설치되지 않은 �
 
 웹앱의 사용자 문자열은 `webapp/i18n/`의 메시지 키로 관리하고, 영어와 한국어 메시지를 함께 갱신한다.
 서버가 사용자에게 보내는 메시지(슬래시 명령 응답, 봇 알림, 오류 응답)도 같은 원칙을 따른다.
-다국어 구조와 진행 상황은 [다국어 작업 문서](../../docs/i18n-task.md)를 따른다.
+다국어 구조와 진행 상황은 [다국어 작업 문서](../../spec-docs/i18n-task.md)를 따른다.
 
 ### IX. UI는 OKR.BEST 디자인 시스템을 따른다
 
 웹앱 UI는 OKR.BEST 디자인 시스템([okrbest/okrbest](https://github.com/okrbest/okrbest)의 `DESIGN.md`)을 기준으로 한다.
 플러그인은 호스트 앱의 테마 CSS 변수와 등록된 토큰을 사용하고, 근거 없는 색상·간격·글꼴 리터럴을 새로 만들지 않는다.
 디자인 시스템에 없는 값이 필요하면 `DESIGN.md`의 변경 절차를 따른다. 접근성 하한선도 `DESIGN.md`의 기준을 따른다.
-UI 작업에 쓰는 디자인 스킬과 검증 절차는 [운영 문서](../../docs/workflow.md#ui-작업)에 정한다.
+UI 작업에 쓰는 디자인 스킬과 검증 절차는 [운영 문서](../../spec-docs/workflow.md#ui-작업)에 정한다.
 
 ## 거버넌스
 
@@ -113,9 +113,9 @@ UI 작업에 쓰는 디자인 스킬과 검증 절차는 [운영 문서](../../d
 - 개정: `speckit-constitution`으로 진행하고 사용자의 명시적 승인을 받는다. 개정과 같은 작업에서 관련 스킬·preset·운영 문서·검사를 맞춘다.
 - 버전: 원칙의 삭제나 의도의 재정의는 MAJOR, 원칙 추가나 절차의 실질적 변경은 MINOR, 표현 교정은 PATCH로 올린다.
 - 준수 검토: 기능마다 `plan.md`의 Constitution Check에 원칙별 판정을 적고, 위반은 Complexity Tracking에 정당화한다.
-- 실행 지침: [운영 문서](../../docs/workflow.md), [구현 규율](../implementation-discipline.md)
+- 실행 지침: [운영 문서](../../spec-docs/workflow.md), [구현 규율](../implementation-discipline.md)
 - 원본 반영: [원본 정책](../upstream-policy.md)과 `speckit-sync` 스킬
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.0.1 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
 
 <!-- spec-workflow v1.4.0 -->

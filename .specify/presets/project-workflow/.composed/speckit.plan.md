@@ -18,7 +18,7 @@ scripts:
 <!-- spec-workflow v1.4.0: project -->
 ## Project workflow
 
-Read `.specify/memory/constitution.md` and `docs/workflow.md` from the repository root.
+Read `.specify/memory/constitution.md` and `spec-docs/workflow.md` from the repository root.
 Write artifacts in Korean with repository-relative paths; preserve identifiers and commands.
 Create or verify the existing work branch before editing. Do not assume spec-kit creates Git branches.
 Preserve existing project instructions and user changes.

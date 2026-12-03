@@ -1,16 +1,16 @@
 {
   "integration": "codex",
   "version": "1.4.5",
-  "installed_at": "2026-12-03T00:38:42.712453+00:00",
+  "installed_at": "2026-12-03T01:22:34.058233+00:00",
   "files": {
-    ".agents/skills/speckit-analyze/SKILL.md": "32d2c4b49f416fe85bc16a6239e48419854462b8a99d659cddd95aba015e54e1",
-    ".agents/skills/speckit-clarify/SKILL.md": "698544e671d15fe1f4583ab5eadc561e63ff17a631823f74dfe82364086e322f",
-    ".agents/skills/speckit-constitution/SKILL.md": "9977c4ecb3e7c5c2143affd0328083907acb89e7b27a68ca040f771a903c3be5",
-    ".agents/skills/speckit-implement/SKILL.md": "98c298095ecdde0a3ccbac4345f2635075145d81473af61c819616932d3dceb0",
-    ".agents/skills/speckit-converge/SKILL.md": "20fbfab18c8a77896184dae52da4231f2d4aa134193c160241665dfab662fd14",
-    ".agents/skills/speckit-plan/SKILL.md": "b6a881956ac41316df3254489f730cb50712186b4caa3c1d913d188aaa77c44d",
-    ".agents/skills/speckit-checklist/SKILL.md": "b3ede447b13ec4b9192ca93e911d47ee2921bf26d20a6d595a5da8e182aae396",
-    ".agents/skills/speckit-specify/SKILL.md": "fc9216a33f12392fa2beab273583ab86a861d6e3e6b6c9c8104bd5925d6c97fa",
-    ".agents/skills/speckit-tasks/SKILL.md": "e92cfe1b001f5493a81e9e7afc02b63c7236970a199390ba892091209438d3a8"
+    ".agents/skills/speckit-analyze/SKILL.md": "22697503e14cc0439febcd0621c7b1985fd7a876731c9a37cf7aa0d9f1446b95",
+    ".agents/skills/speckit-clarify/SKILL.md": "1180b101531102750481a26f0d4700b6f67c15ecdca355def179c1b434b286fc",
+    ".agents/skills/speckit-constitution/SKILL.md": "22503d09a156976cc074bf0f2d1c6861087794c83361691640d862ba398baf0d",
+    ".agents/skills/speckit-implement/SKILL.md": "75c933f62fc09afe53153575c812f6660a5634a10f0af6d7ddf30ddc9066c0bc",
+    ".agents/skills/speckit-converge/SKILL.md": "8d80994e3639ad05e2406f8bb11556a788abba46afe96adb3dba41231602d16c",
+    ".agents/skills/speckit-plan/SKILL.md": "a6aff0bf0710d53f41734436c1bf676689ea39ebb9b404f3a91ab0d803ee7161",
+    ".agents/skills/speckit-checklist/SKILL.md": "775788aef9c767b1f7008396cf5c906120b357fe3d48a90180e7bc6eeb3622fa",
+    ".agents/skills/speckit-specify/SKILL.md": "1e435e6948c65016eba59dd122e01f5f084ab90f7342a6d4f6f0cdbcc1f7306d",
+    ".agents/skills/speckit-tasks/SKILL.md": "a6f235e097608c15491195a8f493353acb4af1e6c0aab9479daebd34e6e94592"
   }
 }
