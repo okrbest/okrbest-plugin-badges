@@ -90,3 +90,9 @@
 - 1차: partial 1건(FR-007, HANDOFF 0-4 행에 KV→SQL 이전 검증 없음) → T020 추가
 - T020: HANDOFF 0-4 완료 기준에 문구 추가. 문서 변경이라 테스트 없이 구성 검사(`Workflow wiring OK`, 종료 코드 0)로 확인했다
 - 2차: 발견 0건. Converged
+
+## 마무리 (T019)
+
+- 사용자 선택: master에 `--ff-only`로 로컬 반영. push는 하지 않는다
+- 로드맵 0-2에 "2026-12-03 완료(설치 미검증, 0-6 배포 경로에서 확인)"를 적었다(사용자 승인)
+- 반영 전 검사: `go test -race -count=1 ./server/... ./badgesmodel/...` ok, 웹앱 `npm test` 0
