@@ -24,9 +24,9 @@ description: "002 플러그인 ID 변경 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선 준비
 
-- [ ] T001 `.worktrees/002-plugin-id`에 `002-plugin-id` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/002-plugin-id"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 spec·plan·tasks가 보인다
-- [ ] T002 worktree에서 `nvm use`(Node 24.13.1) 후 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행한다. 완료 조건: 종료 코드 0
-- [ ] T003 변경 전 기준선을 측정해 `specs/002-plugin-id/verification.md`에 기록한다: `go vet ./server/... ./badgesmodel/...`, `go test -race ./server/... ./badgesmodel/...`, `cd webapp && npm run lint && npm run check-types && npm test`, `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. golangci-lint v2가 없으면 미실행으로 적는다
+- [X] T001 `.worktrees/002-plugin-id`에 `002-plugin-id` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/002-plugin-id"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 spec·plan·tasks가 보인다
+- [X] T002 worktree에서 `nvm use`(Node 24.13.1) 후 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행한다. 완료 조건: 종료 코드 0
+- [X] T003 변경 전 기준선을 측정해 `specs/002-plugin-id/verification.md`에 기록한다: `go vet ./server/... ./badgesmodel/...`, `go test -race ./server/... ./badgesmodel/...`, `cd webapp && npm run lint && npm run check-types && npm test`, `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. golangci-lint v2가 없으면 미실행으로 적는다
 
 ---
 
@@ -44,13 +44,13 @@ description: "002 플러그인 ID 변경 실행 태스크"
 
 ### Tests for User Story 1
 
-- [ ] T004 [US1] `server/plugin_id_test.go`에 `TestManifestID`를 만든다. 생성된 `manifest.Id`가 `com.okrbest.badges`인지 확인한다([data-model.md](data-model.md) 플러그인 ID). `go test -race -run TestManifestID ./server/...`로 실패를 확인하고 출력을 verification.md에 남긴다. 커밋: `test(002): ...`
+- [X] T004 [US1] `server/plugin_id_test.go`에 `TestManifestID`를 만든다. 생성된 `manifest.Id`가 `com.okrbest.badges`인지 확인한다([data-model.md](data-model.md) 플러그인 ID). `go test -race -run TestManifestID ./server/...`로 실패를 확인하고 출력을 verification.md에 남긴다. 커밋: `test(002): ...`
 
 ### Implementation for User Story 1
 
-- [ ] T005 [US1] `plugin.json`의 `id`를 `com.okrbest.badges`로 바꾼다. 다른 필드(이름·판·URL)는 바꾸지 않는다(FR-008)
-- [ ] T006 [US1] `make apply`로 `server/manifest.go`를 다시 만든다. 손으로 고치지 않는다. `webapp/src/manifest.ts`는 바꾸지 않는다(research.md R2). 완료 조건: `TestManifestID` 통과
-- [ ] T007 [US1] 웹앱 검사(`cd webapp && npm run lint && npm run check-types && npm test`)와 `make dist`를 실행한다. 완료 조건: 기준선 대비 새 실패 0개, `dist/com.okrbest.badges-0.2.2.tar.gz` 안의 `plugin.json` ID가 `com.okrbest.badges`(quickstart 5단계), 빌드한 `webapp/dist/main.js`에 `com.okrbest.badges`가 있고 `com.mattermost.badges`가 없다(FR-004). 커밋: `feat(002): ...`
+- [X] T005 [US1] `plugin.json`의 `id`를 `com.okrbest.badges`로 바꾼다. 다른 필드(이름·판·URL)는 바꾸지 않는다(FR-008)
+- [X] T006 [US1] `make apply`로 `server/manifest.go`를 다시 만든다. 손으로 고치지 않는다. `webapp/src/manifest.ts`는 바꾸지 않는다(research.md R2). 완료 조건: `TestManifestID` 통과
+- [X] T007 [US1] 웹앱 검사(`cd webapp && npm run lint && npm run check-types && npm test`)와 `make dist`를 실행한다. 완료 조건: 기준선 대비 새 실패 0개, `dist/com.okrbest.badges-0.2.2.tar.gz` 안의 `plugin.json` ID가 `com.okrbest.badges`(quickstart 5단계), 빌드한 `webapp/dist/main.js`에 `com.okrbest.badges`가 있고 `com.mattermost.badges`가 없다(FR-004). 커밋: `feat(002): ...`
 
 **Checkpoint**: 새 ID로 배포판이 만들어진다. 공개 경로 상수는 아직 예전 값이다.
 
@@ -64,11 +64,11 @@ description: "002 플러그인 ID 변경 실행 태스크"
 
 ### Tests for User Story 2
 
-- [ ] T008 [US2] `server/plugin_id_test.go`에 `TestPluginPathMatchesManifest`를 추가한다. `badgesmodel.PluginPath == "/" + manifest.Id`를 확인한다([data-model.md](data-model.md) 검증 규칙). 실행해서 실패를 확인하고 verification.md에 남긴다. 커밋: `test(002): ...`
+- [X] T008 [US2] `server/plugin_id_test.go`에 `TestPluginPathMatchesManifest`를 추가한다. `badgesmodel.PluginPath == "/" + manifest.Id`를 확인한다([data-model.md](data-model.md) 검증 규칙). 실행해서 실패를 확인하고 verification.md에 남긴다. 커밋: `test(002): ...`
 
 ### Implementation for User Story 2
 
-- [ ] T009 [US2] `badgesmodel/constants.go`의 `PluginPath`를 `/com.okrbest.badges`로 바꾼다. 다른 상수는 그대로 둔다. 완료 조건: `go test -race ./server/... ./badgesmodel/...`와 `go vet ./server/... ./badgesmodel/...` 통과. 커밋: `feat(002): ...`
+- [X] T009 [US2] `badgesmodel/constants.go`의 `PluginPath`를 `/com.okrbest.badges`로 바꾼다. 다른 상수는 그대로 둔다. 완료 조건: `go test -race ./server/... ./badgesmodel/...`와 `go vet ./server/... ./badgesmodel/...` 통과. 커밋: `feat(002): ...`
 
 **Checkpoint**: 코드에 예전 ID가 남지 않는다.
 
@@ -80,12 +80,12 @@ description: "002 플러그인 ID 변경 실행 태스크"
 
 **Independent Test**: [quickstart.md](quickstart.md) 2·7단계
 
-- [ ] T010 [P] [US3] `README.md`, `README_en.md`의 `com.mattermost.badges`를 `com.okrbest.badges`로 바꾼다(`PluginPath` 설명, ensure·grant URL 예시). 설치 안내에 "원본(Mattermost) Badges 플러그인이 설치되어 있으면 먼저 끄고 지운다. 두 플러그인은 같은 데이터 테이블을 쓴다"를 추가한다(spec.md Edge Cases 첫 항목). FR-005를 지키도록 안내 문장에 예전 ID 문자열을 쓰지 않는다
-- [ ] T011 [P] [US3] `spec-docs/ARCHITECTURE.md`의 Plugin ID 표, 배포판 경로, 스토어 키, API URL 예시를 새 ID로 바꾼다
-- [ ] T012 [P] [US3] `spec-docs/plan.md`의 API URL, 스토어 키, 클라이언트 URL, 웹소켓 이벤트 이름 예시를 새 ID로 바꾼다
-- [ ] T013 [P] [US3] `spec-docs/recognition/03-roadmap.md`에서 0-2 완료 기준의 KV→SQL 이전 검증을 빼고 0-4 완료 기준에 넣는다(research.md R5, 2026-12-03 사용자 결정). 0-2 행에 완료 날짜는 넣지 않는다(병합 후 갱신)
-- [ ] T014 [P] [US3] `spec-docs/recognition/HANDOFF.md` 0-2 행의 "`server/manifest.go`와 `webapp/src/manifest.ts`를 다시 만든다"를 사실에 맞게 고친다(manifest.ts는 `plugin.json`을 직접 가져온다, research.md R2)
-- [ ] T015 [US3] quickstart 2단계 검색이 출력 없이 끝나는지 확인한다. 커밋: `docs(002): ...`
+- [X] T010 [P] [US3] `README.md`, `README_en.md`의 `com.mattermost.badges`를 `com.okrbest.badges`로 바꾼다(`PluginPath` 설명, ensure·grant URL 예시). 설치 안내에 "원본(Mattermost) Badges 플러그인이 설치되어 있으면 먼저 끄고 지운다. 두 플러그인은 같은 데이터 테이블을 쓴다"를 추가한다(spec.md Edge Cases 첫 항목). FR-005를 지키도록 안내 문장에 예전 ID 문자열을 쓰지 않는다
+- [X] T011 [P] [US3] `spec-docs/ARCHITECTURE.md`의 Plugin ID 표, 배포판 경로, 스토어 키, API URL 예시를 새 ID로 바꾼다
+- [X] T012 [P] [US3] `spec-docs/plan.md`의 API URL, 스토어 키, 클라이언트 URL, 웹소켓 이벤트 이름 예시를 새 ID로 바꾼다
+- [X] T013 [P] [US3] `spec-docs/recognition/03-roadmap.md`에서 0-2 완료 기준의 KV→SQL 이전 검증을 빼고 0-4 완료 기준에 넣는다(research.md R5, 2026-12-03 사용자 결정). 0-2 행에 완료 날짜는 넣지 않는다(병합 후 갱신)
+- [X] T014 [P] [US3] `spec-docs/recognition/HANDOFF.md` 0-2 행의 "`server/manifest.go`와 `webapp/src/manifest.ts`를 다시 만든다"를 사실에 맞게 고친다(manifest.ts는 `plugin.json`을 직접 가져온다, research.md R2)
+- [X] T015 [US3] quickstart 2단계 검색이 출력 없이 끝나는지 확인한다. 커밋: `docs(002): ...`
 
 **Checkpoint**: 모든 스토리 완료.
 
