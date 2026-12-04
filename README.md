@@ -2,7 +2,7 @@
 사용자가 배지를 부여하여 동료들에게 감사를 표시할 수 있도록 합니다.
 
 ## 설치
-[GitHub](https://github.com/larkox/mattermost-plugin-badges/releases)에서 최신 릴리스를 다운로드하고 서버에 [수동으로 설치](https://developers.mattermost.com/integrate/plugins/server/hello-world/#installing-the-plugin)하세요.
+[GitHub 릴리스](https://github.com/okrbest/okrbest-plugin-badges/releases)에서 최신 릴리스의 `com.okrbest.badges-<버전>.tar.gz`와 체크섬 파일을 받아 서버에 올리세요. OKR.BEST 운영 서버에 올리는 절차(체크섬 확인, 시스템 콘솔·토큰 업로드, 확인, 되돌리기)와 새 버전을 만드는 방법은 [운영 배포 절차](spec-docs/deploy.md)에 있습니다.
 
 이 플러그인의 ID는 `com.okrbest.badges`입니다. 서버에 원본(Mattermost) Badges 플러그인이나 예전 ID로 빌드한 이 플러그인이 설치되어 있으면 먼저 끄고 제거하세요. 두 플러그인은 같은 `/badges` 명령과 `badges` 봇을 쓰고, 예전 ID로 빌드한 이 플러그인과는 데이터베이스 테이블도 함께 씁니다. 원본 플러그인에 저장된 배지 데이터는 옮겨 오지 않습니다.
 

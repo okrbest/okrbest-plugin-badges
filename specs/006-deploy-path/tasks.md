@@ -133,7 +133,7 @@ description: "006 배포 경로 실행 태스크"
   - "새 버전 만들기"에는 사전 검사 실패 이유 4가지와 대처, 실패한 초안 지우기를 넣는다(US3 안내).
   - 주소·토큰은 자리 표시와 변수 이름만 쓴다.
   - 커밋: `docs(006): add production deploy runbook`.
-- [ ] T009 [P] [US2] 링크와 완료 기준을 고친다(FR-013, FR-014).
+- [X] T009 [P] [US2] 링크와 완료 기준을 고친다(FR-013, FR-014).
   - `README.md`에 배포 절차 링크를 단다.
   - `spec-docs/recognition/HANDOFF.md`에 배포 절차 링크를 달고, 0-6 완료 기준을 "운영 서버에 릴리스 파일 설치(먼저 로컬 12.2에서 같은 파일로 확인)"로 바꾼다.
   - `spec-docs/recognition/03-roadmap.md`의 0-6 완료 기준도 같게 바꾼다.
