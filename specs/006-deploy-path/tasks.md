@@ -128,7 +128,7 @@ description: "006 배포 경로 실행 태스크"
 
 ### Implementation for User Story 2
 
-- [ ] T008 [P] [US2] `spec-docs/deploy.md`를 쓴다([contracts/deploy-runbook.md](contracts/deploy-runbook.md)의 모든 절, research R6).
+- [X] T008 [P] [US2] `spec-docs/deploy.md`를 쓴다([contracts/deploy-runbook.md](contracts/deploy-runbook.md)의 모든 절, research R6).
   - 다룰 절: 개요, 새 버전 만들기, 릴리스 받기·확인, 업로드 가(시스템 콘솔), 업로드 나(토큰: `read -s`, `pluginctl deploy`, `unset`, 대안 `mmctl`), 확인(원본 ID 끄기 포함), 되돌리기, 기록.
   - "새 버전 만들기"에는 사전 검사 실패 이유 4가지와 대처, 실패한 초안 지우기를 넣는다(US3 안내).
   - 주소·토큰은 자리 표시와 변수 이름만 쓴다.
