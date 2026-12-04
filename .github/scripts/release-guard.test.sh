@@ -29,6 +29,7 @@ chmod +x "$ROOT/bin/gh"
 git init -q --bare "$ROOT/remote.git"
 git init -q -b master "$ROOT/repo"
 (
+  set -e
   cd "$ROOT/repo"
   printf '{\n  "id": "com.okrbest.badges",\n  "version": "0.3.0"\n}\n' >plugin.json
   git add plugin.json && git commit -q -m base
