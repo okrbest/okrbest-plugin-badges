@@ -144,6 +144,14 @@
         "translation": "같은 사용자에게 여러 번 부여할 수 있는지 여부"
     },
     {
+        "id": "badges.server.dialog.common.cannot_find_user",
+        "translation": "사용자를 찾을 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.common.cannot_get_user",
+        "translation": "사용자 정보를 가져올 수 없습니다"
+    },
+    {
         "id": "badges.server.dialog.common.create",
         "translation": "만들기"
     },
@@ -152,20 +160,72 @@
         "translation": "수정"
     },
     {
+        "id": "badges.server.dialog.common.empty_emoji",
+        "translation": "이모지를 입력하세요"
+    },
+    {
+        "id": "badges.server.dialog.common.error",
+        "translation": "오류: %s"
+    },
+    {
+        "id": "badges.server.dialog.common.field_empty",
+        "translation": "값이 비었거나 인식할 수 없습니다."
+    },
+    {
+        "id": "badges.server.dialog.common.invalid_argument",
+        "translation": "입력값이 올바르지 않습니다"
+    },
+    {
+        "id": "badges.server.dialog.common.invalid_field",
+        "translation": "입력값이 올바르지 않습니다"
+    },
+    {
         "id": "badges.server.dialog.common.name",
         "translation": "이름"
+    },
+    {
+        "id": "badges.server.dialog.common.no_request",
+        "translation": "대화 상자 요청을 읽을 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.common.not_authorized",
+        "translation": "권한이 없습니다"
     },
     {
         "id": "badges.server.dialog.common.type",
         "translation": "유형"
     },
     {
+        "id": "badges.server.dialog.create_badge.could_not_get_user",
+        "translation": "사용자 정보를 가져올 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.create_badge.done",
+        "translation": "`%s` 뱃지를 만들었습니다."
+    },
+    {
+        "id": "badges.server.dialog.create_badge.no_permission",
+        "translation": "이 뱃지를 만들 권한이 없습니다"
+    },
+    {
         "id": "badges.server.dialog.create_badge.title",
         "translation": "뱃지 만들기"
     },
     {
+        "id": "badges.server.dialog.create_badge.type_not_exist",
+        "translation": "존재하지 않는 유형입니다"
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.done",
+        "translation": "구독을 추가했습니다"
+    },
+    {
         "id": "badges.server.dialog.create_subscription.introduction",
         "translation": "이 채널에서 구독할 뱃지 유형을 선택하세요."
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.no_permission",
+        "translation": "구독을 만들 수 없습니다"
     },
     {
         "id": "badges.server.dialog.create_subscription.submit",
@@ -176,12 +236,28 @@
         "translation": "구독 추가"
     },
     {
+        "id": "badges.server.dialog.create_type.done",
+        "translation": "`%s` 유형을 만들었습니다."
+    },
+    {
+        "id": "badges.server.dialog.create_type.no_permission",
+        "translation": "유형을 만들 권한이 없습니다"
+    },
+    {
         "id": "badges.server.dialog.create_type.title",
         "translation": "유형 만들기"
     },
     {
+        "id": "badges.server.dialog.delete_subscription.done",
+        "translation": "구독을 삭제했습니다"
+    },
+    {
         "id": "badges.server.dialog.delete_subscription.introduction",
         "translation": "이 채널에서 구독을 삭제할 뱃지 유형을 선택하세요."
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.no_permission",
+        "translation": "구독을 삭제할 수 없습니다"
     },
     {
         "id": "badges.server.dialog.delete_subscription.submit",
@@ -192,8 +268,32 @@
         "translation": "구독 삭제"
     },
     {
+        "id": "badges.server.dialog.edit_badge.could_not_get",
+        "translation": "뱃지를 가져올 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.edit_badge.done",
+        "translation": "`%s` 뱃지를 수정했습니다."
+    },
+    {
+        "id": "badges.server.dialog.edit_badge.no_permission",
+        "translation": "이 뱃지를 수정할 권한이 없습니다"
+    },
+    {
         "id": "badges.server.dialog.edit_badge.title",
         "translation": "뱃지 수정"
+    },
+    {
+        "id": "badges.server.dialog.edit_type.could_not_get",
+        "translation": "유형을 가져올 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.edit_type.done",
+        "translation": "`%s` 유형을 수정했습니다."
+    },
+    {
+        "id": "badges.server.dialog.edit_type.no_permission",
+        "translation": "이 유형을 수정할 권한이 없습니다"
     },
     {
         "id": "badges.server.dialog.edit_type.title",
@@ -204,8 +304,16 @@
         "translation": "뱃지"
     },
     {
+        "id": "badges.server.dialog.grant.done",
+        "translation": "@%[2]s님에게 `%[1]s` 뱃지를 수여했습니다."
+    },
+    {
         "id": "badges.server.dialog.grant.introduction",
         "translation": "@%s님에게 뱃지 부여"
+    },
+    {
+        "id": "badges.server.dialog.grant.no_permission",
+        "translation": "이 뱃지를 수여할 권한이 없습니다"
     },
     {
         "id": "badges.server.dialog.grant.notify_here",
@@ -234,6 +342,34 @@
     {
         "id": "badges.server.dialog.grant.user",
         "translation": "사용자"
+    },
+    {
+        "id": "badges.server.dialog.grant.user_not_found",
+        "translation": "사용자를 찾을 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.select_badge.cannot_edit",
+        "translation": "이 뱃지를 수정할 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.select_badge.cannot_get",
+        "translation": "뱃지를 가져올 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.select_badge.cannot_get_field",
+        "translation": "뱃지를 가져올 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.select_type.cannot_edit",
+        "translation": "이 유형을 수정할 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.select_type.cannot_get",
+        "translation": "유형을 가져올 수 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.select_type.cannot_get_field",
+        "translation": "유형을 가져올 수 없습니다"
     },
     {
         "id": "badges.server.dialog.type.allowlist_can_create",
@@ -288,12 +424,28 @@
         "translation": "회수할 부여 기록을 선택하세요"
     },
     {
+        "id": "badges.server.dialog.ungrant.invalid_grant_time",
+        "translation": "수여 시각이 올바르지 않습니다"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.invalid_state",
+        "translation": "요청 정보가 올바르지 않습니다"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.no_permission",
+        "translation": "이 뱃지를 회수할 권한이 없습니다"
+    },
+    {
         "id": "badges.server.dialog.ungrant.submit",
         "translation": "회수"
     },
     {
         "id": "badges.server.dialog.ungrant.title",
         "translation": "회수할 부여 기록 선택"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.type_not_found",
+        "translation": "뱃지 유형을 찾을 수 없습니다"
     },
     {
         "id": "badges.server.error.badge_not_found",

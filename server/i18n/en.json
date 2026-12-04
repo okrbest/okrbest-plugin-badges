@@ -144,6 +144,14 @@
         "translation": "Whether the badge can be granted multiple times"
     },
     {
+        "id": "badges.server.dialog.common.cannot_find_user",
+        "translation": "Cannot find user"
+    },
+    {
+        "id": "badges.server.dialog.common.cannot_get_user",
+        "translation": "cannot get user"
+    },
+    {
         "id": "badges.server.dialog.common.create",
         "translation": "Create"
     },
@@ -152,20 +160,72 @@
         "translation": "Edit"
     },
     {
+        "id": "badges.server.dialog.common.empty_emoji",
+        "translation": "Empty emoji"
+    },
+    {
+        "id": "badges.server.dialog.common.error",
+        "translation": "Error: %s"
+    },
+    {
+        "id": "badges.server.dialog.common.field_empty",
+        "translation": "Field empty or not recognized."
+    },
+    {
+        "id": "badges.server.dialog.common.invalid_argument",
+        "translation": "Invalid argument"
+    },
+    {
+        "id": "badges.server.dialog.common.invalid_field",
+        "translation": "Invalid field"
+    },
+    {
         "id": "badges.server.dialog.common.name",
         "translation": "Name"
+    },
+    {
+        "id": "badges.server.dialog.common.no_request",
+        "translation": "could not get the dialog request"
+    },
+    {
+        "id": "badges.server.dialog.common.not_authorized",
+        "translation": "Not Authorized"
     },
     {
         "id": "badges.server.dialog.common.type",
         "translation": "Type"
     },
     {
+        "id": "badges.server.dialog.create_badge.could_not_get_user",
+        "translation": "could not get the user"
+    },
+    {
+        "id": "badges.server.dialog.create_badge.done",
+        "translation": "Badge `%s` created."
+    },
+    {
+        "id": "badges.server.dialog.create_badge.no_permission",
+        "translation": "you have no permissions to create this badge"
+    },
+    {
         "id": "badges.server.dialog.create_badge.title",
         "translation": "Create badge"
     },
     {
+        "id": "badges.server.dialog.create_badge.type_not_exist",
+        "translation": "this type does not exist"
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.done",
+        "translation": "Subscription added"
+    },
+    {
         "id": "badges.server.dialog.create_subscription.introduction",
         "translation": "Introduce the badge type you want to subscribe to this channel."
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.no_permission",
+        "translation": "You cannot create a subscription"
     },
     {
         "id": "badges.server.dialog.create_subscription.submit",
@@ -176,12 +236,28 @@
         "translation": "Create subscription"
     },
     {
+        "id": "badges.server.dialog.create_type.done",
+        "translation": "Type `%s` created."
+    },
+    {
+        "id": "badges.server.dialog.create_type.no_permission",
+        "translation": "you have no permissions to create a type"
+    },
+    {
         "id": "badges.server.dialog.create_type.title",
         "translation": "Create type"
     },
     {
+        "id": "badges.server.dialog.delete_subscription.done",
+        "translation": "Subscription removed"
+    },
+    {
         "id": "badges.server.dialog.delete_subscription.introduction",
         "translation": "Introduce the badge type you want to remove from this channel."
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.no_permission",
+        "translation": "You cannot delete a subscription"
     },
     {
         "id": "badges.server.dialog.delete_subscription.submit",
@@ -192,8 +268,32 @@
         "translation": "Delete subscription"
     },
     {
+        "id": "badges.server.dialog.edit_badge.could_not_get",
+        "translation": "could not get the badge"
+    },
+    {
+        "id": "badges.server.dialog.edit_badge.done",
+        "translation": "Badge `%s` updated."
+    },
+    {
+        "id": "badges.server.dialog.edit_badge.no_permission",
+        "translation": "you have no permissions to edit this type"
+    },
+    {
         "id": "badges.server.dialog.edit_badge.title",
         "translation": "Edit badge"
+    },
+    {
+        "id": "badges.server.dialog.edit_type.could_not_get",
+        "translation": "could not get the type"
+    },
+    {
+        "id": "badges.server.dialog.edit_type.done",
+        "translation": "Type `%s` updated."
+    },
+    {
+        "id": "badges.server.dialog.edit_type.no_permission",
+        "translation": "you have no permissions to edit this type"
     },
     {
         "id": "badges.server.dialog.edit_type.title",
@@ -204,8 +304,16 @@
         "translation": "Badge"
     },
     {
+        "id": "badges.server.dialog.grant.done",
+        "translation": "Badge `%s` granted to @%s."
+    },
+    {
         "id": "badges.server.dialog.grant.introduction",
         "translation": "Grant badge to @%s"
+    },
+    {
+        "id": "badges.server.dialog.grant.no_permission",
+        "translation": "you have no permissions to grant this badge"
     },
     {
         "id": "badges.server.dialog.grant.notify_here",
@@ -234,6 +342,34 @@
     {
         "id": "badges.server.dialog.grant.user",
         "translation": "User"
+    },
+    {
+        "id": "badges.server.dialog.grant.user_not_found",
+        "translation": "user not found"
+    },
+    {
+        "id": "badges.server.dialog.select_badge.cannot_edit",
+        "translation": "You cannot edit this badge"
+    },
+    {
+        "id": "badges.server.dialog.select_badge.cannot_get",
+        "translation": "Cannot get type"
+    },
+    {
+        "id": "badges.server.dialog.select_badge.cannot_get_field",
+        "translation": "cannot get badge"
+    },
+    {
+        "id": "badges.server.dialog.select_type.cannot_edit",
+        "translation": "You cannot edit this type"
+    },
+    {
+        "id": "badges.server.dialog.select_type.cannot_get",
+        "translation": "Cannot get type"
+    },
+    {
+        "id": "badges.server.dialog.select_type.cannot_get_field",
+        "translation": "cannot get type"
     },
     {
         "id": "badges.server.dialog.type.allowlist_can_create",
@@ -288,12 +424,28 @@
         "translation": "Select the specific grant to remove"
     },
     {
+        "id": "badges.server.dialog.ungrant.invalid_grant_time",
+        "translation": "invalid grant time"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.invalid_state",
+        "translation": "invalid state"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.no_permission",
+        "translation": "you have no permissions to remove this badge"
+    },
+    {
         "id": "badges.server.dialog.ungrant.submit",
         "translation": "Remove"
     },
     {
         "id": "badges.server.dialog.ungrant.title",
         "translation": "Select grant to remove"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.type_not_found",
+        "translation": "badge type not found"
     },
     {
         "id": "badges.server.error.badge_not_found",

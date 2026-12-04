@@ -41,3 +41,16 @@
 - T016~T020 GREEN: 처리 함수에 `tr i18n.Func`를 넘기고(`commandHandler` 타입), 문구 76개를 키로 옮겼다. `commandError(err.Error())` 자리는 `commandErr(tr, err)`로 바꿔 알려진 오류만 사용자 오류로, 나머지는 `ExecuteCommand`가 로그를 남기고 알 수 없는 오류 문구를 보낸다. `--user` 조회 실패는 `userLookupError`가 원문을 Warn 로그로 남기고 `Error getting user %s.`를 보낸다. `fs.Parse`는 `parseFlags`로 바꿨다. 배지 수정 제목은 `Edit badge`/`뱃지 수정`
 - `edit` 인자 누락 안내: 영어는 원본 그대로(`Specify what you want to create.`), 한국어는 "수정할 대상을 지정하세요"로 키를 나눴다. `subscription create` 성공 응답 영어 `Granted`(원본 문구)도 그대로 두고 한국어는 "구독을 추가했습니다"
 - 자리 표시 `user-1, user-2, user-3`은 사용자 이름 형식의 예시라 한국어에서도 그대로 둔다(T023에서 SC-001 예외 여부를 다시 본다)
+- T015 RED(`go test ./server/ -run 'Dialog|SelectType'`): 한국어 사용자의 빈 필드·허용 목록 조회 실패·알려진 오류·성공 메시지가 모두 영어로 나왔다. 허용 목록 필드 오류는 `Error getting user bob. Error: not found`로 내부 원문이 보였고, 저장소 임의 오류는 `Error: pq: connection refused`로 보이며 로그에 남지 않았다. 유형 선택 다이얼로그가 다시 여는 수정 다이얼로그 테스트는 T016~T020 뒤라 처음부터 통과했다(같은 사용자로 `/badges edit type --type ...`를 실행하는지와 그 결과가 한국어인지 확인하는 회귀 보호로 둔다)
+- T021·T022 GREEN: 다이얼로그 처리 함수 10개가 `p.userT(userID)`로 번역 함수를 만든다. `dialogError(w, tr, text, errs)`가 `Error: %s` 감싸기를 키(`badges.server.dialog.common.error`)로 처리한다. `err.Error()`를 그대로 보이던 13곳은 `dialogStoreError`로 바꿔 알려진 오류만 번역해 보이고 나머지는 Error 로그 + 알 수 없는 오류 문구를 보낸다. 허용 목록 사용자 조회 실패 4곳은 `dialogUserLookupError`(Warn 로그 + `Error getting user %s.`). 성공 메시지 7종도 키로 옮겼다. 카탈로그 키 38개 추가. `writeAPIError`와 `ungrantBadge`(JSON API)는 그대로다(FR-014)
+  - 사용자 ID가 없는 다이얼로그 요청의 `Not Authorized`는 누구인지 모르므로 서버 기본 언어(`serverT`)로 보낸다
+  - 영어 원문 유지 예외: 원본은 뱃지 선택 실패에도 `Cannot get type`, 뱃지 수정 권한 없음에도 `you have no permissions to edit this type`을 썼다. 영어는 그대로 두고 한국어만 뱃지 문구로 키를 나눴다
+  - 문구 변경: 회수 다이얼로그의 `invalid grant time: <파싱 오류>`는 `invalid grant time`으로 줄이고 파싱 오류는 Warn 로그로 보낸다. 내부 원문을 보이지 않는 FR-007·FR-008 방침과 같다(사용자가 고른 값이 아니라 다이얼로그가 넣은 값이라 정상 경로에서는 보이지 않는다)
+  - 테스트 도우미는 Error 로그의 키·값까지 기록하도록 고쳤다(다이얼로그 쪽은 구조화된 키·값으로 원문을 남긴다)
+- T023 남은 영어 리터럴 검토(`command.go`·`api.go`):
+  - `writeAPIError`·`http.Error`의 메시지(`Not authorized.`, `Missing grant request on request body`, `user_id is required` 등): JSON·일반 API 응답이라 FR-014에 따라 그대로
+  - `fs.StringVar` 설명(`Username to grant to` 등): pflag 사용법 문구로 사용자에게 보이지 않는다
+  - `AutoCompleteDesc`·`NewAutocompleteData`·`DisplayName: "Badges Bot"`: US3(T026~T028)에서 서버 기본 언어로 옮긴다
+  - 로그 메시지: 관리자용이라 번역 대상이 아니다
+  - 자리 표시 `user-1, user-2, user-3`: 사용자 이름 형식의 예시라 그대로 둔다(SC-001의 예외로 기록)
+  - `go test -race ./server/...` 통과, `go vet` 0, golangci-lint는 `unused` 1건(`tForUser`, US2에서 사용 예정)
