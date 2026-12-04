@@ -69,3 +69,15 @@
   - 호스트는 활성화할 때마다 기존 봇의 표시 이름·설명을 갱신하므로, 서버 기본 언어를 바꾸고 플러그인을 다시 활성화하면 반영된다. 이미 등록된 명령도 활성화 때 다시 등록된다
 - T027 GREEN: 구독·현재 채널 공지(`basePost`)를 `p.serverT()`로 만든다. 사유 머리말은 US2의 `badges.server.notify.reason`을 같이 쓴다
   - `go test -race ./server/...` 통과, `go vet` 0, golangci-lint 0건
+
+## Phase 6(US4) 기록
+
+- T029: `node .specify/scripts/check-ui-skills.mjs` → frontend-design·web-design-guidelines·ui-ux-pro-max가 claude·codex·cursor 모두 missing(9건). 사용자에게 묻고 "프로젝트에 설치 후 진행"을 받아 `npx skills add ... -a <claude-code|codex|cursor> -y`(-g 없음)로 설치했다. 별도 커밋 `f614085`(`.claude/skills`, `.agents/skills`, `skills-lock.json`)
+  - 다시 점검: claude·codex는 ok. cursor 3건은 여전히 missing으로 나온다. skills CLI가 cursor용을 프로젝트 `.agents/skills`에 설치하는데 점검 스크립트는 cursor에 대해 `.cursor/skills`·`~/.cursor/skills`·`~/.agents/skills`만 본다. 홈 디렉터리는 바꾸지 않았다
+  - 설치한 스킬은 새 세션부터 읽힌다. 이번 세션에서는 web-design-guidelines의 `references/command.md`를 직접 읽고 같은 규칙으로 검토했다. frontend-design(새 화면·재설계 아님)과 ui-ux-pro-max(새 UX 근거 불필요)는 이 변경에 해당하지 않아 쓰지 않았다
+- T030 RED(`npx jest src/components/rhs/user_row.test.tsx`): 영어 `Granted by: unknown`은 통과, 한국어는 `부여자: unknown`으로 실패. jest 설정이 i18n JSON 가져오기를 모의 파일로 바꾸므로 테스트는 실제 카탈로그를 `fs`로 읽는다
+- T031 GREEN: `UserRow.unknownUser`("unknown"/"알 수 없음") 추가, `user_row.tsx`가 `intl.formatMessage`로 쓴다. jest 2 suites·3 tests 통과, `npm run lint`·`npm run check-types` 오류 0
+- T032 web-design-guidelines 검토(범위: `webapp/src/components/rhs/user_row.tsx`):
+  - 바뀐 줄(부여자 미확인 문구): 통과. 날짜는 원래 `intl.formatDate`를 쓴다
+  - 기존 문제(이번 변경 범위 밖, 기록만): 사용자 이름·회수 링크가 `href` 없는 `<a onClick>`이라 키보드 조작·포커스가 안 된다. 회수는 확인 없이 바로 실행되는 파괴적 동작이다
+  - 브라우저 확인: 아직 안 했다(미검증). T039 수동 확인에서 RHS 뱃지 상세의 한국어 표시를 본다
