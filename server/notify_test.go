@@ -108,3 +108,28 @@ func TestNotifyHereWithoutPermissionTellsGranterInTheirLanguage(t *testing.T) {
 		assert.Equal(t, want, (*ephemeral)[0].Message, locale)
 	}
 }
+
+// Channel posts are read by many people, so they use the server default
+// language regardless of the granter's and recipient's languages.
+func TestChannelGrantPostsUseServerLanguage(t *testing.T) {
+	for serverLocale, want := range map[string][2]string{
+		"en": {":star: badge granted!", "@alice granted @bob the :star: `Helper` badge.\nWhy? great help"},
+		"ko": {":star: 뱃지를 수여했습니다!", "@alice님이 @bob님에게 :star: `Helper` 뱃지를 수여했습니다.\n사유: great help"},
+	} {
+		env, bob, posts := notifyEnv(t, "en", "en")
+		env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetConfig")
+		env.api.On("GetConfig").Return(&model.Config{
+			LocalizationSettings: model.LocalizationSettings{DefaultServerLocale: model.NewPointer(serverLocale)},
+		})
+		env.store.getTypeSubscriptions = func(badgesmodel.BadgeType) ([]string, error) { return []string{"sub1"}, nil }
+		env.api.On("HasPermissionToChannel", "granter", "channel", model.PermissionCreatePost).Return(true)
+
+		env.p.notifyGrant("b1", "granter", bob, true, "channel", "great help")
+
+		for _, channelID := range []string{"sub1", "channel"} {
+			a := onlyAttachment(t, *posts, channelID)
+			assert.Equal(t, want[0], a.Title, "%s %s", serverLocale, channelID)
+			assert.Equal(t, want[1], a.Text, "%s %s", serverLocale, channelID)
+		}
+	}
+}

@@ -1,5 +1,85 @@
 [
     {
+        "id": "badges.server.autocomplete.create",
+        "translation": "뱃지나 유형을 만듭니다"
+    },
+    {
+        "id": "badges.server.autocomplete.create_badge",
+        "translation": "뱃지를 만듭니다"
+    },
+    {
+        "id": "badges.server.autocomplete.create_type",
+        "translation": "뱃지 유형을 만듭니다"
+    },
+    {
+        "id": "badges.server.autocomplete.edit",
+        "translation": "뱃지나 유형을 수정합니다"
+    },
+    {
+        "id": "badges.server.autocomplete.edit_badge",
+        "translation": "뱃지를 수정합니다"
+    },
+    {
+        "id": "badges.server.autocomplete.edit_type",
+        "translation": "뱃지 유형을 수정합니다"
+    },
+    {
+        "id": "badges.server.autocomplete.grant",
+        "translation": "사용자에게 뱃지를 수여합니다"
+    },
+    {
+        "id": "badges.server.autocomplete.grant_user",
+        "translation": "뱃지를 받을 사용자"
+    },
+    {
+        "id": "badges.server.autocomplete.root",
+        "translation": "사용 가능한 명령"
+    },
+    {
+        "id": "badges.server.autocomplete.subscription",
+        "translation": "이 채널의 구독을 관리합니다"
+    },
+    {
+        "id": "badges.server.autocomplete.subscription_create",
+        "translation": "구독을 만듭니다"
+    },
+    {
+        "id": "badges.server.autocomplete.subscription_remove",
+        "translation": "구독을 삭제합니다"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant",
+        "translation": "사용자의 뱃지를 회수합니다"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant_date",
+        "translation": "회수할 수여의 날짜(YYYY-MM-DD)"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant_reason",
+        "translation": "회수할 수여의 사유"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant_user",
+        "translation": "뱃지를 회수할 사용자"
+    },
+    {
+        "id": "badges.server.bot.description",
+        "translation": "뱃지 플러그인이 만든 봇입니다."
+    },
+    {
+        "id": "badges.server.bot.display_name",
+        "translation": "뱃지 봇"
+    },
+    {
+        "id": "badges.server.command.autocomplete_desc",
+        "translation": "사용 가능한 명령:"
+    },
+    {
+        "id": "badges.server.command.autocomplete_hint",
+        "translation": "[명령]"
+    },
+    {
         "id": "badges.server.command.badge.no_types",
         "translation": "뱃지를 만들 수 있는 유형이 없습니다."
     },
@@ -26,6 +106,14 @@
     {
         "id": "badges.server.command.create_type.no_permission",
         "translation": "뱃지 유형을 만들 권한이 없습니다."
+    },
+    {
+        "id": "badges.server.command.description",
+        "translation": "뱃지"
+    },
+    {
+        "id": "badges.server.command.display_name",
+        "translation": "뱃지 봇"
     },
     {
         "id": "badges.server.command.edit.invalid_target",
@@ -486,6 +574,14 @@
     {
         "id": "badges.server.error.user_not_found",
         "translation": "사용자를 찾을 수 없습니다: %s"
+    },
+    {
+        "id": "badges.server.notify.channel.text",
+        "translation": "@%[1]s님이 @%[2]s님에게 %[3]s`%[4]s` 뱃지를 수여했습니다."
+    },
+    {
+        "id": "badges.server.notify.channel.title",
+        "translation": "%s뱃지를 수여했습니다!"
     },
     {
         "id": "badges.server.notify.grant_dm.text",

@@ -61,3 +61,17 @@ func TestLocaleOfUser(t *testing.T) {
 	assert.Equal(t, "en", p.localeOf(&model.User{Locale: ""}), "no user or server locale falls back to English")
 	assert.Equal(t, "en", p.localeOf(nil))
 }
+
+func TestBotProfileUsesGivenLanguage(t *testing.T) {
+	en, ko := testTranslators(t)
+
+	enBot := botProfile(en)
+	assert.Equal(t, "badges", enBot.Username)
+	assert.Equal(t, "Badges Bot", enBot.DisplayName)
+	assert.Equal(t, "Created by the Badges plugin.", enBot.Description)
+
+	koBot := botProfile(ko)
+	assert.Equal(t, "badges", koBot.Username)
+	assert.Equal(t, "뱃지 봇", koBot.DisplayName)
+	assert.Equal(t, "뱃지 플러그인이 만든 봇입니다.", koBot.Description)
+}

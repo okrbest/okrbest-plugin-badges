@@ -105,9 +105,9 @@ description: "005 서버 다국어 실행 태스크"
 
 **Independent Test**: [quickstart.md 5절](quickstart.md#5-수동-확인sc-001003-로컬-okrbest-122) 3번과 아래 테스트
 
-- [ ] T026 [US3] 테스트를 먼저 쓴다: `server/notify_test.go`에 서버 기본 언어가 한국어일 때 구독 채널·현재 채널 알림이 한국어이고 부여자·받는 사람 언어와 무관함을, `server/command_i18n_test.go`에 `getCommand(T)`의 `DisplayName`·`Description`·`AutoCompleteDesc`·`AutoCompleteHint`와 `getAutocompleteData(T)`의 하위 명령·인자 설명이 한국어이고 명령 경로·인자 이름은 그대로임을, `server/i18n_helpers_test.go`에 봇 프로필 생성 함수(`botProfile(T)`)가 한국어 표시 이름·설명을 만들고 사용자 이름 `badges`는 그대로임을 더한다. RED를 확인한다
-- [ ] T027 [US3] `server/utils.go`: 구독·현재 채널 알림(`basePost`)을 `p.serverT()`로 만든다
-- [ ] T028 [US3] `server/command.go`·`server/plugin.go`: `getCommand(T)`·`getAutocompleteData(T)`로 바꾸고, `OnActivate`에서 `p.serverT()`로 명령을 등록한다. 봇 프로필을 `botProfile(T)`로 만들어 `EnsureBot`에 넘긴다. T026이 GREEN이 된다([research.md R4](research.md#r4-언어-결정))
+- [X] T026 [US3] 테스트를 먼저 쓴다: `server/notify_test.go`에 서버 기본 언어가 한국어일 때 구독 채널·현재 채널 알림이 한국어이고 부여자·받는 사람 언어와 무관함을, `server/command_i18n_test.go`에 `getCommand(T)`의 `DisplayName`·`Description`·`AutoCompleteDesc`·`AutoCompleteHint`와 `getAutocompleteData(T)`의 하위 명령·인자 설명이 한국어이고 명령 경로·인자 이름은 그대로임을, `server/i18n_helpers_test.go`에 봇 프로필 생성 함수(`botProfile(T)`)가 한국어 표시 이름·설명을 만들고 사용자 이름 `badges`는 그대로임을 더한다. RED를 확인한다
+- [X] T027 [US3] `server/utils.go`: 구독·현재 채널 알림(`basePost`)을 `p.serverT()`로 만든다
+- [X] T028 [US3] `server/command.go`·`server/plugin.go`: `getCommand(T)`·`getAutocompleteData(T)`로 바꾸고, `OnActivate`에서 `p.serverT()`로 명령을 등록한다. 봇 프로필을 `botProfile(T)`로 만들어 `EnsureBot`에 넘긴다. T026이 GREEN이 된다([research.md R4](research.md#r4-언어-결정))
 
 **Checkpoint**: 서버 측 모든 스토리 완료. `go test -race ./server/...`, golangci-lint 통과
 

@@ -5,7 +5,6 @@ import (
 	"sync"
 
 	"github.com/gorilla/mux"
-	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/pluginapi"
 	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
@@ -43,11 +42,7 @@ func (p *Plugin) OnActivate() error {
 	}
 	p.i18n = translator
 
-	botID, err := p.mm.Bot.EnsureBot(&model.Bot{
-		Username:    "badges",
-		DisplayName: "Badges Bot",
-		Description: "Created by the Badges plugin.",
-	})
+	botID, err := p.mm.Bot.EnsureBot(botProfile(p.serverT()))
 	if err != nil {
 		return errors.Wrap(err, "failed to ensure badges bot")
 	}
@@ -82,5 +77,5 @@ func (p *Plugin) OnActivate() error {
 	p.store = NewSQLStoreAdapter(sqlStore, p.API)
 	p.initializeAPI()
 
-	return p.mm.SlashCommand.Register(p.getCommand())
+	return p.mm.SlashCommand.Register(p.getCommand(p.serverT()))
 }

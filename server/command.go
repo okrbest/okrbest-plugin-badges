@@ -17,15 +17,17 @@ func getHelp(tr i18n.Func) string {
 	return tr("badges.server.command.help")
 }
 
-func (p *Plugin) getCommand() *model.Command {
+// getCommand builds the slash command. It is registered once for the whole
+// server, so callers pass the server default language.
+func (p *Plugin) getCommand(tr i18n.Func) *model.Command {
 	return &model.Command{
 		Trigger:          "badges",
-		DisplayName:      "Badges Bot",
-		Description:      "Badges",
+		DisplayName:      tr("badges.server.command.display_name"),
+		Description:      tr("badges.server.command.description"),
 		AutoComplete:     true,
-		AutoCompleteDesc: "Available commands:",
-		AutoCompleteHint: "[command]",
-		AutocompleteData: p.getAutocompleteData(),
+		AutoCompleteDesc: tr("badges.server.command.autocomplete_desc"),
+		AutoCompleteHint: tr("badges.server.command.autocomplete_hint"),
+		AutocompleteData: p.getAutocompleteData(tr),
 	}
 }
 
@@ -979,45 +981,45 @@ func (p *Plugin) runDeleteSubscription(tr i18n.Func, args []string, extra *model
 	return false, &model.CommandResponse{}, nil
 }
 
-func (p *Plugin) getAutocompleteData() *model.AutocompleteData {
-	badges := model.NewAutocompleteData("badges", "[command]", "Available commands: grant")
+func (p *Plugin) getAutocompleteData(tr i18n.Func) *model.AutocompleteData {
+	badges := model.NewAutocompleteData("badges", tr("badges.server.command.autocomplete_hint"), tr("badges.server.autocomplete.root"))
 
-	grant := model.NewAutocompleteData("grant", "--user @username --badge id", "Grant a badge to a user")
+	grant := model.NewAutocompleteData("grant", "--user @username --badge id", tr("badges.server.autocomplete.grant"))
 	grant.AddNamedDynamicListArgument("badge", "--badge badgeID", getAutocompletePath(AutocompletePathBadgeSuggestions), true)
-	grant.AddNamedTextArgument("user", "User to grant the badge to", "--user @username", "", true)
+	grant.AddNamedTextArgument("user", tr("badges.server.autocomplete.grant_user"), "--user @username", "", true)
 	badges.AddCommand(grant)
 
-	ungrant := model.NewAutocompleteData("ungrant", "--user @username --badge id", "Remove a badge from a user")
+	ungrant := model.NewAutocompleteData("ungrant", "--user @username --badge id", tr("badges.server.autocomplete.ungrant"))
 	ungrant.AddNamedDynamicListArgument("badge", "--badge badgeID", getAutocompletePath(AutocompletePathBadgeSuggestions), true)
-	ungrant.AddNamedTextArgument("user", "User to remove the badge from", "--user @username", "", true)
-	ungrant.AddNamedTextArgument("date", "Date of grant to target (YYYY-MM-DD)", "--date date", "", false)
-	ungrant.AddNamedTextArgument("reason", "Reason of grant to target", "--reason text", "", false)
+	ungrant.AddNamedTextArgument("user", tr("badges.server.autocomplete.ungrant_user"), "--user @username", "", true)
+	ungrant.AddNamedTextArgument("date", tr("badges.server.autocomplete.ungrant_date"), "--date date", "", false)
+	ungrant.AddNamedTextArgument("reason", tr("badges.server.autocomplete.ungrant_reason"), "--reason text", "", false)
 	badges.AddCommand(ungrant)
 
-	create := model.NewAutocompleteData("create", "badge | type", "Create a badge or a type")
+	create := model.NewAutocompleteData("create", "badge | type", tr("badges.server.autocomplete.create"))
 
 	badge := model.NewAutocompleteData(
 		"badge",
 		"",
-		"Create a badge",
+		tr("badges.server.autocomplete.create_badge"),
 	)
 	create.AddCommand(badge)
 
 	createType := model.NewAutocompleteData(
 		"type",
 		"",
-		"Create a badge type",
+		tr("badges.server.autocomplete.create_type"),
 	)
 	create.AddCommand(createType)
 
 	badges.AddCommand(create)
 
-	edit := model.NewAutocompleteData("edit", "badge | type", "Edit a badge or a type")
+	edit := model.NewAutocompleteData("edit", "badge | type", tr("badges.server.autocomplete.edit"))
 
 	editBadge := model.NewAutocompleteData(
 		"badge",
 		"",
-		"Edit a badge",
+		tr("badges.server.autocomplete.edit_badge"),
 	)
 	editBadge.AddNamedDynamicListArgument("id", "--id badgeID", getAutocompletePath(AutocompletePathEditBadgeSuggestions), true)
 	edit.AddCommand(editBadge)
@@ -1025,26 +1027,26 @@ func (p *Plugin) getAutocompleteData() *model.AutocompleteData {
 	editType := model.NewAutocompleteData(
 		"type",
 		"",
-		"Edit a badge type",
+		tr("badges.server.autocomplete.edit_type"),
 	)
 	editType.AddNamedDynamicListArgument("type", "--type typeID", getAutocompletePath(AutocompletePathEditTypeSuggestions), true)
 	edit.AddCommand(editType)
 
 	badges.AddCommand(edit)
 
-	subscription := model.NewAutocompleteData("subscription", "create | remove", "Manage this channel subscriptions")
+	subscription := model.NewAutocompleteData("subscription", "create | remove", tr("badges.server.autocomplete.subscription"))
 
 	createSubscription := model.NewAutocompleteData(
 		"create",
 		"",
-		"Create a subscription",
+		tr("badges.server.autocomplete.subscription_create"),
 	)
 	subscription.AddCommand(createSubscription)
 
 	deleteSubscription := model.NewAutocompleteData(
 		"remove",
 		"",
-		"Remove a subscription",
+		tr("badges.server.autocomplete.subscription_remove"),
 	)
 	subscription.AddCommand(deleteSubscription)
 

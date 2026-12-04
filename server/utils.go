@@ -164,12 +164,14 @@ func (p *Plugin) notifyGrant(badgeID badgesmodel.BadgeID, granter string, grante
 			UserId:    p.BotUserID,
 			ChannelId: channelID,
 		}
-		text := fmt.Sprintf("@%s granted @%s the %s`%s` badge.", granterUser.Username, granted.Username, image, b.Name)
+		// Channel posts are read by many people, so they use the server default language.
+		channelT := p.serverT()
+		text := channelT("badges.server.notify.channel.text", granterUser.Username, granted.Username, image, b.Name)
 		if reason != "" {
-			text += "\nWhy? " + reason
+			text += channelT("badges.server.notify.reason", reason)
 		}
 		attachment := model.MessageAttachment{
-			Title: fmt.Sprintf("%sbadge granted!", image),
+			Title: channelT("badges.server.notify.channel.title", image),
 			Text:  text,
 		}
 		model.ParseMessageAttachment(&basePost, []*model.MessageAttachment{&attachment})
