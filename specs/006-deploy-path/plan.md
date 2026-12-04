@@ -44,7 +44,7 @@
 - 바꾸는 파일: `ci.yml` 1개
 - 새 파일: `release.yml`, 스크립트 2개, `spec-docs/deploy.md`
 - 매니페스트(`plugin.json`과 생성 파일 `server/manifest.go`)
-- 문서 4개: README, HANDOFF, 로드맵, 서버 갱신 확인 목록
+- 문서 3개: README, HANDOFF, 로드맵
 
 ## Constitution Check
 

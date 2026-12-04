@@ -49,6 +49,7 @@ description: "006 배포 경로 실행 태스크"
 - [ ] T002 사전 검사 테스트 `.github/scripts/release-guard.test.sh`를 쓴다.
   - 경우마다 임시 디렉터리를 만들고 다음을 준비한다: bare 원격, 그 원격의 `master`, 복제본, `plugin.json`(version), 작업 브랜치 커밋, `PATH` 앞의 가짜 `gh`.
   - 가짜 `gh`는 환경변수에 따라 404 / 200 / 기타 오류를 흉내 낸다.
+  - 러너에는 Git 사용자 정보가 없으므로 임시 저장소의 커밋은 `GIT_AUTHOR_NAME`·`GIT_AUTHOR_EMAIL`·`GIT_COMMITTER_NAME`·`GIT_COMMITTER_EMAIL`을 테스트 안에서 직접 정해 만든다. 전역 Git 설정에 기대지 않는다.
   - 확인할 경우(종료 코드와 메시지 앞부분, [contracts/release-workflow.md 사전 검사](contracts/release-workflow.md#사전-검사-guard)):
     - 정상 1건
     - 형식 오류
@@ -60,6 +61,7 @@ description: "006 배포 경로 실행 태스크"
   - 스크립트가 없는 상태에서 실행해 RED를 확인하고 verification.md에 적는다.
   - 커밋: `test(006): add release guard tests`.
 - [ ] T003 `.github/scripts/release-guard.sh`를 구현해 T002를 통과시킨다(research R2).
+  - 규칙: [data-model.md](data-model.md#버전-태그)의 `버전 태그.이름`(형식), `버전 태그.버전`(`plugin.json`과 일치), `버전 태그.커밋`(`origin/master` 포함), [data-model.md](data-model.md#릴리스)의 `릴리스.이름·태그`(같은 이름 하나).
   - 입력: 인자 태그, 환경 `GITHUB_REPOSITORY`·`GH_TOKEN`.
   - 버전은 `node`로 `plugin.json`에서 읽는다.
   - 포함 확인은 `git merge-base --is-ancestor HEAD origin/master`로 한다.
@@ -91,7 +93,7 @@ description: "006 배포 경로 실행 태스크"
   - 시작 조건: `on.push.tags: ['v*']`. 기본 권한은 `contents: read`. concurrency는 `release-${{ github.ref }}`이고 취소하지 않는다.
   - `guard` 작업:
     - checkout은 `fetch-depth: 0`, `persist-credentials: false`로 한다.
-    - `TAG`·`GH_TOKEN`을 `env:`로 넘겨 `bash .github/scripts/release-guard.sh "$TAG"`를 실행한다.
+    - `TAG: ${{ github.ref_name }}`·`GH_TOKEN: ${{ github.token }}`을 `env:`로 넘겨(`secrets.*`는 쓰지 않는다) `bash .github/scripts/release-guard.sh "$TAG"`를 실행한다.
   - `checks` 작업: `needs: guard`, `permissions: contents: read`, `uses: ./.github/workflows/ci.yml`, `with: upload-bundle: true`.
   - `release` 작업: `needs: [guard, checks]`, `permissions: contents: write`이고 checkout하지 않는다. 단계는 다음과 같다.
     1. `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2`로 `bundle`을 받는다.
@@ -168,6 +170,7 @@ description: "006 배포 경로 실행 태스크"
   - receiving-code-review로 Critical·Important를 고치고 다시 검사한다. 고친 결과와 미루는 Minor는 verification.md에 적는다.
 - [ ] T013 PR을 만들고 CI를 확인한다(quickstart 4). PR 생성은 사용자 승인 뒤에 한다.
   - `checks`(검사 스크립트 테스트 단계 실행, 산출물 업로드 건너뜀)와 `Workflow wiring`이 통과하는지 확인한다.
+  - PR 실행에서 `Release` 워크플로가 시작되지 않았는지 확인한다(FR-001).
   - PR 번호와 결과를 verification.md에 적는다.
 - [ ] T014 rebase merge로 `master`에 반영하고 `v0.3.0` 태그를 단다(quickstart 5, SC-001). 반영과 태그 푸시는 각각 사용자 승인 뒤에 한다.
   - 실행이 `guard` → `checks` → `release` 순서로 통과하는지 확인한다.
@@ -182,7 +185,7 @@ description: "006 배포 경로 실행 태스크"
 - [ ] T016 사용자에게 운영 업로드를 요청하고 결과(버전·활성 여부만)를 받는다(SC-006). 받기 전까지 미완료로 둔다.
 - [ ] T017 T013~T016 결과를 기록해 반영한다.
   - 기록할 곳: `specs/006-deploy-path/verification.md`의 SC별 결과, `spec-docs/recognition/HANDOFF.md`의 0-6 완료 표시.
-  - 이 기록은 `master` 반영 뒤에 생기므로 `docs/006-record` 같은 작업 브랜치에서 PR로 반영한다(사용자 승인).
+  - 이 기록은 `master` 반영 뒤에 생기므로 `chore/006-record` 작업 브랜치에서 PR로 반영한다(사용자 승인).
   - 저장소 설정 "Immutable releases" 권고를 결과 보고에 넣는다(research R4).
 - [ ] T018 verification-before-completion과 speckit-converge로 SC-001~006을 대조한다. 남은 일은 tasks.md에 추가한다. 끝나면 finishing-a-development-branch로 worktree와 브랜치를 정리한다.
 
