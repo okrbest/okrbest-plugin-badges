@@ -149,7 +149,7 @@ description: "006 배포 경로 실행 태스크"
 
 **Independent Test**: quickstart 1
 
-- [ ] T010 [US3] `bash .github/scripts/release-guard.test.sh`를 다시 실행한다.
+- [X] T010 [US3] `bash .github/scripts/release-guard.test.sh`를 다시 실행한다.
   - 경우별 메시지가 [contracts/release-workflow.md 사전 검사](contracts/release-workflow.md#사전-검사-guard) 표와 맞는지 대조한다.
   - `release.yml`에서 `checks`·`release`가 `guard`에 `needs`로 묶여 거부 시 릴리스 단계가 실행되지 않는지 확인한다.
   - verification.md에 SC-003(로컬 근거)으로 적는다.
