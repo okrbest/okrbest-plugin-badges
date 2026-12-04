@@ -160,7 +160,7 @@ description: "006 배포 경로 실행 태스크"
 
 **Purpose**: 전체 게이트, 리뷰, 반영, 실제 릴리스, 설치 확인
 
-- [ ] T011 전체 품질 게이트를 실행하고 기준선과 비교한다.
+- [X] T011 전체 품질 게이트를 실행하고 기준선과 비교한다.
   - 실행: `go vet`, `make check-style`, `make test`(DB 있음), `make dist`, 검사 스크립트 테스트, `node .specify/scripts/check-workflow-wiring.mjs`.
   - 비밀값 검색(quickstart 7, SC-005)도 한다.
   - 새 실패가 0개인지 verification.md에 적는다.
