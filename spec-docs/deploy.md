@@ -33,7 +33,9 @@
 | `already exists` | 같은 이름의 릴리스가 이미 있다 | 기존 릴리스는 고치지 않는다. 버전을 올려(`X.Y.Z+1`) 새로 만든다 |
 | `cannot check release` | GitHub 조회 오류 | 잠시 뒤 실패한 실행을 다시 실행한다 |
 
-`checks`나 `release`가 실패하면 초안(draft) 릴리스가 남을 수 있다. 초안은 운영에 쓰지 않는다. 원인을 고친 뒤 GitHub의 릴리스 화면에서 그 초안을 지우고, 실행을 다시 하거나 새 버전으로 만든다.
+`release` 작업이 실패하면 초안(draft) 릴리스가 남을 수 있다(`guard`·`checks`가 실패하면 `release`는 실행되지 않아 초안도 없다). 초안은 운영에 쓰지 않는다. 같은 태그의 초안이 남아 있으면 다음 실행의 `release`가 `draft release … already exists`로 멈춘다. 원인을 고친 뒤 GitHub의 릴리스 화면에서 그 초안을 지우고 실행을 다시 한다.
+
+다시 실행할 때는 "Re-run all jobs"를 쓴다. 검사를 통과한 번들은 실행 산출물로 하루만 보관되므로, 하루가 지난 뒤 실패한 작업만 다시 실행하면 번들을 받지 못해 실패한다. `release`가 `tag … now points at …`로 멈췄다면 실행 도중 태그가 다른 커밋으로 옮겨진 것이다. 태그를 의도한 커밋에 다시 달고 새로 실행한다.
 
 ## 릴리스 받기·확인
 
@@ -57,12 +59,12 @@ sha256sum -c com.okrbest.badges-X.Y.Z.tar.gz.sha256
 
 ## 업로드 나: 관리자 토큰
 
-저장소를 받은 컴퓨터에서 `pluginctl`을 쓴다. 이 명령은 강제 업로드(같은 ID 덮어쓰기)와 활성화를 함께 한다. 저장소에서 `make apply` 같은 `make` 명령을 한 번 실행하면 `build/bin/pluginctl`이 만들어진다(Go 필요).
+저장소를 받은 컴퓨터에서 `pluginctl`을 쓴다. 이 명령은 강제 업로드(같은 ID 덮어쓰기)와 활성화를 함께 한다. 저장소 루트에서 `(cd build/pluginctl && go build -o ../bin/pluginctl)`로 `build/bin/pluginctl`을 만든다(Go 필요).
 
 > **주의**: `pluginctl`은 먼저 이 컴퓨터의 로컬 모드 소켓(기본 `/var/tmp/mattermost_local.socket`)에 연결을 시도한다. 소켓이 있으면 운영 서버가 아니라 그 로컬 서버에 올라간다. 로컬 서버가 실행 중인 컴퓨터라면 존재하지 않는 경로를 `MM_LOCALSOCKETPATH`로 준다. 그러면 소켓 연결이 실패하고 아래 토큰 방식으로 넘어간다. 실행 로그의 `Authenticating using token against ...` 줄로 대상을 확인한다.
 
 ```bash
-export MM_SERVICESETTINGS_SITEURL='<운영 서버 주소>'
+read -r MM_SERVICESETTINGS_SITEURL && export MM_SERVICESETTINGS_SITEURL   # 운영 서버 주소를 입력한다
 export MM_LOCALSOCKETPATH=/nonexistent       # 로컬 서버가 있는 컴퓨터에서만
 read -rs MM_ADMIN_TOKEN && export MM_ADMIN_TOKEN   # 입력이 화면·셸 기록에 남지 않는다
 ./build/bin/pluginctl deploy com.okrbest.badges <받은 폴더>/com.okrbest.badges-X.Y.Z.tar.gz
@@ -71,14 +73,16 @@ unset MM_ADMIN_TOKEN MM_SERVICESETTINGS_SITEURL MM_LOCALSOCKETPATH
 
 토큰은 시스템 관리자의 개인 액세스 토큰이다. 명령줄 인자나 파일에 적지 않는다.
 
-대안으로 `mmctl`을 쓸 수 있다.
+`pluginctl`을 권장한다. `mmctl`을 써야 한다면 토큰을 명령줄에 쓰지 않도록 `--access-token-file`로 로그인한다. `mmctl auth login`은 토큰을 사용자 설정 파일에 저장하므로 작업이 끝나면 지운다.
 
 ```bash
+umask 077; tf=$(mktemp); read -rs tok && printf '%s' "$tok" > "$tf"; unset tok
+read -r site                                   # 운영 서버 주소를 입력한다
+mmctl auth login "$site" --name okrbest-prod --access-token-file "$tf"; rm -f "$tf"
 mmctl plugin add --force com.okrbest.badges-X.Y.Z.tar.gz
 mmctl plugin enable com.okrbest.badges
+mmctl auth delete okrbest-prod
 ```
-
-`mmctl auth login`은 토큰을 사용자 설정 파일에 저장한다. 작업이 끝나면 `mmctl auth delete <이름>`으로 지운다.
 
 ## 확인
 

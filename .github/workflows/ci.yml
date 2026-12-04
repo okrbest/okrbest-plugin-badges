@@ -81,8 +81,10 @@ jobs:
           cd webapp && npm ci --ignore-scripts --legacy-peer-deps
           cd .. && touch webapp/node_modules
 
-      - name: Release guard tests
-        run: bash .github/scripts/release-guard.test.sh
+      - name: Release script tests
+        run: |
+          bash .github/scripts/release-guard.test.sh
+          bash .github/scripts/release-publish.test.sh
 
       - name: Go vet
         run: go vet ./server/... ./badgesmodel/...
