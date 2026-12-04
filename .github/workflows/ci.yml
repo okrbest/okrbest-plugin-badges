@@ -8,9 +8,10 @@ on:
 permissions:
   contents: read
 
+# Superseded pull request runs are cancelled; every master push keeps its own result.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:

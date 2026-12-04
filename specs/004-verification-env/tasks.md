@@ -111,7 +111,7 @@ description: "004 검증 환경 실행 태스크"
 
 ## Phase 7: Polish & 검증
 
-- [ ] T026 requesting-code-review로 독립 리뷰 서브에이전트에 `master...HEAD` diff, spec·plan·contracts를 주고 명세 준수(FR-004 건너뜀 방지, FR-009 동작 불변, FR-011 권한·SHA)와 테스트 품질을 검토받는다. receiving-code-review로 Critical·Important를 검증해 고치고 검사를 다시 돌린다. 결과를 verification.md에 적는다
+- [X] T026 requesting-code-review로 독립 리뷰 서브에이전트에 `master...HEAD` diff, spec·plan·contracts를 주고 명세 준수(FR-004 건너뜀 방지, FR-009 동작 불변, FR-011 권한·SHA)와 테스트 품질을 검토받는다. receiving-code-review로 Critical·Important를 검증해 고치고 검사를 다시 돌린다. 결과를 verification.md에 적는다
 - [ ] T027 verification-before-completion: [quickstart.md](quickstart.md) 1~9절을 다시 실행하고 SC-001~SC-008별 결과 표를 verification.md에 적는다. SC-006은 quickstart 6절 diff로 비테스트 변경이 lint 수정뿐인지 근거를 적는다. 실행하지 않은 항목은 미검증으로 적는다
 - [ ] T028 speckit-converge로 spec·plan·tasks와 구현의 차이를 확인한다. 남은 일은 새 태스크로 돌린다
 - [ ] T029 finishing-a-development-branch: 사용자 결정에 따라 `master`에 `--ff-only`로 반영(또는 PR rebase merge)하고, 승인 뒤 푸시한다. 푸시로 시작된 `master`의 `CI` 실행 결과(`gh run list --branch master --workflow CI`)가 성공인지 확인해 verification.md에 적는다(FR-001의 `master` 반영 트리거). 그다음 worktree를 정리한다

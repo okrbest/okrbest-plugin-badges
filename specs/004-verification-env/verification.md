@@ -78,7 +78,7 @@
 
 T018 RED 확인(바꾼 뒤 FAIL, 되돌린 뒤 통과):
 
-- 0-3 결함 재현: `migrateTypes`가 권한 정보를 `[]byte`로 넘기게 잠시 바꾸면 `TestMigrateFromKVCopiesAllData`가 `GetType`에서 실패한다("Received unexpected error"). 이전 코드가 삽입 실패를 로그만 남기고 건너뛰어 유형이 조용히 사라지는 0-3 증상을 이 테스트가 잡는다(analyze C1).
+- 0-3 결함 재현: `migrateTypes`가 권한 정보를 `[]byte`로 넘기게 잠시 바꾸면 `TestMigrateFromKVCopiesAllData`가 실패한다(analyze C1). 실패 위치는 105행 `require.NoError(t, s.MigrateFromKV(api))`다(리뷰 지적으로 다시 실행해 정정. 처음 기록한 `GetType`은 틀렸다). 유형 삽입이 실패하면 PostgreSQL 트랜잭션이 중단 상태가 되어, 뒤이은 배지·부여·구독 삽입이 모두 `pq: current transaction is aborted, commands ignored until end of transaction block (25P02)`로 실패하고 이전 전체가 오류로 끝난다. 아래 "위험"이 실제로 일어남을 이 재현에서 확인했다.
 - 재실행: `AssertNotCalled`를 `AssertCalled`로 → FAIL("Should have called with given arguments"). 첫 시도는 `mock` import가 안 쓰이게 되어 빌드 실패였으므로 확인으로 치지 않고 다시 했다.
 - 빈 KV: 유형 행 기대를 1로 → FAIL("Not equal").
 - 빈 사유: `require.Nil(newest.Reason)`을 `NotNil`로 → FAIL("Expected value not to be nil").
@@ -148,3 +148,23 @@ T018 RED 확인(바꾼 뒤 FAIL, 되돌린 뒤 통과):
   - quickstart 9절 grep(`0-4에서 만든다`, `아직 측정하지 않았다`): 0건(종료 코드 1). "아직 테스트가 없으므로"도 0건.
   - `check-workflow-wiring.mjs`: 통과.
 - T025: `spec-docs/recognition/HANDOFF.md`의 0-4 행과 머리말, `03-roadmap.md`의 0-4를 완료로 바꿨다. 0-4 행의 "KV 이전 경로 전용 테스트는 아직 없다" 등 0-3 출발점 문장은 지웠다.
+
+## Phase 7: 리뷰와 검증
+
+### T026 독립 리뷰
+
+requesting-code-review로 독립 리뷰 서브에이전트(모델 opus)에 `3d1c68c..a99de93` diff와 spec·plan·contracts·tasks·verification·ledger의 판단을 주고 검토받았다. 리뷰어는 읽기 전용으로 DB 필수 조건과 DB 없음 실행, lint, vet을 직접 돌렸다. 판정은 "Ready to merge: Yes", Critical·Important 0건, Minor 7건이었다.
+
+receiving-code-review로 지적마다 재현하고, 사용자가 받는 영향으로 등급을 다시 매겼다.
+
+| # | 지적 | 재현 | 다시 매긴 등급 | 처리 |
+|---|---|---|---|---|
+| 1 | `BADGES_TEST_REQUIRE_DB`가 `TRUE`·`1`이면 필수 조건이 꺼져 CI가 건너뛴 채 통과할 수 있다 | `TRUE`·`1`·`yes`로 DSN 없이 실행 → SKIP 8, 종료 코드 0 | Important(FR-004 반목표) | `helpers_test.go`가 `true`·`false`·빈 값 외에는 실패한다. RED(위 재현) → GREEN: 세 값 모두 SKIP 0·종료 코드 1, 빈 값·`false`는 SKIP 8, `true`+DSN 없음은 종료 코드 1, DB 지정 PASS 10. contracts/test-environment.md·research R6 갱신 |
+| 2 | `concurrency`가 `master` 푸시 실행도 취소해 빠른 연속 반영 때 커밋 결과가 비는 경우가 생긴다 | 설정 확인 | Important(FR-001 "`master` 반영마다") | `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`. contracts/ci-workflow.md 갱신. 확인은 아래 CI 실행과 T029의 `master` 실행으로 한다 |
+| 3 | 배지 삭제 뒤 `require.Error`가 어떤 오류든 받는다 | - | Minor | 미반영(Deferred minors) |
+| 4 | T018 기록의 실패 위치가 틀렸을 수 있다 | 다시 실행 → 실패는 105행 `MigrateFromKV`, 뒤이은 삽입은 모두 `25P02` | Important(constitution IV 증거 정확성) | Phase 4 기록 정정 |
+| 5 | 삽입 실패 시 트랜잭션 중단 위험이 추적되지 않는다 | 4의 재현에서 실제로 일어남을 확인 | Important(추적되지 않는 실제 결함) | FR-009에 따라 0-4에서 코드는 고치지 않고 `HANDOFF.md`에 후속 과제로 등록 |
+| 6 | 구현 규율 문서 "빌드" 행의 "서버 바이너리 3종"이 실제(5종)와 다르다 | 확인 | Minor | 미반영(Deferred minors) |
+| 7 | golangci-lint가 `badgesmodel/`을 검사하지 않는다(Makefile) | 확인 | Minor | 미반영. Makefile은 이번 범위에서 바꾸지 않는다(FR-002) |
+
+리뷰어가 판단하지 않은 항목(PR CI 실행, SHA와 태그 일치)은 T019·T022·T023에서 이미 GitHub API·실행 기록으로 확인했다.

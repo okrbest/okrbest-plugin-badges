@@ -17,7 +17,7 @@ import (
 const testDSNEnv = "BADGES_TEST_POSTGRES_DSN"
 
 // testRequireDBEnv makes store tests fail instead of skip when no DSN is set. CI sets it so that
-// a missing database cannot turn the run green.
+// a missing database cannot turn the run green. Any value other than true, false or empty fails the tests.
 const testRequireDBEnv = "BADGES_TEST_REQUIRE_DB"
 
 // newTestStore runs the migrations in a throwaway schema. The DSN always has
@@ -25,9 +25,14 @@ const testRequireDBEnv = "BADGES_TEST_REQUIRE_DB"
 // lib/pq send []byte arguments in binary format.
 func newTestStore(t *testing.T) *SQLStore {
 	t.Helper()
+	requireDB := os.Getenv(testRequireDBEnv)
+	if requireDB != "" && requireDB != "true" && requireDB != "false" {
+		// A value like TRUE or 1 would otherwise read as "not required" and let the tests skip.
+		t.Fatalf("%s must be true, false or unset, got %q", testRequireDBEnv, requireDB)
+	}
 	dsn := os.Getenv(testDSNEnv)
 	if dsn == "" {
-		if os.Getenv(testRequireDBEnv) == "true" {
+		if requireDB == "true" {
 			t.Fatalf("%s is not set and %s=true", testDSNEnv, testRequireDBEnv)
 		}
 		t.Skipf("%s is not set", testDSNEnv)

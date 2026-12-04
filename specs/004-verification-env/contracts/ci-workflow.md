@@ -11,7 +11,7 @@ pull request 리뷰어와 개발자가 기대할 수 있는 CI의 동작이다.
 | 권한 | `permissions: contents: read` |
 | 러너 | `ubuntu-24.04`(기존 워크플로와 같음) |
 | 시간 제한 | 작업 `timeout-minutes: 20` |
-| 동시 실행 | 같은 ref의 이전 실행 취소(`concurrency`, `cancel-in-progress: true`) |
+| 동시 실행 | pull request는 같은 ref의 이전 실행을 취소한다(`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`). `master` 푸시는 취소하지 않아 커밋마다 결과가 남는다 |
 
 ## 작업 `checks`
 

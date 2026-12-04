@@ -52,7 +52,7 @@
 
 ## R6. 데이터베이스 필수 조건
 
-- **결정**: 환경 변수 `BADGES_TEST_REQUIRE_DB`가 `true`이면 `BADGES_TEST_POSTGRES_DSN`이 비어 있을 때 `t.Skip` 대신 `t.Fatalf`로 실패한다. CI 작업 환경에서 켠다.
+- **결정**: 환경 변수 `BADGES_TEST_REQUIRE_DB`가 `true`이면 `BADGES_TEST_POSTGRES_DSN`이 비어 있을 때 `t.Skip` 대신 `t.Fatalf`로 실패한다. CI 작업 환경에서 켠다. `true`·`false`·빈 값이 아니면 오타로 보고 실패한다(리뷰 반영).
 - **근거**: FR-004, SC-003. 서비스 연결이 빠지거나 변수 이름이 틀려도 CI가 초록이 되는 것을 막는다. CI 기록에서 `--- SKIP` 0건도 함께 확인한다(`make test`가 `go test -v`를 쓰므로 기록에 남는다).
 - **대안**: CI에서만 build tag로 DB 테스트를 켜는 방식은 빠진 태그를 같은 이유로 놓친다.
 
