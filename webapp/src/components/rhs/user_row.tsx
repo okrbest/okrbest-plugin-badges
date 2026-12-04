@@ -25,7 +25,7 @@ const UserBadgeRow: React.FC<Props> = ({ownership, onClick, onRemove}: Props) =>
         return null;
     }
 
-    let grantedByName = 'unknown';
+    let grantedByName = intl.formatMessage({id: 'UserRow.unknownUser', defaultMessage: 'unknown'});
     if (grantedBy) {
         grantedByName = '@' + grantedBy.username;
     }

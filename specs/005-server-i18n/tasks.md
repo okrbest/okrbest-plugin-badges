@@ -119,10 +119,10 @@ description: "005 서버 다국어 실행 태스크"
 
 **Independent Test**: `cd webapp && npm test`의 `user_row` 테스트
 
-- [ ] T029 [US4] UI 작업 시작 점검: `node .specify/scripts/check-ui-skills.mjs`를 실행하고 자신의 스킬 목록에서 frontend-design·web-design-guidelines·ui-ux-pro-max를 확인한다. `missing`·`differs`가 있으면 항목과 명령을 사용자에게 알리고 실행할지 한 번 묻는다. 결과를 verification.md에 적는다
-- [ ] T030 [US4] 테스트를 먼저 쓴다: `webapp/src/components/rhs/user_row.test.tsx`(기존 jest 설정·테스트 위치 규칙을 따른다). 부여자를 찾지 못한 행이 영어 `unknown`, 한국어 메시지로 렌더링하면 `알 수 없음`을 `UserRow.grantedBy` 문구 안에 보여 주는지 확인한다. RED를 확인한다
-- [ ] T031 [US4] `webapp/i18n/en.json`·`ko.json`에 `UserRow.unknownUser`("unknown"/"알 수 없음")를 더하고 `webapp/src/components/rhs/user_row.tsx`에서 `intl.formatMessage`로 쓴다. T030이 GREEN이 되고 `npm run lint`·`check-types`가 통과한다([research.md R9](research.md#r9-웹앱-unknown))
-- [ ] T032 [US4] web-design-guidelines 기준으로 `user_row.tsx` 변경을 검토하고(없으면 동등한 수동 검토로 대체한 사실을 적는다), 브라우저 확인 여부·검토 범위·미검증 항목을 verification.md에 적는다
+- [X] T029 [US4] UI 작업 시작 점검: `node .specify/scripts/check-ui-skills.mjs`를 실행하고 자신의 스킬 목록에서 frontend-design·web-design-guidelines·ui-ux-pro-max를 확인한다. `missing`·`differs`가 있으면 항목과 명령을 사용자에게 알리고 실행할지 한 번 묻는다. 결과를 verification.md에 적는다
+- [X] T030 [US4] 테스트를 먼저 쓴다: `webapp/src/components/rhs/user_row.test.tsx`(기존 jest 설정·테스트 위치 규칙을 따른다). 부여자를 찾지 못한 행이 영어 `unknown`, 한국어 메시지로 렌더링하면 `알 수 없음`을 `UserRow.grantedBy` 문구 안에 보여 주는지 확인한다. RED를 확인한다
+- [X] T031 [US4] `webapp/i18n/en.json`·`ko.json`에 `UserRow.unknownUser`("unknown"/"알 수 없음")를 더하고 `webapp/src/components/rhs/user_row.tsx`에서 `intl.formatMessage`로 쓴다. T030이 GREEN이 되고 `npm run lint`·`check-types`가 통과한다([research.md R9](research.md#r9-웹앱-unknown))
+- [X] T032 [US4] web-design-guidelines 기준으로 `user_row.tsx` 변경을 검토하고(없으면 동등한 수동 검토로 대체한 사실을 적는다), 브라우저 확인 여부·검토 범위·미검증 항목을 verification.md에 적는다
 
 **Checkpoint**: 모든 사용자 스토리 완료
 
