@@ -21,3 +21,17 @@
 - T002 RED: `release-guard.sh`가 없는 상태에서 실행. 종료 코드 1, 8 cases / 9 failures. 모든 경우가 `No such file or directory`(exit 127)로 실패해 구현 부재 때문임을 확인
 - T003 GREEN: `release-guard.sh` 구현 뒤 같은 테스트 종료 코드 0, `8 cases, 0 failures`(정상, 형식 2종, 버전 불일치, `master` 미포함, 릴리스 있음, 조회 오류, 조회 인자)
 - 실제 `gh api repos/okrbest/okrbest-plugin-badges/releases/tags/v0.3.0` 출력에 `gh: Not Found (HTTP 404)`가 포함됨을 확인해, 가짜 `gh`의 404 형식과 스크립트의 판정 기준이 실제와 같음을 확인
+
+## 릴리스 워크플로 (T004·T005)
+
+- T004: `ci.yml`에 `workflow_call`(입력 `upload-bundle`, 기본 `false`), 검사 스크립트 테스트 단계(Go vet 앞), 입력이 참일 때만 번들 산출물 업로드(`bundle`, 1일, 파일 없으면 실패)를 추가했다. PR·`master` 시작 조건·권한·concurrency는 그대로다
+- T005: `release.yml`의 `release` 작업 "번들 확인·체크섬·본문" 단계를 워크플로에서 그대로 뽑아 실제 번들로 로컬 실행했다(`RUNNER_TEMP`·`GITHUB_REPOSITORY` 흉내)
+
+| 경우 | 종료 코드 | 결과 |
+|---|---|---|
+| 정상(`v0.2.2`, 0.2.2 번들) | 0 | 체크섬 파일 생성, `sha256sum -c` OK, 본문에 커밋·번들·SHA-256·태그 고정 문서 링크 |
+| 태그와 파일 이름 불일치(`v0.3.0`, 0.2.2 번들) | 1 | `expected only com.okrbest.badges-0.3.0.tar.gz ...` |
+| 산출물에 다른 파일 섞임 | 1 | `expected only ... got: ... hostname` |
+| 이름은 0.3.0인데 안의 매니페스트가 0.2.2 | 1 | `bundle manifest is com.okrbest.badges 0.2.2, want ... 0.3.0` |
+
+- 릴리스 생성 단계(`gh release create --draft` → `gh release edit --draft=false`)는 실제 저장소에 쓰므로 로컬에서 실행하지 않았다. T014의 실제 실행으로 확인한다

@@ -1,0 +1,116 @@
+name: Release
+
+# A vX.Y.Z tag on a master commit becomes a GitHub release with the checked bundle.
+# Production upload stays manual: see spec-docs/deploy.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history so the tag commit can be checked against origin/master.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check tag, version, master and existing release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release-guard.sh "$TAG"
+
+      - name: Record tag commit
+        id: commit
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # The same quality gates as pull requests and master, defined once in ci.yml.
+  checks:
+    name: checks
+    needs: guard
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      upload-bundle: true
+
+  # The only job with write access. It runs no project or dependency code.
+  release:
+    name: release
+    needs: [guard, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      COMMIT: ${{ needs.guard.outputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+          path: bundle
+
+      - name: Check bundle and write checksum and notes
+        run: |
+          set -euo pipefail
+          version=${TAG#v}
+          name="com.okrbest.badges-${version}.tar.gz"
+          cd bundle
+
+          files=(*)
+          if [[ ${#files[@]} -ne 1 || ${files[0]} != "$name" ]]; then
+            echo "::error::expected only $name in the bundle artifact, got: ${files[*]}"
+            exit 1
+          fi
+
+          manifest=$(tar -xzOf "$name" com.okrbest.badges/plugin.json)
+          read -r id plugin_version < <(node -e 'const m = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(m.id, m.version)' <<<"$manifest")
+          if [[ $id != com.okrbest.badges || $plugin_version != "$version" ]]; then
+            echo "::error::bundle manifest is $id $plugin_version, want com.okrbest.badges $version"
+            exit 1
+          fi
+
+          sha256sum "$name" > "$name.sha256"
+          sum=$(cut -d ' ' -f 1 "$name.sha256")
+
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          - 커밋: \`$COMMIT\`
+          - 번들: \`$name\`
+          - SHA-256: \`$sum\`
+          - 설치·확인·되돌리기 절차: https://github.com/$GITHUB_REPOSITORY/blob/$TAG/spec-docs/deploy.md
+
+          품질 게이트(정적 검사, 서버·웹앱 테스트, 번들 빌드)를 통과한 파일이다. 올리기 전에 \`sha256sum -c $name.sha256\`로 확인한다.
+          EOF
+
+      # Draft first, publish only after both files are attached. No --clobber: an
+      # existing release is never changed.
+      - name: Create release
+        run: |
+          set -euo pipefail
+          name="com.okrbest.badges-${TAG#v}.tar.gz"
+          gh release create "$TAG" "bundle/$name" "bundle/$name.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --draft \
+            --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
