@@ -130,3 +130,43 @@ PR #6(https://github.com/okrbest/okrbest-plugin-badges/pull/6), 커밋 `f8403d5`
 | `Upload bundle` 단계 | `skipped`(PR에서는 입력이 거짓) |
 | `Workflow wiring` | 성공 |
 | `Release` 워크플로 | 이 브랜치의 실행 목록에 없다. PR·브랜치 푸시에서는 시작되지 않는다(FR-001) |
+
+## 반영과 첫 릴리스 (T014, quickstart 5, SC-001·SC-003)
+
+- PR #6을 rebase merge로 반영했다. `master` 맨 위 커밋은 `159a3fa`이고, `plugin.json` 버전은 0.3.0이다
+- `git tag v0.3.0 159a3fa` 뒤 `git push origin v0.3.0`
+- `Release` 실행 47340612355(attempt 1, 성공):
+
+  | 작업 | 결과 | 걸린 시간 |
+  |---|---|---|
+  | `guard` | success | 23초 |
+  | `checks / checks` | success | 2분 10초 |
+  | `release` | success | 21초 |
+
+- 릴리스 https://github.com/okrbest/okrbest-plugin-badges/releases/tag/v0.3.0
+  - 공개 상태(draft=false). 남은 초안은 0개다
+  - 첨부: `com.okrbest.badges-0.3.0.tar.gz`, `com.okrbest.badges-0.3.0.tar.gz.sha256`
+  - 본문: 커밋 `159a3faaa798790ef7674e283ebff6d027921d3c`, SHA-256 `de5b6dfd9c379b49ec30ccd38fa9e55a7cbfb6399c0b1c1e2471a9b72dd21064`, 태그 고정 문서 링크
+- `gh release download v0.3.0`로 받은 파일 확인
+  - `sha256sum -c` 결과 `OK`
+  - 번들 안 매니페스트는 `com.okrbest.badges 0.3.0`
+- 같은 실행을 처음부터 다시 실행했다(attempt 2, 실패)
+  - `guard`가 `release guard: release v0.3.0 already exists`로 실패했고, `checks`·`release`는 skipped였다
+  - 릴리스 id, `updated_at`, 첨부 두 개의 `updated_at`이 재실행 전과 같다(diff 없음)
+  - 릴리스 1개, 초안 0개
+
+SC-001 충족. SC-003: 거부 3종은 로컬 테스트로 확인했고, 그중 "이미 있는 릴리스"는 실제 GitHub에서도 확인했다.
+
+## 로컬 12.2 설치·되돌리기 (T015, quickstart 6, SC-002)
+
+배포 문서의 "업로드 나" 절차를 로컬 모드(`MM_LOCALSOCKETPATH`)로 따랐다. 소켓 경로는 기록하지 않는다.
+
+1. 문서대로 `(cd build/pluginctl && go build -o ../bin/pluginctl)`로 빌드했다
+2. 설치 전 상태: `com.okrbest.badges` 0.2.2 활성(005 확인 때 올린 것). 원본 ID `com.mattermost.badges`는 없다
+3. `./build/bin/pluginctl deploy com.okrbest.badges <받은 릴리스 파일>`
+   - 로그: `Connecting using local mode …` → `Uploading plugin via API.` → `Enabling plugin.`
+   - `mmctl --local plugin list`의 enabled 목록에 `com.okrbest.badges: Badges for Mattermost, Version: 0.3.0`
+4. 되돌리기: `77aa25f`를 임시 worktree로 받아 `make dist`로 0.2.2 번들을 만들고 같은 명령으로 올렸다. enabled 목록에 0.2.2가 나왔다. 다시 릴리스 파일 0.3.0을 올리자 enabled 0.3.0이 나왔다
+5. 로컬 모드 API에는 플러그인 상태(`/plugins/statuses`) 응답이 없어서 활성 확인은 `mmctl` 목록으로 했다. 화면 동작은 005에서 확인한 범위에서 바뀐 코드가 없다(이번 변경은 매니페스트 버전·링크뿐이다)
+
+SC-002 충족. 0-2에서 미룬 "새 ID로 서버 설치" 확인도 여기서 끝났다.

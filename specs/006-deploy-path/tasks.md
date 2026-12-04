@@ -172,12 +172,12 @@ description: "006 배포 경로 실행 태스크"
   - `checks`(검사 스크립트 테스트 단계 실행, 산출물 업로드 건너뜀)와 `Workflow wiring`이 통과하는지 확인한다.
   - PR 실행에서 `Release` 워크플로가 시작되지 않았는지 확인한다(FR-001).
   - PR 번호와 결과를 verification.md에 적는다.
-- [ ] T014 rebase merge로 `master`에 반영하고 `v0.3.0` 태그를 단다(quickstart 5, SC-001). 반영과 태그 푸시는 각각 사용자 승인 뒤에 한다.
+- [X] T014 rebase merge로 `master`에 반영하고 `v0.3.0` 태그를 단다(quickstart 5, SC-001). 반영과 태그 푸시는 각각 사용자 승인 뒤에 한다.
   - 실행이 `guard` → `checks` → `release` 순서로 통과하는지 확인한다.
   - 릴리스를 확인한다: 공개 상태, 첨부 2개, 본문.
   - scratch 디렉터리에서 파일을 받아 `sha256sum -c`를 실행한다.
   - 같은 실행을 다시 실행해 "already exists"로 실패하고 릴리스가 바뀌지 않는지 확인한다(SC-003 실제 근거 1종).
-- [ ] T015 로컬 12.2 서버에 설치하고 되돌린다(quickstart 6, SC-002).
+- [X] T015 로컬 12.2 서버에 설치하고 되돌린다(quickstart 6, SC-002).
   - `spec-docs/deploy.md`의 토큰 절차를 로컬 모드(`MM_LOCALSOCKETPATH`)로 따라 릴리스 파일을 설치한다.
   - `mmctl --local plugin list`로 `com.okrbest.badges` 0.3.0이 활성인지 확인한다.
   - `77aa25f`로 만든 0.2.2 번들을 올렸다가 다시 0.3.0으로 되돌린다.
