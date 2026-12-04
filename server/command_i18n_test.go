@@ -204,3 +204,46 @@ func TestEditBadgeDialogIsTranslated(t *testing.T) {
 		assert.Equal(t, "type1", d.Elements[3].Options[0].Value)
 	}
 }
+
+func TestCommandRegistrationUsesGivenLanguage(t *testing.T) {
+	en, ko := testTranslators(t)
+	p := &Plugin{}
+
+	enCmd := p.getCommand(en)
+	assert.Equal(t, "Badges Bot", enCmd.DisplayName)
+	assert.Equal(t, "Badges", enCmd.Description)
+	assert.Equal(t, "Available commands:", enCmd.AutoCompleteDesc)
+	assert.Equal(t, "[command]", enCmd.AutoCompleteHint)
+	assert.Equal(t, "Grant a badge to a user", enCmd.AutocompleteData.SubCommands[0].HelpText)
+
+	koCmd := p.getCommand(ko)
+	assert.Equal(t, "badges", koCmd.Trigger)
+	assert.Equal(t, "뱃지 봇", koCmd.DisplayName)
+	assert.Equal(t, "뱃지", koCmd.Description)
+	assert.Equal(t, "사용 가능한 명령:", koCmd.AutoCompleteDesc)
+	assert.Equal(t, "[명령]", koCmd.AutoCompleteHint)
+
+	// Every description is translated; command paths, argument names and the
+	// syntax hints of subcommands stay. Only the root "[command]" hint is a word.
+	assert.Equal(t, "[명령]", koCmd.AutocompleteData.Hint)
+	var walk func(enData, koData *model.AutocompleteData, root bool)
+	walk = func(enData, koData *model.AutocompleteData, root bool) {
+		assert.Equal(t, enData.Trigger, koData.Trigger)
+		if !root {
+			assert.Equal(t, enData.Hint, koData.Hint, koData.Trigger)
+		}
+		assert.NotEqual(t, enData.HelpText, koData.HelpText, koData.Trigger)
+		require.Len(t, koData.Arguments, len(enData.Arguments))
+		for i := range enData.Arguments {
+			assert.Equal(t, enData.Arguments[i].Name, koData.Arguments[i].Name)
+			if enData.Arguments[i].Type == model.AutocompleteArgTypeText {
+				assert.NotEqual(t, enData.Arguments[i].HelpText, koData.Arguments[i].HelpText, koData.Arguments[i].Name)
+			}
+		}
+		require.Len(t, koData.SubCommands, len(enData.SubCommands))
+		for i := range enData.SubCommands {
+			walk(enData.SubCommands[i], koData.SubCommands[i], false)
+		}
+	}
+	walk(enCmd.AutocompleteData, koCmd.AutocompleteData, true)
+}

@@ -61,3 +61,11 @@
   - 처음 실행은 멈췄다. 테스트의 `CreatePost` 모의가 받은 Post를 그대로 돌려줘 pluginapi `ShallowCopy`가 같은 Post를 자기 자신에게 복사하며 잠금을 두 번 잡았다. 새 Post를 돌려주도록 테스트를 고쳤다(제품 코드 결함 아님)
 - T025 GREEN: 부여 DM은 `p.tForUser(granted)`, 회수 DM은 `p.tForUser(revokedUser)`, 채널 권한 없음 임시 안내는 `p.tForUser(granterUser)`로 만든다. 부여자 이름·뱃지 이름·이모지·사유는 인자로 그대로 들어간다. 사유 머리말은 `\nWhy? %s` 키 하나로 합쳐 영어 결과는 원래와 같다. 키 6개 추가. 채널 공지는 US3(T027)에서 서버 기본 언어로 옮긴다
   - `go test -race ./server/...` 통과(sqlstore는 테스트 DB 포함), `go vet` 0, golangci-lint 0건
+
+## Phase 5(US3) 기록
+
+- T026 RED: `getCommand(tr)`·`botProfile(tr)`가 없어 빌드가 실패했다. T028 뒤 등록·봇 테스트가 통과한 상태에서 채널 공지 테스트만 따로 실행하니, 서버 기본 언어가 한국어여도 구독 채널·현재 채널 공지가 영어로 나와 실패했다(부여자·받는 사람은 영어)
+- T028 GREEN: `OnActivate`가 `p.serverT()`로 `botProfile`(사용자 이름 `badges` 유지)과 `getCommand`를 만든다. 자동완성 설명·텍스트 인자 설명 19개를 키로 옮겼다. 명령 경로·인자 이름과 하위 명령의 구문 힌트(`--user @username --badge id`, `badge | type` 등)는 입력 형식이라 그대로 두고, 자리 표시 단어인 최상위 힌트 `[command]`만 `[명령]`으로 옮긴다. 원본 최상위 설명 `Available commands: grant`는 영어 그대로, 한국어는 "사용 가능한 명령"
+  - 호스트는 활성화할 때마다 기존 봇의 표시 이름·설명을 갱신하므로, 서버 기본 언어를 바꾸고 플러그인을 다시 활성화하면 반영된다. 이미 등록된 명령도 활성화 때 다시 등록된다
+- T027 GREEN: 구독·현재 채널 공지(`basePost`)를 `p.serverT()`로 만든다. 사유 머리말은 US2의 `badges.server.notify.reason`을 같이 쓴다
+  - `go test -race ./server/...` 통과, `go vet` 0, golangci-lint 0건

@@ -49,3 +49,14 @@ func (p *Plugin) tForUser(user *model.User) i18n.Func {
 func (p *Plugin) userT(userID string) i18n.Func {
 	return p.i18n.For(p.userLocale(userID))
 }
+
+// botProfile describes the bot account. The host updates the display name and
+// description of an existing bot on each activation, so callers pass the
+// server default language. The username stays the same.
+func botProfile(tr i18n.Func) *model.Bot {
+	return &model.Bot{
+		Username:    "badges",
+		DisplayName: tr("badges.server.bot.display_name"),
+		Description: tr("badges.server.bot.description"),
+	}
+}

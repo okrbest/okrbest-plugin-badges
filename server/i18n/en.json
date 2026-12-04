@@ -1,5 +1,85 @@
 [
     {
+        "id": "badges.server.autocomplete.create",
+        "translation": "Create a badge or a type"
+    },
+    {
+        "id": "badges.server.autocomplete.create_badge",
+        "translation": "Create a badge"
+    },
+    {
+        "id": "badges.server.autocomplete.create_type",
+        "translation": "Create a badge type"
+    },
+    {
+        "id": "badges.server.autocomplete.edit",
+        "translation": "Edit a badge or a type"
+    },
+    {
+        "id": "badges.server.autocomplete.edit_badge",
+        "translation": "Edit a badge"
+    },
+    {
+        "id": "badges.server.autocomplete.edit_type",
+        "translation": "Edit a badge type"
+    },
+    {
+        "id": "badges.server.autocomplete.grant",
+        "translation": "Grant a badge to a user"
+    },
+    {
+        "id": "badges.server.autocomplete.grant_user",
+        "translation": "User to grant the badge to"
+    },
+    {
+        "id": "badges.server.autocomplete.root",
+        "translation": "Available commands: grant"
+    },
+    {
+        "id": "badges.server.autocomplete.subscription",
+        "translation": "Manage this channel subscriptions"
+    },
+    {
+        "id": "badges.server.autocomplete.subscription_create",
+        "translation": "Create a subscription"
+    },
+    {
+        "id": "badges.server.autocomplete.subscription_remove",
+        "translation": "Remove a subscription"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant",
+        "translation": "Remove a badge from a user"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant_date",
+        "translation": "Date of grant to target (YYYY-MM-DD)"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant_reason",
+        "translation": "Reason of grant to target"
+    },
+    {
+        "id": "badges.server.autocomplete.ungrant_user",
+        "translation": "User to remove the badge from"
+    },
+    {
+        "id": "badges.server.bot.description",
+        "translation": "Created by the Badges plugin."
+    },
+    {
+        "id": "badges.server.bot.display_name",
+        "translation": "Badges Bot"
+    },
+    {
+        "id": "badges.server.command.autocomplete_desc",
+        "translation": "Available commands:"
+    },
+    {
+        "id": "badges.server.command.autocomplete_hint",
+        "translation": "[command]"
+    },
+    {
         "id": "badges.server.command.badge.no_types",
         "translation": "You cannot create badges from any type."
     },
@@ -26,6 +106,14 @@
     {
         "id": "badges.server.command.create_type.no_permission",
         "translation": "You have no permissions to create a badge type."
+    },
+    {
+        "id": "badges.server.command.description",
+        "translation": "Badges"
+    },
+    {
+        "id": "badges.server.command.display_name",
+        "translation": "Badges Bot"
     },
     {
         "id": "badges.server.command.edit.invalid_target",
@@ -486,6 +574,14 @@
     {
         "id": "badges.server.error.user_not_found",
         "translation": "Error getting user %s."
+    },
+    {
+        "id": "badges.server.notify.channel.text",
+        "translation": "@%s granted @%s the %s`%s` badge."
+    },
+    {
+        "id": "badges.server.notify.channel.title",
+        "translation": "%sbadge granted!"
     },
     {
         "id": "badges.server.notify.grant_dm.text",
