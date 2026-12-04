@@ -33,3 +33,11 @@
 - T011 RED: 빌드 실패(`parseFlags`, `knownErrorText` 없음). T012 뒤 GREEN: pflag 5개 입력(`--nope`, `-x`, `--user`, `-u`, `---bad`)의 영어 결과가 pflag 원문과 같고 한국어는 번역됨, sentinel 4종(Wrap 포함), 그 밖의 오류와 `invalid argument`는 알려진 오류가 아님
 - T013: `server/helpers_test.go`(가짜 저장소, 모의 API, 로그 기록). 확인용 테스트 `TestFlowEnvBuilds` 통과
 - lint: 이 시점 `unused` 5건(`serverT`·`tForUser`·`userT`·`missingUsername`·`captureEphemeral`)은 US1~US3에서 쓰면서 사라진다. 번역 함수 매개변수 이름은 gocritic `captLocal` 때문에 `tr`로 한다
+
+## Phase 3(US1) 기록
+
+- T014 RED(`go test ./server/ -run 'Command|EditBadgeDialog'`): 영어 결과는 기존 문구와 같고, 한국어는 모두 영어로 나와 실패했다. 사용자 이름 조회 실패는 내부 원문 `__Error: not found__`, 저장소 임의 오류는 `__Error: pq: connection refused__`가 그대로 보였고 로그에 남지 않았다(명세 FR-007·FR-008이 고치려는 현상 재현)
+  - 처음 실행에서는 영어도 빈 문자열로 나왔다. 원인은 테스트 쪽이었다: pluginapi `SendEphemeralPost`가 API 반환값으로 원래 Post를 덮어써서, 기록해 둔 포인터 내용이 지워졌다. 호출 시점에 `Post.Clone()`으로 복사하도록 도우미를 고쳤다(제품 코드 결함 아님)
+- T016~T020 GREEN: 처리 함수에 `tr i18n.Func`를 넘기고(`commandHandler` 타입), 문구 76개를 키로 옮겼다. `commandError(err.Error())` 자리는 `commandErr(tr, err)`로 바꿔 알려진 오류만 사용자 오류로, 나머지는 `ExecuteCommand`가 로그를 남기고 알 수 없는 오류 문구를 보낸다. `--user` 조회 실패는 `userLookupError`가 원문을 Warn 로그로 남기고 `Error getting user %s.`를 보낸다. `fs.Parse`는 `parseFlags`로 바꿨다. 배지 수정 제목은 `Edit badge`/`뱃지 수정`
+- `edit` 인자 누락 안내: 영어는 원본 그대로(`Specify what you want to create.`), 한국어는 "수정할 대상을 지정하세요"로 키를 나눴다. `subscription create` 성공 응답 영어 `Granted`(원본 문구)도 그대로 두고 한국어는 "구독을 추가했습니다"
+- 자리 표시 `user-1, user-2, user-3`은 사용자 이름 형식의 예시라 한국어에서도 그대로 둔다(T023에서 SC-001 예외 여부를 다시 본다)

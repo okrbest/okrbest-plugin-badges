@@ -141,15 +141,28 @@ func (e *flowEnv) missingUsername(username string) {
 		Return(nil, model.NewAppError("GetUserByUsername", "app.user.missing_account.const", nil, "", http.StatusNotFound)).Maybe()
 }
 
-// captureEphemeral records ephemeral posts sent to any user.
+// captureEphemeral records copies of ephemeral posts sent to any user. The
+// pluginapi client overwrites the post with the API result, so the copy is
+// taken when the API is called.
 func (e *flowEnv) captureEphemeral() *[]*model.Post {
 	posts := &[]*model.Post{}
+	e.api.ExpectedCalls = removeCalls(e.api.ExpectedCalls, "SendEphemeralPost")
 	e.api.On("SendEphemeralPost", mock.Anything, mock.Anything).Run(func(a mock.Arguments) {
 		e.mu.Lock()
 		defer e.mu.Unlock()
-		*posts = append(*posts, a.Get(1).(*model.Post))
+		*posts = append(*posts, a.Get(1).(*model.Post).Clone())
 	}).Return(&model.Post{}).Maybe()
 	return posts
+}
+
+func removeCalls(calls []*mock.Call, method string) []*mock.Call {
+	kept := calls[:0]
+	for _, c := range calls {
+		if c.Method != method {
+			kept = append(kept, c)
+		}
+	}
+	return kept
 }
 
 func TestFlowEnvBuilds(t *testing.T) {
