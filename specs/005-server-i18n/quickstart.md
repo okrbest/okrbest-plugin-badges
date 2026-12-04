@@ -48,7 +48,7 @@ make dist
 
 `make dist`로 만든 번들을 로컬 서버에 올린다(업로드 방법은 사용자와 정한다).
 
-1. 사용자 A의 언어를 한국어로 둔다. `/badges`, `/badges create`, `/badges create badge`, `/badges edit badge --id <id>`, `/badges grant`, `/badges ungrant --badge x`, `/badges subscription create`, `/badges grant --nope`를 실행하고 응답·다이얼로그·제출 오류에 영어 문구가 없는지 본다(사용자 입력·명령 이름 제외).
+1. 사용자 A의 언어를 한국어로 둔다. `/badges`, `/badges create`, `/badges create badge`, `/badges create type`, `/badges edit badge --id <id>`, `/badges edit type --type <id>`, `/badges grant`, `/badges ungrant --badge x`, `/badges subscription create`, `/badges subscription remove`, `/badges test-clean`(관리자가 아닌 사용자), `/badges grant --nope`를 실행하고 응답·다이얼로그·제출 오류에 영어 문구가 없는지 본다(사용자 입력·명령 이름 제외).
 2. 사용자 B(한국어)에게 사유를 적어 뱃지를 부여·회수하고 DM을 확인한다.
 3. 서버 기본 언어를 한국어로 두고 플러그인을 껐다 켠 뒤, `/badges ` 자동완성, 봇 프로필, 구독 채널 알림을 확인한다.
 4. 사용자 A의 언어를 영어로 바꿔 1을 반복하고, 문구가 기능 전과 같은지(계약의 예외 제외) 본다.
