@@ -61,7 +61,7 @@ func (s *SQLStore) GetBadge(id badgesmodel.BadgeID) (*badgesmodel.Badge, error) 
 			Where(sq.Eq{"id": string(id)}),
 	)
 	if err == sql.ErrNoRows {
-		return nil, errors.New("badge not found")
+		return nil, ErrBadgeNotFound
 	}
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to get badge %s", id)
@@ -105,7 +105,7 @@ func (s *SQLStore) UpdateBadge(b *badgesmodel.Badge) error {
 		return errors.Wrap(err, "failed to get rows affected for badge update")
 	}
 	if rowsAffected == 0 {
-		return errors.New("badge not found")
+		return ErrBadgeNotFound
 	}
 	return nil
 }

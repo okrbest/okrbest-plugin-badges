@@ -1,2 +1,34 @@
 [
+    {
+        "id": "badges.server.error.badge_not_found",
+        "translation": "badge not found"
+    },
+    {
+        "id": "badges.server.error.flag_bad_syntax",
+        "translation": "bad flag syntax: %s"
+    },
+    {
+        "id": "badges.server.error.flag_needs_argument",
+        "translation": "flag needs an argument: %s"
+    },
+    {
+        "id": "badges.server.error.flag_unknown",
+        "translation": "unknown flag: --%s"
+    },
+    {
+        "id": "badges.server.error.flag_unknown_shorthand",
+        "translation": "unknown shorthand flag: '%s' in -%s"
+    },
+    {
+        "id": "badges.server.error.invalid_badge",
+        "translation": "invalid badge"
+    },
+    {
+        "id": "badges.server.error.missing_badge_type",
+        "translation": "missing badge type"
+    },
+    {
+        "id": "badges.server.error.type_not_found",
+        "translation": "type not found"
+    }
 ]

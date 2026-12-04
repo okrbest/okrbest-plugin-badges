@@ -11,6 +11,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
 	"github.com/pkg/errors"
 
+	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -21,6 +22,7 @@ type Plugin struct {
 	configuration     *configuration
 
 	mm               *pluginapi.Client
+	i18n             *i18n.Translator
 	BotUserID        string
 	store            Store
 	sqlStore         *sqlstore.SQLStore
@@ -35,6 +37,12 @@ func (p *Plugin) ServeHTTP(_ *plugin.Context, w http.ResponseWriter, r *http.Req
 
 func (p *Plugin) OnActivate() error {
 	p.mm = pluginapi.NewClient(p.API, p.Driver)
+	translator, err := i18n.New()
+	if err != nil {
+		return errors.Wrap(err, "failed to load message catalogs")
+	}
+	p.i18n = translator
+
 	botID, err := p.mm.Bot.EnsureBot(&model.Bot{
 		Username:    "badges",
 		DisplayName: "Badges Bot",

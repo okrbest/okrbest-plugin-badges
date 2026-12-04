@@ -82,7 +82,7 @@ func (s *SQLStore) GetType(id badgesmodel.BadgeType) (*badgesmodel.BadgeTypeDefi
 			Where(sq.Eq{"id": string(id)}),
 	)
 	if err == sql.ErrNoRows {
-		return nil, errors.New("type not found")
+		return nil, ErrTypeNotFound
 	}
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to get type %s", id)
@@ -137,7 +137,7 @@ func (s *SQLStore) UpdateType(t *badgesmodel.BadgeTypeDefinition) error {
 		return errors.Wrap(err, "failed to get rows affected for type update")
 	}
 	if rowsAffected == 0 {
-		return errors.New("type not found")
+		return ErrTypeNotFound
 	}
 	return nil
 }
