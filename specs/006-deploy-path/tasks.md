@@ -89,7 +89,7 @@ description: "006 배포 경로 실행 태스크"
 
 ### Implementation for User Story 1
 
-- [ ] T005 [US1] `.github/workflows/release.yml`을 만든다([contracts/release-workflow.md](contracts/release-workflow.md) 전체, research R4).
+- [X] T005 [US1] `.github/workflows/release.yml`을 만든다([contracts/release-workflow.md](contracts/release-workflow.md) 전체, research R4).
   - 시작 조건: `on.push.tags: ['v*']`. 기본 권한은 `contents: read`. concurrency는 `release-${{ github.ref }}`이고 취소하지 않는다.
   - `guard` 작업:
     - checkout은 `fetch-depth: 0`, `persist-credentials: false`로 한다.
