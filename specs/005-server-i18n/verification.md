@@ -139,3 +139,10 @@
   - SC-007: jest로 통과. 브라우저 화면은 미확인
 - speckit-converge: 발견 1건(F1, contradicts, LOW, FR-005). 회수 다이얼로그의 부여 시각 해석 실패가 `invalid grant time`이라는 새 영어 문구를 보여 FR-005 예외 밖이었다(T021·T022 기록의 판단을 바꾼다). Phase 8에 T042로 추가했다. T001~T003은 수행 기록은 있었으나 체크 표시가 빠져 있어 함께 표시했다
 - T042 RED(`TestDialogUngrantBadGrantTimeIsLoggedAndUnknown`): 영어 `Error: invalid grant time`, 한국어 "오류: 부여 시각이 올바르지 않습니다"가 나오고 Error 로그가 없었다. GREEN: `dialogStoreError`로 보내 원문(값 포함)은 Error 로그, 화면은 알 수 없는 오류 안내. 키 `badges.server.dialog.ungrant.invalid_grant_time`을 지우고 계약의 네 번째 예외를 없앴다. `go test -race ./server/...` 통과, lint 0, `make dist` 0
+
+## T041 마무리
+
+- 사용자 선택: 2번(푸시 후 PR). UI 스킬 커밋 `f614085`는 이 브랜치에 그대로 둔다
+- `origin/master`(`2e9eedc`) 위에 선형으로 있는 것을 확인하고 `005-server-i18n`을 푸시, PR #5(https://github.com/okrbest/okrbest-plugin-badges/pull/5)를 만들었다. 병합은 GitHub에서 rebase merge로 한다(사용자 결정)
+- CI(커밋 `8228b86`): `checks` 통과(4분 41초), `Workflow wiring` 통과. 로그에서 `server`·`server/sqlstore` 패키지 ok, SKIP 0 → SC-006 충족
+- 테스트 DB 컨테이너 `badges-test-pg-005`를 멈췄다
