@@ -512,10 +512,6 @@
         "translation": "Select the specific grant to remove"
     },
     {
-        "id": "badges.server.dialog.ungrant.invalid_grant_time",
-        "translation": "invalid grant time"
-    },
-    {
         "id": "badges.server.dialog.ungrant.invalid_state",
         "translation": "invalid state"
     },

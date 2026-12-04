@@ -512,10 +512,6 @@
         "translation": "회수할 부여 기록을 선택하세요"
     },
     {
-        "id": "badges.server.dialog.ungrant.invalid_grant_time",
-        "translation": "부여 시각이 올바르지 않습니다"
-    },
-    {
         "id": "badges.server.dialog.ungrant.invalid_state",
         "translation": "요청 정보가 올바르지 않습니다"
     },

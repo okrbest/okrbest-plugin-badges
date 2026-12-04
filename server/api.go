@@ -10,6 +10,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/pkg/errors"
 
 	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/larkox/mattermost-plugin-badges/server/i18n"
@@ -766,8 +767,7 @@ func (p *Plugin) dialogUngrant(w http.ResponseWriter, r *http.Request, userID st
 
 	grantTime, err := time.Parse(time.RFC3339Nano, grantTimeStr)
 	if err != nil {
-		p.mm.Log.Warn("invalid grant time in ungrant dialog", "value", grantTimeStr, "error", err.Error())
-		dialogError(w, tr, tr("badges.server.dialog.ungrant.invalid_grant_time"), nil)
+		p.dialogStoreError(w, tr, errors.Wrapf(err, "invalid grant time %q in ungrant dialog", grantTimeStr))
 		return
 	}
 
