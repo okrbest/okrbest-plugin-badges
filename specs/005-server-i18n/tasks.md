@@ -33,9 +33,9 @@ description: "005 서버 다국어 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선 준비
 
-- [ ] T001 메인 체크아웃을 `master`로 돌린 뒤 `.worktrees/005-server-i18n`에 `005-server-i18n` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/005-server-i18n"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 `specs/005-server-i18n/`의 spec·plan·tasks가 보인다
-- [ ] T002 worktree에서 Node 24.13.1로 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행하고, 테스트용 PostgreSQL 15 임시 컨테이너를 [004 quickstart 준비](../004-verification-env/quickstart.md#준비)대로 띄운다(로컬 Mattermost가 5432를 쓰면 다른 포트). DSN은 실행 시점에만 환경 변수로 넘기고 기록하지 않는다. 완료 조건: `npm ci` 종료 코드 0, `SELECT version()`이 15.x
-- [ ] T003 변경 전 기준선을 측정해 `specs/005-server-i18n/verification.md`를 만들고 기록한다: `go vet ./server/...`, `golangci-lint run ./server/...`, DB 필수 조건으로 `go test -race ./server/...`(통과·건너뜀 수), 웹앱 `npm run lint`·`check-types`·`test`, `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. 분류(전체 결합 흐름), 시작 커밋, 사용한 스킬도 적는다
+- [X] T001 메인 체크아웃을 `master`로 돌린 뒤 `.worktrees/005-server-i18n`에 `005-server-i18n` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/005-server-i18n"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 `specs/005-server-i18n/`의 spec·plan·tasks가 보인다
+- [X] T002 worktree에서 Node 24.13.1로 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행하고, 테스트용 PostgreSQL 15 임시 컨테이너를 [004 quickstart 준비](../004-verification-env/quickstart.md#준비)대로 띄운다(로컬 Mattermost가 5432를 쓰면 다른 포트). DSN은 실행 시점에만 환경 변수로 넘기고 기록하지 않는다. 완료 조건: `npm ci` 종료 코드 0, `SELECT version()`이 15.x
+- [X] T003 변경 전 기준선을 측정해 `specs/005-server-i18n/verification.md`를 만들고 기록한다: `go vet ./server/...`, `golangci-lint run ./server/...`, DB 필수 조건으로 `go test -race ./server/...`(통과·건너뜀 수), 웹앱 `npm run lint`·`check-types`·`test`, `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. 분류(전체 결합 흐름), 시작 커밋, 사용한 스킬도 적는다
 
 ---
 
@@ -137,7 +137,7 @@ description: "005 서버 다국어 실행 태스크"
 - [X] T037 품질 게이트를 [quickstart.md 4절](quickstart.md#4-품질-게이트sc-006)대로 실행하고 기준선(T003) 대비 새 실패 0개를 verification.md에 적는다
 - [X] T038 requesting-code-review로 독립 리뷰를 받는다(diff, spec, contracts, plan의 리뷰 초점). receiving-code-review로 검증하고 Critical·Important를 TDD로 고친 뒤 게이트를 다시 실행한다. 결과와 보류한 Minor를 verification.md에 적는다
 - [X] T039 수동 확인: `make dist` 번들을 로컬 OKR.BEST 12.2 서버에 올려 [quickstart.md 5절](quickstart.md#5-수동-확인sc-001003-로컬-okrbest-122) 1~4를 확인한다. 업로드 방법은 사용자와 정하고, 서버 주소·계정은 기록하지 않는다. 화면별 통과·미확인을 verification.md에 적는다
-- [ ] T040 verification-before-completion과 speckit-converge로 SC-001~007을 최신 증거로 확인하고, 남은 일은 tasks.md에 돌려놓는다
+- [X] T040 verification-before-completion과 speckit-converge로 SC-001~007을 최신 증거로 확인하고, 남은 일은 tasks.md에 돌려놓는다
 - [ ] T041 finishing-a-development-branch: 사용자 승인 뒤 `--ff-only` 반영·푸시·PR 중 고른 방식으로 마무리하고, 푸시 후 CI 결과를 확인한다
 
 ---
@@ -165,3 +165,7 @@ description: "005 서버 다국어 실행 태스크"
 - **MVP**: Setup + Foundational + US1. 이것만으로 한국어 사용자의 명령·다이얼로그 흐름이 한국어가 된다
 - 그 뒤 US2(DM) → US3(채널·자동완성·봇) → US4(웹앱) 순으로 더하고, 각 phase 끝 checkpoint에서 `go test -race ./server/...`를 통과시킨다
 - 커밋은 plan의 ①~⑧ 단위로 나누고, 커밋마다 카탈로그 테스트가 통과한다
+
+## Phase 8: Convergence
+
+- [X] T042 `server/api.go`의 `dialogUngrant` 부여 시각 해석 실패를 FR-008대로 처리한다(원문은 로그, 받는 사람 언어의 알 수 없는 오류 안내). `badges.server.dialog.ungrant.invalid_grant_time` 키를 없애고 계약의 네 번째 예외를 지운다 per FR-005 (contradicts)

@@ -13,7 +13,6 @@
   - 배지 수정 다이얼로그 제목: `Create badge` → `Edit badge`
   - 사용자 이름 조회 실패: 내부 원문 → `Error getting user %s.`
   - 예상하지 못한 오류: 내부 원문 → `An unknown error occurred. Please talk to your system administrator for help.`(명령은 이미 이 문구. 다이얼로그와 명령의 `isUserError=true` 원문 경로가 바뀐다)
-  - 회수 다이얼로그의 부여 시각 해석 실패: `invalid grant time: <해석 오류 원문>` → `invalid grant time`(원문은 로그로. 다이얼로그가 넣은 값이라 정상 경로에서는 보이지 않는다. 구현 중 추가, verification.md T021·T022)
 
 ## 바뀌는 것(언어별 문구)
 

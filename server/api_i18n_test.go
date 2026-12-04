@@ -170,3 +170,20 @@ func TestDialogGrantStoreFailureIsLoggedAndTranslated(t *testing.T) {
 		assert.Contains(t, strings.Join(env.loggedErrors(), "\n"), "pq: connection refused")
 	}
 }
+
+// A grant time the server cannot parse is an unexpected error (FR-008).
+func TestDialogUngrantBadGrantTimeIsLoggedAndUnknown(t *testing.T) {
+	for locale, want := range map[string]string{
+		"en": "Error: An unknown error occurred. Please talk to your system administrator for help.",
+		"ko": "오류: 알 수 없는 오류가 발생했습니다. 시스템 관리자에게 문의하세요.",
+	} {
+		env := newFlowEnv(t, "en")
+		env.addUser("admin", "alice", locale, adminRoles)
+		resp := submitDialog(t, env.p.dialogUngrant, "admin", &model.SubmitDialogRequest{
+			State:      "b1|bob",
+			Submission: map[string]any{DialogFieldUngrantGrant: "not-a-time"},
+		})
+		assert.Equal(t, want, resp.Error, locale)
+		assert.Contains(t, strings.Join(env.loggedErrors(), "\n"), "not-a-time")
+	}
+}

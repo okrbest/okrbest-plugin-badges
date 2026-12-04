@@ -127,3 +127,15 @@
     - 실패 1건은 테스트 스크립트 잘못: 없는 뱃지 ID(`1`)로 없는 사용자에게 부여하면 서버는 뱃지를 먼저 조회하므로 "뱃지를 찾을 수 없습니다"가 맞다. 없는 사용자 경로는 `TestCommandUserLookupFailureHidesRawError`가 확인한다
     - 정리: QA 뱃지·유형·구독은 수정 다이얼로그의 삭제로 지웠고, 테스트 사용자 3명은 비활성화, 팀은 보관 처리했다
   - 미확인: 회수 다이얼로그(같은 뱃지를 여러 번 받은 사용자에게만 열린다), 웹앱 RHS의 "알 수 없음" 표시(jest로만 확인)
+
+## T040 완료 전 검증과 수렴
+
+- verification-before-completion(커밋 `0b380c3`에서 새로 실행): `go vet` 0, golangci-lint 0 issues, `go test -count=1 -v -race ./server/...`(DB 필수) PASS 59·SKIP 0·FAIL 0, `npm run lint`·`check-types` 0, jest 3/3, `make dist` 0, 워크플로 구성 검사 0, 추적 파일 변경 0
+- SC 대조:
+  - SC-001·SC-002·SC-003: 흐름 테스트와 로컬 12.2 서버 자동 확인(T039, 63/64, 실패 1건은 스크립트 잘못)으로 통과. 회수 다이얼로그 화면은 미확인(단위 테스트로만 확인)
+  - SC-004: T034 대조(152개 중 142개 리터럴 일치, 나머지 설명됨)와 영어 사용자 자동 확인으로 통과
+  - SC-005: 카탈로그 테스트와 T035 임시 변경 3종으로 통과
+  - SC-006: 로컬 게이트 통과. CI는 푸시 뒤 T041에서 확인한다(아직 미확인)
+  - SC-007: jest로 통과. 브라우저 화면은 미확인
+- speckit-converge: 발견 1건(F1, contradicts, LOW, FR-005). 회수 다이얼로그의 부여 시각 해석 실패가 `invalid grant time`이라는 새 영어 문구를 보여 FR-005 예외 밖이었다(T021·T022 기록의 판단을 바꾼다). Phase 8에 T042로 추가했다. T001~T003은 수행 기록은 있었으나 체크 표시가 빠져 있어 함께 표시했다
+- T042 RED(`TestDialogUngrantBadGrantTimeIsLoggedAndUnknown`): 영어 `Error: invalid grant time`, 한국어 "오류: 부여 시각이 올바르지 않습니다"가 나오고 Error 로그가 없었다. GREEN: `dialogStoreError`로 보내 원문(값 포함)은 Error 로그, 화면은 알 수 없는 오류 안내. 키 `badges.server.dialog.ungrant.invalid_grant_time`을 지우고 계약의 네 번째 예외를 없앴다. `go test -race ./server/...` 통과, lint 0, `make dist` 0
