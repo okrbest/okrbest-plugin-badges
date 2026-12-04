@@ -92,8 +92,8 @@ description: "005 서버 다국어 실행 태스크"
 
 **Independent Test**: [quickstart.md 2절](quickstart.md#2-서버-흐름-테스트sc-001004-자동-부분)의 알림 테스트와 [5절](quickstart.md#5-수동-확인sc-001003-로컬-okrbest-122) 2번
 
-- [ ] T024 [US2] 알림 테스트를 먼저 쓴다: `server/notify_test.go`. 확인: 한국어 받는 사람의 부여 DM 제목·본문·사유 머리말이 한국어이고 부여자 이름·뱃지 이름·이모지·사유는 그대로, 영어 받는 사람은 기존 문구(`@%s granted you the %s\`%s\` badge.`, `\nWhy? `, `%sbadge granted!`)와 같음, 회수 DM, 부여자 영어·받는 사람 한국어 조합, 채널 권한이 없는 한국어 부여자의 임시 안내. RED를 확인한다
-- [ ] T025 [US2] `server/utils.go`: `notifyGrant`의 DM을 `p.tForUser(granted)`로, 권한 없음 임시 안내를 `p.tForUser(granterUser)`로, `notifyUngrant`의 DM을 `p.tForUser(revokedUser)`로 바꾸고 `badges.server.notify.*` 키를 더한다. T024의 US2 항목이 GREEN이 된다
+- [X] T024 [US2] 알림 테스트를 먼저 쓴다: `server/notify_test.go`. 확인: 한국어 받는 사람의 부여 DM 제목·본문·사유 머리말이 한국어이고 부여자 이름·뱃지 이름·이모지·사유는 그대로, 영어 받는 사람은 기존 문구(`@%s granted you the %s\`%s\` badge.`, `\nWhy? `, `%sbadge granted!`)와 같음, 회수 DM, 부여자 영어·받는 사람 한국어 조합, 채널 권한이 없는 한국어 부여자의 임시 안내. RED를 확인한다
+- [X] T025 [US2] `server/utils.go`: `notifyGrant`의 DM을 `p.tForUser(granted)`로, 권한 없음 임시 안내를 `p.tForUser(granterUser)`로, `notifyUngrant`의 DM을 `p.tForUser(revokedUser)`로 바꾸고 `badges.server.notify.*` 키를 더한다. T024의 US2 항목이 GREEN이 된다
 
 **Checkpoint**: US1·US2가 각각 독립적으로 동작
 
