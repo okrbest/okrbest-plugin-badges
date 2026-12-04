@@ -30,7 +30,7 @@
 | 0-3 서버 기준 갱신 | **2026-12-04 완료.** `specs/003-dependency-upgrade/`. `min_server_version` 12.2.0, server/public v0.6.0, 웹앱 의존성을 starter-template 수준으로 올렸다. npm audit critical 0. Go 의존성도 govulncheck 기준 critical 0. 12.2 미만 서버에서의 설치 거부는 미검증이다 | `make dist`가 깨끗한 환경에서 성공한다 |
 | 0-4 검증 환경 | **2026-12-04 완료.** `specs/004-verification-env/`. PostgreSQL을 띄워 저장소 계층을 검사하는 Go 테스트 환경, 웹앱 jest 환경, golangci-lint v2를 갖춘다 | 저장소 계층 테스트가 CI에서 돈다. KV→SQL 이전 코드를 테스트 데이터로 검증한다. 웹앱·서버 기준선을 구현 규율에 기록한다 |
 | 0-5 다국어 기반 | 웹앱 react-intl과 서버 i18n을 갖추고 기존 문자열을 ko·en으로 옮긴다(`spec-docs/i18n-task.md`). 웹앱 RHS·팝오버는 PR #1 반영으로 마쳤다 | 한국어 로캘에서 기존 화면에 영어 문자열이 남지 않는다 |
-| 0-6 배포 경로 | spec 034 방식으로 OKR.BEST 서버에 플러그인을 배포하는 경로를 만든다 | 버전 태그로 만든 GitHub 릴리스 파일을 운영 서버에 설치할 수 있다(먼저 로컬 12.2 서버에서 같은 파일로 확인) |
+| 0-6 배포 경로 | **2026-12-04 경로 완료, 운영 업로드 대기.** `specs/006-deploy-path/`. 버전 태그 → 검사된 GitHub 릴리스 → [운영 배포 절차](../deploy.md)로 수동 업로드. `v0.3.0`을 로컬 12.2에서 확인했다. 운영 업로드는 이후 기능을 마친 뒤 한다 | 버전 태그로 만든 GitHub 릴리스 파일을 운영 서버에 설치할 수 있다(먼저 로컬 12.2 서버에서 같은 파일로 확인) |
 | 0-7 구성 정리 | **2026-12-03 완료.** 운영 문서 경로를 `spec-docs/workflow.md`로 맞추고, `UPSTREAM_MIGRATION_PATHS`와 보호 경로에 SQL 저장소를 넣었다 | 구성 검사가 통과한다 |
 
 ## 1단계. 칭찬 핵심 (첫 파일럿)
