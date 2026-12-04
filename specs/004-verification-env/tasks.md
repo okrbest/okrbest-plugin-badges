@@ -28,9 +28,9 @@ description: "004 검증 환경 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선 준비
 
-- [ ] T001 메인 체크아웃을 `master`로 돌린 뒤 `.worktrees/004-verification-env`에 `004-verification-env` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/004-verification-env"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 `specs/004-verification-env/`의 spec·plan·tasks가 보인다
-- [ ] T002 worktree에서 Node 24.13.1로 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행하고, 테스트용 PostgreSQL 15를 준비한다. 먼저 `docker --version`을 확인한다. 있으면 [quickstart.md 준비](quickstart.md#준비)의 임시 `postgres:15` 컨테이너를 쓴다. 없으면 설치하지 않고 멈춘 뒤, 로컬 Mattermost 서버 DB(그 DB에 `badgestest_*` 임시 스키마를 만들고 지움)를 쓸지 사용자에게 확인받는다. 로컬 DB를 쓰면 DSN은 실행 시점에 서버 설정에서 읽어 환경 변수로만 넘기고 화면·파일·기록에 남기지 않는다. 새 설치·홈 디렉터리 변경은 사용자 동의 뒤에 한다. 고른 방식(컨테이너/로컬 DB)과 판만 verification.md에 적는다. 완료 조건: `npm ci` 종료 코드 0, `SELECT version()`이 15.x
-- [ ] T003 변경 전 기준선을 측정해 `specs/004-verification-env/verification.md`를 만들고 기록한다: `go vet ./server/... ./badgesmodel/...`, `golangci-lint --version`·`config verify`·`run ./server/...`(위반 목록), DB 없이·있게 `go test -v -race ./server/...`(통과·건너뜀 수), 웹앱 `npm run lint`·`check-types`·`test`, `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. 분류(전체 결합 흐름)와 시작 커밋도 적는다
+- [X] T001 메인 체크아웃을 `master`로 돌린 뒤 `.worktrees/004-verification-env`에 `004-verification-env` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/004-verification-env"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 `specs/004-verification-env/`의 spec·plan·tasks가 보인다
+- [X] T002 worktree에서 Node 24.13.1로 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행하고, 테스트용 PostgreSQL 15를 준비한다. 먼저 `docker --version`을 확인한다. 있으면 [quickstart.md 준비](quickstart.md#준비)의 임시 `postgres:15` 컨테이너를 쓴다. 없으면 설치하지 않고 멈춘 뒤, 로컬 Mattermost 서버 DB(그 DB에 `badgestest_*` 임시 스키마를 만들고 지움)를 쓸지 사용자에게 확인받는다. 로컬 DB를 쓰면 DSN은 실행 시점에 서버 설정에서 읽어 환경 변수로만 넘기고 화면·파일·기록에 남기지 않는다. 새 설치·홈 디렉터리 변경은 사용자 동의 뒤에 한다. 고른 방식(컨테이너/로컬 DB)과 판만 verification.md에 적는다. 완료 조건: `npm ci` 종료 코드 0, `SELECT version()`이 15.x
+- [X] T003 변경 전 기준선을 측정해 `specs/004-verification-env/verification.md`를 만들고 기록한다: `go vet ./server/... ./badgesmodel/...`, `golangci-lint --version`·`config verify`·`run ./server/...`(위반 목록), DB 없이·있게 `go test -v -race ./server/...`(통과·건너뜀 수), 웹앱 `npm run lint`·`check-types`·`test`, `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. 분류(전체 결합 흐름)와 시작 커밋도 적는다
 
 ---
 
@@ -38,12 +38,12 @@ description: "004 검증 환경 실행 태스크"
 
 **Purpose**: 모든 스토리가 기대는 lint 설정과 테스트 도우미
 
-- [ ] T004 `.golangci.yml`을 v2 형식으로 옮긴다: `linters.default: none`, `issues.exclude-dirs`·`exclude-rules`를 `linters.exclusions.paths`·`rules`로, goimports `local-prefixes`를 `[github.com/larkox/mattermost-plugin-badges]`로([research.md R4](research.md#r4-golangciyml을-v2-형식으로-바로잡기)). 활성 linter 목록과 제외 의미는 그대로 둔다. 완료 조건: `golangci-lint config verify` 종료 코드 0. 이어서 `golangci-lint run ./server/...`로 위반을 다시 재 verification.md에 기록한다
-- [ ] T005 T004에서 잰 위반을 동작 변경 없이 고친다: `server/sqlstore/migrate.go`의 `defer engine.Close()` 반환값 처리, `server/store.go`의 쓰지 않는 `errBadgeNotFound` 제거, 새로 나온 import 순서 등(`golangci-lint fmt` 또는 `goimports -local`). 동작을 바꿔야만 고칠 수 있으면 `//nolint:<linter> // <이유>`로 끄고 위치·이유를 verification.md에 적는다(FR-008). 완료 조건: `golangci-lint run ./server/...` 종료 코드 0, `go vet`·`go test -race ./server/...` 통과
-- [ ] T006 `server/sqlstore/type_store_test.go`의 `testDSNEnv`·`newTestStore`를 `server/sqlstore/helpers_test.go`로 옮긴다(동작 그대로). 완료 조건: DB 있음·없음 두 조건에서 `go test -v ./server/sqlstore/...` 결과가 T003 기준선과 같다
-- [ ] T007 RED: DB 없이 `BADGES_TEST_REQUIRE_DB=true go test -v ./server/sqlstore/...`를 실행해 지금은 `--- SKIP`·종료 코드 0임을 확인하고 기록한다
-- [ ] T008 `server/sqlstore/helpers_test.go`에 DB 필수 조건을 넣는다: `BADGES_TEST_REQUIRE_DB`가 정확히 `true`이고 DSN이 비면 `t.Fatalf`([contracts/test-environment.md](contracts/test-environment.md), `data-model.md`의 `테스트용 데이터베이스.없을 때`). 완료 조건: [quickstart.md 2·3절](quickstart.md#2-db-없이-저장소-테스트us2-시나리오-2)이 기대대로(2절 종료 코드 0·SKIP, 3절 종료 코드 1·SKIP 0건) 나온다
-- [ ] T009 커밋 두 개로 나눈다: ① lint 설정·위반 수정(T004~T005) ② 테스트 도우미(T006~T008)
+- [X] T004 `.golangci.yml`을 v2 형식으로 옮긴다: `linters.default: none`, `issues.exclude-dirs`·`exclude-rules`를 `linters.exclusions.paths`·`rules`로, goimports `local-prefixes`를 `[github.com/larkox/mattermost-plugin-badges]`로([research.md R4](research.md#r4-golangciyml을-v2-형식으로-바로잡기)). 활성 linter 목록과 제외 의미는 그대로 둔다. 완료 조건: `golangci-lint config verify` 종료 코드 0. 이어서 `golangci-lint run ./server/...`로 위반을 다시 재 verification.md에 기록한다
+- [X] T005 T004에서 잰 위반을 동작 변경 없이 고친다: `server/sqlstore/migrate.go`의 `defer engine.Close()` 반환값 처리, `server/store.go`의 쓰지 않는 `errBadgeNotFound` 제거, 새로 나온 import 순서 등(`golangci-lint fmt` 또는 `goimports -local`). 동작을 바꿔야만 고칠 수 있으면 `//nolint:<linter> // <이유>`로 끄고 위치·이유를 verification.md에 적는다(FR-008). 완료 조건: `golangci-lint run ./server/...` 종료 코드 0, `go vet`·`go test -race ./server/...` 통과
+- [X] T006 `server/sqlstore/type_store_test.go`의 `testDSNEnv`·`newTestStore`를 `server/sqlstore/helpers_test.go`로 옮긴다(동작 그대로). 완료 조건: DB 있음·없음 두 조건에서 `go test -v ./server/sqlstore/...` 결과가 T003 기준선과 같다
+- [X] T007 RED: DB 없이 `BADGES_TEST_REQUIRE_DB=true go test -v ./server/sqlstore/...`를 실행해 지금은 `--- SKIP`·종료 코드 0임을 확인하고 기록한다
+- [X] T008 `server/sqlstore/helpers_test.go`에 DB 필수 조건을 넣는다: `BADGES_TEST_REQUIRE_DB`가 정확히 `true`이고 DSN이 비면 `t.Fatalf`([contracts/test-environment.md](contracts/test-environment.md), `data-model.md`의 `테스트용 데이터베이스.없을 때`). 완료 조건: [quickstart.md 2·3절](quickstart.md#2-db-없이-저장소-테스트us2-시나리오-2)이 기대대로(2절 종료 코드 0·SKIP, 3절 종료 코드 1·SKIP 0건) 나온다
+- [X] T009 커밋 두 개로 나눈다: ① lint 설정·위반 수정(T004~T005) ② 테스트 도우미(T006~T008)
 
 **Checkpoint**: lint 0건, DB 필수 조건 동작. 스토리 작업을 시작할 수 있다
 
