@@ -106,3 +106,9 @@
 | `npx jest` | 0 | 2 suites, 3 tests 통과 | 테스트 2개 추가 |
 | `make dist` | 0 | 배포판 생성, 추적 파일 변경 없음 | 같음 |
 | `node .specify/scripts/check-workflow-wiring.mjs` | 0 | 통과 | 같음 |
+- T038 독립 리뷰: requesting-code-review로 opus 서브에이전트에 `2e9eedc..4145358`(스킬 설치 커밋 제외), spec·plan·contracts·verification을 주었다. 판정 "With fixes", Critical 0, Important 1, Minor 5
+  - 고침(Important): 하위 명령에 `--help`/`-h`를 주면 pflag `ErrHelp`가 분류되지 않아 "알 수 없는 오류" 문구와 Error 로그가 나왔다. `parseFlags`가 `ErrHelp`를 `badges.server.error.flag_help`로 분류한다. 영어는 원래처럼 `__Error: pflag: help requested__`, 한국어는 "도움말 옵션은 지원하지 않습니다. /badges로 사용 가능한 명령을 확인하세요." `TestCommandHelpFlagIsAUserError`·`TestParseFlagsKeepsPflagTextInEnglish`(`--help`, `-h` 추가) RED→GREEN
+  - 고침(리뷰는 Minor, 영향으로 다시 매겨 Important): 부여 다이얼로그에서 `GrantBadge` 저장소 오류가 `writeAPIError`(HTTP 500, 원문)로 나가 원인이 로그에 남지 않고 사용자는 번역되지 않은 호스트 오류를 봤다. 다이얼로그 제출 경로이므로 FR-014 대상이 아니다. `dialogStoreError`로 바꿨다(로그 + 알 수 없는 오류 문구). `TestDialogGrantStoreFailureIsLoggedAndTranslated` RED→GREEN
+  - 보류한 Minor: (1) 명령·다이얼로그 요청마다 언어 결정을 위한 사용자 조회가 한 번 늘어난다(plan 성능 목표에 적은 대로 허용). (2) 카탈로그 테스트가 호출부의 인자 개수까지는 보지 않는다(현재 호출부는 리뷰어가 모두 확인). (3) 짧은 옵션의 "값 필요" 오류는 한국어 안에 `'u' in -u`가 남는다(현재 짧은 옵션을 정의한 명령이 없어 발생하지 않음). (4) `invalid_argument`·`invalid_field`의 한국어가 같다(필드 오류가 달라 허용)
+  - 리뷰어가 범위 밖으로 둔 것에 대한 판단: 구독 추가·제거 다이얼로그가 저장소 실패 뒤 `return` 없이 성공 메시지도 보내는 문제는 기존 결함이라 0-5에서 고치지 않고 후속 과제로 남긴다. 나머지(서버 기본 언어 변경 시 재활성화 필요, 활성화 때 봇 표시 이름 갱신, 로그 형식, pflag 사용법 stderr 출력, JSON API·매니페스트 영어)는 계약·명세대로다
+  - 다시 실행: `go vet` 0, `go test -count=1 -race ./server/...` 통과(DB 포함), golangci-lint 0, `make dist` 0

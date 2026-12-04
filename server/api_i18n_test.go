@@ -151,3 +151,22 @@ func TestSelectTypeReopensEditDialogInUserLanguage(t *testing.T) {
 	assert.Equal(t, "이름", req.Dialog.Elements[0].DisplayName)
 	assert.Equal(t, "Kudos", req.Dialog.Elements[0].Default)
 }
+
+func TestDialogGrantStoreFailureIsLoggedAndTranslated(t *testing.T) {
+	for locale, want := range map[string]string{
+		"en": "Error: An unknown error occurred. Please talk to your system administrator for help.",
+		"ko": "오류: 알 수 없는 오류가 발생했습니다. 시스템 관리자에게 문의하세요.",
+	} {
+		env := grantEnv(t, locale)
+		env.addUser("bob", "bob", "en", userRoles)
+		env.store.grantBadge = func(badgesmodel.BadgeID, string, string, string) (bool, error) {
+			return false, errors.New("pq: connection refused")
+		}
+		resp := submitDialog(t, env.p.dialogGrant, "granter", &model.SubmitDialogRequest{
+			State:      "bob",
+			Submission: map[string]any{DialogFieldBadge: "b1"},
+		})
+		assert.Equal(t, want, resp.Error, locale)
+		assert.Contains(t, strings.Join(env.loggedErrors(), "\n"), "pq: connection refused")
+	}
+}

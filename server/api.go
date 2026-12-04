@@ -615,11 +615,7 @@ func (p *Plugin) dialogGrant(w http.ResponseWriter, r *http.Request, userID stri
 
 	shouldNotify, err := p.store.GrantBadge(badgesmodel.BadgeID(badgeIDStr), grantToID, userID, reason)
 	if err != nil {
-		p.writeAPIError(w, &APIErrorResponse{
-			ID:         "cannot grant badge",
-			Message:    err.Error(),
-			StatusCode: http.StatusInternalServerError,
-		})
+		p.dialogStoreError(w, tr, err)
 		return
 	}
 

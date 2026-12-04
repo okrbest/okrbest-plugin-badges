@@ -247,3 +247,16 @@ func TestCommandRegistrationUsesGivenLanguage(t *testing.T) {
 	}
 	walk(enCmd.AutocompleteData, koCmd.AutocompleteData, true)
 }
+
+// --help is an ordinary user action, not an unexpected error.
+func TestCommandHelpFlagIsAUserError(t *testing.T) {
+	for locale, want := range map[string]string{
+		"en": "__Error: pflag: help requested__",
+		"ko": "__오류: 도움말 옵션은 지원하지 않습니다. /badges로 사용 가능한 명령을 확인하세요.__",
+	} {
+		env := grantEnv(t, locale)
+		_, messages := runCommand(t, env, "granter", "/badges grant --help")
+		assert.Equal(t, []string{want}, messages, locale)
+		assert.Empty(t, env.loggedErrors(), locale)
+	}
+}

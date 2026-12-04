@@ -39,6 +39,10 @@ func parseFlags(fs *pflag.FlagSet, args []string) error {
 	if err == nil {
 		return nil
 	}
+	if errors.Is(err, pflag.ErrHelp) {
+		// Asking for help is a user action, not an unexpected error.
+		return &flagError{key: "badges.server.error.flag_help", raw: err}
+	}
 	for _, p := range flagErrorPatterns {
 		m := p.pattern.FindStringSubmatch(err.Error())
 		if m == nil {
