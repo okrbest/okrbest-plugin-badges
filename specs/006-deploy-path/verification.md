@@ -19,3 +19,5 @@
 
 - 실행 방식: 세션의 worktree 보호 장치가 `.github` 상대 경로를 git 명령으로 오인해 막는다. 그래서 테스트는 worktree 안 절대 경로로 실행한다(`bash <worktree>/.github/scripts/release-guard.test.sh`). 실행 위치와 결과는 같다
 - T002 RED: `release-guard.sh`가 없는 상태에서 실행. 종료 코드 1, 8 cases / 9 failures. 모든 경우가 `No such file or directory`(exit 127)로 실패해 구현 부재 때문임을 확인
+- T003 GREEN: `release-guard.sh` 구현 뒤 같은 테스트 종료 코드 0, `8 cases, 0 failures`(정상, 형식 2종, 버전 불일치, `master` 미포함, 릴리스 있음, 조회 오류, 조회 인자)
+- 실제 `gh api repos/okrbest/okrbest-plugin-badges/releases/tags/v0.3.0` 출력에 `gh: Not Found (HTTP 404)`가 포함됨을 확인해, 가짜 `gh`의 404 형식과 스크립트의 판정 기준이 실제와 같음을 확인

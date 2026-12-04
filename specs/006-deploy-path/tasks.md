@@ -60,7 +60,7 @@ description: "006 배포 경로 실행 태스크"
   - 규칙 근거: [data-model.md](data-model.md#버전-태그)의 `버전 태그.이름`·`버전 태그.버전`·`버전 태그.커밋`, `릴리스.이름·태그`.
   - 스크립트가 없는 상태에서 실행해 RED를 확인하고 verification.md에 적는다.
   - 커밋: `test(006): add release guard tests`.
-- [ ] T003 `.github/scripts/release-guard.sh`를 구현해 T002를 통과시킨다(research R2).
+- [X] T003 `.github/scripts/release-guard.sh`를 구현해 T002를 통과시킨다(research R2).
   - 규칙: [data-model.md](data-model.md#버전-태그)의 `버전 태그.이름`(형식), `버전 태그.버전`(`plugin.json`과 일치), `버전 태그.커밋`(`origin/master` 포함), [data-model.md](data-model.md#릴리스)의 `릴리스.이름·태그`(같은 이름 하나).
   - 입력: 인자 태그, 환경 `GITHUB_REPOSITORY`·`GH_TOKEN`.
   - 버전은 `node`로 `plugin.json`에서 읽는다.
