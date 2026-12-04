@@ -11,7 +11,10 @@ import (
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
-var errInvalidBadge = errors.New("invalid badge")
+var (
+	errInvalidBadge     = errors.New("invalid badge")
+	errMissingBadgeType = errors.New("missing badge type")
+)
 
 type Store interface {
 	GetUserBadges(userID string) ([]*badgesmodel.UserBadge, error)
@@ -197,7 +200,7 @@ func (s *sqlStoreAdapter) AddBadge(b *badgesmodel.Badge) (*badgesmodel.Badge, er
 
 	_, err := s.sql.GetType(b.Type)
 	if err != nil {
-		return nil, errors.New("missing badge type")
+		return nil, errMissingBadgeType
 	}
 
 	b.ID = badgesmodel.BadgeID(s.sql.NewBadgeID())
