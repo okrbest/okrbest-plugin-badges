@@ -144,13 +144,14 @@ func (p *Plugin) notifyGrant(badgeID badgesmodel.BadgeID, granter string, grante
 			image = fmt.Sprintf("![icon](%s) ", b.Image)
 		}
 
+		dmT := p.tForUser(granted)
 		dmPost := &model.Post{}
-		dmText := fmt.Sprintf("@%s granted you the %s`%s` badge.", granterUser.Username, image, b.Name)
+		dmText := dmT("badges.server.notify.grant_dm.text", granterUser.Username, image, b.Name)
 		if reason != "" {
-			dmText += "\nWhy? " + reason
+			dmText += dmT("badges.server.notify.reason", reason)
 		}
 		dmAttachment := model.MessageAttachment{
-			Title: fmt.Sprintf("%sbadge granted!", image),
+			Title: dmT("badges.server.notify.grant_dm.title", image),
 			Text:  dmText,
 		}
 		model.ParseMessageAttachment(dmPost, []*model.MessageAttachment{&dmAttachment})
@@ -182,7 +183,7 @@ func (p *Plugin) notifyGrant(badgeID badgesmodel.BadgeID, granter string, grante
 		}
 		if inChannel {
 			if !p.API.HasPermissionToChannel(granter, channelID, model.PermissionCreatePost) {
-				p.mm.Post.SendEphemeralPost(granter, &model.Post{Message: "You don't have permissions to notify the grant on this channel.", ChannelId: channelID})
+				p.mm.Post.SendEphemeralPost(granter, &model.Post{Message: p.tForUser(granterUser)("badges.server.notify.here_no_permission"), ChannelId: channelID})
 			} else {
 				post := basePost.Clone()
 				post.ChannelId = channelID
@@ -214,10 +215,11 @@ func (p *Plugin) notifyUngrant(badgeID badgesmodel.BadgeID, revoker string, revo
 			image = fmt.Sprintf("![icon](%s) ", b.Image)
 		}
 
+		dmT := p.tForUser(revokedUser)
 		dmPost := &model.Post{}
-		dmText := fmt.Sprintf("@%s removed the %s`%s` badge from you.", revokerUser.Username, image, b.Name)
+		dmText := dmT("badges.server.notify.ungrant_dm.text", revokerUser.Username, image, b.Name)
 		dmAttachment := model.MessageAttachment{
-			Title: fmt.Sprintf("%sbadge removed", image),
+			Title: dmT("badges.server.notify.ungrant_dm.title", image),
 			Text:  dmText,
 		}
 		model.ParseMessageAttachment(dmPost, []*model.MessageAttachment{&dmAttachment})

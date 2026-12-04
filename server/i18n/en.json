@@ -486,5 +486,29 @@
     {
         "id": "badges.server.error.user_not_found",
         "translation": "Error getting user %s."
+    },
+    {
+        "id": "badges.server.notify.grant_dm.text",
+        "translation": "@%s granted you the %s`%s` badge."
+    },
+    {
+        "id": "badges.server.notify.grant_dm.title",
+        "translation": "%sbadge granted!"
+    },
+    {
+        "id": "badges.server.notify.here_no_permission",
+        "translation": "You don't have permissions to notify the grant on this channel."
+    },
+    {
+        "id": "badges.server.notify.reason",
+        "translation": "\nWhy? %s"
+    },
+    {
+        "id": "badges.server.notify.ungrant_dm.text",
+        "translation": "@%s removed the %s`%s` badge from you."
+    },
+    {
+        "id": "badges.server.notify.ungrant_dm.title",
+        "translation": "%sbadge removed"
     }
 ]

@@ -54,3 +54,10 @@
   - 로그 메시지: 관리자용이라 번역 대상이 아니다
   - 자리 표시 `user-1, user-2, user-3`: 사용자 이름 형식의 예시라 그대로 둔다(SC-001의 예외로 기록)
   - `go test -race ./server/...` 통과, `go vet` 0, golangci-lint는 `unused` 1건(`tForUser`, US2에서 사용 예정)
+
+## Phase 4(US2) 기록
+
+- T024 RED(`go test ./server/ -run 'DM|NotifyHere'`): 영어 받는 사람·영어 부여자 조합은 기존 문구와 같아 통과했고, 한국어 받는 사람의 부여·회수 DM 제목·본문·사유 머리말과 한국어 부여자의 채널 권한 없음 안내는 영어로 나와 실패했다
+  - 처음 실행은 멈췄다. 테스트의 `CreatePost` 모의가 받은 Post를 그대로 돌려줘 pluginapi `ShallowCopy`가 같은 Post를 자기 자신에게 복사하며 잠금을 두 번 잡았다. 새 Post를 돌려주도록 테스트를 고쳤다(제품 코드 결함 아님)
+- T025 GREEN: 부여 DM은 `p.tForUser(granted)`, 회수 DM은 `p.tForUser(revokedUser)`, 채널 권한 없음 임시 안내는 `p.tForUser(granterUser)`로 만든다. 부여자 이름·뱃지 이름·이모지·사유는 인자로 그대로 들어간다. 사유 머리말은 `\nWhy? %s` 키 하나로 합쳐 영어 결과는 원래와 같다. 키 6개 추가. 채널 공지는 US3(T027)에서 서버 기본 언어로 옮긴다
+  - `go test -race ./server/...` 통과(sqlstore는 테스트 DB 포함), `go vet` 0, golangci-lint 0건
