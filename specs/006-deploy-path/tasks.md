@@ -188,7 +188,7 @@ description: "006 배포 경로 실행 태스크"
   - 기록할 곳: `specs/006-deploy-path/verification.md`의 SC별 결과, `spec-docs/recognition/HANDOFF.md`의 0-6 완료 표시.
   - 이 기록은 `master` 반영 뒤에 생기므로 `chore/006-record` 작업 브랜치에서 PR로 반영한다(사용자 승인).
   - 저장소 설정 "Immutable releases" 권고를 결과 보고에 넣는다(research R4).
-- [ ] T018 verification-before-completion과 speckit-converge로 SC-001~006을 대조한다. 남은 일은 tasks.md에 추가한다. 끝나면 finishing-a-development-branch로 worktree와 브랜치를 정리한다.
+- [X] T018 verification-before-completion과 speckit-converge로 SC-001~006을 대조한다. 남은 일은 tasks.md에 추가한다. 끝나면 finishing-a-development-branch로 worktree와 브랜치를 정리한다.
 
 ---
 
