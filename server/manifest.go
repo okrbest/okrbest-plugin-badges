@@ -15,11 +15,11 @@ const manifestStr = `
   "id": "com.okrbest.badges",
   "name": "Badges for Mattermost",
   "description": "This plugin add badges support to Mattermost.",
-  "homepage_url": "https://github.com/larkox/mattermost-plugin-badges",
-  "support_url": "https://github.com/larkox/mattermost-plugin-badges/issues",
-  "release_notes_url": "https://github.com/larkox/mattermost-plugin-badges/releases/tag/v0.2.2",
+  "homepage_url": "https://github.com/okrbest/okrbest-plugin-badges",
+  "support_url": "https://github.com/okrbest/okrbest-plugin-badges/issues",
+  "release_notes_url": "https://github.com/okrbest/okrbest-plugin-badges/releases/tag/v0.3.0",
   "icon_path": "assets/starter-template-icon.svg",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "min_server_version": "12.2.0",
   "server": {
     "executables": {
