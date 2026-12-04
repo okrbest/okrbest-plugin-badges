@@ -47,7 +47,7 @@ description: "005 서버 다국어 실행 태스크"
 
 - [ ] T004 `go get github.com/nicksnyder/go-i18n/v2@v2.7.0`로 의존성을 더하고 `golang.org/x/text`를 직접 의존성으로 올린 뒤 `go mod tidy`를 실행한다(`go.mod`, `go.sum`). 완료 조건: `go build ./server/...` 통과, x/text 판이 v0.43.0 그대로, 늘어난 모듈 목록을 verification.md에 적는다([research.md R1](research.md#r1-번역-라이브러리와-메시지-파일-형식))
 - [ ] T005 [P] 언어 결정 테스트를 먼저 쓴다: `server/i18n/i18n_test.go`. 확인 항목: `For("ko")`·`For("ko-KR")`는 한국어, `For("en")`·`For("")`·`For("fr")`는 영어, 한국어에 없는 키는 영어 문구, 두 카탈로그에 없는 키는 키 문자열, 인자가 있으면 printf로 채움, 메시지 파일 해석 실패 시 `New`가 오류를 돌려줌(테스트용 `fs.FS` 주입). RED를 확인한다([data-model.md 번역기와 번역 함수](data-model.md#번역기와-번역-함수))
-- [ ] T006 `server/i18n/i18n.go`에 `Translator`, `New()`(임베드 카탈로그), `newFromFS(fs.FS)`(테스트용), `For(locale) Func`, 언어 맞추기를 구현하고 `server/i18n/en.json`·`ko.json`을 배열 형식으로 만든다(처음에는 T005 테스트가 쓰는 키만). T005가 GREEN이 된다([research.md R3·R4](research.md#r3-번역-함수-모양))
+- [ ] T006 `server/i18n/i18n.go`에 `Translator`, `New()`(임베드 카탈로그), `newFromFS(fs.FS)`(테스트용), `For(locale) Func`, 언어 맞추기를 구현하고 `server/i18n/en.json`·`ko.json`을 배열 형식으로 만든다(처음에는 T005 테스트가 쓰는 키만). T005가 GREEN이 된다([research.md R3·R4](research.md#r3-번역-함수-모양)). 같은 커밋에서 `spec-docs/i18n-task.md`에 이 저장소의 실제 구조와 B.2·B.3과 다른 점(위치 `server/i18n`, 영어 원본은 `en.json` 하나, 키 `badges.server.*`)을 적는다(constitution VIII)
 - [ ] T007 [P] 카탈로그 검사를 `server/i18n/catalog_test.go`에 만든다: 키 집합 일치, (인자 위치, 동사) 목록 일치(`%[n]v` 명시 인덱스 해석), 빈 문구·`{{` 금지, `server/` 아래 `_test.go`가 아닌 `.go` 파일의 `"badges\.server\.[a-z0-9_.]+"` 리터럴과 `en.json` 키의 양방향 일치. 검사 함수를 틀린 테스트 데이터(키 누락, `%s` 누락, 빈 문구, 없는 키 리터럴)로 먼저 실패시켜 RED를 본다([research.md R7](research.md#r7-누락-검사-방법), [data-model.md 메시지 카탈로그](data-model.md#메시지-카탈로그))
 - [ ] T008 플러그인 연결 테스트를 먼저 쓴다: `server/i18n_helpers_test.go`. `plugintest.API`로 확인: 사용자 `Locale`이 `ko`면 한국어, 비었으면 서버 `DefaultServerLocale`, `GetUser` 오류면 서버 기본 언어, 서버 기본 언어도 비었으면 영어. RED를 확인한다([data-model.md 언어 결정](data-model.md#언어-결정))
 - [ ] T009 `server/i18n_helpers.go`에 `p.userT(userID)`, `p.tForUser(*model.User)`, `p.serverT()`를 만들고 `server/plugin.go`의 `Plugin`에 번역기 필드를, `OnActivate` 처음에 `i18n.New()` 호출(실패 시 활성화 오류)을 더한다. T008이 GREEN이 된다
@@ -69,7 +69,7 @@ description: "005 서버 다국어 실행 태스크"
 ### Tests for User Story 1
 
 - [ ] T014 [US1] 명령 흐름 테스트를 먼저 쓴다: `server/command_i18n_test.go`. 한국어·영어 사용자 각각으로 확인: 인자 없는 `/badges`와 잘못된 하위 명령의 도움말, `create`·`edit`·`subscription` 인자 누락·잘못된 대상 안내, `__Error: %s__` 감싸기, `grant --badge x --user y`에서 가짜 저장소가 `ErrBadgeNotFound`를 돌려줄 때 알려진 오류 문구, `--user` 조회 실패 시 `Error getting user %s.`, 가짜 저장소가 임의 오류를 돌려줄 때 알 수 없는 오류 문구와 로그 기록, `grant --nope`의 인자 오류, `test-clean`의 권한 없음 응답, `edit badge --id` 다이얼로그 요청(`OpenInteractiveDialog`)의 제목이 `Edit badge`/`뱃지 수정`이고 필드 이름·값은 그대로. 영어 결과는 기존 문구와 같아야 한다(SC-004 대표 문구). RED를 확인한다
-- [ ] T015 [US1] 다이얼로그 제출 테스트를 먼저 쓴다: `server/api_i18n_test.go`. 한국어·영어 사용자로 확인: 필수 필드가 빈 제출의 전체·필드 오류, `Error: %s` 감싸기, 유형 만들기의 허용 목록에 없는 사용자 이름을 넣었을 때 필드 오류가 `Error getting user %s.`/한국어이고 내부 원문이 없음, 저장소 임의 오류 시 알 수 없는 오류 문구. RED를 확인한다
+- [ ] T015 [US1] 다이얼로그 제출 테스트를 먼저 쓴다: `server/api_i18n_test.go`. 한국어·영어 사용자로 확인: 필수 필드가 빈 제출의 전체·필드 오류, `Error: %s` 감싸기, 유형 만들기의 허용 목록에 없는 사용자 이름을 넣었을 때 필드 오류가 `Error getting user %s.`/한국어이고 내부 원문이 없음, 저장소 임의 오류 시 알 수 없는 오류 문구, 한국어 사용자가 유형 선택 다이얼로그(`dialogSelectType`)를 제출하면 다시 열리는 수정 다이얼로그(명령 실행 경로)의 제목·필드가 한국어. RED를 확인한다
 
 ### Implementation for User Story 1
 
@@ -78,8 +78,8 @@ description: "005 서버 다국어 실행 태스크"
 - [ ] T018 [US1] `server/command.go`: `runEditType`·`runCreateType` 다이얼로그와 오류를 키로 바꾼다
 - [ ] T019 [US1] `server/command.go`: `runGrant`·`runUngrant`(다이얼로그, 선택지 고정 문구, 성공·오류 응답, `--user` 조회 실패는 원문을 로그로)를 키로 바꾼다
 - [ ] T020 [US1] `server/command.go`: `runCreateSubscription`·`runDeleteSubscription` 다이얼로그와 응답을 키로 바꾼다. T014가 GREEN이 된다
-- [ ] T021 [US1] `server/api.go`: `dialogError`의 `Error: ` 감싸기, `getDialogSubmissionTextField(T, ...)`, `dialogCreateBadge`·`dialogCreateType`·`dialogSelectType`·`dialogEditType`의 오류와 다시 여는 다이얼로그 정의를 키로 바꾼다. 처리 함수는 `p.userT(userID)`로 `T`를 만든다. 사용자 이름 조회 실패 필드 오류는 원문을 로그로 보내고 `Error getting user %s.` 키를 쓴다(FR-007). 알 수 없는 오류는 로그와 알 수 없는 오류 문구로(FR-008)
-- [ ] T022 [US1] `server/api.go`: `dialogSelectBadge`·`dialogEditBadge`·`dialogGrant`·`ungrantBadge` 관련 다이얼로그·`dialogUngrant`·`dialogCreateSubscription`·`dialogDeleteSubscription`의 오류와 정의를 키로 바꾼다. T015가 GREEN이 된다. `writeAPIError`는 바꾸지 않는다(FR-014)
+- [ ] T021 [US1] `server/api.go`: `dialogError`의 `Error: ` 감싸기, `getDialogSubmissionTextField(T, ...)`, `dialogCreateBadge`·`dialogCreateType`·`dialogSelectType`·`dialogEditType`의 오류를 키로 바꾼다. 다이얼로그 정의는 모두 `command.go`에 있다(`dialogSelectType`·`dialogSelectBadge`는 `/badges edit ...` 명령을 그 사용자로 실행해 다시 연다). 처리 함수는 `p.userT(userID)`로 `T`를 만든다. 사용자 이름 조회 실패 필드 오류는 원문을 로그로 보내고 `Error getting user %s.` 키를 쓴다(FR-007). 알 수 없는 오류는 로그와 알 수 없는 오류 문구로(FR-008)
+- [ ] T022 [US1] `server/api.go`: `dialogSelectBadge`·`dialogEditBadge`·`dialogGrant`·`dialogUngrant`·`dialogCreateSubscription`·`dialogDeleteSubscription`의 오류를 키로 바꾼다. T015가 GREEN이 된다. `writeAPIError`는 바꾸지 않는다(FR-014)
 - [ ] T023 [US1] `server/command.go`·`server/api.go`에 사용자에게 보이는 영어 리터럴이 남지 않았는지 확인한다: `DisplayName|HelpText|Placeholder|Title|SubmitLabel|IntroductionText|Text:|commandError\("|dialogError\(w, "|CommandResponse\{Text` 검색 결과를 하나씩 보고, 남은 것(로그·API 오류·사용자 입력·`writeAPIError`)이 번역 대상이 아닌 이유를 verification.md에 적는다
 
 **Checkpoint**: 한국어 사용자의 명령·다이얼로그 흐름에 영어 문구 없음(자동 테스트 기준). `go test -race ./server/...` 통과
@@ -133,7 +133,7 @@ description: "005 서버 다국어 실행 태스크"
 - [ ] T033 한국어 문구 검토: `server/i18n/ko.json` 전체를 웹앱 용어(FR-011)와 맞춤법·어조(합니다체, 짧게)로 검토하고 고친다. 용어 대조표(뱃지·유형·부여·회수·구독·사유)와 예외(없으면 없음)를 verification.md에 적는다
 - [ ] T034 영어 불변 확인(SC-004): `master`의 `server/command.go`·`api.go`·`utils.go`·`plugin.go`에서 사용자 문구 리터럴을 모아 `server/i18n/en.json` 문구와 대조하고, 계약의 예외 3건 외에 다른 문구가 없음을 verification.md에 적는다(대조 방법과 건수)
 - [ ] T035 카탈로그 검사가 실제 누락을 잡는지 [quickstart.md 1절](quickstart.md#1-카탈로그-검사sc-005)의 임시 변경 3종으로 확인하고 되돌린다. 결과를 verification.md에 적는다
-- [ ] T036 [P] 문서: `spec-docs/i18n-task.md`의 서버 측 체크리스트·진행 상황을 갱신하고 B.2·B.3과 다른 점(위치 `server/i18n`, 기본 문구를 코드에 두지 않음, 키 `badges.server.*`)을 적는다. `spec-docs/recognition/HANDOFF.md`의 0-5 상태와 남은 일(매니페스트 문구 예외, 서버 기본 언어 변경 시 재활성화)을 갱신한다
+- [ ] T036 [P] 문서: `spec-docs/i18n-task.md`의 서버 측 체크리스트·진행 상황을 갱신한다(구조 차이는 T006에서 기록함). `spec-docs/recognition/HANDOFF.md`의 0-5 상태와 남은 일(매니페스트 문구 예외, 서버 기본 언어 변경 시 재활성화)을 갱신한다
 - [ ] T037 품질 게이트를 [quickstart.md 4절](quickstart.md#4-품질-게이트sc-006)대로 실행하고 기준선(T003) 대비 새 실패 0개를 verification.md에 적는다
 - [ ] T038 requesting-code-review로 독립 리뷰를 받는다(diff, spec, contracts, plan의 리뷰 초점). receiving-code-review로 검증하고 Critical·Important를 TDD로 고친 뒤 게이트를 다시 실행한다. 결과와 보류한 Minor를 verification.md에 적는다
 - [ ] T039 수동 확인: `make dist` 번들을 로컬 OKR.BEST 12.2 서버에 올려 [quickstart.md 5절](quickstart.md#5-수동-확인sc-001003-로컬-okrbest-122) 1~4를 확인한다. 업로드 방법은 사용자와 정하고, 서버 주소·계정은 기록하지 않는다. 화면별 통과·미확인을 verification.md에 적는다
