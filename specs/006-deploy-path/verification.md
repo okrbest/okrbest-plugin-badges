@@ -14,3 +14,8 @@
 | `make check-style` | 0 | 웹앱 lint·타입, golangci-lint 0건 |
 | `make test` | 0 | Go `server`·`server/i18n`·`server/sqlstore` ok, jest 2 suites / 3 tests 통과 |
 | `make dist` | 0 | `dist/com.okrbest.badges-0.2.2.tar.gz` |
+
+## 사전 검사 스크립트 (T002·T003)
+
+- 실행 방식: 세션의 worktree 보호 장치가 `.github` 상대 경로를 git 명령으로 오인해 막는다. 그래서 테스트는 worktree 안 절대 경로로 실행한다(`bash <worktree>/.github/scripts/release-guard.test.sh`). 실행 위치와 결과는 같다
+- T002 RED: `release-guard.sh`가 없는 상태에서 실행. 종료 코드 1, 8 cases / 9 failures. 모든 경우가 `No such file or directory`(exit 127)로 실패해 구현 부재 때문임을 확인

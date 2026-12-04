@@ -46,7 +46,7 @@ description: "006 배포 경로 실행 태스크"
 
 **Purpose**: 릴리스 실행(US1)과 거부(US3)가 함께 쓰는 사전 검사와 재사용 품질 게이트
 
-- [ ] T002 사전 검사 테스트 `.github/scripts/release-guard.test.sh`를 쓴다.
+- [X] T002 사전 검사 테스트 `.github/scripts/release-guard.test.sh`를 쓴다.
   - 경우마다 임시 디렉터리를 만들고 다음을 준비한다: bare 원격, 그 원격의 `master`, 복제본, `plugin.json`(version), 작업 브랜치 커밋, `PATH` 앞의 가짜 `gh`.
   - 가짜 `gh`는 환경변수에 따라 404 / 200 / 기타 오류를 흉내 낸다.
   - 러너에는 Git 사용자 정보가 없으므로 임시 저장소의 커밋은 `GIT_AUTHOR_NAME`·`GIT_AUTHOR_EMAIL`·`GIT_COMMITTER_NAME`·`GIT_COMMITTER_EMAIL`을 테스트 안에서 직접 정해 만든다. 전역 Git 설정에 기대지 않는다.
