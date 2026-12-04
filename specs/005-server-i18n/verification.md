@@ -81,3 +81,28 @@
   - 바뀐 줄(부여자 미확인 문구): 통과. 날짜는 원래 `intl.formatDate`를 쓴다
   - 기존 문제(이번 변경 범위 밖, 기록만): 사용자 이름·회수 링크가 `href` 없는 `<a onClick>`이라 키보드 조작·포커스가 안 된다. 회수는 확인 없이 바로 실행되는 파괴적 동작이다
   - 브라우저 확인: 아직 안 했다(미검증). T039 수동 확인에서 RHS 뱃지 상세의 한국어 표시를 본다
+
+## Phase 7(Polish) 기록
+
+- T033 한국어 문구 검토(`server/i18n/ko.json` 152개, 합니다체·짧게). 웹앱 용어와 대조해 20개를 고쳤다
+  - 용어 대조표: 뱃지(badge) · 유형(type) · 부여(grant, 웹앱 `BadgeList.grantBadge` "뱃지 부여") · 회수(ungrant/remove, 웹앱 `UserRow.remove` "회수") · 구독 추가/제거(웹앱 `Menu.addSubscription`·`removeSubscription`) · 사유(reason) · 부여 기록(grant 하나)
+  - 고친 것: "수여" → "부여"(자동완성·다이얼로그·알림 11개), 구독 "만들기/삭제" → "추가/제거"(9개), "회수할 수여의" → "회수할 부여 기록의"
+  - 예외: 명령어·옵션 이름(`badge`, `type`, `create`, `remove`, `--user` 등)은 입력해야 하는 값이라 영어 그대로. 자리 표시 `user-1, user-2, user-3`은 사용자 이름 형식 예시라 그대로
+- T034 영어 불변 확인(SC-004): `master`의 `server/command.go`·`api.go`·`utils.go`·`plugin.go`·`store.go`·`sqlstore/badge_store.go`·`type_store.go`의 문자열 리터럴(따옴표·백틱)을 모아 `server/i18n/en.json` 152개 문구와 대조했다. 142개는 리터럴과 정확히 같다. 나머지 10개:
+  - master가 이어 붙여 만들던 문구 3개, 결과가 같음: `Error: %s`(`"Error: " + text`), `Grant badge to @%s`(`"Grant badge to @" + username`), `\nWhy? %s`(`"\nWhy? " + reason`)
+  - pflag가 실행 중에 만드는 문구 4개: `flag_*`. 결과가 pflag 원문과 같은지 `TestParseFlagsKeepsPflagTextInEnglish`가 5개 입력으로 확인한다
+  - 계약 예외: `Edit badge`(원래 `Create badge`), `Error getting user %s.`(원래 내부 원문 포함). "알 수 없는 오류" 문구는 master에도 있는 리터럴이라 위 142개에 들어 있다
+  - 구현 중 추가한 예외 1개: `invalid grant time`(원래 `invalid grant time: <해석 오류>`). 계약 문서에 네 번째 예외로 적었다
+- T035 카탈로그 검사 확인(quickstart 1절, 임시 변경 뒤 되돌림): `ko.json`에서 키 하나 삭제 → `TestCatalogsHaveSameKeys` FAIL, `ko.json` 문구의 `%s` 삭제 → `TestCatalogsHaveSameVerbs` FAIL, `utils.go`의 키를 없는 키로 변경 → `TestCodeKeysMatchCatalog` FAIL. 세 파일을 되돌린 뒤 `go test ./server/i18n/...` 통과
+- T036: `spec-docs/i18n-task.md` 6.1 서버 체크리스트·6.3 테스트 항목을 실제 한 일로 갱신했다. `spec-docs/recognition/HANDOFF.md`의 0-5를 완료로 바꾸고 예외(매니페스트 문구)와 서버 기본 언어 변경 시 재활성화를 적었다
+- T037 품질 게이트(2026-12-04):
+
+| 명령 | 종료 코드 | 결과 | 기준선 대비 |
+|---|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 통과 | 같음 |
+| `golangci-lint run ./server/...` | 0 | 0 issues | 같음 |
+| `go test -count=1 -v -race ./server/...`(DB 필수) | 0 | PASS 57, SKIP 0, FAIL 0 | 테스트 47개 추가, 새 실패 0 |
+| `npm run lint`·`check-types` | 0 | 통과 | 같음 |
+| `npx jest` | 0 | 2 suites, 3 tests 통과 | 테스트 2개 추가 |
+| `make dist` | 0 | 배포판 생성, 추적 파일 변경 없음 | 같음 |
+| `node .specify/scripts/check-workflow-wiring.mjs` | 0 | 통과 | 같음 |

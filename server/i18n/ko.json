@@ -25,7 +25,7 @@
     },
     {
         "id": "badges.server.autocomplete.grant",
-        "translation": "사용자에게 뱃지를 수여합니다"
+        "translation": "사용자에게 뱃지를 부여합니다"
     },
     {
         "id": "badges.server.autocomplete.grant_user",
@@ -41,11 +41,11 @@
     },
     {
         "id": "badges.server.autocomplete.subscription_create",
-        "translation": "구독을 만듭니다"
+        "translation": "구독을 추가합니다"
     },
     {
         "id": "badges.server.autocomplete.subscription_remove",
-        "translation": "구독을 삭제합니다"
+        "translation": "구독을 제거합니다"
     },
     {
         "id": "badges.server.autocomplete.ungrant",
@@ -53,11 +53,11 @@
     },
     {
         "id": "badges.server.autocomplete.ungrant_date",
-        "translation": "회수할 수여의 날짜(YYYY-MM-DD)"
+        "translation": "회수할 부여 기록의 날짜(YYYY-MM-DD)"
     },
     {
         "id": "badges.server.autocomplete.ungrant_reason",
-        "translation": "회수할 수여의 사유"
+        "translation": "회수할 부여 기록의 사유"
     },
     {
         "id": "badges.server.autocomplete.ungrant_user",
@@ -173,7 +173,7 @@
     },
     {
         "id": "badges.server.command.subscription.delete_no_permission",
-        "translation": "구독을 삭제할 권한이 없습니다"
+        "translation": "구독을 제거할 권한이 없습니다"
     },
     {
         "id": "badges.server.command.subscription.invalid_action",
@@ -185,7 +185,7 @@
     },
     {
         "id": "badges.server.command.subscription.removed",
-        "translation": "구독을 삭제했습니다"
+        "translation": "구독을 제거했습니다"
     },
     {
         "id": "badges.server.command.ungrant.done",
@@ -313,7 +313,7 @@
     },
     {
         "id": "badges.server.dialog.create_subscription.no_permission",
-        "translation": "구독을 만들 수 없습니다"
+        "translation": "구독을 추가할 수 없습니다"
     },
     {
         "id": "badges.server.dialog.create_subscription.submit",
@@ -337,23 +337,23 @@
     },
     {
         "id": "badges.server.dialog.delete_subscription.done",
-        "translation": "구독을 삭제했습니다"
+        "translation": "구독을 제거했습니다"
     },
     {
         "id": "badges.server.dialog.delete_subscription.introduction",
-        "translation": "이 채널에서 구독을 삭제할 뱃지 유형을 선택하세요."
+        "translation": "이 채널에서 구독을 제거할 뱃지 유형을 선택하세요."
     },
     {
         "id": "badges.server.dialog.delete_subscription.no_permission",
-        "translation": "구독을 삭제할 수 없습니다"
+        "translation": "구독을 제거할 수 없습니다"
     },
     {
         "id": "badges.server.dialog.delete_subscription.submit",
-        "translation": "삭제"
+        "translation": "제거"
     },
     {
         "id": "badges.server.dialog.delete_subscription.title",
-        "translation": "구독 삭제"
+        "translation": "구독 제거"
     },
     {
         "id": "badges.server.dialog.edit_badge.could_not_get",
@@ -393,7 +393,7 @@
     },
     {
         "id": "badges.server.dialog.grant.done",
-        "translation": "@%[2]s님에게 `%[1]s` 뱃지를 수여했습니다."
+        "translation": "@%[2]s님에게 `%[1]s` 뱃지를 부여했습니다."
     },
     {
         "id": "badges.server.dialog.grant.introduction",
@@ -401,7 +401,7 @@
     },
     {
         "id": "badges.server.dialog.grant.no_permission",
-        "translation": "이 뱃지를 수여할 권한이 없습니다"
+        "translation": "이 뱃지를 부여할 권한이 없습니다"
     },
     {
         "id": "badges.server.dialog.grant.notify_here",
@@ -513,7 +513,7 @@
     },
     {
         "id": "badges.server.dialog.ungrant.invalid_grant_time",
-        "translation": "수여 시각이 올바르지 않습니다"
+        "translation": "부여 시각이 올바르지 않습니다"
     },
     {
         "id": "badges.server.dialog.ungrant.invalid_state",
@@ -577,15 +577,15 @@
     },
     {
         "id": "badges.server.notify.channel.text",
-        "translation": "@%[1]s님이 @%[2]s님에게 %[3]s`%[4]s` 뱃지를 수여했습니다."
+        "translation": "@%[1]s님이 @%[2]s님에게 %[3]s`%[4]s` 뱃지를 부여했습니다."
     },
     {
         "id": "badges.server.notify.channel.title",
-        "translation": "%s뱃지를 수여했습니다!"
+        "translation": "%s뱃지를 부여했습니다!"
     },
     {
         "id": "badges.server.notify.grant_dm.text",
-        "translation": "@%[1]s님이 %[2]s`%[3]s` 뱃지를 수여했습니다."
+        "translation": "@%[1]s님이 %[2]s`%[3]s` 뱃지를 부여했습니다."
     },
     {
         "id": "badges.server.notify.grant_dm.title",
@@ -593,7 +593,7 @@
     },
     {
         "id": "badges.server.notify.here_no_permission",
-        "translation": "이 채널에 수여 알림을 올릴 권한이 없습니다."
+        "translation": "이 채널에 부여 알림을 올릴 권한이 없습니다."
     },
     {
         "id": "badges.server.notify.reason",
