@@ -60,7 +60,7 @@ func TestGrantDMFollowsRecipientLanguage(t *testing.T) {
 		title, text        string
 	}{
 		{"en", "en", ":star: badge granted!", "@alice granted you the :star: `Helper` badge.\nWhy? great help"},
-		{"en", "ko", ":star: 뱃지를 받았습니다!", "@alice님이 :star: `Helper` 뱃지를 수여했습니다.\n사유: great help"},
+		{"en", "ko", ":star: 뱃지를 받았습니다!", "@alice님이 :star: `Helper` 뱃지를 부여했습니다.\n사유: great help"},
 		{"ko", "en", ":star: badge granted!", "@alice granted you the :star: `Helper` badge.\nWhy? great help"},
 	}
 	for _, c := range cases {
@@ -77,7 +77,7 @@ func TestGrantDMWithoutReasonHasNoReasonLine(t *testing.T) {
 	env, bob, posts := notifyEnv(t, "en", "ko")
 	env.p.notifyGrant("b1", "granter", bob, false, "channel", "")
 	a := onlyAttachment(t, *posts, "dm-bob")
-	assert.Equal(t, "@alice님이 :star: `Helper` 뱃지를 수여했습니다.", a.Text)
+	assert.Equal(t, "@alice님이 :star: `Helper` 뱃지를 부여했습니다.", a.Text)
 }
 
 func TestUngrantDMFollowsRecipientLanguage(t *testing.T) {
@@ -97,7 +97,7 @@ func TestUngrantDMFollowsRecipientLanguage(t *testing.T) {
 func TestNotifyHereWithoutPermissionTellsGranterInTheirLanguage(t *testing.T) {
 	for locale, want := range map[string]string{
 		"en": "You don't have permissions to notify the grant on this channel.",
-		"ko": "이 채널에 수여 알림을 올릴 권한이 없습니다.",
+		"ko": "이 채널에 부여 알림을 올릴 권한이 없습니다.",
 	} {
 		env, bob, _ := notifyEnv(t, locale, "en")
 		env.api.On("HasPermissionToChannel", "granter", "channel", model.PermissionCreatePost).Return(false)
@@ -114,7 +114,7 @@ func TestNotifyHereWithoutPermissionTellsGranterInTheirLanguage(t *testing.T) {
 func TestChannelGrantPostsUseServerLanguage(t *testing.T) {
 	for serverLocale, want := range map[string][2]string{
 		"en": {":star: badge granted!", "@alice granted @bob the :star: `Helper` badge.\nWhy? great help"},
-		"ko": {":star: 뱃지를 수여했습니다!", "@alice님이 @bob님에게 :star: `Helper` 뱃지를 수여했습니다.\n사유: great help"},
+		"ko": {":star: 뱃지를 부여했습니다!", "@alice님이 @bob님에게 :star: `Helper` 뱃지를 부여했습니다.\n사유: great help"},
 	} {
 		env, bob, posts := notifyEnv(t, "en", "en")
 		env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetConfig")

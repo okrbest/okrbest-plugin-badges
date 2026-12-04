@@ -742,17 +742,21 @@ render() {
 
 ### 6.1 서버 측 작업
 
--   [ ] **S1**: go.mod에 go-i18n, golang.org/x/text 의존성 추가
--   [ ] **S2**: i18n 폴더 생성
--   [ ] **S3**: i18n/i18n.go 파일 생성 (Bundle, LocalizerFunc 구현)
--   [ ] **S4**: i18n/en.json 영어 번역 파일 생성
--   [ ] **S5**: i18n/ko.json 한국어 번역 파일 생성
--   [ ] **S6**: server/plugin.go에 i18nBundle 필드 추가
--   [ ] **S7**: server/plugin.go OnActivate()에서 i18n.Init() 호출
--   [ ] **S8**: server/plugin.go에 getTranslationFunc() 헬퍼 추가
--   [ ] **S9**: server/api.go 에러 메시지 번역 적용 (15개 위치)
--   [ ] **S10**: server/api.go 성공 메시지 번역 적용 (8개 위치)
--   [ ] **S11**: server/command.go 대화상자 레이블 번역 적용
+0-5(`specs/005-server-i18n/`)에서 마쳤다. 실제 구조는 이 문서 맨 앞의 "실제 서버 구조" 절을 따른다. 아래 항목 이름은 원래 계획의 것이고, 괄호에 실제로 한 일을 적었다.
+
+-   [x] **S1**: go.mod에 go-i18n, golang.org/x/text 의존성 추가(go-i18n v2.7.0, x/text v0.43.0 직접 의존성)
+-   [x] **S2**: i18n 폴더 생성(`server/i18n/`)
+-   [x] **S3**: i18n/i18n.go 파일 생성(`Translator`·`For(locale)`·`Func`)
+-   [x] **S4**: i18n/en.json 영어 번역 파일 생성
+-   [x] **S5**: i18n/ko.json 한국어 번역 파일 생성
+-   [x] **S6**: server/plugin.go에 i18nBundle 필드 추가(`p.i18n`)
+-   [x] **S7**: server/plugin.go OnActivate()에서 i18n.Init() 호출(`i18n.New()`, 봇·명령 등록보다 먼저)
+-   [x] **S8**: server/plugin.go에 getTranslationFunc() 헬퍼 추가(`server/i18n_helpers.go`의 `userT`·`tForUser`·`serverT`)
+-   [x] **S9**: server/api.go 에러 메시지 번역 적용(다이얼로그 제출 오류 전부. JSON API 오류는 FR-014에 따라 그대로)
+-   [x] **S10**: server/api.go 성공 메시지 번역 적용(7종)
+-   [x] **S11**: server/command.go 대화상자 레이블 번역 적용(명령 응답·자동완성 포함)
+-   [x] 알림(`server/utils.go`): DM은 받는 사람 언어, 채널 공지는 서버 기본 언어
+-   [x] 남은 예외: `plugin.json`의 이름·설명과 시스템 콘솔 설정 문구는 영어로 둔다(매니페스트는 번역 경로가 없다). 서버 기본 언어를 바꾸면 명령 설명·봇 프로필은 플러그인을 다시 활성화해야 바뀐다
 
 ### 6.2 웹앱 측 작업
 
@@ -771,10 +775,10 @@ render() {
 
 ### 6.3 테스트 작업
 
--   [ ] **T1**: 서버 번역 함수 단위 테스트 추가
--   [ ] **T2**: 한국어 로케일에서 메시지 확인
--   [ ] **T3**: 영어 로케일에서 메시지 확인 (폴백)
--   [ ] **T4**: 없는 번역 키에 대한 기본값 동작 확인
+-   [x] **T1**: 서버 번역 함수 단위 테스트 추가(`server/i18n/*_test.go`)
+-   [x] **T2**: 한국어 로케일에서 메시지 확인(명령·다이얼로그·알림 흐름 테스트)
+-   [x] **T3**: 영어 로케일에서 메시지 확인 (폴백)(빈 값·지원하지 않는 언어 → 영어)
+-   [x] **T4**: 없는 번역 키에 대한 기본값 동작 확인(영어 → 키. 카탈로그 테스트가 누락을 먼저 막는다)
 
 ### 6.4 문서화 작업
 

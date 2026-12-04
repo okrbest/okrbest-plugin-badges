@@ -130,11 +130,11 @@ description: "005 서버 다국어 실행 태스크"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T033 한국어 문구 검토: `server/i18n/ko.json` 전체를 웹앱 용어(FR-011)와 맞춤법·어조(합니다체, 짧게)로 검토하고 고친다. 용어 대조표(뱃지·유형·부여·회수·구독·사유)와 예외(없으면 없음)를 verification.md에 적는다
-- [ ] T034 영어 불변 확인(SC-004): `master`의 `server/command.go`·`api.go`·`utils.go`·`plugin.go`에서 사용자 문구 리터럴을 모아 `server/i18n/en.json` 문구와 대조하고, 계약의 예외 3건 외에 다른 문구가 없음을 verification.md에 적는다(대조 방법과 건수)
-- [ ] T035 카탈로그 검사가 실제 누락을 잡는지 [quickstart.md 1절](quickstart.md#1-카탈로그-검사sc-005)의 임시 변경 3종으로 확인하고 되돌린다. 결과를 verification.md에 적는다
-- [ ] T036 [P] 문서: `spec-docs/i18n-task.md`의 서버 측 체크리스트·진행 상황을 갱신한다(구조 차이는 T006에서 기록함). `spec-docs/recognition/HANDOFF.md`의 0-5 상태와 남은 일(매니페스트 문구 예외, 서버 기본 언어 변경 시 재활성화)을 갱신한다
-- [ ] T037 품질 게이트를 [quickstart.md 4절](quickstart.md#4-품질-게이트sc-006)대로 실행하고 기준선(T003) 대비 새 실패 0개를 verification.md에 적는다
+- [X] T033 한국어 문구 검토: `server/i18n/ko.json` 전체를 웹앱 용어(FR-011)와 맞춤법·어조(합니다체, 짧게)로 검토하고 고친다. 용어 대조표(뱃지·유형·부여·회수·구독·사유)와 예외(없으면 없음)를 verification.md에 적는다
+- [X] T034 영어 불변 확인(SC-004): `master`의 `server/command.go`·`api.go`·`utils.go`·`plugin.go`에서 사용자 문구 리터럴을 모아 `server/i18n/en.json` 문구와 대조하고, 계약의 예외 3건 외에 다른 문구가 없음을 verification.md에 적는다(대조 방법과 건수)
+- [X] T035 카탈로그 검사가 실제 누락을 잡는지 [quickstart.md 1절](quickstart.md#1-카탈로그-검사sc-005)의 임시 변경 3종으로 확인하고 되돌린다. 결과를 verification.md에 적는다
+- [X] T036 [P] 문서: `spec-docs/i18n-task.md`의 서버 측 체크리스트·진행 상황을 갱신한다(구조 차이는 T006에서 기록함). `spec-docs/recognition/HANDOFF.md`의 0-5 상태와 남은 일(매니페스트 문구 예외, 서버 기본 언어 변경 시 재활성화)을 갱신한다
+- [X] T037 품질 게이트를 [quickstart.md 4절](quickstart.md#4-품질-게이트sc-006)대로 실행하고 기준선(T003) 대비 새 실패 0개를 verification.md에 적는다
 - [ ] T038 requesting-code-review로 독립 리뷰를 받는다(diff, spec, contracts, plan의 리뷰 초점). receiving-code-review로 검증하고 Critical·Important를 TDD로 고친 뒤 게이트를 다시 실행한다. 결과와 보류한 Minor를 verification.md에 적는다
 - [ ] T039 수동 확인: `make dist` 번들을 로컬 OKR.BEST 12.2 서버에 올려 [quickstart.md 5절](quickstart.md#5-수동-확인sc-001003-로컬-okrbest-122) 1~4를 확인한다. 업로드 방법은 사용자와 정하고, 서버 주소·계정은 기록하지 않는다. 화면별 통과·미확인을 verification.md에 적는다
 - [ ] T040 verification-before-completion과 speckit-converge로 SC-001~007을 최신 증거로 확인하고, 남은 일은 tasks.md에 돌려놓는다
