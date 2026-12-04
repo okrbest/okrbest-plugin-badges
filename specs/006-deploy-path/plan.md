@@ -42,7 +42,7 @@
 
 **Scale/Scope**:
 - 바꾸는 파일: `ci.yml` 1개
-- 새 파일: `release.yml`, 스크립트 2개, `spec-docs/deploy.md`
+- 새 파일: `release.yml`, 스크립트 4개(사전 검사·게시와 각 테스트), `spec-docs/deploy.md`
 - 매니페스트(`plugin.json`과 생성 파일 `server/manifest.go`)
 - 문서 3개: README, HANDOFF, 로드맵
 
@@ -92,7 +92,9 @@ specs/006-deploy-path/
 │   └── release.yml          # 새 파일: guard → checks(ci.yml 호출) → release
 └── scripts/
     ├── release-guard.sh       # 새 파일: 사전 검사 4가지
-    └── release-guard.test.sh  # 새 파일: 임시 저장소·가짜 gh로 정상 1 + 거부 5(형식·버전·master 미포함·기존 릴리스·릴리스 확인 오류)
+    ├── release-guard.test.sh  # 새 파일: 임시 저장소·가짜 gh로 정상 1 + 거부 5(형식·버전·master 미포함·기존 릴리스·릴리스 확인 오류)
+    ├── release-publish.sh     # 새 파일(리뷰 반영): 태그 이동·기존 초안 확인 → 초안 생성 → 그 초안을 id로 공개
+    └── release-publish.test.sh  # 새 파일: 가짜 gh로 정상 1 + 거부 5
 
 plugin.json                  # version 0.3.0, 링크 3개를 이 저장소로
 server/manifest.go           # make apply로 재생성
@@ -138,7 +140,7 @@ spec-docs/recognition/HANDOFF.md, spec-docs/recognition/03-roadmap.md   # 0-6 �
   - `.github/`는 이 포크가 0-4에서 새로 만든 영역이다.
 - **기준선·품질 게이트·종단 검증 명령**:
   - 기준선: 구현 시작 때 worktree에서 `go vet`, `make check-style`, `make test`(DB 있음), `make dist`를 잰다.
-  - 새 검사: `bash .github/scripts/release-guard.test.sh`, actionlint.
+  - 새 검사: `bash .github/scripts/release-guard.test.sh`, `bash .github/scripts/release-publish.test.sh`, actionlint.
   - 종단 검증은 [quickstart.md](quickstart.md)를 따른다.
   - PR·태그 푸시·릴리스 생성은 사용자 승인 뒤에 한다.
   - 로컬 서버 주소·소켓·계정은 기록하지 않는다.

@@ -50,7 +50,7 @@ jobs:
     with:
       upload-bundle: true
 
-  # The only job with write access. It runs no project or dependency code.
+  # The only job with write access. It runs no project build or dependency code.
   release:
     name: release
     needs: [guard, checks]
@@ -61,7 +61,6 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
       COMMIT: ${{ needs.guard.outputs.commit }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Download bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -101,16 +100,22 @@ jobs:
           품질 게이트(정적 검사, 서버·웹앱 테스트, 번들 빌드)를 통과한 파일이다. 올리기 전에 \`sha256sum -c $name.sha256\`로 확인한다.
           EOF
 
-      # Draft first, publish only after both files are attached. No --clobber: an
-      # existing release is never changed.
-      - name: Create release
+      # Only the release scripts of the checked commit; no project or dependency code.
+      - name: Checkout release scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.guard.outputs.commit }}
+          path: src
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      # Draft first, publish that draft by id once both files are attached.
+      # An existing release or a leftover draft stops the job; nothing is overwritten.
+      # Only this step gets the write token.
+      - name: Create and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
           name="com.okrbest.badges-${TAG#v}.tar.gz"
-          gh release create "$TAG" "bundle/$name" "bundle/$name.sha256" \
-            --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
-            --draft \
-            --title "$TAG" \
-            --notes-file "$RUNNER_TEMP/notes.md"
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          bash src/.github/scripts/release-publish.sh "$TAG" "$COMMIT" \
+            "bundle/$name" "bundle/$name.sha256" "$RUNNER_TEMP/notes.md"
