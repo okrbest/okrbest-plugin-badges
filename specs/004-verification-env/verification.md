@@ -121,3 +121,30 @@ T018 RED 확인(바꾼 뒤 FAIL, 되돌린 뒤 통과):
 | `make test` | 0 | Go PASS 10(`server` 2, `server/sqlstore` 8), SKIP 0. jest 1 통과 |
 | `make dist` | 0 | 추적 파일 변경 없음(새 `ci.yml` 외) |
 | `check-workflow-wiring.mjs` | 0 | |
+
+### T022 PR CI(SC-001, SC-003, SC-008)
+
+사용자 승인(2026-12-04) 뒤 작업 브랜치를 올리고 PR #3(`master` 기준)을 열었다.
+
+- CI 실행 `47253823709`(커밋 `e2048c8`, pull_request): success, 5분 19초. 단계 10개 모두 성공.
+- 실행 기록: golangci-lint 2.15.0 `0 issues`, Go `--- PASS` 10개·`--- SKIP` 0개, jest `1 passed`, `make dist` 배포판 생성.
+- `gh pr checks 3`: `checks` pass, `Workflow wiring` pass.
+
+### T023 깨뜨린 변경으로 CI 실패 확인(SC-002)
+
+사용자 승인 뒤 확인용 브랜치 `ci-check/004`와 초안 PR #4(기준 `004-verification-env`)를 썼다. 각 변경은 `e2048c8` 위의 단일 커밋이고, 로컬에서 `make check-style`이 통과하는지(1·2) 먼저 봤다. 앞 실행의 결론이 확정된 뒤 다음 변경을 `--force-with-lease`로 올렸다.
+
+| 변경 | 커밋 | CI 실행 | 결론 | 실패 단계 | 근거 |
+|---|---|---|---|---|---|
+| 서버 테스트(`server/sqlstore/cicheck_test.go`, 틀린 기대값) | `6a12c51` | `47255580685` | failure | Test | `--- FAIL: TestCICheckDeliberateServerFailure` |
+| 웹앱 테스트(`webapp/src/cicheck.test.ts`, `expect(1 + 1).toBe(3)`) | `83ca5f9` | `47256103962` | failure | Test | Go 테스트는 모두 PASS, jest `✕ fails on purpose` |
+| lint(`server/cicheck.go`, 쓰지 않는 함수) | `ab99aa9` | `47257273333` | failure | Check style | `func ciCheckUnused is unused (unused)` |
+
+취소된 실행은 없다. 확인 뒤 PR #4를 닫고 원격·로컬 `ci-check/004`를 지웠다. 깨뜨린 커밋은 `master`와 작업 브랜치에 없다.
+
+## Phase 6: 기준선·인계 문서(US4)
+
+- T024 `.specify/implementation-discipline.md`: 검증 수단 표의 "서버 저장소 계층" 행을 실제 명령(quickstart 4절)과 컨테이너 예시로 바꾸고, "서버 lint" 행에 v2.15.0과 `config verify`를, "CI" 행을 더했다. 0-4 기준선 표(측정일·커밋·도구 판·명령별 종료 코드와 결과·CI 실행)를 더하고, 미래형·미측정 문장 3개를 고쳤다. 이전 기준선 표는 이력으로 남겼다.
+  - quickstart 9절 grep(`0-4에서 만든다`, `아직 측정하지 않았다`): 0건(종료 코드 1). "아직 테스트가 없으므로"도 0건.
+  - `check-workflow-wiring.mjs`: 통과.
+- T025: `spec-docs/recognition/HANDOFF.md`의 0-4 행과 머리말, `03-roadmap.md`의 0-4를 완료로 바꿨다. 0-4 행의 "KV 이전 경로 전용 테스트는 아직 없다" 등 0-3 출발점 문장은 지웠다.

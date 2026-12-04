@@ -88,10 +88,11 @@ Critical·Important 문제는 해결하고 다시 검사한다. 미해결 중요
 
 | 영역 | 명령 | 비고 |
 |---|---|---|
-| 서버 단위 | `go vet ./server/... ./badgesmodel/...`, `go test -race ./server/...` | 저장소 루트에서 실행한다 |
-| 서버 저장소 계층 | PostgreSQL을 띄워 `server/sqlstore`를 검사한다 | 자동화된 테스트 환경은 로드맵 0-4에서 만든다. 그 전에는 임시 PostgreSQL 컨테이너로 확인하고 결과를 기록한다 |
-| 서버 lint | `golangci-lint run ./server/...` | `.golangci.yml`은 v2 형식이므로 golangci-lint v2가 필요하다 |
+| 서버 단위 | `go vet ./server/... ./badgesmodel/...`, `go test -race ./server/...` | 저장소 루트에서 실행한다. DB 없이 실행하면 저장소 테스트는 건너뛴다 |
+| 서버 저장소 계층 | `BADGES_TEST_POSTGRES_DSN='postgres://badges:badges@localhost:5432/badges_test?sslmode=disable' BADGES_TEST_REQUIRE_DB=true go test -v -race ./server/sqlstore/...` | PostgreSQL 15가 필요하다(예: `docker run --rm -d -e POSTGRES_USER=badges -e POSTGRES_PASSWORD=badges -e POSTGRES_DB=badges_test -p 5432:5432 postgres:15`). 테스트마다 임시 스키마를 만들고 지운다. 변수 규칙은 [테스트 환경 계약](../specs/004-verification-env/contracts/test-environment.md)을 따른다. 실제 서버의 DSN은 기록하지 않는다 |
+| 서버 lint | `golangci-lint config verify`, `golangci-lint run ./server/...` | golangci-lint v2.15.0. `.golangci.yml`은 v2 형식이다 |
 | 웹앱 | `cd webapp && npm run lint && npm run check-types && npm test` | jest는 `--passWithNoTests`로 실행한다 |
+| CI | `.github/workflows/ci.yml`(pull request, `master` 푸시) | `go vet` → `make check-style` → `make test`(PostgreSQL 15 서비스, DB 필수) → `make dist`. 저장소 테스트는 CI에서 건너뛰지 않는다 |
 | 빌드 | `make dist` | 서버 바이너리 3종과 웹앱 번들을 만든다 |
 | 통합 | Mattermost 서버에 `make deploy`로 설치하고 브라우저에서 확인한다 | 로컬 Mattermost 서버와 관리자 계정이 필요하다 |
 
@@ -116,9 +117,23 @@ Critical·Important 문제는 해결하고 다시 검사한다. 미해결 중요
 
 SQL 저장소 통합 후(2026-12-03, develop 통합): 위 웹앱·빌드 결과가 같고, `make dist`는 linux·darwin의 amd64·arm64와 windows-amd64 바이너리를 만든다.
 `go vet`·`go test`는 통과했다(`server/sqlstore`도 테스트 파일 없음). 임시 PostgreSQL 16에서 마이그레이션, KV→SQL 이전(재실행 시 중복 없음), 부여 시각 기준 회수를 확인했다.
-golangci-lint v2 기준선은 아직 측정하지 않았다.
+golangci-lint v2 기준선은 이때 측정하지 않았다(0-4 기준선 참고).
 
-서버와 웹앱에는 아직 테스트가 없으므로, 동작을 바꾸는 첫 기능에서 해당 영역의 테스트 환경을 함께 만든다.
+0-4 기준선(2026-12-04, 커밋 `e2048c8`, Go 1.26.10·Node 24.13.1·golangci-lint 2.15.0·PostgreSQL 15.19):
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 통과 |
+| `golangci-lint config verify` | 0 | 통과 |
+| `golangci-lint run ./server/...` | 0 | 0 issues. 끈 위반 없음(`//nolint`·경로 제외 추가 없음) |
+| `go test -v -race ./server/...`(DB 필수) | 0 | PASS 10(`server` 2, `server/sqlstore` 8: 유형·배지·부여·구독·시스템 값, KV 이전 3), SKIP 0 |
+| `go test -v -race ./server/...`(DB 없음) | 0 | `server` PASS 2, `server/sqlstore` 8개 모두 SKIP |
+| `npm run lint`·`check-types` | 0 | 통과 |
+| `npm test` | 0 | 1 suite, 1 test 통과 |
+| `make dist` | 0 | 배포판 생성, 추적 파일 변경 없음 |
+| CI(PR #3, 실행 `47253823709`) | success | 위와 같은 결과, `--- SKIP` 0 |
+
+동작을 바꾸는 기능은 해당 저장소·웹앱 영역의 테스트를 먼저 쓴다. 저장소 계층 테스트는 `server/sqlstore/helpers_test.go`의 `newTestStore`를 쓴다.
 변경 전후에 같은 명령을 실행하고 실패 목록을 비교한다. 기준선 대비 새 실패가 0개인지 `verification.md`에 기록한다.
 
 기록에는 명령, 검사 대상 커밋이나 작업 트리, 종료 코드, 결과, 한계를 포함한다.

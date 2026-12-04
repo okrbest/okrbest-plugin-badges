@@ -1,7 +1,7 @@
 # 인수인계: 칭찬·시상·리워드 구현
 
 승인된 [설계](02-design.md)를 [로드맵](03-roadmap.md) 순서대로 구현해서 서비스 개시까지 진행한다.
-다음 작업은 0단계(기반 정리)의 아래 항목이다. 0-2와 0-3은 마쳤다. 0단계를 마치면 로드맵의 1단계부터 이어간다.
+다음 작업은 0단계(기반 정리)의 아래 항목이다. 0-2, 0-3, 0-4는 마쳤다. 0단계를 마치면 로드맵의 1단계부터 이어간다.
 
 ## 1. 작업 환경
 
@@ -30,7 +30,7 @@
 |---|---|---|
 | 0-2 | 플러그인 ID를 `com.mattermost.badges`에서 `com.okrbest.badges`로 바꾼다. 바꿀 곳은 `plugin.json`의 `id`, `badgesmodel/constants.go`의 `PluginPath`, `README.md`·`README_en.md`의 경로 예시, `spec-docs/ARCHITECTURE.md`·`spec-docs/plan.md`의 설명이다. 바꾼 뒤 `make apply`로 `server/manifest.go`를 다시 만든다. `webapp/src/manifest.ts`는 `plugin.json`을 직접 가져오므로 고치지 않는다. 운영 중인 설치가 없으므로 데이터 이전은 하지 않는다 | `plugin.json`, `badgesmodel/`, `server/`, `webapp/src/`, README에 `com.mattermost.badges`가 남지 않는다. `make dist`가 `com.okrbest.badges-<판>.tar.gz`를 만든다 |
 | 0-3 | **2026-12-04 완료.** `specs/003-dependency-upgrade/`. `min_server_version` 12.2.0, server/public v0.6.0, 웹앱을 starter-template 수준(mattermost-redux 11.9, React 19, jest 30, TypeScript 5.6, eslint 8)으로 올렸다. 로컬 12.2 서버에서 갱신 전후 화면을 비교했다. 그 과정에서 이미 있던 결함 2건(배지 유형 저장 실패, 팝오버 key 경고)을 고쳤다 | 새로 받은 저장소에서 `make dist`와 웹앱 lint·타입 검사·테스트·빌드가 통과한다 |
-| 0-4 | `server/sqlstore`를 PostgreSQL에 대해 검사하는 Go 테스트, 웹앱 jest 테스트 환경, golangci-lint v2 실행을 만들고 GitHub Actions에서 돌린다. 지금 CI는 워크플로 구성 검사만 실행한다 | CI에서 저장소 계층 테스트·웹앱 테스트·lint가 실행된다. KV→SQL 이전 코드를 테스트 데이터로 검증한다(0-2에서 이월). 측정한 기준선을 구현 규율의 기준선 표에 기록한다. 0-3에서 만든 출발점: `server/sqlstore/type_store_test.go`(`BADGES_TEST_POSTGRES_DSN`이 있을 때만 실행)와 jest 30 환경의 첫 컴포넌트 테스트. KV 이전 경로 전용 테스트는 아직 없다 |
+| 0-4 | **2026-12-04 완료.** `specs/004-verification-env/`. CI(`.github/workflows/ci.yml`)가 pull request와 `master` 푸시마다 `go vet`, `make check-style`(golangci-lint v2.15.0 포함), PostgreSQL 15에 붙인 `make test`, `make dist`를 실행한다. 저장소 테스트는 CI에서 건너뛰지 않는다(`BADGES_TEST_REQUIRE_DB=true`) | CI에서 저장소 계층 테스트·웹앱 테스트·lint가 실행된다. KV→SQL 이전 코드를 테스트 데이터로 검증한다(0-2에서 이월). 측정한 기준선을 구현 규율의 기준선 표에 기록한다. 결과: 유형·배지·부여·구독·시스템 값 대표 테스트와 KV 이전 테스트 3개, lint 0건, 기준선은 `.specify/implementation-discipline.md`. 로컬 실행 방법도 같은 문서의 검증 수단 표에 있다 |
 | 0-5 | 서버가 보내는 사용자 문자열(`server/command.go`, `server/api.go`, `server/utils.go`의 슬래시 명령 응답, 다이얼로그 라벨·오류, 봇 알림)을 서버 i18n으로 옮기고 ko·en 메시지를 만든다. 웹앱에는 `webapp/src/components/rhs/user_row.tsx`의 `'unknown'`이 남아 있다. 구조는 [다국어 작업 문서](../i18n-task.md)를 따른다 | 한국어 로캘에서 플러그인의 모든 화면·메시지에 영어 문자열이 남지 않는다 |
 | 0-6 | OKR.BEST 서버의 spec 034(포크 플러그인 별도 배포) 방식으로 이 플러그인을 서버에 배포하는 경로를 만든다 | CI 산출물을 스테이징 서버에 설치하고 활성화할 수 있다 |
 
