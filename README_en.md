@@ -2,7 +2,7 @@
 Let your users show appreciation for their fellow colleagues by granting badges.
 
 ## Install
-Get the latest release from [GitHub](https://github.com/larkox/mattermost-plugin-badges/releases) and [install it manually](https://developers.mattermost.com/integrate/plugins/server/hello-world/#installing-the-plugin) on your server.
+Download `com.okrbest.badges-<version>.tar.gz` and its checksum file from the latest [GitHub release](https://github.com/okrbest/okrbest-plugin-badges/releases) and upload it to your server. The OKR.BEST production procedure (checksum, System Console or token upload, checks, rollback) and how to cut a new version are in the [deploy runbook](spec-docs/deploy.md) (Korean).
 
 This plugin's ID is `com.okrbest.badges`. If the original (Mattermost) Badges plugin, or a build of this plugin under its previous ID, is installed on the server, disable and remove it first. Both register the same `/badges` command and `badges` bot, and a build under the previous ID also shares the database tables. Badge data stored by the original plugin is not migrated.
 
