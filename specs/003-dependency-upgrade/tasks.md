@@ -169,4 +169,4 @@ T008 완료 후 함께 진행:
 
 ## Phase 7: Convergence
 
-- [ ] T035 푸시를 사용자가 승인한 뒤 GitHub Dependabot의 Go·npm 경보 수치를 `specs/003-dependency-upgrade/data-model.md` 보안 취약점 집계 표의 갱신 후 행과 `verification.md` SC-008 행에 기록해 서버 쪽 critical 0을 판정한다. govulncheck 실행에 동의하면 그 결과로 대신한다 per FR-012/SC-008 (partial)
+- [X] T035 푸시를 사용자가 승인한 뒤 GitHub Dependabot의 Go·npm 경보 수치를 `specs/003-dependency-upgrade/data-model.md` 보안 취약점 집계 표의 갱신 후 행과 `verification.md` SC-008 행에 기록해 서버 쪽 critical 0을 판정한다. govulncheck 실행에 동의하면 그 결과로 대신한다 per FR-012/SC-008 (partial)

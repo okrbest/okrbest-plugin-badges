@@ -179,4 +179,19 @@
 | SC-005 12.2에서 다섯 화면·부여 흐름이 갱신 전과 같고 플러그인 콘솔 오류 0건 | 통과(1건 미검증) | 10개 항목 모두 갱신 전과 같다. 플러그인 콘솔 오류 0건(key 경고 수정 뒤). 12.2 미만 서버에서 설치를 거부하는지(US1 시나리오 4)는 해당 서버가 없어 미검증이다 |
 | SC-006 단계 4개가 각각 검사를 통과한 커밋 | 통과 | `24a1f12`·`c49e18d`·`8ff53d3`·`4f44545`(master `29bf4c9` 위로 rebase한 뒤의 해시), 단계마다 7/7 |
 | SC-007 워크플로 구성 검사 통과 | 통과 | 위 구성 검사 |
-| SC-008 critical 0건 | 웹앱 통과, 서버 미판정 | npm audit critical 0. Go 의존성은 govulncheck를 실행하지 않았다(사용자 동의 대기). 푸시가 승인되면 Dependabot 수치로 판정해 `data-model.md` 표에 적는다 |
+| SC-008 critical 0건 | 통과 | 웹앱: npm audit critical 0. 서버: govulncheck critical 0(아래 T035) |
+
+### 서버 의존성 취약점(T035, 2026-12-04)
+
+- 사용자 동의를 받아 `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`(v1.10.0)를 실행했다. 종료 코드 0. "Your code is affected by 0 vulnerabilities": 플러그인 코드가 호출하는 취약 함수는 없다.
+- govulncheck는 심각도를 주지 않으므로 공개 ID로 GitHub 권고 DB의 등급을 조회했다.
+
+| ID | 모듈 | 등급 | 수준 | 고친 판 |
+|---|---|---|---|---|
+| GO-2026-6860 / CVE-2026-78661 | golang.org/x/net v0.61.0 | high | 패키지 import(호출 없음) | v0.62.0 |
+| GO-2026-6866 / CVE-2026-97045 | golang.org/x/net v0.61.0 | medium | 패키지 import(호출 없음) | v0.62.0 |
+| GO-2026-6278 / GHSA-w67g-5rqw-f597 | github.com/gorilla/websocket v1.5.3 | medium | 패키지 import(호출 없음) | 정식 판 없음(커밋만) |
+| GO-2026-4503 / CVE-2026-26958 | filippo.io/edwards25519 v1.1.0 | low | 패키지 import(호출 없음) | v1.1.1 |
+| GO-2026-5932 | golang.org/x/crypto v0.58.0 (`openpgp`) | 등급 없음(유지 중단 안내) | 모듈만 요구, 패키지 미사용 | — |
+
+- critical은 0건이다. FR-012에 따라 high 이하는 해소하지 않고 기록만 한다. 모두 server/public v0.6.0을 거쳐 들어오는 간접 의존성이다.

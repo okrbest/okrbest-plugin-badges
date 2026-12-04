@@ -63,5 +63,6 @@ enzyme, enzyme-adapter-react-16, enzyme-to-json, @types/enzyme, babel-eslint, @e
 | GitHub Dependabot | 갱신 전 | 41 | 1 | 23 | 13 | 4 |
 | npm audit | 갱신 후(2026-12-04, `8e4265e`) | 24 | **0** | 0 | 24 | 0 |
 | GitHub Dependabot | 갱신 후(푸시 후) | 기록 | **0** | 기록 | 기록 | 기록 |
+| govulncheck v1.10.0(Go, 심각도는 GitHub 권고 DB) | 갱신 후(2026-12-04, `934fd39`) | 5(코드가 호출하는 것 0) | **0** | 1 | 2 | 1(그 밖에 등급 없음 1) |
 
 - 규칙: 갱신 후 critical은 0이어야 한다(FR-012). 나머지는 기록만 한다.

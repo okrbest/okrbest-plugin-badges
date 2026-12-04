@@ -27,7 +27,7 @@
 |---|---|---|
 | 0-1 브랜치 통합 | **2026-12-03 완료.** master 위에 develop의 3개 커밋(SQL 이전, 의존성 갱신)을 선형으로 다시 쌓고 충돌을 해결했다 | KV→SQL 이전이 기존 데이터로 성공하고 원본 0.2.2 수정(부여 시각으로 회수 구분)이 유지된다 |
 | 0-2 플러그인 ID 변경 | **2026-12-03 완료(설치 미검증, 0-6 배포 경로에서 확인).** `specs/002-plugin-id/`. ID를 `com.okrbest.badges`로 바꾼다. 운영 중인 설치가 없으므로 데이터 이전은 하지 않는다 | 새 ID로 설치·활성화된다. KV→SQL 이전 코드의 테스트 데이터 검증은 0-4에서 한다(2026-12-03 결정) |
-| 0-3 서버 기준 갱신 | **2026-12-04 완료.** `specs/003-dependency-upgrade/`. `min_server_version` 12.2.0, server/public v0.6.0, 웹앱 의존성을 starter-template 수준으로 올렸다. npm audit critical 0. Go 의존성의 critical 판정은 푸시 후 Dependabot으로 한다. 12.2 미만 서버에서의 설치 거부는 미검증이다 | `make dist`가 깨끗한 환경에서 성공한다 |
+| 0-3 서버 기준 갱신 | **2026-12-04 완료.** `specs/003-dependency-upgrade/`. `min_server_version` 12.2.0, server/public v0.6.0, 웹앱 의존성을 starter-template 수준으로 올렸다. npm audit critical 0. Go 의존성도 govulncheck 기준 critical 0. 12.2 미만 서버에서의 설치 거부는 미검증이다 | `make dist`가 깨끗한 환경에서 성공한다 |
 | 0-4 검증 환경 | PostgreSQL을 띄워 저장소 계층을 검사하는 Go 테스트 환경, 웹앱 jest 환경, golangci-lint v2를 갖춘다 | 저장소 계층 테스트가 CI에서 돈다. KV→SQL 이전 코드를 테스트 데이터로 검증한다. 웹앱·서버 기준선을 구현 규율에 기록한다 |
 | 0-5 다국어 기반 | 웹앱 react-intl과 서버 i18n을 갖추고 기존 문자열을 ko·en으로 옮긴다(`spec-docs/i18n-task.md`). 웹앱 RHS·팝오버는 PR #1 반영으로 마쳤다 | 한국어 로캘에서 기존 화면에 영어 문자열이 남지 않는다 |
 | 0-6 배포 경로 | spec 034 방식으로 OKR.BEST 서버에 플러그인을 배포하는 경로를 만든다 | 스테이징 서버에 CI 산출물을 설치할 수 있다 |
