@@ -69,7 +69,7 @@ description: "006 배포 경로 실행 태스크"
   - `set -euo pipefail`을 쓰고, 실패 이유는 표준 오류에 한 줄로 출력한다.
   - GREEN을 확인한다: `bash .github/scripts/release-guard.test.sh` 종료 코드 0.
   - 커밋: `feat(006): add release guard script`.
-- [ ] T004 `.github/workflows/ci.yml`을 재사용 가능하게 바꾼다([contracts/release-workflow.md `ci.yml` 변경](contracts/release-workflow.md#ciyml-변경), research R1).
+- [X] T004 `.github/workflows/ci.yml`을 재사용 가능하게 바꾼다([contracts/release-workflow.md `ci.yml` 변경](contracts/release-workflow.md#ciyml-변경), research R1).
   - `on.workflow_call.inputs.upload-bundle`(boolean, 기본 `false`)을 추가한다.
   - 검사 스크립트 테스트 단계를 추가한다(Go vet 앞).
   - `make dist` 뒤에 `if: inputs.upload-bundle`일 때만 `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2`로 `dist/*.tar.gz`를 `bundle`(보관 1일, `if-no-files-found: error`)로 올린다.
