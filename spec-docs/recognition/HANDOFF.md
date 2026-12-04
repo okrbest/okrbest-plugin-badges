@@ -1,7 +1,7 @@
 # 인수인계: 칭찬·시상·리워드 구현
 
 승인된 [설계](02-design.md)를 [로드맵](03-roadmap.md) 순서대로 구현해서 서비스 개시까지 진행한다.
-다음 작업은 0단계(기반 정리)의 아래 5개 항목이다. 0단계를 마치면 로드맵의 1단계부터 이어간다.
+다음 작업은 0단계(기반 정리)의 아래 항목이다. 0-2와 0-3은 마쳤다. 0단계를 마치면 로드맵의 1단계부터 이어간다.
 
 ## 1. 작업 환경
 
@@ -10,7 +10,8 @@
 | 기준 브랜치 | `master`. 작업 브랜치는 최신 `master`에서 만든다 |
 | Node | 24.13.1. 저장소 루트에서 `nvm use`(`.nvmrc`) |
 | 웹앱 의존성 | `cd webapp && npm ci --ignore-scripts --legacy-peer-deps` |
-| Go | `go.mod` 기준 1.22 이상 |
+| Go | `go.mod` 기준 1.26.10. 로컬 Go가 더 낮으면 `GOTOOLCHAIN=auto`로 필요한 판을 자동으로 받는다 |
+| 웹앱 도구 | TypeScript 5.6, Babel 7, eslint 8(`@mattermost/eslint-plugin`), jest 30(jsdom), webpack 5. 호스트가 주는 React 19·react-intl 7·redux 5·react-redux 9는 개발용으로만 설치하고 번들에 넣지 않는다 |
 | 데이터베이스 | PostgreSQL만 지원한다. 저장소 계층 검증에는 Docker의 PostgreSQL을 쓴다 |
 | 워크플로 도구 | specify CLI 1.4.5와 Superpowers. `node .specify/scripts/check-agent-setup.mjs`의 결과에 `missing`이 없어야 한다 |
 
@@ -28,8 +29,8 @@
 | ID | 작업 | 완료 기준 |
 |---|---|---|
 | 0-2 | 플러그인 ID를 `com.mattermost.badges`에서 `com.okrbest.badges`로 바꾼다. 바꿀 곳은 `plugin.json`의 `id`, `badgesmodel/constants.go`의 `PluginPath`, `README.md`·`README_en.md`의 경로 예시, `spec-docs/ARCHITECTURE.md`·`spec-docs/plan.md`의 설명이다. 바꾼 뒤 `make apply`로 `server/manifest.go`를 다시 만든다. `webapp/src/manifest.ts`는 `plugin.json`을 직접 가져오므로 고치지 않는다. 운영 중인 설치가 없으므로 데이터 이전은 하지 않는다 | `plugin.json`, `badgesmodel/`, `server/`, `webapp/src/`, README에 `com.mattermost.badges`가 남지 않는다. `make dist`가 `com.okrbest.badges-<판>.tar.gz`를 만든다 |
-| 0-3 | `plugin.json`의 `min_server_version`(현재 5.12.0)을 OKR.BEST 서버 판(현재 12.2.0) 기준으로 올린다. 웹앱 의존성(mattermost-redux 5.33, React 17, jest 26, TypeScript 4.9, eslint 7)을 okrbest-plugin-starter-template 수준으로 올린다 | 새로 받은 저장소에서 `make dist`와 웹앱 lint·타입 검사·테스트·빌드가 통과한다 |
-| 0-4 | `server/sqlstore`를 PostgreSQL에 대해 검사하는 Go 테스트, 웹앱 jest 테스트 환경, golangci-lint v2 실행을 만들고 GitHub Actions에서 돌린다. 지금 CI는 워크플로 구성 검사만 실행한다 | CI에서 저장소 계층 테스트·웹앱 테스트·lint가 실행된다. KV→SQL 이전 코드를 테스트 데이터로 검증한다(0-2에서 이월). 측정한 기준선을 구현 규율의 기준선 표에 기록한다 |
+| 0-3 | **2026-12-04 완료.** `specs/003-dependency-upgrade/`. `min_server_version` 12.2.0, server/public v0.6.0, 웹앱을 starter-template 수준(mattermost-redux 11.9, React 19, jest 30, TypeScript 5.6, eslint 8)으로 올렸다. 로컬 12.2 서버에서 갱신 전후 화면을 비교했다. 그 과정에서 이미 있던 결함 2건(배지 유형 저장 실패, 팝오버 key 경고)을 고쳤다 | 새로 받은 저장소에서 `make dist`와 웹앱 lint·타입 검사·테스트·빌드가 통과한다 |
+| 0-4 | `server/sqlstore`를 PostgreSQL에 대해 검사하는 Go 테스트, 웹앱 jest 테스트 환경, golangci-lint v2 실행을 만들고 GitHub Actions에서 돌린다. 지금 CI는 워크플로 구성 검사만 실행한다 | CI에서 저장소 계층 테스트·웹앱 테스트·lint가 실행된다. KV→SQL 이전 코드를 테스트 데이터로 검증한다(0-2에서 이월). 측정한 기준선을 구현 규율의 기준선 표에 기록한다. 0-3에서 만든 출발점: `server/sqlstore/type_store_test.go`(`BADGES_TEST_POSTGRES_DSN`이 있을 때만 실행)와 jest 30 환경의 첫 컴포넌트 테스트. KV 이전 경로 전용 테스트는 아직 없다 |
 | 0-5 | 서버가 보내는 사용자 문자열(`server/command.go`, `server/api.go`, `server/utils.go`의 슬래시 명령 응답, 다이얼로그 라벨·오류, 봇 알림)을 서버 i18n으로 옮기고 ko·en 메시지를 만든다. 웹앱에는 `webapp/src/components/rhs/user_row.tsx`의 `'unknown'`이 남아 있다. 구조는 [다국어 작업 문서](../i18n-task.md)를 따른다 | 한국어 로캘에서 플러그인의 모든 화면·메시지에 영어 문자열이 남지 않는다 |
 | 0-6 | OKR.BEST 서버의 spec 034(포크 플러그인 별도 배포) 방식으로 이 플러그인을 서버에 배포하는 경로를 만든다 | CI 산출물을 스테이징 서버에 설치하고 활성화할 수 있다 |
 
