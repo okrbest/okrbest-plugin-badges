@@ -35,6 +35,8 @@ func TestParseFlagsKeepsPflagTextInEnglish(t *testing.T) {
 		{"--user"},
 		{"-u"},
 		{"---bad"},
+		{"--help"},
+		{"-h"},
 	}
 	for _, args := range cases {
 		raw := testFlagSet().Parse(args)

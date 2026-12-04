@@ -544,6 +544,10 @@
         "translation": "bad flag syntax: %s"
     },
     {
+        "id": "badges.server.error.flag_help",
+        "translation": "pflag: help requested"
+    },
+    {
         "id": "badges.server.error.flag_needs_argument",
         "translation": "flag needs an argument: %s"
     },
