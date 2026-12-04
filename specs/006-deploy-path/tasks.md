@@ -104,7 +104,7 @@ description: "006 배포 경로 실행 태스크"
     6. `gh release create "$TAG" … --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$TAG" --notes-file …`를 실행한다(`릴리스.첨부`).
     7. `gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false`로 공개한다(`릴리스.상태`). `--clobber`는 쓰지 않는다.
   - 커밋: `ci(006): add tag release workflow`.
-- [ ] T006 [P] [US1] 버전을 올리고 매니페스트를 다시 만든다(research R5, FR-012).
+- [X] T006 [P] [US1] 버전을 올리고 매니페스트를 다시 만든다(research R5, FR-012).
   - `plugin.json`: `version`을 `0.3.0`으로 바꾼다.
   - `homepage_url`·`support_url`·`release_notes_url`을 `https://github.com/okrbest/okrbest-plugin-badges`(…`/issues`, …`/releases/tag/v0.3.0`)로 바꾼다.
   - `make apply`로 `server/manifest.go`를 다시 만들고, 직접 고치지 않는다.
