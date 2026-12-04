@@ -74,3 +74,48 @@
 - `webapp/package.json`: 원본부터 있던 로컬 개발 서버 주소(`localhost`)
 
 워크플로는 `secrets.*`를 쓰지 않고 Actions의 `github.token`만 쓴다. `spec-docs/deploy.md`의 주소·토큰은 자리 표시와 변수 이름뿐이다.
+
+## 독립 리뷰 (T012)
+
+requesting-code-review로 리뷰 서브에이전트(Opus, 읽기 전용)에 `77aa25f..4a779b5` diff, spec, plan, research, 두 계약을 주었다. 판정: "With fixes", Critical 0, Important 1, Minor 8.
+
+리뷰어가 확인한 것:
+- 고정 해시 3개가 태그와 일치하고 upload v7·download v8 산출물이 호환된다
+- checkout(`fetch-depth: 0`)이 `origin/master`를 만든다
+- 호출·피호출 워크플로의 concurrency 그룹이 달라 서로 막지 않는다
+- PR·`push` 실행에서 `inputs.upload-bundle`이 거짓이 된다
+- `run:`에 표현식을 직접 쓴 곳이 없다
+- 배포 문서가 `pluginctl` 동작과 맞는다
+
+| 지적 | 영향 기준 재판정 | 처리 |
+|---|---|---|
+| I1 `gh release edit <tag>`가 태그 이름으로 초안을 찾아, 남은 초안이 대신 공개될 수 있다(FR-005·006) | Important | 고침: `release-publish.sh`로 분리. 기존 초안이 있으면 생성 전에 실패하고, 생성 뒤 초안이 정확히 하나이며 첨부가 두 개인지 확인한 다음 **id로** 공개한다 |
+| M1 `GH_TOKEN`(쓰기)이 `release` 작업 전체에 있다 | Important(FR-008) | 고침: 게시 단계에만 둔다 |
+| M2 실행 중 태그가 다른 커밋으로 옮겨지면, 릴리스와 번들의 커밋이 달라진다 | Important(운영본 추적이 이 기능의 목적) | 고침: 게시 전에 원격 태그가 `guard`의 커밋을 가리키는지 확인한다 |
+| M5 문서에 "`checks` 실패 시 초안이 남는다"고 잘못 적혔다. 산출물 보관 1일이 지나면 부분 재실행이 실패한다 | Important(운영자 안내 오류) | 고침: `release` 실패만 초안을 남긴다고 바로잡고, "Re-run all jobs"와 태그 이동 대처를 적었다 |
+| M6 사이트 주소가 셸 기록에 남는다. `make apply`로 pluginctl을 만들라는 안내 | Minor | 고침(문서): `read -r`로 입력받고, `go build`로 직접 만들게 했다 |
+| M7 `mmctl` 로그인 방법이 없어 토큰이 명령줄에 남을 수 있다 | Important(FR-009 취지) | 고침(문서): `--access-token-file`(임시 파일 `umask 077`, 바로 삭제)과 `auth delete`, `pluginctl` 권장 |
+| M3 테스트 준비 실패 메시지가 모호하다 | Minor | 미룸: 실패는 정상적으로 드러난다 |
+| M4 실제 태그 checkout 형태(분리된 HEAD, 주석 태그)와 `origin/master` 부재 시 메시지 | Minor | 미룸: 안전하게 실패하고, 실제 형태는 T014에서 확인한다 |
+| M8 사전 검사가 `release_notes_url`을 확인하지 않는다 | Minor | 미룸: 요구 범위 밖이고 문서 단계로 다룬다 |
+
+리뷰어가 판단하지 않은 항목에 대한 판정:
+- 태그 푸시 권한, 체크섬의 출처 증명(서명), 3개 넘는 태그 동시 푸시, 앞자리 0 버전: 명세 범위 밖이다. 그대로 둔다
+- 다른 저장소에서 재사용 워크플로를 호출하는 경우: 호출한 쪽의 토큰으로 실행되므로 이 저장소에 영향이 없다
+- SC-001·002·006: T014~T016에서 확인한다
+
+I1 수정 TDD(`release-publish.test.sh`):
+- RED: 스크립트가 없을 때 `5 cases, 7 failures`(exit 127)
+- 첫 구현 GREEN: 5/5
+- 다시 읽다가 문제를 찾았다. `[[ -z $(draft_ids) ]]`와 `< <(draft_ids)`에서는 조회 실패를 `set -e`가 잡지 못해 "초안 없음"으로 처리된다. "초안 조회 오류" 경우를 추가하자 RED가 났다: 생성 호출이 일어남
+- 대입문으로 고친 뒤, 가짜 `gh`가 초안이 없을 때 실제와 달리 종료 코드 1을 내던 문제도 고쳤다(실제 `gh`는 빈 출력과 0)
+- 최종 `6 cases, 0 failures`
+- 스크립트의 `--jq` 식 3개는 실제 API에 읽기 전용으로 실행해 문법과 결과 형태를 확인했다
+
+다시 실행한 검사:
+
+| 명령 | 결과 |
+|---|---|
+| actionlint + shellcheck | 0건 |
+| `release-guard.test.sh` | 8/0 |
+| 워크플로 구조 검사 | 쓰기 권한은 `release`만, `run:` 표현식 0건, 외부 Actions 모두 해시 고정 |

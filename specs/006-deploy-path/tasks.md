@@ -164,7 +164,7 @@ description: "006 배포 경로 실행 태스크"
   - 실행: `go vet`, `make check-style`, `make test`(DB 있음), `make dist`, 검사 스크립트 테스트, `node .specify/scripts/check-workflow-wiring.mjs`.
   - 비밀값 검색(quickstart 7, SC-005)도 한다.
   - 새 실패가 0개인지 verification.md에 적는다.
-- [ ] T012 requesting-code-review로 독립 리뷰를 받는다.
+- [X] T012 requesting-code-review로 독립 리뷰를 받는다.
   - 범위: `master..HEAD` diff, spec, contracts.
   - 중점: FR-002 게이트 단일화, FR-005 덮어쓰기, FR-008 권한, 스크립트 인젝션, FR-009 비밀값, 문서 정확성.
   - receiving-code-review로 Critical·Important를 고치고 다시 검사한다. 고친 결과와 미루는 Minor는 verification.md에 적는다.
