@@ -46,3 +46,10 @@
 | `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` |
 | 번들 안 `com.okrbest.badges/plugin.json` | - | `com.okrbest.badges 0.3.0`, `release_notes_url` = 이 저장소 `v0.3.0` |
 | 워크플로 구조 검사(YAML 파싱) | - | 최상위 권한 `contents: read`. 쓰기는 `release` 작업만. 세 워크플로의 `run:`에 `${{ }}` 0건. 외부 Actions 모두 커밋 해시 고정 |
+
+## 잘못된 태그 거부 (T010, SC-003 로컬 근거)
+
+- `release-guard.test.sh` 다시 실행: 종료 코드 0, `8 cases, 0 failures`
+- 메시지 대조([contracts/release-workflow.md](contracts/release-workflow.md#사전-검사-guard)): `invalid tag format`, `tag version … does not match plugin.json version …`, `tag commit … is not on origin/master`, `release … already exists`, `cannot check release` 모두 계약 표와 같다(앞에 `release guard:` 접두사)
+- `release.yml`: `checks`는 `needs: guard`, `release`는 `needs: [guard, checks]`라 `guard`가 실패하면 빌드·릴리스 작업이 실행되지 않는다
+- 실제 GitHub에서의 거부 확인은 T014의 "이미 있는 릴리스" 재실행 1종으로 한다
