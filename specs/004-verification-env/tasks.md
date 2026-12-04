@@ -55,11 +55,11 @@ description: "004 검증 환경 실행 태스크"
 
 **Independent Test**: [quickstart.md 4절](quickstart.md#4-db를-지정해-저장소-테스트sc-004-us2us3)에서 5개 영역 테스트가 모두 `--- PASS`, 임시 스키마 0개
 
-- [ ] T010 [P] [US2] `server/sqlstore/badge_store_test.go`: 유형 하나를 만든 뒤 `InsertBadge` → `GetBadge`·`GetBadgesByType` → `UpdateBadge` → `GetBadge` → `DeleteBadge` → 조회 실패를 확인한다. `data-model.md`의 `badges.multiple`, `badges.image_type`이 왕복 후 같은지 단언한다. 단언 하나를 틀리게 해 RED를 보고 되돌린다
-- [ ] T011 [P] [US2] `server/sqlstore/ownership_store_test.go`: `multiple` 배지에 `InsertOwnership` → `IsOwned`·`GetUserOwnership`·`GetBadgeOwnership` → 같은 사용자에게 다른 시각으로 한 번 더 부여 → `DeleteOwnershipEntry`(한쪽 `granted_at`) → 나머지 한 행만 남는지 확인한다(US2 시나리오 4). 사유가 빈 부여와 있는 부여를 섞어 `data-model.md`의 `badge_ownership.reason`, `badge_ownership.granted_at` 왕복을 단언한다. RED 확인 후 되돌린다
-- [ ] T012 [P] [US2] `server/sqlstore/subscription_store_test.go`: `InsertSubscription` → `GetChannelSubscriptionTypes`·`GetTypeSubscriptionChannels` → `DeleteSubscription` → 두 조회가 비는지 확인한다(`data-model.md`의 `badge_subscriptions.type_id`, `badge_subscriptions.channel_id`). RED 확인 후 되돌린다
-- [ ] T013 [P] [US2] `server/sqlstore/system_test.go`: 없는 키는 `getSystemValue`가 `""`, `setSystemValue` → 조회 → 다른 값으로 `setSystemValue` → 덮어쓴 값을 확인한다(`data-model.md`의 `Badges_System.SKey`, `Badges_System.SValue`). RED 확인 후 되돌린다
-- [ ] T014 [US2] DB를 지정해 [quickstart.md 4절](quickstart.md#4-db를-지정해-저장소-테스트sc-004-us2us3)을 실행한다(`-race`, `BADGES_TEST_REQUIRE_DB=true`). 실제 결함으로 실패하면 멈추고 사용자에게 알린다. 완료 조건: 기존 유형 테스트 포함 5개 영역 PASS, SKIP 0건, 남은 `badgestest_%` 스키마 0개. RED·GREEN 결과를 verification.md에 적고 커밋한다
+- [X] T010 [P] [US2] `server/sqlstore/badge_store_test.go`: 유형 하나를 만든 뒤 `InsertBadge` → `GetBadge`·`GetBadgesByType` → `UpdateBadge` → `GetBadge` → `DeleteBadge` → 조회 실패를 확인한다. `data-model.md`의 `badges.multiple`, `badges.image_type`이 왕복 후 같은지 단언한다. 단언 하나를 틀리게 해 RED를 보고 되돌린다
+- [X] T011 [P] [US2] `server/sqlstore/ownership_store_test.go`: `multiple` 배지에 `InsertOwnership` → `IsOwned`·`GetUserOwnership`·`GetBadgeOwnership` → 같은 사용자에게 다른 시각으로 한 번 더 부여 → `DeleteOwnershipEntry`(한쪽 `granted_at`) → 나머지 한 행만 남는지 확인한다(US2 시나리오 4). 사유가 빈 부여와 있는 부여를 섞어 `data-model.md`의 `badge_ownership.reason`, `badge_ownership.granted_at` 왕복을 단언한다. RED 확인 후 되돌린다
+- [X] T012 [P] [US2] `server/sqlstore/subscription_store_test.go`: `InsertSubscription` → `GetChannelSubscriptionTypes`·`GetTypeSubscriptionChannels` → `DeleteSubscription` → 두 조회가 비는지 확인한다(`data-model.md`의 `badge_subscriptions.type_id`, `badge_subscriptions.channel_id`). RED 확인 후 되돌린다
+- [X] T013 [P] [US2] `server/sqlstore/system_test.go`: 없는 키는 `getSystemValue`가 `""`, `setSystemValue` → 조회 → 다른 값으로 `setSystemValue` → 덮어쓴 값을 확인한다(`data-model.md`의 `Badges_System.SKey`, `Badges_System.SValue`). RED 확인 후 되돌린다
+- [X] T014 [US2] DB를 지정해 [quickstart.md 4절](quickstart.md#4-db를-지정해-저장소-테스트sc-004-us2us3)을 실행한다(`-race`, `BADGES_TEST_REQUIRE_DB=true`). 실제 결함으로 실패하면 멈추고 사용자에게 알린다. 완료 조건: 기존 유형 테스트 포함 5개 영역 PASS, SKIP 0건, 남은 `badgestest_%` 스키마 0개. RED·GREEN 결과를 verification.md에 적고 커밋한다
 
 **Checkpoint**: US2 완료
 

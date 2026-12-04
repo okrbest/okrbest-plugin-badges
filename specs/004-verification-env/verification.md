@@ -52,3 +52,16 @@
   - quickstart 2절(두 변수 없음): SKIP 1, 종료 코드 0
   - quickstart 3절(필수 조건, DSN 없음): `--- FAIL`(메시지 "BADGES_TEST_POSTGRES_DSN is not set and BADGES_TEST_REQUIRE_DB=true"), SKIP 0, 종료 코드 1
   - DSN 있음 + 필수 조건: PASS 1
+
+## Phase 3: 대표 저장소 테스트(US2)
+
+| 태스크 | 테스트 | 흐름 | RED 확인(단언을 틀리게 바꿈 → 결과) |
+|---|---|---|---|
+| T010 | `TestBadgeLifecycle`(`badge_store_test.go`) | 유형 생성 → `InsertBadge`(`rel_url`, `multiple=true`) → `GetBadge`·`GetBadgesByType` 전체 필드 일치 → `UpdateBadge`(이름·설명·이미지·`emoji`·`multiple=false`) → 일치 → `DeleteBadge` → 조회 오류, 유형별 조회 비어 있음 | 삭제 뒤 조회를 `NoError`로 → FAIL("Received unexpected error") |
+| T011 | `TestOwnershipGrantAndRevokeByGrantTime`(`ownership_store_test.go`) | `multiple` 배지에 사유 있는 부여 → `IsOwned` 참·다른 사용자 거짓 → 사유 NULL인 두 번째 부여 → 사용자별·배지별 조회가 최신순 두 행(사유·`granted_at` 포함 전체 일치) → 첫 부여 시각으로 `DeleteOwnershipEntry` → 두 번째 행만 남고 `IsOwned` 참 | 남은 행 기대값을 첫 부여로 → FAIL("Not equal") |
+| T012 | `TestSubscriptionAddQueryDelete`(`subscription_store_test.go`) | 유형 A·채널 1/2, 유형 B·채널 1 구독 → 유형별·채널별 조회 → (A, 1) 삭제 → A는 채널 2만, 채널 1은 B만 | 삭제 뒤 기대값을 두 채널로 → FAIL("elements differ") |
+| T013 | `TestSystemValueSetGetOverwrite`(`system_test.go`) | 없는 키 `""` → 저장 → 조회 → 덮어쓰기 → 새 값, 행 1개 | 덮어쓴 값 기대를 `first`로 → FAIL("Not equal") |
+
+- 처음 실행에서 네 테스트 모두 통과했다. 대상 코드가 이미 있으므로 RED는 위처럼 단언을 바꿔 확인하고 되돌렸다(되돌린 뒤 `ok`).
+- 저장소 결함: 발견하지 않았다.
+- T014(quickstart 4절, `-race`, `BADGES_TEST_REQUIRE_DB=true`): 종료 코드 0, PASS 5(유형·배지·부여·구독·시스템 값), SKIP 0. 남은 `badgestest_%` 스키마 0개. `golangci-lint run ./server/...` 0 issues.
