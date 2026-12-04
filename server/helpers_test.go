@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 
@@ -101,7 +103,8 @@ func newFlowEnv(t *testing.T, serverLocale string) *flowEnv {
 	return env
 }
 
-// allowLogs accepts log calls with up to three key/value pairs and records error messages.
+// allowLogs accepts log calls with up to three key/value pairs and records each
+// error message with its key/value pairs, joined by spaces.
 func (e *flowEnv) allowLogs() {
 	for _, level := range []string{"LogDebug", "LogInfo", "LogWarn", "LogError"} {
 		for n := 1; n <= 7; n += 2 {
@@ -114,7 +117,11 @@ func (e *flowEnv) allowLogs() {
 				call.Run(func(a mock.Arguments) {
 					e.mu.Lock()
 					defer e.mu.Unlock()
-					e.errorLog = append(e.errorLog, a.String(0))
+					parts := make([]string, 0, len(a))
+					for _, v := range a {
+						parts = append(parts, fmt.Sprint(v))
+					}
+					e.errorLog = append(e.errorLog, strings.Join(parts, " "))
 				})
 			}
 		}
@@ -170,5 +177,5 @@ func TestFlowEnvBuilds(t *testing.T) {
 	env.addUser("u1", "alice", "ko", model.SystemUserRoleId)
 	require.Equal(t, "ko", env.p.userLocale("u1"))
 	env.p.mm.Log.Error("boom", "k", "v")
-	require.Equal(t, []string{"boom"}, env.loggedErrors())
+	require.Equal(t, []string{"boom k v"}, env.loggedErrors())
 }

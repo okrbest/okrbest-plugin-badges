@@ -69,7 +69,7 @@ description: "005 서버 다국어 실행 태스크"
 ### Tests for User Story 1
 
 - [X] T014 [US1] 명령 흐름 테스트를 먼저 쓴다: `server/command_i18n_test.go`. 한국어·영어 사용자 각각으로 확인: 인자 없는 `/badges`와 잘못된 하위 명령의 도움말, `create`·`edit`·`subscription` 인자 누락·잘못된 대상 안내, `__Error: %s__` 감싸기, `grant --badge x --user y`에서 가짜 저장소가 `ErrBadgeNotFound`를 돌려줄 때 알려진 오류 문구, `--user` 조회 실패 시 `Error getting user %s.`, 가짜 저장소가 임의 오류를 돌려줄 때 알 수 없는 오류 문구와 로그 기록, `grant --nope`의 인자 오류, `test-clean`의 권한 없음 응답, `edit badge --id` 다이얼로그 요청(`OpenInteractiveDialog`)의 제목이 `Edit badge`/`뱃지 수정`이고 필드 이름·값은 그대로. 영어 결과는 기존 문구와 같아야 한다(SC-004 대표 문구). RED를 확인한다
-- [ ] T015 [US1] 다이얼로그 제출 테스트를 먼저 쓴다: `server/api_i18n_test.go`. 한국어·영어 사용자로 확인: 필수 필드가 빈 제출의 전체·필드 오류, `Error: %s` 감싸기, 유형 만들기의 허용 목록에 없는 사용자 이름을 넣었을 때 필드 오류가 `Error getting user %s.`/한국어이고 내부 원문이 없음, 저장소 임의 오류 시 알 수 없는 오류 문구, 한국어 사용자가 유형 선택 다이얼로그(`dialogSelectType`)를 제출하면 다시 열리는 수정 다이얼로그(명령 실행 경로)의 제목·필드가 한국어. RED를 확인한다
+- [X] T015 [US1] 다이얼로그 제출 테스트를 먼저 쓴다: `server/api_i18n_test.go`. 한국어·영어 사용자로 확인: 필수 필드가 빈 제출의 전체·필드 오류, `Error: %s` 감싸기, 유형 만들기의 허용 목록에 없는 사용자 이름을 넣었을 때 필드 오류가 `Error getting user %s.`/한국어이고 내부 원문이 없음, 저장소 임의 오류 시 알 수 없는 오류 문구, 한국어 사용자가 유형 선택 다이얼로그(`dialogSelectType`)를 제출하면 다시 열리는 수정 다이얼로그(명령 실행 경로)의 제목·필드가 한국어. RED를 확인한다
 
 ### Implementation for User Story 1
 
@@ -78,9 +78,9 @@ description: "005 서버 다국어 실행 태스크"
 - [X] T018 [US1] `server/command.go`: `runEditType`·`runCreateType` 다이얼로그와 오류를 키로 바꾼다
 - [X] T019 [US1] `server/command.go`: `runGrant`·`runUngrant`(다이얼로그, 선택지 고정 문구, 성공·오류 응답, `--user` 조회 실패는 원문을 로그로)를 키로 바꾼다
 - [X] T020 [US1] `server/command.go`: `runCreateSubscription`·`runDeleteSubscription` 다이얼로그와 응답을 키로 바꾼다. T014가 GREEN이 된다
-- [ ] T021 [US1] `server/api.go`: `dialogError`의 `Error: ` 감싸기, `getDialogSubmissionTextField(T, ...)`, `dialogCreateBadge`·`dialogCreateType`·`dialogSelectType`·`dialogEditType`의 오류를 키로 바꾼다. 다이얼로그 정의는 모두 `command.go`에 있다(`dialogSelectType`·`dialogSelectBadge`는 `/badges edit ...` 명령을 그 사용자로 실행해 다시 연다). 처리 함수는 `p.userT(userID)`로 `T`를 만든다. 사용자 이름 조회 실패 필드 오류는 원문을 로그로 보내고 `Error getting user %s.` 키를 쓴다(FR-007). 알 수 없는 오류는 로그와 알 수 없는 오류 문구로(FR-008)
-- [ ] T022 [US1] `server/api.go`: `dialogSelectBadge`·`dialogEditBadge`·`dialogGrant`·`dialogUngrant`·`dialogCreateSubscription`·`dialogDeleteSubscription`의 오류를 키로 바꾼다. T015가 GREEN이 된다. `writeAPIError`는 바꾸지 않는다(FR-014)
-- [ ] T023 [US1] `server/command.go`·`server/api.go`에 사용자에게 보이는 영어 리터럴이 남지 않았는지 확인한다: `DisplayName|HelpText|Placeholder|Title|SubmitLabel|IntroductionText|Text:|commandError\("|dialogError\(w, "|CommandResponse\{Text` 검색 결과를 하나씩 보고, 남은 것(로그·API 오류·사용자 입력·`writeAPIError`)이 번역 대상이 아닌 이유를 verification.md에 적는다
+- [X] T021 [US1] `server/api.go`: `dialogError`의 `Error: ` 감싸기, `getDialogSubmissionTextField(T, ...)`, `dialogCreateBadge`·`dialogCreateType`·`dialogSelectType`·`dialogEditType`의 오류를 키로 바꾼다. 다이얼로그 정의는 모두 `command.go`에 있다(`dialogSelectType`·`dialogSelectBadge`는 `/badges edit ...` 명령을 그 사용자로 실행해 다시 연다). 처리 함수는 `p.userT(userID)`로 `T`를 만든다. 사용자 이름 조회 실패 필드 오류는 원문을 로그로 보내고 `Error getting user %s.` 키를 쓴다(FR-007). 알 수 없는 오류는 로그와 알 수 없는 오류 문구로(FR-008)
+- [X] T022 [US1] `server/api.go`: `dialogSelectBadge`·`dialogEditBadge`·`dialogGrant`·`dialogUngrant`·`dialogCreateSubscription`·`dialogDeleteSubscription`의 오류를 키로 바꾼다. T015가 GREEN이 된다. `writeAPIError`는 바꾸지 않는다(FR-014)
+- [X] T023 [US1] `server/command.go`·`server/api.go`에 사용자에게 보이는 영어 리터럴이 남지 않았는지 확인한다: `DisplayName|HelpText|Placeholder|Title|SubmitLabel|IntroductionText|Text:|commandError\("|dialogError\(w, "|CommandResponse\{Text` 검색 결과를 하나씩 보고, 남은 것(로그·API 오류·사용자 입력·`writeAPIError`)이 번역 대상이 아닌 이유를 verification.md에 적는다
 
 **Checkpoint**: 한국어 사용자의 명령·다이얼로그 흐름에 영어 문구 없음(자동 테스트 기준). `go test -race ./server/...` 통과
 
