@@ -86,9 +86,9 @@ description: "004 검증 환경 실행 태스크"
 
 **Independent Test**: 작업 브랜치 PR에서 CI 성공, 확인용 변경 3종에서 CI 실패([quickstart.md 8절](quickstart.md#8-ci-확인sc-001sc-003-원격-푸시는-사용자-승인-뒤))
 
-- [ ] T019 [US1] 각 Action의 태그가 [research.md R2](research.md#r2-actions-판-고정)의 SHA를 가리키는지 `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`로 확인한다(주석 태그면 한 번 더 따라간다). 다르면 research.md를 고치고 기록한다
-- [ ] T020 [US1] `.github/workflows/ci.yml`을 [contracts/ci-workflow.md](contracts/ci-workflow.md)대로 만든다: 트리거·권한·`concurrency`·`timeout-minutes: 20`, `postgres:15` 서비스(health check), 작업 환경 변수([contracts/test-environment.md](contracts/test-environment.md)의 CI 값), 단계 1~10. `workflow-check.yml`은 건드리지 않는다
-- [ ] T021 [US1] 로컬에서 CI와 같은 순서로 [quickstart.md 5절](quickstart.md#5-전체-품질-게이트ci와-같은-순서)을 실행한다(`make test`는 DB 지정·필수 조건). 완료 조건: 모두 종료 코드 0, `make dist` 뒤 추적 파일 변경 없음. YAML 문법은 `node -e`나 `python3 -c 'import yaml'` 등 이미 있는 도구로 확인하고, 없으면 CI 실행으로 확인한다고 적는다. 커밋한다
+- [X] T019 [US1] 각 Action의 태그가 [research.md R2](research.md#r2-actions-판-고정)의 SHA를 가리키는지 `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`로 확인한다(주석 태그면 한 번 더 따라간다). 다르면 research.md를 고치고 기록한다
+- [X] T020 [US1] `.github/workflows/ci.yml`을 [contracts/ci-workflow.md](contracts/ci-workflow.md)대로 만든다: 트리거·권한·`concurrency`·`timeout-minutes: 20`, `postgres:15` 서비스(health check), 작업 환경 변수([contracts/test-environment.md](contracts/test-environment.md)의 CI 값), 단계 1~10. `workflow-check.yml`은 건드리지 않는다
+- [X] T021 [US1] 로컬에서 CI와 같은 순서로 [quickstart.md 5절](quickstart.md#5-전체-품질-게이트ci와-같은-순서)을 실행한다(`make test`는 DB 지정·필수 조건). 완료 조건: 모두 종료 코드 0, `make dist` 뒤 추적 파일 변경 없음. YAML 문법은 `node -e`나 `python3 -c 'import yaml'` 등 이미 있는 도구로 확인하고, 없으면 CI 실행으로 확인한다고 적는다. 커밋한다
 - [ ] T022 [US1] 사용자에게 작업 브랜치 푸시와 `master` 기준 PR 생성 승인을 받는다. 승인 뒤 올리고 `gh pr checks`로 `CI / checks`·`Workflow wiring` 성공(SC-001, SC-008), `gh run view --log`의 `--- SKIP` 0건(SC-003)을 확인해 verification.md에 적는다. 실패하면 systematic-debugging으로 원인을 찾는다
 - [ ] T023 [US1] 사용자 승인 뒤 확인용 브랜치 `ci-check/004`와 작업 브랜치 기준 초안 PR로 깨뜨린 변경 3종(서버 테스트 단언, 웹앱 jest 테스트, `server/`의 쓰지 않는 함수)을 하나씩 `--force-with-lease`로 올려 각 실행이 예상 단계에서 실패하는지 확인한다([research.md R11](research.md#r11-일부러-깨뜨린-변경으로-ci-실패-확인sc-002)). 깨뜨린 테스트 두 종은 eslint·tsc·golangci-lint를 통과하는 형태로 쓴다. 올리기 전에 로컬에서 `make check-style`이 통과하고 해당 테스트만 실패하는지 확인해, 실패가 Check style 단계에서 먼저 나지 않게 한다. CI의 `concurrency`가 같은 ref의 진행 중 실행을 취소하므로, 각 실행이 끝나 결론이 `failure`로 확정된 것을 `gh run watch`·`gh run view`로 본 뒤에 다음 변경을 올린다. 결론이 `cancelled`면 확인으로 치지 않고 다시 실행한다. 확인 뒤 초안 PR을 닫고 원격·로컬 확인용 브랜치를 지운다. 실행 ID와 실패 단계를 verification.md에 적는다(SC-002)
 

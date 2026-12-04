@@ -92,3 +92,32 @@ T018 RED 확인(바꾼 뒤 FAIL, 되돌린 뒤 통과):
 - 완료 표시를 지운 뒤 다시 이전하면 부여 행이 새 id로 중복된다. 지원 경로가 아니다.
 - 형식이 틀린 KV JSON과 삽입 실패는 다루지 않았다(실제로 옮길 KV 데이터가 없음, 0-2 결정).
 - 위험: 이전은 한 트랜잭션 안에서 실행되는데, PostgreSQL에서는 문장 하나가 실패하면 트랜잭션 전체가 중단 상태가 된다. 코드는 삽입 실패를 건너뛰고 계속하지만, 그 뒤 문장과 커밋이 실패해 이전 전체가 되돌려질 수 있다.
+
+## Phase 5: CI(US1)
+
+### T019 Actions SHA
+
+`gh api repos/<repo>/git/ref/tags/<tag>`(주석 태그면 태그 객체를 한 번 더 따라감)로 확인했다. 네 개 모두 research.md R2와 같다.
+
+| Action | 판 | 커밋 |
+|---|---|---|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-go` | v7.1.0 | `d8cbb8045d7f43706b9177cceb36c1f91a6644d5` |
+| `actions/setup-node` | v7.2.0 | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| `golangci/golangci-lint-action` | v9.3.0 | `ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a`(`action.yml`에 `install-only` 입력 있음) |
+
+### T020~T021 `ci.yml`과 로컬 실행
+
+- `.github/workflows/ci.yml`: contracts/ci-workflow.md의 트리거·권한·`concurrency`·20분 제한·`postgres:15` 서비스·환경 변수·단계 10개. 비밀값 없음. `workflow-check.yml`은 바꾸지 않았다.
+- YAML 문법: `python3`의 `yaml.safe_load`로 읽힘, 단계 10개 확인. actionlint는 설치되어 있지 않아 실행하지 않았다(Actions 문법은 CI 실행으로 확인).
+- 로컬에서 CI 순서대로 실행(테스트 DB 지정, `BADGES_TEST_REQUIRE_DB=true`):
+
+| 단계 | 종료 코드 | 결과 |
+|---|---|---|
+| `golangci-lint config verify` | 0 | |
+| `npm ci --ignore-scripts --legacy-peer-deps` → `touch webapp/node_modules` | 0 | |
+| `go vet ./server/... ./badgesmodel/...` | 0 | |
+| `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues |
+| `make test` | 0 | Go PASS 10(`server` 2, `server/sqlstore` 8), SKIP 0. jest 1 통과 |
+| `make dist` | 0 | 추적 파일 변경 없음(새 `ci.yml` 외) |
+| `check-workflow-wiring.mjs` | 0 | |

@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        # Same major version as the OKR.BEST host database.
+        image: postgres:15
+        env:
+          POSTGRES_USER: badges
+          POSTGRES_PASSWORD: badges
+          POSTGRES_DB: badges_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U badges -d badges_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway credentials that exist only inside the service container above.
+      BADGES_TEST_POSTGRES_DSN: postgres://badges:badges@localhost:5432/badges_test?sslmode=disable
+      # Store tests fail instead of skip when the database is missing.
+      BADGES_TEST_REQUIRE_DB: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+
+      # Only installs the binary; make check-style runs it.
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-only: true
+
+      - name: Verify golangci-lint config
+        run: |
+          golangci-lint --version
+          golangci-lint config verify
+
+      # npm ci keeps the lockfile as is; touching node_modules makes the Makefile skip its npm install.
+      - name: Install webapp dependencies
+        run: |
+          cd webapp && npm ci --ignore-scripts --legacy-peer-deps
+          cd .. && touch webapp/node_modules
+
+      - name: Go vet
+        run: go vet ./server/... ./badgesmodel/...
+
+      - name: Check style
+        run: make check-style
+
+      - name: Test
+        run: make test
+
+      - name: Build distribution
+        run: make dist
