@@ -34,7 +34,7 @@ description: "006 배포 경로 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree를 준비하고 기준선을 잰 뒤 verification.md를 시작한다.
+- [X] T001 worktree를 준비하고 기준선을 잰 뒤 verification.md를 시작한다.
   - 계획 커밋 뒤 메인 체크아웃을 `master`로 돌린다. `.worktrees/006-deploy-path`에 `006-deploy-path`를 체크아웃하고 `.specify/feature.json`을 다시 만든다.
   - `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행한다.
   - 기준선: `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(PostgreSQL 15 컨테이너), `make dist`의 종료 코드와 요약을 `specs/006-deploy-path/verification.md`에 적는다.
