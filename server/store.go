@@ -4,14 +4,14 @@ import (
 	"errors"
 	"time"
 
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
-	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 var errInvalidBadge = errors.New("invalid badge")
-var errBadgeNotFound = errors.New("badge not found")
 
 type Store interface {
 	GetUserBadges(userID string) ([]*badgesmodel.UserBadge, error)

@@ -12,10 +12,11 @@ formatters:
     gofmt:
       simplify: true
     goimports:
-      local-prefixes: github.com/mattermost/mattermost-starter-template
+      local-prefixes:
+        - github.com/larkox/mattermost-plugin-badges
 
 linters:
-  disable-all: true
+  default: none
   enable:
     - bodyclose
     - errcheck
@@ -32,17 +33,16 @@ linters:
   settings:
     misspell:
       locale: US
-
-issues:
-  exclude-dirs:
-    - webapp/node_modules
-  exclude-rules:
-    - path: server/manifest.go
-      linters:
-        - unused
-    - path: server/configuration.go
-      linters:
-        - unused
-    - path: _test\.go
-      linters:
-        - bodyclose
+  exclusions:
+    paths:
+      - webapp/node_modules
+    rules:
+      - path: server/manifest.go
+        linters:
+          - unused
+      - path: server/configuration.go
+        linters:
+          - unused
+      - path: _test\.go
+        linters:
+          - bodyclose

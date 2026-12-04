@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
-	commandparser "github.com/larkox/mattermost-plugin-badges/server/command_parser"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/spf13/pflag"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
+	commandparser "github.com/larkox/mattermost-plugin-badges/server/command_parser"
 )
 
 func getHelp() string {

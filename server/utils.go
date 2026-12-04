@@ -3,8 +3,9 @@ package main
 import (
 	"fmt"
 
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
 
 func areRolesAllowed(userRoles []string, allowedRoles map[string]bool) bool {

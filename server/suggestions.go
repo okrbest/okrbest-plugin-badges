@@ -1,8 +1,9 @@
 package main
 
 import (
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
 
 func (p *Plugin) filterGrantBadges(user *model.User) ([]*badgesmodel.Badge, error) {

@@ -2,8 +2,9 @@ package sqlstore
 
 import (
 	sq "github.com/Masterminds/squirrel"
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/pkg/errors"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
 
 func (s *SQLStore) InsertSubscription(typeID badgesmodel.BadgeType, channelID string) error {

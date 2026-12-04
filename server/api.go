@@ -10,8 +10,9 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
 
 // HTTPHandlerFuncWithUser is http.HandleFunc but userID is already exported

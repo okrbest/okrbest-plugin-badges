@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
 
 const (

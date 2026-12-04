@@ -4,9 +4,10 @@ import (
 	"database/sql"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/pkg/errors"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
 
 type BadgeRow struct {

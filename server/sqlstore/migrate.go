@@ -48,7 +48,8 @@ func (s *SQLStore) RunMigrations() error {
 	if err != nil {
 		return errors.Wrap(err, "failed to create migration engine")
 	}
-	defer engine.Close()
+	// A close error after the migrations ran does not change their result.
+	defer func() { _ = engine.Close() }()
 
 	if err := engine.ApplyAll(); err != nil {
 		return errors.Wrap(err, "failed to apply migrations")
