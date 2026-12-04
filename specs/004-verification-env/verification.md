@@ -168,3 +168,32 @@ receiving-code-review로 지적마다 재현하고, 사용자가 받는 영향�
 | 7 | golangci-lint가 `badgesmodel/`을 검사하지 않는다(Makefile) | 확인 | Minor | 미반영. Makefile은 이번 범위에서 바꾸지 않는다(FR-002) |
 
 리뷰어가 판단하지 않은 항목(PR CI 실행, SHA와 태그 일치)은 T019·T022·T023에서 이미 GitHub API·실행 기록으로 확인했다.
+
+### T027 완료 전 검증(커밋 `a419629`, 2026-12-04)
+
+quickstart를 최신 커밋에서 다시 실행했다(테스트 DB: 임시 `postgres:15` 컨테이너).
+
+| 절 | 명령 | 결과 |
+|---|---|---|
+| 1 | `golangci-lint config verify`, `run ./server/...`, `grep -rn nolint` | 0, 0 issues, `nolint` 0건 |
+| 2 | DB 없음 `go test -v ./server/sqlstore/...` | 종료 코드 0, SKIP 8 |
+| 3 | DB 없음 + `BADGES_TEST_REQUIRE_DB=true` | 종료 코드 1, FAIL 8, SKIP 0 |
+| 4 | DB 지정 + 필수 조건 + `-race` | 종료 코드 0, PASS 8, SKIP 0, 남은 임시 스키마 0 |
+| 5 | `go vet` → `make check-style` → `make test`(DB 필수) → `make dist` | 모두 0. Go PASS 10·SKIP 0, jest 1 통과, 추적 파일 변경 없음 |
+| 6 | `git diff master...HEAD`(비테스트 소스) | 11개 파일. import 묶음 외 변경은 `migrate.go`의 `engine.Close` 처리와 `store.go`의 쓰지 않는 변수 삭제뿐 |
+| 7 | `check-workflow-wiring.mjs`, `workflow-check.yml` diff | 통과, 변경 없음 |
+| 8 | CI | PR #3 최종 커밋 실행 `47260558203` success, `--- SKIP` 0, `--- PASS` 10. `Workflow wiring` pass. 깨뜨린 변경 3종은 T023 |
+| 9 | 미래형 문장 grep | 0건 |
+
+| SC | 결과 | 근거 |
+|---|---|---|
+| SC-001 CI 7가지 검사 성공 | 통과 | 실행 `47253823709`, `47260558203` success(단계 10개 성공) |
+| SC-002 깨뜨린 변경 3종 실패 | 통과 | T023 실행 3개 failure(Test, Test, Check style), 반영 안 함 |
+| SC-003 CI 건너뜀 0, 필수 조건에서 DB 없으면 실패 | 통과 | CI 기록 `--- SKIP` 0, quickstart 3절 종료 코드 1. 필수 조건 값 오타도 실패한다(리뷰 1) |
+| SC-004 5개 영역 + KV 4시나리오 | 통과 | 유형·배지·부여·구독·시스템 값 PASS. KV: 이전 결과·완료 표시(`TestMigrateFromKVCopiesAllData`), 재실행(`...SkipsWhenAlreadyDone`), 빈 KV(`...WithEmptyKV`) |
+| SC-005 lint 0, 끈 위반 기록 | 통과 | 0 issues, 끈 위반 없음 |
+| SC-006 동작 변경 0 | 통과 | quickstart 6절. `badgesmodel/`·`webapp/src/` 변경 없음 |
+| SC-007 기준선 기록 | 통과 | `.specify/implementation-discipline.md` 0-4 기준선 표 |
+| SC-008 구성 검사 | 통과 | 로컬과 CI 모두 통과 |
+
+미검증: `master` 푸시 때의 CI 실행(FR-001의 `master` 트리거, 리뷰 2의 취소 규칙 변경)은 반영 뒤 T029에서 확인한다.
