@@ -71,10 +71,10 @@ description: "004 검증 환경 실행 태스크"
 
 **Independent Test**: `go test -v -run KV ./server/sqlstore/...`(DB 지정)에서 세 테스트가 PASS
 
-- [ ] T015 [US3] `server/sqlstore/kv_migration_test.go`: `plugintest.API`로 `KVGet`의 `types`·`badges`·`ownership`·`subs`에 JSON을 돌려주는 도우미를 만들고, 최소 구성(유형 1, 배지 2 중 하나 `multiple`, 부여 2 중 하나 사유 없음, 구독 1)으로 이전한다. 네 테이블의 행과 값이 `data-model.md`의 `KV 테스트 데이터.types`·`badges`·`ownership`·`subs` 이전 규칙(빈 `Reason`은 NULL, `granted_at`은 `Time`의 밀리초, 부여 행마다 새 id)과 맞고 `KVMigrationDone`이 `"true"`인지 단언한다(SC-004의 이전 결과·완료 표시, US3 시나리오 1). KV 유형에는 비어 있지 않은 권한 정보(`Everyone`과 `AllowList`를 하나씩)를 넣고, 이전된 유형의 `data-model.md` `badge_types.can_grant`·`badge_types.can_create`를 `GetType`으로 읽어 KV 값과 같은지 단언한다. 이 단언은 0-3 결함(바이너리 매개변수 조건에서 JSONB 권한 정보 손실)이 `migrateTypes`의 별도 INSERT 경로에서 재발하지 않는지 확인한다
-- [ ] T016 [US3] 같은 파일에 재실행 테스트: T015와 같은 이전 직후 새 mock으로 다시 실행하면 `KVGet`이 불리지 않고(`AssertNotCalled`) 네 테이블 행 수가 그대로임을 단언한다(SC-004 재실행, US3 시나리오 2)
-- [ ] T017 [US3] 같은 파일에 빈 KV 테스트: 네 키 모두 `nil`이면 오류 없이 끝나고 완료 표시가 남으며 네 테이블이 비어 있음을 단언한다(SC-004 빈 KV, US3 시나리오 3)
-- [ ] T018 [US3] T015~T017 각각 단언 하나를 틀리게 해 RED를 보고 되돌린 뒤 DB 지정으로 통과를 확인한다. 실제 결함이면 멈추고 사용자에게 알린다. verification.md에 결과와 한계(완료 표시를 지운 재실행은 부여 행 중복, 형식이 틀린 KV·삽입 실패는 범위 밖, 삽입 실패가 트랜잭션 전체를 중단시킬 수 있는 위험)를 적고 커밋한다
+- [X] T015 [US3] `server/sqlstore/kv_migration_test.go`: `plugintest.API`로 `KVGet`의 `types`·`badges`·`ownership`·`subs`에 JSON을 돌려주는 도우미를 만들고, 최소 구성(유형 1, 배지 2 중 하나 `multiple`, 부여 2 중 하나 사유 없음, 구독 1)으로 이전한다. 네 테이블의 행과 값이 `data-model.md`의 `KV 테스트 데이터.types`·`badges`·`ownership`·`subs` 이전 규칙(빈 `Reason`은 NULL, `granted_at`은 `Time`의 밀리초, 부여 행마다 새 id)과 맞고 `KVMigrationDone`이 `"true"`인지 단언한다(SC-004의 이전 결과·완료 표시, US3 시나리오 1). KV 유형에는 비어 있지 않은 권한 정보(`Everyone`과 `AllowList`를 하나씩)를 넣고, 이전된 유형의 `data-model.md` `badge_types.can_grant`·`badge_types.can_create`를 `GetType`으로 읽어 KV 값과 같은지 단언한다. 이 단언은 0-3 결함(바이너리 매개변수 조건에서 JSONB 권한 정보 손실)이 `migrateTypes`의 별도 INSERT 경로에서 재발하지 않는지 확인한다
+- [X] T016 [US3] 같은 파일에 재실행 테스트: T015와 같은 이전 직후 새 mock으로 다시 실행하면 `KVGet`이 불리지 않고(`AssertNotCalled`) 네 테이블 행 수가 그대로임을 단언한다(SC-004 재실행, US3 시나리오 2)
+- [X] T017 [US3] 같은 파일에 빈 KV 테스트: 네 키 모두 `nil`이면 오류 없이 끝나고 완료 표시가 남으며 네 테이블이 비어 있음을 단언한다(SC-004 빈 KV, US3 시나리오 3)
+- [X] T018 [US3] T015~T017 각각 단언 하나를 틀리게 해 RED를 보고 되돌린 뒤 DB 지정으로 통과를 확인한다. 실제 결함이면 멈추고 사용자에게 알린다. verification.md에 결과와 한계(완료 표시를 지운 재실행은 부여 행 중복, 형식이 틀린 KV·삽입 실패는 범위 밖, 삽입 실패가 트랜잭션 전체를 중단시킬 수 있는 위험)를 적고 커밋한다
 
 **Checkpoint**: US3 완료. SC-004 로컬 확인 가능
 

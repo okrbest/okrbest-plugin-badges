@@ -65,3 +65,30 @@
 - 처음 실행에서 네 테스트 모두 통과했다. 대상 코드가 이미 있으므로 RED는 위처럼 단언을 바꿔 확인하고 되돌렸다(되돌린 뒤 `ok`).
 - 저장소 결함: 발견하지 않았다.
 - T014(quickstart 4절, `-race`, `BADGES_TEST_REQUIRE_DB=true`): 종료 코드 0, PASS 5(유형·배지·부여·구독·시스템 값), SKIP 0. 남은 `badgestest_%` 스키마 0개. `golangci-lint run ./server/...` 0 issues.
+
+## Phase 4: KV 이전 테스트(US3)
+
+`server/sqlstore/kv_migration_test.go`. 가짜 KV는 `plugintest.API`의 `KVGet` 네 키에 예전 판이 저장하던 모양(`badgesmodel.BadgeTypeDefinition`, `Badge`, `OwnershipList`, `Subscription`)의 JSON을 돌려준다.
+
+| 태스크 | 테스트 | 확인하는 것(SC-004 시나리오) |
+|---|---|---|
+| T015 | `TestMigrateFromKVCopiesAllData` | 이전 결과·완료 표시. 유형(이름·프레임·생성자, `can_grant`의 `Everyone`, `can_create`의 `AllowList`), 배지 2개 전체 필드, 부여 2행(새 id·서로 다름, 빈 사유는 NULL, 사유 보존, `granted_at`은 `Time`의 밀리초 `1_700_000_000_123`·`1_700_000_500_456`), 구독 1행, `KVMigrationDone`=`"true"`, 네 테이블 행 수 1·2·2·1, `KVGet` 네 번 호출 |
+| T016 | `TestMigrateFromKVSkipsWhenAlreadyDone` | 재실행. 완료 뒤 새 mock으로 다시 실행하면 `KVGet` 호출 없음, 행 수 그대로 |
+| T017 | `TestMigrateFromKVWithEmptyKV` | 빈 KV. 네 키 모두 `nil`이면 오류 없음, 완료 표시, 행 0 |
+
+T018 RED 확인(바꾼 뒤 FAIL, 되돌린 뒤 통과):
+
+- 0-3 결함 재현: `migrateTypes`가 권한 정보를 `[]byte`로 넘기게 잠시 바꾸면 `TestMigrateFromKVCopiesAllData`가 `GetType`에서 실패한다("Received unexpected error"). 이전 코드가 삽입 실패를 로그만 남기고 건너뛰어 유형이 조용히 사라지는 0-3 증상을 이 테스트가 잡는다(analyze C1).
+- 재실행: `AssertNotCalled`를 `AssertCalled`로 → FAIL("Should have called with given arguments"). 첫 시도는 `mock` import가 안 쓰이게 되어 빌드 실패였으므로 확인으로 치지 않고 다시 했다.
+- 빈 KV: 유형 행 기대를 1로 → FAIL("Not equal").
+- 빈 사유: `require.Nil(newest.Reason)`을 `NotNil`로 → FAIL("Expected value not to be nil").
+
+결과: DB 지정·`-race`·필수 조건으로 `server/sqlstore` PASS 8(유형 1, 대표 4, KV 3), SKIP 0. 남은 임시 스키마 0개. `go vet`·golangci-lint 0 issues. 저장소 결함은 발견하지 않았다.
+
+판단: `plugintest`가 `testify/mock`을 쓰므로 `go mod tidy`가 `go.mod`에서 `github.com/stretchr/objx v0.8.0 // indirect`를 더하고 `github.com/stretchr/testify v1.12.1`을 직접 의존으로 옮겼다. 판 변경은 없고 `go.sum`은 바뀌지 않았다. `go.mod`는 원본 동기화의 보호 경로이므로 동기화 때 이 두 줄을 유지한다.
+
+한계(검증하지 않음):
+
+- 완료 표시를 지운 뒤 다시 이전하면 부여 행이 새 id로 중복된다. 지원 경로가 아니다.
+- 형식이 틀린 KV JSON과 삽입 실패는 다루지 않았다(실제로 옮길 KV 데이터가 없음, 0-2 결정).
+- 위험: 이전은 한 트랜잭션 안에서 실행되는데, PostgreSQL에서는 문장 하나가 실패하면 트랜잭션 전체가 중단 상태가 된다. 코드는 삽입 실패를 건너뛰고 계속하지만, 그 뒤 문장과 커밋이 실패해 이전 전체가 되돌려질 수 있다.
