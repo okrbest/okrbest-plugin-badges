@@ -8,7 +8,7 @@
 - Go: `go.mod`의 판(1.26.10). `GOTOOLCHAIN=auto`면 자동으로 받는다.
 - Node: `.nvmrc`의 판(`nvm use`). 웹앱 의존성은 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`.
 - golangci-lint v2.15.0이 PATH에 있어야 한다. 없으면 설치는 사용자 동의를 받는다.
-- 테스트용 PostgreSQL(선택): 예를 들어 임시 컨테이너 `docker run --rm -d -e POSTGRES_USER=badges -e POSTGRES_PASSWORD=badges -e POSTGRES_DB=badges_test -p 5432:5432 postgres:15`. 다른 DB를 쓰면 DSN을 화면에 출력하지 않는다.
+- 테스트용 PostgreSQL(선택): 예를 들어 임시 컨테이너 `docker run --rm -d -e POSTGRES_USER=badges -e POSTGRES_PASSWORD=badges -e POSTGRES_DB=badges_test -p 5432:5432 postgres:15`. docker가 없으면 다른 DB(예: 로컬 Mattermost 서버 DB)를 쓸지 먼저 사용자에게 확인한다. 다른 DB를 쓰면 DSN을 실행 시점에 환경 변수로만 넘기고 화면·파일에 출력하지 않는다.
 
 ## 1. lint 설정과 위반(SC-005)
 
@@ -99,6 +99,9 @@ node .specify/scripts/check-workflow-wiring.mjs
    | `server/sqlstore`의 테스트에 틀린 단언 하나 | Test(서버) |
    | `webapp/src`에 실패하는 jest 테스트 하나 | Test(웹앱) |
    | `server/`에 쓰지 않는 함수 하나 | Check style(golangci-lint `unused`) |
+
+   - 깨뜨린 테스트는 lint·타입 검사를 통과하는 형태로 쓴다. 올리기 전에 로컬에서 `make check-style`이 통과하는지 본다.
+   - 같은 ref의 진행 중 실행은 취소되므로(`concurrency`), 앞 실행의 결론이 `failure`로 확정된 뒤 다음 변경을 올린다. `cancelled`는 확인으로 치지 않는다.
 
    기대: 세 실행이 모두 실패하고, 실패 위치가 표와 같다. 확인 뒤 초안 PR을 닫고 확인용 브랜치를 지운다. 깨뜨린 커밋은 `master`와 작업 브랜치에 남지 않는다.
 

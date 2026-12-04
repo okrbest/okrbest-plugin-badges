@@ -29,7 +29,7 @@ description: "004 검증 환경 실행 태스크"
 **Purpose**: 격리 환경과 기준선 준비
 
 - [ ] T001 메인 체크아웃을 `master`로 돌린 뒤 `.worktrees/004-verification-env`에 `004-verification-env` 브랜치의 worktree를 준비하고, 그 안에 `.specify/feature.json`(`{"feature_directory": "specs/004-verification-env"}`)을 만든다. 완료 조건: worktree에서 `git status`가 깨끗하고 `specs/004-verification-env/`의 spec·plan·tasks가 보인다
-- [ ] T002 worktree에서 Node 24.13.1로 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행하고, 테스트용 PostgreSQL 15를 준비한다(임시 컨테이너 또는 사용자가 허락한 로컬 DB. 새 설치·홈 디렉터리 변경은 사용자 동의 뒤). 완료 조건: `npm ci` 종료 코드 0, `SELECT version()`이 15.x
+- [ ] T002 worktree에서 Node 24.13.1로 `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`를 실행하고, 테스트용 PostgreSQL 15를 준비한다. 먼저 `docker --version`을 확인한다. 있으면 [quickstart.md 준비](quickstart.md#준비)의 임시 `postgres:15` 컨테이너를 쓴다. 없으면 설치하지 않고 멈춘 뒤, 로컬 Mattermost 서버 DB(그 DB에 `badgestest_*` 임시 스키마를 만들고 지움)를 쓸지 사용자에게 확인받는다. 로컬 DB를 쓰면 DSN은 실행 시점에 서버 설정에서 읽어 환경 변수로만 넘기고 화면·파일·기록에 남기지 않는다. 새 설치·홈 디렉터리 변경은 사용자 동의 뒤에 한다. 고른 방식(컨테이너/로컬 DB)과 판만 verification.md에 적는다. 완료 조건: `npm ci` 종료 코드 0, `SELECT version()`이 15.x
 - [ ] T003 변경 전 기준선을 측정해 `specs/004-verification-env/verification.md`를 만들고 기록한다: `go vet ./server/... ./badgesmodel/...`, `golangci-lint --version`·`config verify`·`run ./server/...`(위반 목록), DB 없이·있게 `go test -v -race ./server/...`(통과·건너뜀 수), 웹앱 `npm run lint`·`check-types`·`test`, `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. 분류(전체 결합 흐름)와 시작 커밋도 적는다
 
 ---
@@ -71,7 +71,7 @@ description: "004 검증 환경 실행 태스크"
 
 **Independent Test**: `go test -v -run KV ./server/sqlstore/...`(DB 지정)에서 세 테스트가 PASS
 
-- [ ] T015 [US3] `server/sqlstore/kv_migration_test.go`: `plugintest.API`로 `KVGet`의 `types`·`badges`·`ownership`·`subs`에 JSON을 돌려주는 도우미를 만들고, 최소 구성(유형 1, 배지 2 중 하나 `multiple`, 부여 2 중 하나 사유 없음, 구독 1)으로 이전한다. 네 테이블의 행과 값이 `data-model.md`의 `KV 테스트 데이터.types`·`badges`·`ownership`·`subs` 이전 규칙(빈 `Reason`은 NULL, `granted_at`은 `Time`의 밀리초, 부여 행마다 새 id)과 맞고 `KVMigrationDone`이 `"true"`인지 단언한다(SC-004의 이전 결과·완료 표시, US3 시나리오 1)
+- [ ] T015 [US3] `server/sqlstore/kv_migration_test.go`: `plugintest.API`로 `KVGet`의 `types`·`badges`·`ownership`·`subs`에 JSON을 돌려주는 도우미를 만들고, 최소 구성(유형 1, 배지 2 중 하나 `multiple`, 부여 2 중 하나 사유 없음, 구독 1)으로 이전한다. 네 테이블의 행과 값이 `data-model.md`의 `KV 테스트 데이터.types`·`badges`·`ownership`·`subs` 이전 규칙(빈 `Reason`은 NULL, `granted_at`은 `Time`의 밀리초, 부여 행마다 새 id)과 맞고 `KVMigrationDone`이 `"true"`인지 단언한다(SC-004의 이전 결과·완료 표시, US3 시나리오 1). KV 유형에는 비어 있지 않은 권한 정보(`Everyone`과 `AllowList`를 하나씩)를 넣고, 이전된 유형의 `data-model.md` `badge_types.can_grant`·`badge_types.can_create`를 `GetType`으로 읽어 KV 값과 같은지 단언한다. 이 단언은 0-3 결함(바이너리 매개변수 조건에서 JSONB 권한 정보 손실)이 `migrateTypes`의 별도 INSERT 경로에서 재발하지 않는지 확인한다
 - [ ] T016 [US3] 같은 파일에 재실행 테스트: T015와 같은 이전 직후 새 mock으로 다시 실행하면 `KVGet`이 불리지 않고(`AssertNotCalled`) 네 테이블 행 수가 그대로임을 단언한다(SC-004 재실행, US3 시나리오 2)
 - [ ] T017 [US3] 같은 파일에 빈 KV 테스트: 네 키 모두 `nil`이면 오류 없이 끝나고 완료 표시가 남으며 네 테이블이 비어 있음을 단언한다(SC-004 빈 KV, US3 시나리오 3)
 - [ ] T018 [US3] T015~T017 각각 단언 하나를 틀리게 해 RED를 보고 되돌린 뒤 DB 지정으로 통과를 확인한다. 실제 결함이면 멈추고 사용자에게 알린다. verification.md에 결과와 한계(완료 표시를 지운 재실행은 부여 행 중복, 형식이 틀린 KV·삽입 실패는 범위 밖, 삽입 실패가 트랜잭션 전체를 중단시킬 수 있는 위험)를 적고 커밋한다
@@ -90,7 +90,7 @@ description: "004 검증 환경 실행 태스크"
 - [ ] T020 [US1] `.github/workflows/ci.yml`을 [contracts/ci-workflow.md](contracts/ci-workflow.md)대로 만든다: 트리거·권한·`concurrency`·`timeout-minutes: 20`, `postgres:15` 서비스(health check), 작업 환경 변수([contracts/test-environment.md](contracts/test-environment.md)의 CI 값), 단계 1~10. `workflow-check.yml`은 건드리지 않는다
 - [ ] T021 [US1] 로컬에서 CI와 같은 순서로 [quickstart.md 5절](quickstart.md#5-전체-품질-게이트ci와-같은-순서)을 실행한다(`make test`는 DB 지정·필수 조건). 완료 조건: 모두 종료 코드 0, `make dist` 뒤 추적 파일 변경 없음. YAML 문법은 `node -e`나 `python3 -c 'import yaml'` 등 이미 있는 도구로 확인하고, 없으면 CI 실행으로 확인한다고 적는다. 커밋한다
 - [ ] T022 [US1] 사용자에게 작업 브랜치 푸시와 `master` 기준 PR 생성 승인을 받는다. 승인 뒤 올리고 `gh pr checks`로 `CI / checks`·`Workflow wiring` 성공(SC-001, SC-008), `gh run view --log`의 `--- SKIP` 0건(SC-003)을 확인해 verification.md에 적는다. 실패하면 systematic-debugging으로 원인을 찾는다
-- [ ] T023 [US1] 사용자 승인 뒤 확인용 브랜치 `ci-check/004`와 작업 브랜치 기준 초안 PR로 깨뜨린 변경 3종(서버 테스트 단언, 웹앱 jest 테스트, `server/`의 쓰지 않는 함수)을 하나씩 `--force-with-lease`로 올려 각 실행이 예상 단계에서 실패하는지 확인한다([research.md R11](research.md#r11-일부러-깨뜨린-변경으로-ci-실패-확인sc-002)). 확인 뒤 초안 PR을 닫고 원격·로컬 확인용 브랜치를 지운다. 실행 ID와 실패 단계를 verification.md에 적는다(SC-002)
+- [ ] T023 [US1] 사용자 승인 뒤 확인용 브랜치 `ci-check/004`와 작업 브랜치 기준 초안 PR로 깨뜨린 변경 3종(서버 테스트 단언, 웹앱 jest 테스트, `server/`의 쓰지 않는 함수)을 하나씩 `--force-with-lease`로 올려 각 실행이 예상 단계에서 실패하는지 확인한다([research.md R11](research.md#r11-일부러-깨뜨린-변경으로-ci-실패-확인sc-002)). 깨뜨린 테스트 두 종은 eslint·tsc·golangci-lint를 통과하는 형태로 쓴다. 올리기 전에 로컬에서 `make check-style`이 통과하고 해당 테스트만 실패하는지 확인해, 실패가 Check style 단계에서 먼저 나지 않게 한다. CI의 `concurrency`가 같은 ref의 진행 중 실행을 취소하므로, 각 실행이 끝나 결론이 `failure`로 확정된 것을 `gh run watch`·`gh run view`로 본 뒤에 다음 변경을 올린다. 결론이 `cancelled`면 확인으로 치지 않고 다시 실행한다. 확인 뒤 초안 PR을 닫고 원격·로컬 확인용 브랜치를 지운다. 실행 ID와 실패 단계를 verification.md에 적는다(SC-002)
 
 **Checkpoint**: US1 완료
 
@@ -114,7 +114,7 @@ description: "004 검증 환경 실행 태스크"
 - [ ] T026 requesting-code-review로 독립 리뷰 서브에이전트에 `master...HEAD` diff, spec·plan·contracts를 주고 명세 준수(FR-004 건너뜀 방지, FR-009 동작 불변, FR-011 권한·SHA)와 테스트 품질을 검토받는다. receiving-code-review로 Critical·Important를 검증해 고치고 검사를 다시 돌린다. 결과를 verification.md에 적는다
 - [ ] T027 verification-before-completion: [quickstart.md](quickstart.md) 1~9절을 다시 실행하고 SC-001~SC-008별 결과 표를 verification.md에 적는다. SC-006은 quickstart 6절 diff로 비테스트 변경이 lint 수정뿐인지 근거를 적는다. 실행하지 않은 항목은 미검증으로 적는다
 - [ ] T028 speckit-converge로 spec·plan·tasks와 구현의 차이를 확인한다. 남은 일은 새 태스크로 돌린다
-- [ ] T029 finishing-a-development-branch: 사용자 결정에 따라 `master`에 `--ff-only`로 반영(또는 PR rebase merge)하고, 승인 뒤 푸시한 다음 worktree를 정리한다
+- [ ] T029 finishing-a-development-branch: 사용자 결정에 따라 `master`에 `--ff-only`로 반영(또는 PR rebase merge)하고, 승인 뒤 푸시한다. 푸시로 시작된 `master`의 `CI` 실행 결과(`gh run list --branch master --workflow CI`)가 성공인지 확인해 verification.md에 적는다(FR-001의 `master` 반영 트리거). 그다음 worktree를 정리한다
 
 ---
 
