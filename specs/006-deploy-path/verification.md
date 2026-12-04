@@ -53,3 +53,24 @@
 - 메시지 대조([contracts/release-workflow.md](contracts/release-workflow.md#사전-검사-guard)): `invalid tag format`, `tag version … does not match plugin.json version …`, `tag commit … is not on origin/master`, `release … already exists`, `cannot check release` 모두 계약 표와 같다(앞에 `release guard:` 접두사)
 - `release.yml`: `checks`는 `needs: guard`, `release`는 `needs: [guard, checks]`라 `guard`가 실패하면 빌드·릴리스 작업이 실행되지 않는다
 - 실제 GitHub에서의 거부 확인은 T014의 "이미 있는 릴리스" 재실행 1종으로 한다
+
+## 전체 품질 게이트 (T011)
+
+| 명령 | 종료 코드 | 결과 | 기준선 대비 |
+|---|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 출력 없음 | 같음 |
+| `make check-style` | 0 | 0건 | 같음 |
+| `make test` | 0 | Go 3패키지 ok(`sqlstore`는 입력 불변으로 캐시 결과), jest 2 suites / 3 tests | 같음 |
+| `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` | 파일 이름만 버전 따라 바뀜 |
+| `bash .github/scripts/release-guard.test.sh` | 0 | `8 cases, 0 failures` | 새 검사 |
+| `node .specify/scripts/check-workflow-wiring.mjs` | 0 | `Workflow wiring OK` | 같음 |
+
+새 실패 0개.
+
+비밀값 검색(quickstart 7, SC-005): `git grep -nE 'MM_ADMIN_TOKEN=[^ ]|MM_ADMIN_PASSWORD=[^ ]|https?://[^ ]*:8065|secrets\.'`(지난 기능 명세 제외) 결과 3건. 모두 실제 값이 아니다.
+
+- `specs/006-deploy-path/quickstart.md`: 검색 명령 자체
+- `specs/006-deploy-path/tasks.md`: "`secrets.*`는 쓰지 않는다"는 규칙 문장
+- `webapp/package.json`: 원본부터 있던 로컬 개발 서버 주소(`localhost`)
+
+워크플로는 `secrets.*`를 쓰지 않고 Actions의 `github.token`만 쓴다. `spec-docs/deploy.md`의 주소·토큰은 자리 표시와 변수 이름뿐이다.
