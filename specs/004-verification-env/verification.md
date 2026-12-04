@@ -197,3 +197,7 @@ quickstart를 최신 커밋에서 다시 실행했다(테스트 DB: 임시 `post
 | SC-008 구성 검사 | 통과 | 로컬과 CI 모두 통과 |
 
 미검증: `master` 푸시 때의 CI 실행(FR-001의 `master` 트리거, 리뷰 2의 취소 규칙 변경)은 반영 뒤 T029에서 확인한다.
+
+### T028 converge
+
+speckit-converge(읽기 전용 판정): Converged. FR 11·SC 8·수용 시나리오 11·계획 결정 11·constitution 9개를 확인했다. 차이 0건이라 tasks.md에 Convergence 단계를 더하지 않았다. 남은 `master` 푸시 CI 확인은 T029에 있다.
