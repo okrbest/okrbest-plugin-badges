@@ -1,5 +1,301 @@
 [
     {
+        "id": "badges.server.command.badge.no_types",
+        "translation": "You cannot create badges from any type."
+    },
+    {
+        "id": "badges.server.command.clean.cannot_get_user",
+        "translation": "Cannot get user."
+    },
+    {
+        "id": "badges.server.command.clean.done",
+        "translation": "Clean"
+    },
+    {
+        "id": "badges.server.command.clean.not_admin",
+        "translation": "Only a system admin can clean the badges database."
+    },
+    {
+        "id": "badges.server.command.create.invalid_target",
+        "translation": "You can create either badge or type"
+    },
+    {
+        "id": "badges.server.command.create.missing_target",
+        "translation": "Specify what you want to create."
+    },
+    {
+        "id": "badges.server.command.create_type.no_permission",
+        "translation": "You have no permissions to create a badge type."
+    },
+    {
+        "id": "badges.server.command.edit.invalid_target",
+        "translation": "You can create either badge or type"
+    },
+    {
+        "id": "badges.server.command.edit.missing_target",
+        "translation": "Specify what you want to create."
+    },
+    {
+        "id": "badges.server.command.edit_badge.missing_id",
+        "translation": "You must set the badge ID"
+    },
+    {
+        "id": "badges.server.command.edit_badge.no_permission",
+        "translation": "you cannot edit this badge"
+    },
+    {
+        "id": "badges.server.command.edit_type.cannot_edit",
+        "translation": "you cannot edit this type"
+    },
+    {
+        "id": "badges.server.command.edit_type.missing_id",
+        "translation": "You must provide a type id"
+    },
+    {
+        "id": "badges.server.command.edit_type.no_permission",
+        "translation": "You have no permissions to edit a badge type."
+    },
+    {
+        "id": "badges.server.command.error",
+        "translation": "__Error: %s__"
+    },
+    {
+        "id": "badges.server.command.grant.cannot_grant",
+        "translation": "You cannot grant that badge"
+    },
+    {
+        "id": "badges.server.command.grant.done",
+        "translation": "Granted"
+    },
+    {
+        "id": "badges.server.command.grant.no_permission",
+        "translation": "you have no permissions to grant this badge"
+    },
+    {
+        "id": "badges.server.command.help",
+        "translation": "Available Commands:\n"
+    },
+    {
+        "id": "badges.server.command.subscription.create_no_permission",
+        "translation": "You cannot create subscriptions"
+    },
+    {
+        "id": "badges.server.command.subscription.created",
+        "translation": "Granted"
+    },
+    {
+        "id": "badges.server.command.subscription.delete_no_permission",
+        "translation": "You cannot create subscriptions"
+    },
+    {
+        "id": "badges.server.command.subscription.invalid_action",
+        "translation": "You can either create or delete subscriptions"
+    },
+    {
+        "id": "badges.server.command.subscription.missing_action",
+        "translation": "Specify what you want to do."
+    },
+    {
+        "id": "badges.server.command.subscription.removed",
+        "translation": "Removed"
+    },
+    {
+        "id": "badges.server.command.ungrant.done",
+        "translation": "Badge `%s` removed from @%s."
+    },
+    {
+        "id": "badges.server.command.ungrant.missing_flags",
+        "translation": "Both --user and --badge flags are required. Usage: /badges ungrant --user @username --badge badgeID"
+    },
+    {
+        "id": "badges.server.command.ungrant.no_match",
+        "translation": "no grant found matching the given filters"
+    },
+    {
+        "id": "badges.server.command.ungrant.no_permission",
+        "translation": "you have no permissions to remove this badge"
+    },
+    {
+        "id": "badges.server.dialog.badge.delete",
+        "translation": "Delete badge"
+    },
+    {
+        "id": "badges.server.dialog.badge.delete_help",
+        "translation": "WARNING: Checking this will remove this badge permanently."
+    },
+    {
+        "id": "badges.server.dialog.badge.description",
+        "translation": "Description"
+    },
+    {
+        "id": "badges.server.dialog.badge.image",
+        "translation": "Image"
+    },
+    {
+        "id": "badges.server.dialog.badge.image_help",
+        "translation": "Insert a emoticon name"
+    },
+    {
+        "id": "badges.server.dialog.badge.multiple",
+        "translation": "Multiple"
+    },
+    {
+        "id": "badges.server.dialog.badge.multiple_help",
+        "translation": "Whether the badge can be granted multiple times"
+    },
+    {
+        "id": "badges.server.dialog.common.create",
+        "translation": "Create"
+    },
+    {
+        "id": "badges.server.dialog.common.edit",
+        "translation": "Edit"
+    },
+    {
+        "id": "badges.server.dialog.common.name",
+        "translation": "Name"
+    },
+    {
+        "id": "badges.server.dialog.common.type",
+        "translation": "Type"
+    },
+    {
+        "id": "badges.server.dialog.create_badge.title",
+        "translation": "Create badge"
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.introduction",
+        "translation": "Introduce the badge type you want to subscribe to this channel."
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.submit",
+        "translation": "Add"
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.title",
+        "translation": "Create subscription"
+    },
+    {
+        "id": "badges.server.dialog.create_type.title",
+        "translation": "Create type"
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.introduction",
+        "translation": "Introduce the badge type you want to remove from this channel."
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.submit",
+        "translation": "Remove"
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.title",
+        "translation": "Delete subscription"
+    },
+    {
+        "id": "badges.server.dialog.edit_badge.title",
+        "translation": "Edit badge"
+    },
+    {
+        "id": "badges.server.dialog.edit_type.title",
+        "translation": "Edit type"
+    },
+    {
+        "id": "badges.server.dialog.grant.badge",
+        "translation": "Badge"
+    },
+    {
+        "id": "badges.server.dialog.grant.introduction",
+        "translation": "Grant badge to @%s"
+    },
+    {
+        "id": "badges.server.dialog.grant.notify_here",
+        "translation": "Notify on this channel"
+    },
+    {
+        "id": "badges.server.dialog.grant.notify_here_help",
+        "translation": "If you mark this, the bot will send a message to this channel notifying that you granted this badge to this person."
+    },
+    {
+        "id": "badges.server.dialog.grant.reason",
+        "translation": "Reason"
+    },
+    {
+        "id": "badges.server.dialog.grant.reason_help",
+        "translation": "Reason why you are granting this badge. This will be seen by the user, and wherever this grant notification is shown (e.g. subscriptions)."
+    },
+    {
+        "id": "badges.server.dialog.grant.submit",
+        "translation": "Grant"
+    },
+    {
+        "id": "badges.server.dialog.grant.title",
+        "translation": "Grant badge"
+    },
+    {
+        "id": "badges.server.dialog.grant.user",
+        "translation": "User"
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_create",
+        "translation": "Can create allowlist"
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_create_help",
+        "translation": "Fill the usernames separated by comma (,) of the people that can create badges of this type."
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_grant",
+        "translation": "Can grant allowlist"
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_grant_help",
+        "translation": "Fill the usernames separated by comma (,) of the people that can grant badges of this type."
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_placeholder",
+        "translation": "user-1, user-2, user-3"
+    },
+    {
+        "id": "badges.server.dialog.type.delete",
+        "translation": "Remove type"
+    },
+    {
+        "id": "badges.server.dialog.type.delete_help",
+        "translation": "WARNING: checking this will remove this type and all associated badges permanently."
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_create",
+        "translation": "Everyone can create badge"
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_create_help",
+        "translation": "Whether any user can create a badge of this type"
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_grant",
+        "translation": "Everyone can grant badge"
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_grant_help",
+        "translation": "Whether any user can grant a badge of this type"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.grant",
+        "translation": "Grant"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.grant_help",
+        "translation": "Select the specific grant to remove"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.submit",
+        "translation": "Remove"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.title",
+        "translation": "Select grant to remove"
+    },
+    {
         "id": "badges.server.error.badge_not_found",
         "translation": "badge not found"
     },
@@ -30,5 +326,13 @@
     {
         "id": "badges.server.error.type_not_found",
         "translation": "type not found"
+    },
+    {
+        "id": "badges.server.error.unknown",
+        "translation": "An unknown error occurred. Please talk to your system administrator for help."
+    },
+    {
+        "id": "badges.server.error.user_not_found",
+        "translation": "Error getting user %s."
     }
 ]

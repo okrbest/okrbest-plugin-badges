@@ -1,5 +1,301 @@
 [
     {
+        "id": "badges.server.command.badge.no_types",
+        "translation": "뱃지를 만들 수 있는 유형이 없습니다."
+    },
+    {
+        "id": "badges.server.command.clean.cannot_get_user",
+        "translation": "사용자 정보를 가져올 수 없습니다."
+    },
+    {
+        "id": "badges.server.command.clean.done",
+        "translation": "정리했습니다."
+    },
+    {
+        "id": "badges.server.command.clean.not_admin",
+        "translation": "시스템 관리자만 뱃지 데이터베이스를 정리할 수 있습니다."
+    },
+    {
+        "id": "badges.server.command.create.invalid_target",
+        "translation": "badge 또는 type만 만들 수 있습니다"
+    },
+    {
+        "id": "badges.server.command.create.missing_target",
+        "translation": "만들 대상을 지정하세요(badge 또는 type)."
+    },
+    {
+        "id": "badges.server.command.create_type.no_permission",
+        "translation": "뱃지 유형을 만들 권한이 없습니다."
+    },
+    {
+        "id": "badges.server.command.edit.invalid_target",
+        "translation": "badge 또는 type만 수정할 수 있습니다"
+    },
+    {
+        "id": "badges.server.command.edit.missing_target",
+        "translation": "수정할 대상을 지정하세요(badge 또는 type)."
+    },
+    {
+        "id": "badges.server.command.edit_badge.missing_id",
+        "translation": "뱃지 ID를 지정하세요"
+    },
+    {
+        "id": "badges.server.command.edit_badge.no_permission",
+        "translation": "이 뱃지를 수정할 권한이 없습니다"
+    },
+    {
+        "id": "badges.server.command.edit_type.cannot_edit",
+        "translation": "이 유형을 수정할 권한이 없습니다"
+    },
+    {
+        "id": "badges.server.command.edit_type.missing_id",
+        "translation": "유형 ID를 지정하세요"
+    },
+    {
+        "id": "badges.server.command.edit_type.no_permission",
+        "translation": "뱃지 유형을 수정할 권한이 없습니다."
+    },
+    {
+        "id": "badges.server.command.error",
+        "translation": "__오류: %s__"
+    },
+    {
+        "id": "badges.server.command.grant.cannot_grant",
+        "translation": "그 뱃지는 부여할 수 없습니다"
+    },
+    {
+        "id": "badges.server.command.grant.done",
+        "translation": "부여했습니다"
+    },
+    {
+        "id": "badges.server.command.grant.no_permission",
+        "translation": "이 뱃지를 부여할 권한이 없습니다"
+    },
+    {
+        "id": "badges.server.command.help",
+        "translation": "사용 가능한 명령:\n"
+    },
+    {
+        "id": "badges.server.command.subscription.create_no_permission",
+        "translation": "구독을 추가할 권한이 없습니다"
+    },
+    {
+        "id": "badges.server.command.subscription.created",
+        "translation": "구독을 추가했습니다"
+    },
+    {
+        "id": "badges.server.command.subscription.delete_no_permission",
+        "translation": "구독을 삭제할 권한이 없습니다"
+    },
+    {
+        "id": "badges.server.command.subscription.invalid_action",
+        "translation": "구독은 create 또는 remove만 할 수 있습니다"
+    },
+    {
+        "id": "badges.server.command.subscription.missing_action",
+        "translation": "할 작업을 지정하세요(create 또는 remove)."
+    },
+    {
+        "id": "badges.server.command.subscription.removed",
+        "translation": "구독을 삭제했습니다"
+    },
+    {
+        "id": "badges.server.command.ungrant.done",
+        "translation": "@%[2]s님의 `%[1]s` 뱃지를 회수했습니다."
+    },
+    {
+        "id": "badges.server.command.ungrant.missing_flags",
+        "translation": "--user와 --badge 옵션이 모두 필요합니다. 사용법: /badges ungrant --user @username --badge badgeID"
+    },
+    {
+        "id": "badges.server.command.ungrant.no_match",
+        "translation": "조건에 맞는 부여 기록이 없습니다"
+    },
+    {
+        "id": "badges.server.command.ungrant.no_permission",
+        "translation": "이 뱃지를 회수할 권한이 없습니다"
+    },
+    {
+        "id": "badges.server.dialog.badge.delete",
+        "translation": "뱃지 삭제"
+    },
+    {
+        "id": "badges.server.dialog.badge.delete_help",
+        "translation": "경고: 선택하면 이 뱃지가 영구히 삭제됩니다."
+    },
+    {
+        "id": "badges.server.dialog.badge.description",
+        "translation": "설명"
+    },
+    {
+        "id": "badges.server.dialog.badge.image",
+        "translation": "이미지"
+    },
+    {
+        "id": "badges.server.dialog.badge.image_help",
+        "translation": "이모지 이름을 입력하세요"
+    },
+    {
+        "id": "badges.server.dialog.badge.multiple",
+        "translation": "중복 부여"
+    },
+    {
+        "id": "badges.server.dialog.badge.multiple_help",
+        "translation": "같은 사용자에게 여러 번 부여할 수 있는지 여부"
+    },
+    {
+        "id": "badges.server.dialog.common.create",
+        "translation": "만들기"
+    },
+    {
+        "id": "badges.server.dialog.common.edit",
+        "translation": "수정"
+    },
+    {
+        "id": "badges.server.dialog.common.name",
+        "translation": "이름"
+    },
+    {
+        "id": "badges.server.dialog.common.type",
+        "translation": "유형"
+    },
+    {
+        "id": "badges.server.dialog.create_badge.title",
+        "translation": "뱃지 만들기"
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.introduction",
+        "translation": "이 채널에서 구독할 뱃지 유형을 선택하세요."
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.submit",
+        "translation": "추가"
+    },
+    {
+        "id": "badges.server.dialog.create_subscription.title",
+        "translation": "구독 추가"
+    },
+    {
+        "id": "badges.server.dialog.create_type.title",
+        "translation": "유형 만들기"
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.introduction",
+        "translation": "이 채널에서 구독을 삭제할 뱃지 유형을 선택하세요."
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.submit",
+        "translation": "삭제"
+    },
+    {
+        "id": "badges.server.dialog.delete_subscription.title",
+        "translation": "구독 삭제"
+    },
+    {
+        "id": "badges.server.dialog.edit_badge.title",
+        "translation": "뱃지 수정"
+    },
+    {
+        "id": "badges.server.dialog.edit_type.title",
+        "translation": "유형 수정"
+    },
+    {
+        "id": "badges.server.dialog.grant.badge",
+        "translation": "뱃지"
+    },
+    {
+        "id": "badges.server.dialog.grant.introduction",
+        "translation": "@%s님에게 뱃지 부여"
+    },
+    {
+        "id": "badges.server.dialog.grant.notify_here",
+        "translation": "이 채널에 알리기"
+    },
+    {
+        "id": "badges.server.dialog.grant.notify_here_help",
+        "translation": "선택하면 봇이 이 채널에 이 사용자에게 뱃지를 부여했다는 메시지를 보냅니다."
+    },
+    {
+        "id": "badges.server.dialog.grant.reason",
+        "translation": "사유"
+    },
+    {
+        "id": "badges.server.dialog.grant.reason_help",
+        "translation": "이 뱃지를 부여하는 사유입니다. 받는 사용자와 부여 알림이 표시되는 곳(예: 구독 채널)에 보입니다."
+    },
+    {
+        "id": "badges.server.dialog.grant.submit",
+        "translation": "부여"
+    },
+    {
+        "id": "badges.server.dialog.grant.title",
+        "translation": "뱃지 부여"
+    },
+    {
+        "id": "badges.server.dialog.grant.user",
+        "translation": "사용자"
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_create",
+        "translation": "뱃지를 만들 수 있는 사용자"
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_create_help",
+        "translation": "이 유형의 뱃지를 만들 수 있는 사용자 이름을 쉼표(,)로 구분해 입력하세요."
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_grant",
+        "translation": "뱃지를 부여할 수 있는 사용자"
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_can_grant_help",
+        "translation": "이 유형의 뱃지를 부여할 수 있는 사용자 이름을 쉼표(,)로 구분해 입력하세요."
+    },
+    {
+        "id": "badges.server.dialog.type.allowlist_placeholder",
+        "translation": "user-1, user-2, user-3"
+    },
+    {
+        "id": "badges.server.dialog.type.delete",
+        "translation": "유형 삭제"
+    },
+    {
+        "id": "badges.server.dialog.type.delete_help",
+        "translation": "경고: 선택하면 이 유형과 연결된 모든 뱃지가 영구히 삭제됩니다."
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_create",
+        "translation": "모든 사용자가 뱃지 만들기 가능"
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_create_help",
+        "translation": "모든 사용자가 이 유형의 뱃지를 만들 수 있는지 여부"
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_grant",
+        "translation": "모든 사용자가 뱃지 부여 가능"
+    },
+    {
+        "id": "badges.server.dialog.type.everyone_can_grant_help",
+        "translation": "모든 사용자가 이 유형의 뱃지를 부여할 수 있는지 여부"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.grant",
+        "translation": "부여 기록"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.grant_help",
+        "translation": "회수할 부여 기록을 선택하세요"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.submit",
+        "translation": "회수"
+    },
+    {
+        "id": "badges.server.dialog.ungrant.title",
+        "translation": "회수할 부여 기록 선택"
+    },
+    {
         "id": "badges.server.error.badge_not_found",
         "translation": "뱃지를 찾을 수 없습니다"
     },
@@ -30,5 +326,13 @@
     {
         "id": "badges.server.error.type_not_found",
         "translation": "유형을 찾을 수 없습니다"
+    },
+    {
+        "id": "badges.server.error.unknown",
+        "translation": "알 수 없는 오류가 발생했습니다. 시스템 관리자에게 문의하세요."
+    },
+    {
+        "id": "badges.server.error.user_not_found",
+        "translation": "사용자를 찾을 수 없습니다: %s"
     }
 ]
