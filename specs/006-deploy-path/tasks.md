@@ -168,7 +168,7 @@ description: "006 배포 경로 실행 태스크"
   - 범위: `master..HEAD` diff, spec, contracts.
   - 중점: FR-002 게이트 단일화, FR-005 덮어쓰기, FR-008 권한, 스크립트 인젝션, FR-009 비밀값, 문서 정확성.
   - receiving-code-review로 Critical·Important를 고치고 다시 검사한다. 고친 결과와 미루는 Minor는 verification.md에 적는다.
-- [ ] T013 PR을 만들고 CI를 확인한다(quickstart 4). PR 생성은 사용자 승인 뒤에 한다.
+- [X] T013 PR을 만들고 CI를 확인한다(quickstart 4). PR 생성은 사용자 승인 뒤에 한다.
   - `checks`(검사 스크립트 테스트 단계 실행, 산출물 업로드 건너뜀)와 `Workflow wiring`이 통과하는지 확인한다.
   - PR 실행에서 `Release` 워크플로가 시작되지 않았는지 확인한다(FR-001).
   - PR 번호와 결과를 verification.md에 적는다.

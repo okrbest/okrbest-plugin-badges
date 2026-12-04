@@ -119,3 +119,14 @@ I1 수정 TDD(`release-publish.test.sh`):
 | actionlint + shellcheck | 0건 |
 | `release-guard.test.sh` | 8/0 |
 | 워크플로 구조 검사 | 쓰기 권한은 `release`만, `run:` 표현식 0건, 외부 Actions 모두 해시 고정 |
+
+## PR 검사 (T013, quickstart 4)
+
+PR #6(https://github.com/okrbest/okrbest-plugin-badges/pull/6), 커밋 `f8403d5` 기준. 기록 커밋을 추가하면 같은 검사가 다시 돈다.
+
+| 확인 | 결과 |
+|---|---|
+| `CI` / `checks`(pull_request) | 성공(2분 35초). `Release script tests` 단계 성공, 러너 로그에 `8 cases, 0 failures`와 `6 cases, 0 failures`가 찍혔다. 러너에 Git 사용자 정보가 없어도 동작한다 |
+| `Upload bundle` 단계 | `skipped`(PR에서는 입력이 거짓) |
+| `Workflow wiring` | 성공 |
+| `Release` 워크플로 | 이 브랜치의 실행 목록에 없다. PR·브랜치 푸시에서는 시작되지 않는다(FR-001) |
