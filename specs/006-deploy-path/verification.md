@@ -35,3 +35,14 @@
 | 이름은 0.3.0인데 안의 매니페스트가 0.2.2 | 1 | `bundle manifest is com.okrbest.badges 0.2.2, want ... 0.3.0` |
 
 - 릴리스 생성 단계(`gh release create --draft` → `gh release edit --draft=false`)는 실제 저장소에 쓰므로 로컬에서 실행하지 않았다. T014의 실제 실행으로 확인한다
+
+## 로컬 확인 (T007, quickstart 2·3)
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| actionlint v1.7.12(`go run`, 캐시는 scratch) | 0 | 워크플로 3개 0건. shellcheck 0.11.0(`uvx --from shellcheck-py`, 캐시 scratch)을 붙여 `run:` 셸 검사도 포함 |
+| `shellcheck .github/scripts/*.sh` | 0 | 처음에 테스트 스크립트 SC2164(설정 서브셸의 `cd` 실패 처리) 1건 → 서브셸에 `set -e` 추가 후 0건, 테스트 다시 `8 cases, 0 failures` |
+| `make apply` 후 `git diff --exit-code server/manifest.go` | 0 | 커밋된 생성 파일이 최신 |
+| `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` |
+| 번들 안 `com.okrbest.badges/plugin.json` | - | `com.okrbest.badges 0.3.0`, `release_notes_url` = 이 저장소 `v0.3.0` |
+| 워크플로 구조 검사(YAML 파싱) | - | 최상위 권한 `contents: read`. 쓰기는 `release` 작업만. 세 워크플로의 `run:`에 `${{ }}` 0건. 외부 Actions 모두 커밋 해시 고정 |

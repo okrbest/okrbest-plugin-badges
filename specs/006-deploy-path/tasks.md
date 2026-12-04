@@ -109,7 +109,7 @@ description: "006 배포 경로 실행 태스크"
   - `homepage_url`·`support_url`·`release_notes_url`을 `https://github.com/okrbest/okrbest-plugin-badges`(…`/issues`, …`/releases/tag/v0.3.0`)로 바꾼다.
   - `make apply`로 `server/manifest.go`를 다시 만들고, 직접 고치지 않는다.
   - 커밋: `chore(006): bump version to 0.3.0 and point manifest links to this repository`.
-- [ ] T007 [US1] 로컬 확인(quickstart 2·3).
+- [X] T007 [US1] 로컬 확인(quickstart 2·3).
   - scratch `GOMODCACHE`·`GOCACHE`로 actionlint v1.7.12를 실행한다. 출력이 없어야 하고, shellcheck가 없으면 그 사실도 적는다.
   - 다음을 검토한다: `release.yml`의 작업별 권한(쓰기는 `release`뿐), `run:`의 표현식 직접 사용 0건, 고정 해시.
   - `make apply && git diff --exit-code server/manifest.go`를 실행한다.
