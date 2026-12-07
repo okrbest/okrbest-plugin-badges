@@ -51,5 +51,21 @@
     "rr.admin.not_member": "You don't have permission to see this team's recognition settings.",
     "rr.admin.load_error": "Couldn't load the recognition settings.",
     "rr.admin.retry": "Try again",
-    "rr.admin.menu": "Recognition settings"
+    "rr.admin.menu": "Recognition settings",
+    "rr.settings.admin_only": "Only team admins can change the recognition settings.",
+    "rr.settings.channel.help": "Leave it empty to post recognition in the channel it was sent from.",
+    "rr.settings.channel.invalid.archived": "This channel is archived, so it can't be used. Choose another channel.",
+    "rr.settings.channel.invalid.not_found": "This channel can't be found. Choose another channel.",
+    "rr.settings.channel.invalid.not_public": "This channel is private, so it can't be used. Choose a public channel.",
+    "rr.settings.channel.invalid.other_team": "This channel belongs to another team. Choose a channel in this team.",
+    "rr.settings.channel.label": "Recognition channel",
+    "rr.settings.channel.none": "None",
+    "rr.settings.last_changed": "Last changed by {name} · {date} {time}",
+    "rr.settings.no_results": "No matches.",
+    "rr.settings.save": "Save",
+    "rr.settings.save_error": "Couldn't save. Try again.",
+    "rr.settings.saved": "Saved",
+    "rr.settings.saving": "Saving…",
+    "rr.settings.timezone.help": "Scheduled notices such as the weekly summary follow this time zone.",
+    "rr.settings.timezone.label": "Time zone"
 }

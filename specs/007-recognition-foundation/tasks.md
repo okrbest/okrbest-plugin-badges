@@ -94,7 +94,7 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T009 [US1] 설정 API를 구현한다.
   - `server/recognition_api.go`에 핸들러와 채널 유효성 계산(research R3)을 두고, `server/api.go`에 경로 두 개를 등록한다.
   - T008이 통과하는지 본다. 커밋: `feat(server): add team recognition settings API`.
-- [ ] T010 [US1] 설정 탭을 TDD로 만든다.
+- [X] T010 [US1] 설정 탭을 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_admin/settings_tab.test.tsx`: 기본값 표시, 무효 채널 안내(이유별 문구, 아이콘+글), 마지막 변경 표시, 저장 버튼 비활성(변경 없음), 저장 중·저장 완료·검증 오류(`aria-invalid`, `aria-describedby`) 렌더링. RED를 본다.
   - `webapp/src/components/recognition_admin/settings_tab.tsx`:
     - 채널 선택: `Client4.autocompleteChannels`로 검색하고 공개·보관되지 않은 채널만 보인다. "선택 안 함"을 둔다(research R4).

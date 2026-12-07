@@ -1,0 +1,124 @@
+import React from 'react';
+
+import {SettingsForm, timezoneLabel, timezoneOptions} from './settings_tab';
+import {render} from './test_utils';
+
+type FormProps = React.ComponentProps<typeof SettingsForm>;
+
+function form(props: Partial<FormProps> = {}, locale = 'ko') {
+    return render(
+        <SettingsForm
+            canManage={true}
+            channel={null}
+            savedChannel={null}
+            channelOptions={[]}
+            onChannelQuery={jest.fn()}
+            onChannelSelect={jest.fn()}
+            timezone='Asia/Seoul'
+            timezoneChoices={['Asia/Seoul', 'UTC']}
+            onTimezoneSelect={jest.fn()}
+            dirty={false}
+            saveState='idle'
+            fieldErrors={{}}
+            lastChanged={null}
+            onSave={jest.fn()}
+            {...props}
+        />,
+        locale,
+    );
+}
+
+const saveButton = (html: string) => html.match(/<button[^>]*type="submit"[^>]*>/)?.[0] ?? '';
+
+describe('settings form', () => {
+    test('shows the defaults with help text tied to each field', () => {
+        const html = form();
+        expect(html).toContain('조직 칭찬 채널');
+        expect(html).toContain('선택 안 함');
+        expect(html).toContain('비워 두면 칭찬을 보낸 채널에 올라가요.');
+        expect(html).toContain('표준 시간대');
+        expect(html).toContain('Asia/Seoul');
+        expect(html).toContain('주간 요약 같은 정기 알림의 기준 시각이에요.');
+        expect(html).toMatch(/role="combobox"[^>]*aria-describedby="rr-settings-channel-help"|aria-describedby="rr-settings-channel-help"[^>]*role="combobox"/);
+        expect(html).not.toContain('마지막 변경');
+    });
+
+    test('explains why a saved channel cannot be used, with an icon and words', () => {
+        const reasons: Array<[string, string]> = [
+            ['archived', '보관되어'],
+            ['not_public', '비공개'],
+            ['other_team', '다른 팀'],
+            ['not_found', '찾을 수 없어요'],
+        ];
+        for (const [reason, words] of reasons) {
+            const saved = {id: 'c1', display_name: reason === 'not_found' ? '' : '칭찬', name: 'praise', valid: false, invalid_reason: reason as 'archived'};
+            const html = form({channel: {id: 'c1', label: '칭찬'}, savedChannel: saved});
+            expect(html).toContain(words);
+            expect(html).toContain('<svg');
+            expect(html).toContain('RecognitionAdmin__fieldError');
+        }
+    });
+
+    test('does not warn once another channel is chosen', () => {
+        const saved = {id: 'c1', display_name: '칭찬', name: 'praise', valid: false, invalid_reason: 'archived' as const};
+        const html = form({channel: {id: 'c2', label: '새 채널'}, savedChannel: saved, dirty: true});
+        expect(html).not.toContain('보관되어');
+    });
+
+    test('shows who changed the settings last', () => {
+        const html = form({lastChanged: {by: '민지', at: Date.UTC(2026, 11, 7, 1, 20)}});
+        expect(html).toContain('마지막 변경');
+        expect(html).toContain('민지');
+    });
+
+    test('allows saving only after a change', () => {
+        expect(saveButton(form())).toContain('disabled');
+        expect(saveButton(form({dirty: true}))).not.toContain('disabled');
+    });
+
+    test('shows saving and saved states in a status region', () => {
+        let html = form({dirty: true, saveState: 'saving'});
+        expect(saveButton(html)).toContain('disabled');
+        expect(html).toContain('저장 중…');
+        expect(html).toContain('role="status"');
+
+        html = form({saveState: 'saved'});
+        expect(html).toContain('저장했어요');
+        expect(html).toContain('<svg');
+
+        html = form({dirty: true, saveState: 'error'});
+        expect(html).toContain('저장하지 못했어요. 다시 시도하세요.');
+    });
+
+    test('marks a field the server rejected', () => {
+        const html = form({dirty: true, fieldErrors: {timezone: '시간대 이름이 올바르지 않아요.'}});
+        expect(html).toContain('시간대 이름이 올바르지 않아요.');
+        expect(html).toMatch(/id="rr-settings-timezone"[^>]*aria-invalid="true"|aria-invalid="true"[^>]*id="rr-settings-timezone"/);
+        expect(html).toContain('rr-settings-timezone-error');
+    });
+
+    test('tells a member that only team admins can change the settings', () => {
+        const html = form({canManage: false});
+        expect(html).toContain('팀 관리자만 칭찬 설정을 바꿀 수 있어요.');
+        expect(html).not.toContain('type="submit"');
+    });
+
+    test('renders in English', () => {
+        const html = form({}, 'en');
+        expect(html).toContain('Recognition channel');
+        expect(html).toContain('Time zone');
+    });
+});
+
+describe('time zones', () => {
+    test('labels a zone with its UTC offset', () => {
+        expect(timezoneLabel('Asia/Seoul', new Date(Date.UTC(2026, 0, 1)))).toBe('(UTC+09:00) Asia/Seoul');
+        expect(timezoneLabel('UTC', new Date(Date.UTC(2026, 0, 1)))).toBe('(UTC+00:00) UTC');
+    });
+
+    test('falls back to the saved zone, Seoul and UTC', () => {
+        expect(timezoneOptions('Europe/Berlin', undefined)).toEqual(['Europe/Berlin', 'Asia/Seoul', 'UTC']);
+        expect(timezoneOptions('UTC', undefined)).toEqual(['UTC', 'Asia/Seoul']);
+        expect(timezoneOptions('Asia/Seoul', () => ['Asia/Seoul', 'Europe/Berlin'])).toEqual(['Asia/Seoul', 'Europe/Berlin', 'UTC']);
+    });
+});

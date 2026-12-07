@@ -51,5 +51,21 @@
     "rr.admin.not_member": "이 팀의 칭찬 설정을 볼 권한이 없어요.",
     "rr.admin.load_error": "칭찬 설정을 불러오지 못했어요.",
     "rr.admin.retry": "다시 시도",
-    "rr.admin.menu": "칭찬 관리"
+    "rr.admin.menu": "칭찬 관리",
+    "rr.settings.admin_only": "팀 관리자만 칭찬 설정을 바꿀 수 있어요.",
+    "rr.settings.channel.help": "비워 두면 칭찬을 보낸 채널에 올라가요.",
+    "rr.settings.channel.invalid.archived": "이 채널은 보관되어 쓸 수 없어요. 다른 채널을 고르세요.",
+    "rr.settings.channel.invalid.not_found": "이 채널을 찾을 수 없어요. 다른 채널을 고르세요.",
+    "rr.settings.channel.invalid.not_public": "이 채널은 비공개라 쓸 수 없어요. 공개 채널을 고르세요.",
+    "rr.settings.channel.invalid.other_team": "이 채널은 다른 팀에 있어요. 이 팀의 채널을 고르세요.",
+    "rr.settings.channel.label": "조직 칭찬 채널",
+    "rr.settings.channel.none": "선택 안 함",
+    "rr.settings.last_changed": "마지막 변경: {name} · {date} {time}",
+    "rr.settings.no_results": "찾는 항목이 없어요.",
+    "rr.settings.save": "저장",
+    "rr.settings.save_error": "저장하지 못했어요. 다시 시도하세요.",
+    "rr.settings.saved": "저장했어요",
+    "rr.settings.saving": "저장 중…",
+    "rr.settings.timezone.help": "주간 요약 같은 정기 알림의 기준 시각이에요.",
+    "rr.settings.timezone.label": "표준 시간대"
 }

@@ -1,0 +1,428 @@
+import type Client from 'client/api';
+import {RecognitionApiError} from 'client/api';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {FormattedDate, FormattedMessage, FormattedTime, useIntl} from 'react-intl';
+
+import {Client4} from 'mattermost-redux/client';
+
+import type {RecognitionChannel, TeamRecognitionSettings} from 'types/recognition';
+
+import Combobox from './combobox';
+import type {ComboboxOption} from './combobox';
+import Icon from './icons';
+
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+export type ChannelChoice = {
+    id: string;
+    label: string;
+};
+
+type FieldErrors = {
+    channel?: string;
+    timezone?: string;
+};
+
+const DEFAULT_TIMEZONE = 'Asia/Seoul';
+const MAX_TIMEZONE_OPTIONS = 100;
+
+// timezoneLabel shows a zone with its current offset, like "(UTC+09:00) Asia/Seoul".
+export function timezoneLabel(zone: string, at: Date = new Date()): string {
+    let offset = '+00:00';
+    try {
+        const part = new Intl.DateTimeFormat('en-US', {timeZone: zone, timeZoneName: 'longOffset'}).
+            formatToParts(at).
+            find((p) => p.type === 'timeZoneName')?.value ?? '';
+        const match = part.match(/[+-]\d{2}:\d{2}/);
+        if (match) {
+            offset = match[0];
+        }
+    } catch {
+        return zone;
+    }
+    return `(UTC${offset}) ${zone}`;
+}
+
+// timezoneOptions lists the zones to offer. Without the browser's list it offers the
+// saved zone, Seoul and UTC (research R5); the server checks the name either way.
+export function timezoneOptions(saved: string, supported: (() => string[]) | undefined): string[] {
+    const zones = supported ? supported() : [DEFAULT_TIMEZONE];
+    const out = zones.includes(saved) ? [...zones] : [saved, ...zones];
+    if (!out.includes('UTC')) {
+        out.push('UTC');
+    }
+    return out.filter((z, i) => z && out.indexOf(z) === i);
+}
+
+function browserTimezones(): (() => string[]) | undefined {
+    const intl = Intl as unknown as {supportedValuesOf?: (key: string) => string[]};
+    if (typeof intl.supportedValuesOf !== 'function') {
+        return undefined;
+    }
+    return () => intl.supportedValuesOf!('timeZone');
+}
+
+const INVALID_CHANNEL: Record<Exclude<RecognitionChannel['invalid_reason'], ''>, {id: string; defaultMessage: string}> = {
+    not_found: {id: 'rr.settings.channel.invalid.not_found', defaultMessage: "This channel can't be found. Choose another channel."},
+    other_team: {id: 'rr.settings.channel.invalid.other_team', defaultMessage: 'This channel belongs to another team. Choose a channel in this team.'},
+    not_public: {id: 'rr.settings.channel.invalid.not_public', defaultMessage: "This channel is private, so it can't be used. Choose a public channel."},
+    archived: {id: 'rr.settings.channel.invalid.archived', defaultMessage: "This channel is archived, so it can't be used. Choose another channel."},
+};
+
+type FormProps = {
+    canManage: boolean;
+
+    // channel is the channel picked in the form, or null for none.
+    channel: ChannelChoice | null;
+
+    // savedChannel is the saved channel as the server describes it.
+    savedChannel: RecognitionChannel | null;
+    channelOptions: ComboboxOption[];
+    onChannelQuery: (query: string) => void;
+    onChannelSelect: (choice: ChannelChoice | null) => void;
+    timezone: string;
+    timezoneChoices: string[];
+    onTimezoneSelect: (zone: string) => void;
+    dirty: boolean;
+    saveState: SaveState;
+    fieldErrors: FieldErrors;
+    lastChanged: {by: string; at: number} | null;
+    onSave: () => void;
+};
+
+const ids = {
+    channel: 'rr-settings-channel',
+    channelHelp: 'rr-settings-channel-help',
+    channelError: 'rr-settings-channel-error',
+    timezone: 'rr-settings-timezone',
+    timezoneHelp: 'rr-settings-timezone-help',
+    timezoneError: 'rr-settings-timezone-error',
+};
+
+const FieldError = ({id, children}: {id: string; children: React.ReactNode}) => (
+    <p
+        id={id}
+        className='RecognitionAdmin__fieldError'
+    >
+        <Icon name='alert'/>
+        <span>{children}</span>
+    </p>
+);
+
+// SettingsForm shows a team's recognition settings. It holds no data of its own.
+export const SettingsForm = (props: FormProps) => {
+    const intl = useIntl();
+    const [timezoneQuery, setTimezoneQuery] = useState('');
+
+    const timezoneComboOptions = useMemo(() => {
+        const q = timezoneQuery.trim().toLowerCase();
+        const all = props.timezoneChoices.map((z) => ({value: z, label: timezoneLabel(z)}));
+        const matched = q ? all.filter((o) => o.label.toLowerCase().includes(q)) : all;
+        return matched.slice(0, MAX_TIMEZONE_OPTIONS);
+    }, [props.timezoneChoices, timezoneQuery]);
+
+    if (!props.canManage) {
+        return (
+            <p className='RecognitionAdmin__notice'>
+                <FormattedMessage
+                    id='rr.settings.admin_only'
+                    defaultMessage='Only team admins can change the recognition settings.'
+                />
+            </p>
+        );
+    }
+
+    const noneLabel = intl.formatMessage({id: 'rr.settings.channel.none', defaultMessage: 'None'});
+    const channelOptions: ComboboxOption[] = [{value: '', label: noneLabel}, ...props.channelOptions];
+
+    const saved = props.savedChannel;
+    const invalidReason = saved && !saved.valid && saved.invalid_reason && props.channel?.id === saved.id ? saved.invalid_reason : '';
+    const channelError = props.fieldErrors.channel;
+    const channelDescribedBy = [ids.channelHelp, (invalidReason || channelError) && ids.channelError].filter(Boolean).join(' ');
+    const timezoneDescribedBy = [ids.timezoneHelp, props.fieldErrors.timezone && ids.timezoneError].filter(Boolean).join(' ');
+
+    let status: React.ReactNode = null;
+    if (props.saveState === 'saving') {
+        status = (
+            <FormattedMessage
+                id='rr.settings.saving'
+                defaultMessage='Saving…'
+            />
+        );
+    } else if (props.saveState === 'saved') {
+        status = (
+            <span className='RecognitionAdmin__saved'>
+                <Icon name='check'/>
+                <FormattedMessage
+                    id='rr.settings.saved'
+                    defaultMessage='Saved'
+                />
+            </span>
+        );
+    } else if (props.saveState === 'error') {
+        status = (
+            <span className='RecognitionAdmin__saveError'>
+                <Icon name='alert'/>
+                <FormattedMessage
+                    id='rr.settings.save_error'
+                    defaultMessage="Couldn't save. Try again."
+                />
+            </span>
+        );
+    }
+
+    return (
+        <form
+            className='RecognitionAdmin__form'
+            noValidate={true}
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (props.dirty && props.saveState !== 'saving') {
+                    props.onSave();
+                }
+            }}
+        >
+            <div className='RecognitionAdmin__field'>
+                <label
+                    htmlFor={ids.channel}
+                    className='RecognitionAdmin__label'
+                >
+                    <FormattedMessage
+                        id='rr.settings.channel.label'
+                        defaultMessage='Recognition channel'
+                    />
+                </label>
+                <Combobox
+                    id={ids.channel}
+                    selectedLabel={props.channel ? props.channel.label : noneLabel}
+                    selectedValue={props.channel?.id ?? ''}
+                    options={channelOptions}
+                    onQueryChange={props.onChannelQuery}
+                    onSelect={(value) => {
+                        const option = channelOptions.find((o) => o.value === value);
+                        props.onChannelSelect(value && option ? {id: value, label: option.label} : null);
+                    }}
+                    emptyText={intl.formatMessage({id: 'rr.settings.no_results', defaultMessage: 'No matches.'})}
+                    describedBy={channelDescribedBy}
+                    invalid={Boolean(invalidReason || channelError)}
+                />
+                <p
+                    id={ids.channelHelp}
+                    className='RecognitionAdmin__help'
+                >
+                    <FormattedMessage
+                        id='rr.settings.channel.help'
+                        defaultMessage='Leave it empty to post recognition in the channel it was sent from.'
+                    />
+                </p>
+                {channelError && <FieldError id={ids.channelError}>{channelError}</FieldError>}
+                {!channelError && invalidReason && (
+                    <FieldError id={ids.channelError}>
+                        <FormattedMessage {...INVALID_CHANNEL[invalidReason]}/>
+                    </FieldError>
+                )}
+            </div>
+
+            <div className='RecognitionAdmin__field'>
+                <label
+                    htmlFor={ids.timezone}
+                    className='RecognitionAdmin__label'
+                >
+                    <FormattedMessage
+                        id='rr.settings.timezone.label'
+                        defaultMessage='Time zone'
+                    />
+                </label>
+                <Combobox
+                    id={ids.timezone}
+                    selectedLabel={timezoneLabel(props.timezone)}
+                    selectedValue={props.timezone}
+                    options={timezoneComboOptions}
+                    onQueryChange={setTimezoneQuery}
+                    onSelect={props.onTimezoneSelect}
+                    emptyText={intl.formatMessage({id: 'rr.settings.no_results', defaultMessage: 'No matches.'})}
+                    describedBy={timezoneDescribedBy}
+                    invalid={Boolean(props.fieldErrors.timezone)}
+                />
+                <p
+                    id={ids.timezoneHelp}
+                    className='RecognitionAdmin__help'
+                >
+                    <FormattedMessage
+                        id='rr.settings.timezone.help'
+                        defaultMessage='Scheduled notices such as the weekly summary follow this time zone.'
+                    />
+                </p>
+                {props.fieldErrors.timezone && <FieldError id={ids.timezoneError}>{props.fieldErrors.timezone}</FieldError>}
+            </div>
+
+            {props.lastChanged && (
+                <p className='RecognitionAdmin__caption'>
+                    <FormattedMessage
+                        id='rr.settings.last_changed'
+                        defaultMessage='Last changed by {name} on {date} {time}'
+                        values={{
+                            name: props.lastChanged.by,
+                            date: (
+                                <FormattedDate
+                                    key='date'
+                                    value={props.lastChanged.at}
+                                    month='long'
+                                    day='numeric'
+                                />
+                            ),
+                            time: (
+                                <FormattedTime
+                                    key='time'
+                                    value={props.lastChanged.at}
+                                    hour='2-digit'
+                                    minute='2-digit'
+                                />
+                            ),
+                        }}
+                    />
+                </p>
+            )}
+
+            <div className='RecognitionAdmin__actions'>
+                <span
+                    role='status'
+                    className='RecognitionAdmin__status'
+                >
+                    {status}
+                </span>
+                <button
+                    type='submit'
+                    className='btn btn-primary'
+                    disabled={!props.dirty || props.saveState === 'saving'}
+                >
+                    <FormattedMessage
+                        id='rr.settings.save'
+                        defaultMessage='Save'
+                    />
+                </button>
+            </div>
+        </form>
+    );
+};
+
+type TabProps = {
+    client: Client;
+    settings: TeamRecognitionSettings;
+    onSaved: (settings: TeamRecognitionSettings) => void;
+};
+
+function displayName(user: {username: string; nickname?: string; first_name?: string; last_name?: string}): string {
+    const full = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim();
+    return user.nickname || full || user.username;
+}
+
+function channelChoice(channel: RecognitionChannel | null): ChannelChoice | null {
+    if (!channel) {
+        return null;
+    }
+    return {id: channel.id, label: channel.display_name || channel.id};
+}
+
+// SettingsTab loads channel and user names and saves the team's recognition settings.
+const SettingsTab = ({client, settings, onSaved}: TabProps) => {
+    const [channel, setChannel] = useState<ChannelChoice | null>(() => channelChoice(settings.recognition_channel));
+    const [timezone, setTimezone] = useState(settings.timezone);
+    const [channelOptions, setChannelOptions] = useState<ComboboxOption[]>([]);
+    const [saveState, setSaveState] = useState<SaveState>('idle');
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+    const [changedBy, setChangedBy] = useState('');
+    const query = useRef(0);
+
+    const timezoneChoices = useMemo(() => timezoneOptions(settings.timezone, browserTimezones()), [settings.timezone]);
+
+    useEffect(() => {
+        let live = true;
+        if (settings.updated_by) {
+            Client4.getUser(settings.updated_by).
+                then((user) => live && setChangedBy(displayName(user))).
+                catch(() => live && setChangedBy(''));
+        } else {
+            setChangedBy('');
+        }
+        return () => {
+            live = false;
+        };
+    }, [settings.updated_by]);
+
+    const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone;
+
+    const edited = () => {
+        setSaveState('idle');
+        setFieldErrors({});
+    };
+
+    const onChannelQuery = async (text: string) => {
+        const n = ++query.current;
+        try {
+            const found = await Client4.autocompleteChannels(settings.team_id, text);
+            if (n !== query.current) {
+                return;
+            }
+            setChannelOptions(found.
+                filter((c) => c.type === 'O' && c.delete_at === 0).
+                map((c) => ({value: c.id, label: c.display_name, detail: `~${c.name}`})));
+        } catch {
+            if (n === query.current) {
+                setChannelOptions([]);
+            }
+        }
+    };
+
+    const onSave = async () => {
+        setSaveState('saving');
+        setFieldErrors({});
+        try {
+            const next = await client.saveTeamRecognitionSettings(settings.team_id, {
+                recognition_channel_id: channel?.id ?? null,
+                timezone,
+            });
+            setChannel(channelChoice(next.recognition_channel));
+            setTimezone(next.timezone);
+            setSaveState('saved');
+            onSaved(next);
+        } catch (err) {
+            if (err instanceof RecognitionApiError && err.body.field === 'recognition_channel_id') {
+                setFieldErrors({channel: err.body.message});
+                setSaveState('idle');
+            } else if (err instanceof RecognitionApiError && err.body.field === 'timezone') {
+                setFieldErrors({timezone: err.body.message});
+                setSaveState('idle');
+            } else {
+                setSaveState('error');
+            }
+        }
+    };
+
+    return (
+        <SettingsForm
+            canManage={settings.can_manage}
+            channel={channel}
+            savedChannel={settings.recognition_channel}
+            channelOptions={channelOptions}
+            onChannelQuery={onChannelQuery}
+            onChannelSelect={(choice) => {
+                setChannel(choice);
+                edited();
+            }}
+            timezone={timezone}
+            timezoneChoices={timezoneChoices}
+            onTimezoneSelect={(zone) => {
+                setTimezone(zone);
+                edited();
+            }}
+            dirty={dirty}
+            saveState={saveState}
+            fieldErrors={fieldErrors}
+            lastChanged={settings.updated_at && changedBy ? {by: changedBy, at: settings.updated_at} : null}
+            onSave={onSave}
+        />
+    );
+};
+
+export default SettingsTab;
