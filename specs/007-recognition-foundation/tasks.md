@@ -205,8 +205,8 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T026 문서를 갱신한다.
   - `spec-docs/recognition/HANDOFF.md`와 `spec-docs/recognition/03-roadmap.md` 1단계에 007 완료와 `/칭찬` 확인 결과를 적는다.
   - 커밋: `docs(007): record recognition foundation`.
-- [ ] T027 PR을 만들고 CI를 확인한 뒤 rebase merge로 반영한다. PR 생성과 반영은 각각 사용자 승인 뒤에 한다.
-- [ ] T028 verification-before-completion과 speckit-converge로 SC-001~008을 대조한다. 남은 일은 tasks.md에 추가한다. 끝나면 finishing-a-development-branch로 worktree, 브랜치, 테스트 DB 컨테이너를 정리한다.
+- [X] T027 PR을 만들고 CI를 확인한 뒤 rebase merge로 반영한다. PR 생성과 반영은 각각 사용자 승인 뒤에 한다.
+- [X] T028 verification-before-completion과 speckit-converge로 SC-001~008을 대조한다. 남은 일은 tasks.md에 추가한다. 끝나면 finishing-a-development-branch로 worktree, 브랜치, 테스트 DB 컨테이너를 정리한다.
 
 ---
 
