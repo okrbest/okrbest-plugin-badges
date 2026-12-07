@@ -113,7 +113,7 @@ description: "007 칭찬 기반 실행 태스크"
 
 **Independent Test**: 가치 없는 팀에서 예시를 모두 추가하고, 하나 편집·하나 사용 안 함·순서 변경 후 다시 열어 유지되는지 확인한다(quickstart 1·2·3·5-2).
 
-- [ ] T011 [US2] 가치 저장소 테스트를 쓴다(RED).
+- [X] T011 [US2] 가치 저장소 테스트를 쓴다(RED).
   - `server/sqlstore/recognition_store_test.go`:
     - 추가: 맨 뒤 순서, 이름 공백 자르기.
     - 이름 중복: 대소문자·공백·사용 안 함 포함. 기존 가치를 돌려준다.
@@ -122,7 +122,7 @@ description: "007 칭찬 기반 실행 태스크"
     - 순서: 전체 id 집합이 같을 때만 0부터 다시 매김. 다를 때 불일치 오류.
     - 다른 팀의 가치 id는 찾지 못한다.
   - 규칙 근거: [data-model.md](data-model.md)의 `rr_values.name`·`rr_values.description`·`rr_values.emoji`·`rr_values.sort_order`·`rr_values.active`와 검증 규칙 표, research R6·R7.
-- [ ] T012 [US2] 가치 저장소를 구현한다.
+- [X] T012 [US2] 가치 저장소를 구현한다.
   - `server/sqlstore/recognition_store.go`에 목록·추가·수정·순서 저장을 둔다. 한도 검사는 트랜잭션 안에서 `rr_team_settings` 행을 `FOR UPDATE`로 잠근 뒤 한다. 행이 없으면 기본값 행을 먼저 만든다(이 행은 `rr_team_settings.updated_by`를 빈 문자열, `rr_team_settings.updated_at`을 0으로 둔다. [data-model.md](data-model.md)).
   - `server/store.go`에 연결한다. T011이 통과하는지 본다. 커밋: `feat(sqlstore): store company values`.
 - [ ] T013 [US2] 가치 API 테스트를 쓴다(RED).

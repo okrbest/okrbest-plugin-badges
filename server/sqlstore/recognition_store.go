@@ -2,7 +2,10 @@ package sqlstore
 
 import (
 	"database/sql"
+	"strings"
 
+	"github.com/jmoiron/sqlx"
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/pkg/errors"
 )
 
@@ -52,4 +55,272 @@ func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings
 		settings.TeamID, settings.RecognitionChannelID, settings.Timezone, settings.UpdatedBy, settings.UpdatedAt,
 	)
 	return errors.Wrap(err, "failed to save team recognition settings")
+}
+
+// Limits on a team's company values (FR-011).
+const (
+	MaxActiveCompanyValues = 20
+	MaxTotalCompanyValues  = 100
+)
+
+var (
+	ErrValueNotFound      = errors.New("company value not found")
+	ErrActiveValueLimit   = errors.New("too many active company values")
+	ErrTotalValueLimit    = errors.New("too many company values")
+	ErrValueOrderMismatch = errors.New("company value order does not list the team's values")
+)
+
+// ValueNameTakenError reports that the team already has a value with the name.
+type ValueNameTakenError struct {
+	Existing *CompanyValue
+}
+
+func (e *ValueNameTakenError) Error() string {
+	return "company value name is taken"
+}
+
+// CompanyValue is a row in rr_values. See specs/007-recognition-foundation/data-model.md.
+type CompanyValue struct {
+	ID          string `db:"id" json:"id"`
+	TeamID      string `db:"team_id" json:"team_id"`
+	Name        string `db:"name" json:"name"`
+	Description string `db:"description" json:"description"`
+	Emoji       string `db:"emoji" json:"emoji"`
+	SortOrder   int    `db:"sort_order" json:"sort_order"`
+	Active      bool   `db:"active" json:"active"`
+	CreatedBy   string `db:"created_by" json:"created_by"`
+	CreatedAt   int64  `db:"created_at" json:"created_at"`
+	UpdatedBy   string `db:"updated_by" json:"updated_by"`
+	UpdatedAt   int64  `db:"updated_at" json:"updated_at"`
+}
+
+// CompanyValuePatch holds the fields to change; nil fields stay as they are.
+type CompanyValuePatch struct {
+	Name        *string
+	Description *string
+	Emoji       *string
+	Active      *bool
+}
+
+const companyValueColumns = `id, team_id, name, description, emoji, sort_order, active, created_by, created_at, updated_by, updated_at`
+
+// ListCompanyValues returns the team's values in order, only active ones unless asked.
+func (s *SQLStore) ListCompanyValues(teamID string, includeInactive bool) ([]*CompanyValue, error) {
+	query := `SELECT ` + companyValueColumns + ` FROM rr_values WHERE team_id = $1`
+	if !includeInactive {
+		query += ` AND active`
+	}
+	query += ` ORDER BY sort_order, created_at, id`
+	values := []*CompanyValue{}
+	if err := s.db.Select(&values, query, teamID); err != nil {
+		return nil, errors.Wrap(err, "failed to list company values")
+	}
+	return values, nil
+}
+
+// GetCompanyValue returns one value by ID, or ErrValueNotFound.
+func (s *SQLStore) GetCompanyValue(id string) (*CompanyValue, error) {
+	var v CompanyValue
+	err := s.db.Get(&v, `SELECT `+companyValueColumns+` FROM rr_values WHERE id = $1`, id)
+	if err == sql.ErrNoRows {
+		return nil, ErrValueNotFound
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get company value")
+	}
+	return &v, nil
+}
+
+// lockTeamValues serializes changes to a team's values for the rest of the transaction by
+// locking its settings row, creating a default row first if the team has none (research R6).
+func lockTeamValues(tx *sqlx.Tx, teamID string) error {
+	if _, err := tx.Exec(
+		`INSERT INTO rr_team_settings (team_id, recognition_channel_id, timezone, updated_by, updated_at)
+		 VALUES ($1, NULL, $2, '', 0) ON CONFLICT (team_id) DO NOTHING`,
+		teamID, DefaultRecognitionTimezone,
+	); err != nil {
+		return errors.Wrap(err, "failed to create team recognition settings")
+	}
+	if _, err := tx.Exec(`SELECT team_id FROM rr_team_settings WHERE team_id = $1 FOR UPDATE`, teamID); err != nil {
+		return errors.Wrap(err, "failed to lock team recognition settings")
+	}
+	return nil
+}
+
+// valueNamed returns the team's value whose name matches, ignoring case and outer spaces,
+// other than exceptID.
+func valueNamed(tx *sqlx.Tx, teamID, name, exceptID string) (*CompanyValue, error) {
+	var v CompanyValue
+	err := tx.Get(&v,
+		`SELECT `+companyValueColumns+` FROM rr_values
+		 WHERE team_id = $1 AND lower(btrim(name)) = lower(btrim($2)) AND id <> $3`,
+		teamID, name, exceptID)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to look up company value name")
+	}
+	return &v, nil
+}
+
+func countValues(tx *sqlx.Tx, teamID string) (active, total int, err error) {
+	row := struct {
+		Active int `db:"active"`
+		Total  int `db:"total"`
+	}{}
+	err = tx.Get(&row, `SELECT COUNT(*) FILTER (WHERE active) AS active, COUNT(*) AS total FROM rr_values WHERE team_id = $1`, teamID)
+	if err != nil {
+		return 0, 0, errors.Wrap(err, "failed to count company values")
+	}
+	return row.Active, row.Total, nil
+}
+
+func (s *SQLStore) inTeamTx(teamID string, fn func(tx *sqlx.Tx) error) (retErr error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() {
+		if retErr != nil {
+			_ = tx.Rollback()
+		}
+	}()
+	if err := lockTeamValues(tx, teamID); err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit transaction")
+}
+
+// AddCompanyValue adds an active value at the end of the team's list. It trims the name and
+// sets ID, SortOrder, Active and the update fields; the caller sets the rest.
+func (s *SQLStore) AddCompanyValue(v *CompanyValue) (*CompanyValue, error) {
+	added := *v
+	added.Name = strings.TrimSpace(v.Name)
+	added.Active = true
+	if added.ID == "" {
+		added.ID = model.NewId()
+	}
+	added.UpdatedBy = added.CreatedBy
+	added.UpdatedAt = added.CreatedAt
+
+	err := s.inTeamTx(added.TeamID, func(tx *sqlx.Tx) error {
+		existing, err := valueNamed(tx, added.TeamID, added.Name, "")
+		if err != nil {
+			return err
+		}
+		if existing != nil {
+			return &ValueNameTakenError{Existing: existing}
+		}
+		active, total, err := countValues(tx, added.TeamID)
+		if err != nil {
+			return err
+		}
+		if total >= MaxTotalCompanyValues {
+			return ErrTotalValueLimit
+		}
+		if active >= MaxActiveCompanyValues {
+			return ErrActiveValueLimit
+		}
+		if err := tx.Get(&added.SortOrder, `SELECT COALESCE(MAX(sort_order) + 1, 0) FROM rr_values WHERE team_id = $1`, added.TeamID); err != nil {
+			return errors.Wrap(err, "failed to find the next sort order")
+		}
+		_, err = tx.NamedExec(
+			`INSERT INTO rr_values (`+companyValueColumns+`)
+			 VALUES (:id, :team_id, :name, :description, :emoji, :sort_order, :active, :created_by, :created_at, :updated_by, :updated_at)`,
+			&added)
+		return errors.Wrap(err, "failed to insert company value")
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &added, nil
+}
+
+// UpdateCompanyValue changes the fields set in patch on a value of the team.
+func (s *SQLStore) UpdateCompanyValue(teamID, id string, patch CompanyValuePatch, updatedBy string, updatedAt int64) (*CompanyValue, error) {
+	var out CompanyValue
+	err := s.inTeamTx(teamID, func(tx *sqlx.Tx) error {
+		err := tx.Get(&out, `SELECT `+companyValueColumns+` FROM rr_values WHERE id = $1 AND team_id = $2`, id, teamID)
+		if err == sql.ErrNoRows {
+			return ErrValueNotFound
+		}
+		if err != nil {
+			return errors.Wrap(err, "failed to get company value")
+		}
+		if patch.Name != nil {
+			name := strings.TrimSpace(*patch.Name)
+			existing, err := valueNamed(tx, teamID, name, id)
+			if err != nil {
+				return err
+			}
+			if existing != nil {
+				return &ValueNameTakenError{Existing: existing}
+			}
+			out.Name = name
+		}
+		if patch.Description != nil {
+			out.Description = *patch.Description
+		}
+		if patch.Emoji != nil {
+			out.Emoji = *patch.Emoji
+		}
+		if patch.Active != nil {
+			if *patch.Active && !out.Active {
+				active, _, err := countValues(tx, teamID)
+				if err != nil {
+					return err
+				}
+				if active >= MaxActiveCompanyValues {
+					return ErrActiveValueLimit
+				}
+			}
+			out.Active = *patch.Active
+		}
+		out.UpdatedBy = updatedBy
+		out.UpdatedAt = updatedAt
+		_, err = tx.NamedExec(
+			`UPDATE rr_values SET name = :name, description = :description, emoji = :emoji, active = :active,
+			     updated_by = :updated_by, updated_at = :updated_at
+			 WHERE id = :id`,
+			&out)
+		return errors.Wrap(err, "failed to update company value")
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ReorderCompanyValues numbers the team's values from 0 in the order of ids, which must list
+// every value of the team exactly once (research R7).
+func (s *SQLStore) ReorderCompanyValues(teamID string, ids []string) error {
+	return s.inTeamTx(teamID, func(tx *sqlx.Tx) error {
+		current := []string{}
+		if err := tx.Select(&current, `SELECT id FROM rr_values WHERE team_id = $1`, teamID); err != nil {
+			return errors.Wrap(err, "failed to list company value ids")
+		}
+		if len(current) != len(ids) {
+			return ErrValueOrderMismatch
+		}
+		known := make(map[string]bool, len(current))
+		for _, id := range current {
+			known[id] = true
+		}
+		for _, id := range ids {
+			if !known[id] {
+				return ErrValueOrderMismatch
+			}
+			delete(known, id)
+		}
+		for i, id := range ids {
+			if _, err := tx.Exec(`UPDATE rr_values SET sort_order = $1 WHERE id = $2`, i, id); err != nil {
+				return errors.Wrap(err, "failed to save company value order")
+			}
+		}
+		return nil
+	})
 }
