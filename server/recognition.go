@@ -1,0 +1,94 @@
+package main
+
+import (
+	"net/http"
+
+	"github.com/mattermost/mattermost/server/public/model"
+)
+
+// recognitionAccess is what a user may do with one team's recognition settings and values.
+type recognitionAccess struct {
+	// member may read the settings and the active values.
+	member bool
+	// admin may change the settings and manage values. Team admins and system admins hold
+	// manage_team; system admins do even when they are not members of the team.
+	admin bool
+}
+
+func (p *Plugin) recognitionAccessFor(userID, teamID string) recognitionAccess {
+	if userID == "" || teamID == "" {
+		return recognitionAccess{}
+	}
+	if p.API.HasPermissionToTeam(userID, teamID, model.PermissionManageTeam) {
+		return recognitionAccess{member: true, admin: true}
+	}
+	tm, appErr := p.API.GetTeamMember(teamID, userID)
+	if appErr != nil || tm == nil || tm.DeleteAt != 0 {
+		return recognitionAccess{}
+	}
+	return recognitionAccess{member: true}
+}
+
+// Error IDs of the recognition API (specs/007-recognition-foundation/contracts/api.md).
+const (
+	rrErrRequestInvalid    = "rr.request.invalid"
+	rrErrChannelInvalid    = "rr.settings.channel_invalid"
+	rrErrTimezoneInvalid   = "rr.settings.timezone_invalid"
+	rrErrNameLength        = "rr.values.name_length"
+	rrErrDescriptionLength = "rr.values.description_length"
+	rrErrEmojiFormat       = "rr.values.emoji_format"
+	rrErrForbidden         = "rr.forbidden"
+	rrErrValueNotFound     = "rr.values.not_found"
+	rrErrNameTaken         = "rr.values.name_taken"
+	rrErrActiveLimit       = "rr.values.active_limit"
+	rrErrTotalLimit        = "rr.values.total_limit"
+	rrErrOrderMismatch     = "rr.values.order_mismatch"
+	rrErrInternal          = "rr.internal"
+)
+
+// recognitionErrorKeys maps each API error ID to its server message key.
+var recognitionErrorKeys = map[string]string{
+	rrErrRequestInvalid:    "badges.server.rr.request_invalid",
+	rrErrChannelInvalid:    "badges.server.rr.channel_invalid",
+	rrErrTimezoneInvalid:   "badges.server.rr.timezone_invalid",
+	rrErrNameLength:        "badges.server.rr.name_length",
+	rrErrDescriptionLength: "badges.server.rr.description_length",
+	rrErrEmojiFormat:       "badges.server.rr.emoji_format",
+	rrErrForbidden:         "badges.server.rr.forbidden",
+	rrErrValueNotFound:     "badges.server.rr.value_not_found",
+	rrErrNameTaken:         "badges.server.rr.name_taken",
+	rrErrActiveLimit:       "badges.server.rr.active_limit",
+	rrErrTotalLimit:        "badges.server.rr.total_limit",
+	rrErrOrderMismatch:     "badges.server.rr.order_mismatch",
+	rrErrInternal:          "badges.server.rr.internal",
+}
+
+// recognitionError is an expected failure of a recognition API request.
+type recognitionError struct {
+	id     string
+	status int
+	// field names the request field at fault, for input errors.
+	field string
+	// existing is the value that already has the requested name, for rr.values.name_taken.
+	existing any
+}
+
+func (p *Plugin) writeRecognitionError(w http.ResponseWriter, userID string, e recognitionError) {
+	key, ok := recognitionErrorKeys[e.id]
+	if !ok {
+		key = recognitionErrorKeys[rrErrInternal]
+	}
+	p.writeAPIError(w, &APIErrorResponse{
+		ID:            e.id,
+		Message:       p.userT(userID)(key),
+		StatusCode:    e.status,
+		Field:         e.field,
+		ExistingValue: e.existing,
+	})
+}
+
+// writeRecognitionInternalError logs the cause and answers without it.
+func (p *Plugin) writeRecognitionInternalError(w http.ResponseWriter, userID string, err error) {
+	p.mm.Log.Error("Recognition request failed", "error", err.Error())
+	p.writeRecognitionError(w, userID, recognitionError{id: rrErrInternal, status: http.StatusInternalServerError})
+}
