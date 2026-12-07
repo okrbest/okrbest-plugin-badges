@@ -5,6 +5,9 @@ import type {CompanyValue} from 'types/recognition';
 import {render} from './test_utils';
 import {ValuesList, objectParticle} from './values_tab';
 
+// The host provides react-bootstrap at runtime (webpack external); it is not installed for tests.
+jest.mock('react-bootstrap', () => ({Modal: () => null}), {virtual: true});
+
 function value(id: string, name: string, extra: Partial<CompanyValue> = {}): CompanyValue {
     return {
         id,
