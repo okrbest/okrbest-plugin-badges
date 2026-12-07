@@ -95,3 +95,12 @@
 - 모바일: 미검증(확인 환경 없음).
 - 정리: scratch worktree와 `spike/hangul-trigger` 삭제. 기능 브랜치 빌드(`8cb4506`)를 다시 올려 `active` 확인. `git diff master... -- server/command.go server/plugin.go`에 `칭찬`·`kudos` 0건.
 - **결론: 008은 `/칭찬`과 `/kudos`를 함께 등록한다.** 모바일 동작은 008 확인 항목으로 넘긴다.
+
+## 로컬 12.2 서버 확인 (T023, quickstart 5)
+
+- 0(스파이크 정리): 최종 빌드를 다시 올린 뒤 `/칭` 자동완성에 `칭찬`이 나오지 않음 — 사용자 확인 통과.
+- 결함 1(사용자 스크린샷): 관리 화면이 왼쪽 좁은 열(약 120px)에 눌려 보임.
+  - 분류: 국소 버그 수정(UI 계약의 "본문 최대 폭 720, 가운데"와 다름, 설계 변경 없음).
+  - 원인: 호스트 `team_controller.tsx`가 needs-team 플러그인 경로를 `#root` 그리드에 그리면서 `css={{gridArea: 'center'}}` prop으로 자리를 알려 주는데, 화면 최상위 `<main>`이 이를 쓰지 않아 그리드 자동 배치로 `min-content` 열에 들어갔다.
+  - 고침: `.RecognitionAdmin`에 `grid-area: center; min-width: 0`. 다시 빌드·배포해 `active` 확인. 브라우저 재확인 대기.
+  - 자동 테스트로 잡지 못한 이유: jest 정적 렌더는 호스트 그리드와 CSS 배치를 재현하지 않는다. 브라우저 확인으로만 검증한다.
