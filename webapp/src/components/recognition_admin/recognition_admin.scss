@@ -21,6 +21,29 @@
         padding: var(--okr-space-6, 24px);
     }
 
+    &__back {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--okr-space-1, 4px);
+        margin-bottom: var(--okr-space-3, 12px);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        text-decoration: none;
+
+        &:hover,
+        &:focus {
+            color: var(--center-channel-color);
+            text-decoration: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
     &__header {
         display: flex;
         align-items: baseline;

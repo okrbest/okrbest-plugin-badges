@@ -112,5 +112,6 @@
     "rr.values.result.added": "Added {name}",
     "rr.values.result.saved": "Saved {name}",
     "rr.values.result.reactivated": "Using {name} again",
-    "rr.values.empty_member": "There are no company values yet."
+    "rr.values.empty_member": "There are no company values yet.",
+    "rr.admin.back": "Back to channels"
 }

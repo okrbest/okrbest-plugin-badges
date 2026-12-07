@@ -8,6 +8,7 @@ function view(props: Partial<React.ComponentProps<typeof AdminView>> = {}) {
     return render(
         <AdminView
             teamDisplayName='개발팀'
+            channelsPath='/dev'
             status='ready'
             tab='settings'
             onTabChange={jest.fn()}
@@ -28,6 +29,13 @@ describe('recognition admin shell', () => {
         expect(html.match(/role="tab"/g)).toHaveLength(2);
         expect(html).toContain('설정');
         expect(html).toContain('회사 가치');
+    });
+
+    test('links back to the team channels', () => {
+        const html = view();
+        expect(html).toMatch(/<a[^>]*href="\/dev"[^>]*>[^]*?채널로 돌아가기<\/a>/);
+        expect(view({status: 'forbidden'})).toContain('채널로 돌아가기');
+        expect(view({status: 'error'})).toContain('채널로 돌아가기');
     });
 
     test('selects the tab it is given and shows its panel only', () => {
@@ -63,6 +71,7 @@ describe('recognition admin shell', () => {
         const html = render(
             <AdminView
                 teamDisplayName='Dev'
+                channelsPath='/dev'
                 status='ready'
                 tab='values'
                 onTabChange={jest.fn()}
@@ -74,6 +83,7 @@ describe('recognition admin shell', () => {
         );
         expect(html).toContain('Recognition settings');
         expect(html).toContain('Company values');
+        expect(html).toContain('Back to channels');
     });
 });
 
