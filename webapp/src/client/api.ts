@@ -8,6 +8,27 @@ import {ClientError} from '@mattermost/client';
 import {Client4} from 'mattermost-redux/client';
 
 import type {AllBadgesBadge, BadgeDetails, BadgeID, UserBadge} from 'types/badges';
+import type {
+    CompanyValue,
+    CompanyValueList,
+    CompanyValuePatch,
+    NewCompanyValue,
+    RecognitionErrorBody,
+    SaveTeamRecognitionSettings,
+    TeamRecognitionSettings,
+} from 'types/recognition';
+
+// RecognitionApiError carries the error body of the recognition API. A body that is not
+// JSON (for example a proxy error page) becomes rr.internal with the HTTP status.
+export class RecognitionApiError extends Error {
+    body: RecognitionErrorBody;
+
+    constructor(body: RecognitionErrorBody) {
+        super(body.message || body.id);
+        this.name = 'RecognitionApiError';
+        this.body = body;
+    }
+}
 
 export default class Client {
     private url: string;
@@ -51,6 +72,55 @@ export default class Client {
             return false;
         }
     }
+
+    getTeamRecognitionSettings(teamID: string): Promise<TeamRecognitionSettings> {
+        return this.doJSON('get', `${this.url}/settings?team_id=${encodeURIComponent(teamID)}`);
+    }
+
+    saveTeamRecognitionSettings(teamID: string, settings: SaveTeamRecognitionSettings): Promise<TeamRecognitionSettings> {
+        return this.doJSON('put', `${this.url}/settings?team_id=${encodeURIComponent(teamID)}`, settings);
+    }
+
+    getCompanyValues(teamID: string, includeInactive: boolean): Promise<CompanyValueList> {
+        return this.doJSON('get', `${this.url}/values?team_id=${encodeURIComponent(teamID)}&include_inactive=${includeInactive}`);
+    }
+
+    addCompanyValue(value: NewCompanyValue): Promise<CompanyValue> {
+        return this.doJSON('post', `${this.url}/values`, value);
+    }
+
+    updateCompanyValue(valueID: string, patch: CompanyValuePatch): Promise<CompanyValue> {
+        return this.doJSON('PATCH', `${this.url}/values/${encodeURIComponent(valueID)}`, patch);
+    }
+
+    reorderCompanyValues(teamID: string, ids: string[]): Promise<CompanyValueList> {
+        return this.doJSON('put', `${this.url}/values/order?team_id=${encodeURIComponent(teamID)}`, {ids});
+    }
+
+    private doJSON = async <T>(method: string, url: string, body?: unknown): Promise<T> => {
+        const headers: {[x: string]: string} = {'X-Timezone-Offset': String(new Date().getTimezoneOffset())};
+        const options: {method: string; headers: {[x: string]: string}; body?: string} = {method, headers};
+        if (body !== undefined) {
+            headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(body);
+        }
+
+        const response = await fetch(url, Client4.getOptions(options));
+        if (response.ok) {
+            return response.json() as Promise<T>;
+        }
+
+        let errorBody: RecognitionErrorBody;
+        try {
+            errorBody = await response.json();
+        } catch {
+            errorBody = {id: 'rr.internal', message: '', status_code: response.status};
+        }
+        if (!errorBody || typeof errorBody.id !== 'string') {
+            errorBody = {id: 'rr.internal', message: '', status_code: response.status};
+        }
+        throw new RecognitionApiError(errorBody);
+    };
 
     private doPost = async (url: string, body: unknown, headers: {[x: string]: string} = {}) => {
         headers['X-Timezone-Offset'] = String(new Date().getTimezoneOffset());
