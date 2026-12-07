@@ -341,6 +341,46 @@
         position: relative;
     }
 
+    &__labelRow {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__counter {
+        font-size: 12px;
+        line-height: 16px;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__emojiRow {
+        display: flex;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+
+        .form-control {
+            flex: 1;
+        }
+    }
+
+    &__emojiPreview {
+        display: inline-flex;
+        flex: none;
+        width: 20px;
+        height: 20px;
+        align-items: center;
+    }
+
+    &__check {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--okr-space-2, 8px);
+        margin: 0;
+        font-weight: 400;
+    }
+
     &__input[aria-invalid='true'] {
         border-color: var(--error-text);
     }

@@ -37,3 +37,4 @@
 | T013·T014 | `go test ./server/ -run Value`: 9개 실패(라우트 없음) | 9개 통과, `go test ./server/...` 통과, `go vet`·golangci-lint 0 issues |
 | T015 | `npx jest …/examples …/value_order`: `Cannot find module` 2건 | 5개 통과(전체 jest 23개), eslint·`check-types` 통과 |
 | T016 | `npx jest …/values_tab`: `Cannot find module './values_tab'` | 8개 통과(전체 jest 34개), eslint·`check-types` 통과, `npm run build` 성공. 추가·편집 버튼은 T017에서 모달에 연결 |
+| T017 | `npx jest …/value_modal`: `Cannot find module './value_modal'` | 9개 통과(전체 jest 43개), eslint·`check-types` 통과, `npm run build` 성공 |

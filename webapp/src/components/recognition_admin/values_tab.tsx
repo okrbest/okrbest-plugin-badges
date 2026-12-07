@@ -1,7 +1,10 @@
 import type Client from 'client/api';
 import {RecognitionApiError} from 'client/api';
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
+
+import {getEmojiMap} from 'selectors';
 
 import RenderEmoji from 'components/utils/emoji';
 
@@ -9,6 +12,8 @@ import type {CompanyValue, CompanyValueList} from 'types/recognition';
 
 import {VALUE_EXAMPLES, planExampleAdds} from './examples';
 import Icon from './icons';
+import ValueModal from './value_modal';
+import type {ValueDraft, ValueFieldErrors} from './value_modal';
 import {moveValue} from './value_order';
 import type {MoveDirection} from './value_order';
 
@@ -272,6 +277,30 @@ type TabProps = {
 
 type LoadState = 'loading' | 'error' | 'ready';
 
+type ModalState = {
+    show: boolean;
+    mode: 'add' | 'edit';
+
+    // value is the value being edited.
+    value: CompanyValue | null;
+    draft: ValueDraft;
+    saving: boolean;
+    fieldErrors: ValueFieldErrors;
+    formError: string;
+    existing: Pick<CompanyValue, 'id' | 'name' | 'active'> | null;
+};
+
+const CLOSED_MODAL: ModalState = {
+    show: false,
+    mode: 'add',
+    value: null,
+    draft: {name: '', description: '', emoji: '', active: true},
+    saving: false,
+    fieldErrors: {},
+    formError: '',
+    existing: null,
+};
+
 // ValuesTab loads a team's values and saves changes to them.
 const ValuesTab = ({client, teamID, canManage}: TabProps) => {
     const intl = useIntl();
@@ -280,6 +309,9 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
     const [busy, setBusy] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const [notice, setNotice] = useState('');
+    const [modal, setModal] = useState<ModalState>(CLOSED_MODAL);
+    const opener = useRef<HTMLElement | null>(null);
+    const emojiMap = useSelector(getEmojiMap);
 
     const failed = intl.formatMessage({id: 'rr.values.change_error', defaultMessage: "Couldn't save the change. Try again."});
 
@@ -409,22 +441,106 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
         setBusy(false);
     };
 
+    const openModal = (value: CompanyValue | null) => {
+        opener.current = document.activeElement as HTMLElement | null;
+        setModal({
+            ...CLOSED_MODAL,
+            show: true,
+            mode: value ? 'edit' : 'add',
+            value,
+            draft: value ? {name: value.name, description: value.description, emoji: value.emoji, active: value.active} : CLOSED_MODAL.draft,
+        });
+    };
+
+    const closeModal = () => setModal((m) => ({...m, show: false}));
+
+    const finish = (id: string, defaultMessage: string, name: string) => {
+        setAnnouncement(intl.formatMessage({id, defaultMessage}, {name, eul: objectParticle(name)}));
+        closeModal();
+        load();
+    };
+
+    const modalFailed = (err: unknown) => {
+        if (err instanceof RecognitionApiError && err.body.field) {
+            const field = err.body.field as keyof ValueFieldErrors;
+            setModal((m) => ({...m, saving: false, fieldErrors: {[field]: err.body.message}, existing: err.body.existing_value ?? null}));
+            return;
+        }
+        const message = err instanceof RecognitionApiError && err.body.id !== 'rr.internal' ? err.body.message : failed;
+        setModal((m) => ({...m, saving: false, formError: message}));
+    };
+
+    const onSubmitModal = async () => {
+        const {draft, value} = modal;
+        setModal((m) => ({...m, saving: true, fieldErrors: {}, formError: '', existing: null}));
+        try {
+            if (value) {
+                const saved = await client.updateCompanyValue(value.id, {
+                    name: draft.name,
+                    description: draft.description,
+                    emoji: draft.emoji,
+                    active: draft.active,
+                });
+                finish('rr.values.result.saved', 'Saved {name}', saved.name);
+            } else {
+                const added = await client.addCompanyValue({team_id: teamID, name: draft.name, description: draft.description, emoji: draft.emoji});
+                finish('rr.values.result.added', 'Added {name}', added.name);
+            }
+        } catch (err) {
+            modalFailed(err);
+        }
+    };
+
+    const onReactivate = async () => {
+        if (!modal.existing) {
+            return;
+        }
+        setModal((m) => ({...m, saving: true, formError: ''}));
+        try {
+            const used = await client.updateCompanyValue(modal.existing.id, {active: true});
+            finish('rr.values.result.reactivated', 'Using {name} again', used.name);
+        } catch (err) {
+            modalFailed(err);
+        }
+    };
+
     return (
-        <ValuesList
-            values={list.values}
-            activeCount={list.active_count}
-            activeLimit={list.active_limit}
-            examples={examples}
-            busy={busy}
-            announcement={announcement}
-            notice={notice}
-            onAdd={() => {}}
-            onEdit={() => {}}
-            onMove={onMove}
-            onAddExample={(e) => addExamples([e])}
-            onAddAllExamples={() => addExamples(examples)}
-            renderEmoji={emojiRenderer}
-        />
+        <>
+            <ValuesList
+                values={list.values}
+                activeCount={list.active_count}
+                activeLimit={list.active_limit}
+                examples={examples}
+                busy={busy}
+                announcement={announcement}
+                notice={notice}
+                onAdd={() => openModal(null)}
+                onEdit={openModal}
+                onMove={onMove}
+                onAddExample={(e) => addExamples([e])}
+                onAddAllExamples={() => addExamples(examples)}
+                renderEmoji={emojiRenderer}
+            />
+            <ValueModal
+                show={modal.show}
+                mode={modal.mode}
+                draft={modal.draft}
+                onChange={(draft) => setModal((m) => ({...m, draft, fieldErrors: {}, formError: '', existing: null}))}
+                saving={modal.saving}
+                fieldErrors={modal.fieldErrors}
+                formError={modal.formError}
+                existing={modal.existing}
+                emojiFound={emojiMap.has(modal.draft.emoji)}
+                renderEmoji={emojiRenderer}
+                onSubmit={onSubmitModal}
+                onReactivate={onReactivate}
+                onCancel={closeModal}
+                onExited={() => {
+                    setModal(CLOSED_MODAL);
+                    opener.current?.focus();
+                }}
+            />
+        </>
     );
 };
 

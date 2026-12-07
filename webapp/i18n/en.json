@@ -96,5 +96,20 @@
     "rr.values.moved": "Moved {name} to position {position}",
     "rr.values.limit_reached": "You can have up to {limit} active values.",
     "rr.values.order_reloaded": "The list changed elsewhere, so it was loaded again.",
-    "rr.values.change_error": "Couldn't save the change. Try again."
+    "rr.values.change_error": "Couldn't save the change. Try again.",
+    "rr.values.modal.add_title": "Add value",
+    "rr.values.modal.edit_title": "Edit value",
+    "rr.values.form.name": "Name",
+    "rr.values.form.emoji": "Emoji",
+    "rr.values.form.emoji_help": "Type an emoji name, such as rocket.",
+    "rr.values.form.emoji_format": "Use only lowercase letters, numbers, _ + and -.",
+    "rr.values.form.emoji_not_found": "Can't find this emoji",
+    "rr.values.form.description": "Description (optional)",
+    "rr.values.form.reactivate": "Use again",
+    "rr.values.form.cancel": "Cancel",
+    "rr.values.form.submit_add": "Add",
+    "rr.values.form.submit_edit": "Save",
+    "rr.values.result.added": "Added {name}",
+    "rr.values.result.saved": "Saved {name}",
+    "rr.values.result.reactivated": "Using {name} again"
 }

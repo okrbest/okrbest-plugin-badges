@@ -144,7 +144,7 @@ description: "007 칭찬 기반 실행 태스크"
   - `webapp/src/components/recognition_admin/values_tab.tsx`: 순서 변경 후 포커스 유지와 `aria-live` 안내, 순서 불일치(409)면 목록을 새로 불러온다. 예시 모두 추가는 건너뛴 이름을 안내한다([contracts/ui.md 회사 가치 탭](contracts/ui.md#회사-가치-탭)).
   - 가치 행 스타일은 research R13(이모지 20px, 이름 15/700, 설명 13/18 흐림 2줄)을 따른다.
   - 커밋: `feat(webapp): add company values tab`.
-- [ ] T017 [US2] 가치 추가·편집 모달을 TDD로 만든다(T016 뒤).
+- [X] T017 [US2] 가치 추가·편집 모달을 TDD로 만든다(T016 뒤).
   - 먼저 `webapp/src/components/recognition_admin/value_modal.test.tsx`: 추가·편집 제목과 버튼 이름, 글자 수 표시(이름 30, 설명 200), 이모지 미리보기와 "이모지를 찾을 수 없어요", 서버 필드 오류 표시, 사용 안 함인 같은 이름 가치에 대한 [다시 사용]. RED를 본다.
   - `webapp/src/components/recognition_admin/value_modal.tsx`: 호스트 모달을 쓰고 열 때 이름 칸 포커스, Esc·[취소]로 닫고 여는 버튼으로 포커스를 돌린다. 이모지 미리보기는 `components/utils/emoji.tsx`의 `RenderEmoji`(research R10).
   - 규칙 근거: [data-model.md](data-model.md)의 `rr_values.name`·`rr_values.description`·`rr_values.emoji`. 화면 검증은 서버와 같은 한도를 쓴다.
