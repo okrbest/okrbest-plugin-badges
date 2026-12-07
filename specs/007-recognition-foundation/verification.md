@@ -21,3 +21,9 @@
 | `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues |
 | `make test` | 0 | Go `--- PASS` 61, `--- SKIP` 0. jest 2 suites, 3 tests 통과 |
 | `make dist` | 0 | 배포판 생성 |
+
+## 태스크별 TDD 기록
+
+| 태스크 | RED(구현 전) | GREEN |
+|---|---|---|
+| T002 | `go test ./server/sqlstore/ -run TestRecognitionMigration`: `relation "rr_team_settings" does not exist`, down 파일 없음 | `go test ./server/sqlstore/` 통과 |
