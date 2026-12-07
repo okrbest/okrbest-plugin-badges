@@ -86,12 +86,12 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T007 [US1] 설정 저장소를 구현한다.
   - `server/sqlstore/recognition_store.go`에 설정 읽기·저장(upsert)을 둔다. `server/store.go`의 `Store` 인터페이스와 어댑터에 연결한다.
   - T006이 통과하는지 본다. 커밋: `feat(sqlstore): store team recognition settings`.
-- [ ] T008 [US1] 설정 API 테스트를 쓴다(RED).
+- [X] T008 [US1] 설정 API 테스트를 쓴다(RED).
   - `server/recognition_api_test.go`:
     - `GET /settings`: 기본값, 채널 표시 이름과 `valid`, 무효 이유 4종(`not_found`·`other_team`·`not_public`·`archived`), `can_manage`.
     - `PUT /settings`: 정상 저장, 채널 검증 실패 4종(`rr.settings.channel_invalid`), 시간대 오류·빈 값·`Local`(`rr.settings.timezone_invalid`), 저장된 무효 채널을 그대로 두고 시간대만 바꾸는 저장 성공, 채널 비우기.
   - 규칙 근거: [data-model.md](data-model.md)의 `rr_team_settings.recognition_channel_id`·`rr_team_settings.timezone`. 응답 형식은 [contracts/api.md 팀 칭찬 설정](contracts/api.md#팀-칭찬-설정).
-- [ ] T009 [US1] 설정 API를 구현한다.
+- [X] T009 [US1] 설정 API를 구현한다.
   - `server/recognition_api.go`에 핸들러와 채널 유효성 계산(research R3)을 두고, `server/api.go`에 경로 두 개를 등록한다.
   - T008이 통과하는지 본다. 커밋: `feat(server): add team recognition settings API`.
 - [ ] T010 [US1] 설정 탭을 TDD로 만든다.
