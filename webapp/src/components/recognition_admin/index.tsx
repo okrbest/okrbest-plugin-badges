@@ -63,6 +63,7 @@ const RecognitionAdminScreen = () => {
     return (
         <AdminView
             teamDisplayName={team?.display_name ?? ''}
+            channelsPath={team ? `/${team.name}` : '/'}
             status={settings || status !== 'ready' ? status : 'loading'}
             tab={tab}
             onTabChange={onTabChange}

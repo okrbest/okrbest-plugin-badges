@@ -1,6 +1,8 @@
 import React, {useRef} from 'react';
 import {FormattedMessage} from 'react-intl';
+import {navigateTo} from 'utils/history';
 
+import Icon from './icons';
 import {ADMIN_TABS} from './tabs';
 import type {AdminTab} from './tabs';
 
@@ -8,6 +10,9 @@ export type AdminStatus = 'loading' | 'error' | 'forbidden' | 'ready';
 
 type Props = {
     teamDisplayName: string;
+
+    // channelsPath opens the team's channels; the host shows its last viewed channel.
+    channelsPath: string;
     status: AdminStatus;
     tab: AdminTab;
     onTabChange: (tab: AdminTab) => void;
@@ -26,7 +31,7 @@ const PANEL_ID = 'rr-admin-panel';
 
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
-const AdminView = ({teamDisplayName, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel}: Props) => {
+const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel}: Props) => {
     const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null});
 
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -140,6 +145,24 @@ const AdminView = ({teamDisplayName, status, tab, onTabChange, onRetry, settings
     return (
         <main className='RecognitionAdmin'>
             <div className='RecognitionAdmin__inner'>
+                <a
+                    className='RecognitionAdmin__back'
+                    href={channelsPath}
+                    onClick={(e) => {
+                        // Let modified clicks open a new tab; a plain click stays in the app.
+                        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                            return;
+                        }
+                        e.preventDefault();
+                        navigateTo(channelsPath);
+                    }}
+                >
+                    <Icon name='chevronLeft'/>
+                    <FormattedMessage
+                        id='rr.admin.back'
+                        defaultMessage='Back to channels'
+                    />
+                </a>
                 <header className='RecognitionAdmin__header'>
                     <h1 className='RecognitionAdmin__title'>
                         <FormattedMessage
