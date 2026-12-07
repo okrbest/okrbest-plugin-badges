@@ -1,0 +1,158 @@
+import React, {useRef} from 'react';
+import {FormattedMessage} from 'react-intl';
+
+import {ADMIN_TABS} from './tabs';
+import type {AdminTab} from './tabs';
+
+export type AdminStatus = 'loading' | 'error' | 'forbidden' | 'ready';
+
+type Props = {
+    teamDisplayName: string;
+    status: AdminStatus;
+    tab: AdminTab;
+    onTabChange: (tab: AdminTab) => void;
+    onRetry: () => void;
+    settingsPanel: React.ReactNode;
+    valuesPanel: React.ReactNode;
+};
+
+const TAB_LABELS: Record<AdminTab, {id: string; defaultMessage: string}> = {
+    settings: {id: 'rr.admin.tab.settings', defaultMessage: 'Settings'},
+    values: {id: 'rr.admin.tab.values', defaultMessage: 'Company values'},
+};
+
+const tabID = (tab: AdminTab) => `rr-admin-tab-${tab}`;
+const PANEL_ID = 'rr-admin-panel';
+
+// AdminView is the frame of the recognition admin screen: title, tabs and the panel
+// for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
+const AdminView = ({teamDisplayName, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel}: Props) => {
+    const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null});
+
+    const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') {
+            return;
+        }
+        e.preventDefault();
+        const i = ADMIN_TABS.indexOf(tab);
+        let next = i;
+        if (e.key === 'ArrowLeft') {
+            next = ((i + ADMIN_TABS.length) - 1) % ADMIN_TABS.length;
+        } else if (e.key === 'ArrowRight') {
+            next = (i + 1) % ADMIN_TABS.length;
+        } else if (e.key === 'Home') {
+            next = 0;
+        } else {
+            next = ADMIN_TABS.length - 1;
+        }
+        onTabChange(ADMIN_TABS[next]);
+        tabRefs.current[ADMIN_TABS[next]]?.focus();
+    };
+
+    let body: React.ReactNode;
+    if (status === 'forbidden') {
+        body = (
+            <p className='RecognitionAdmin__notice'>
+                <FormattedMessage
+                    id='rr.admin.not_member'
+                    defaultMessage="You don't have permission to see this team's recognition settings."
+                />
+            </p>
+        );
+    } else {
+        let panel: React.ReactNode;
+        if (status === 'loading') {
+            panel = (
+                <div
+                    className='RecognitionAdmin__skeleton'
+                    aria-hidden='true'
+                >
+                    <span/>
+                    <span/>
+                    <span/>
+                </div>
+            );
+        } else if (status === 'error') {
+            panel = (
+                <div className='RecognitionAdmin__notice'>
+                    <p>
+                        <FormattedMessage
+                            id='rr.admin.load_error'
+                            defaultMessage="Couldn't load the recognition settings."
+                        />
+                    </p>
+                    <button
+                        type='button'
+                        className='btn btn-tertiary'
+                        onClick={onRetry}
+                    >
+                        <FormattedMessage
+                            id='rr.admin.retry'
+                            defaultMessage='Try again'
+                        />
+                    </button>
+                </div>
+            );
+        } else {
+            panel = tab === 'settings' ? settingsPanel : valuesPanel;
+        }
+
+        body = (
+            <>
+                <div
+                    className='RecognitionAdmin__tabs'
+                    role='tablist'
+                >
+                    {ADMIN_TABS.map((t) => (
+                        <button
+                            key={t}
+                            ref={(el) => {
+                                tabRefs.current[t] = el;
+                            }}
+                            id={tabID(t)}
+                            type='button'
+                            role='tab'
+                            className='RecognitionAdmin__tab'
+                            aria-selected={t === tab}
+                            aria-controls={PANEL_ID}
+                            tabIndex={t === tab ? 0 : -1}
+                            onClick={() => onTabChange(t)}
+                            onKeyDown={onTabKeyDown}
+                        >
+                            <FormattedMessage {...TAB_LABELS[t]}/>
+                        </button>
+                    ))}
+                </div>
+                <div
+                    id={PANEL_ID}
+                    className='RecognitionAdmin__panel'
+                    role='tabpanel'
+                    aria-labelledby={tabID(tab)}
+                    aria-busy={status === 'loading'}
+                    tabIndex={0}
+                >
+                    {panel}
+                </div>
+            </>
+        );
+    }
+
+    return (
+        <main className='RecognitionAdmin'>
+            <div className='RecognitionAdmin__inner'>
+                <header className='RecognitionAdmin__header'>
+                    <h1 className='RecognitionAdmin__title'>
+                        <FormattedMessage
+                            id='rr.admin.title'
+                            defaultMessage='Recognition settings'
+                        />
+                    </h1>
+                    <span className='RecognitionAdmin__team'>{teamDisplayName}</span>
+                </header>
+                {body}
+            </div>
+        </main>
+    );
+};
+
+export default AdminView;

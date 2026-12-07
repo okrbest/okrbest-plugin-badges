@@ -63,7 +63,7 @@ description: "007 칭찬 기반 실행 태스크"
   - `webapp/src/client/api.ts`: 6개 엔드포인트 메서드. 실패하면 오류 본문(`id`, `message`, `field`, `existing_value`)을 담은 예외를 던진다. 기존 메서드는 바꾸지 않는다.
   - `webapp/src/types/mattermost-webapp/index.d.ts`에 `registerNeedsTeamRoute(route, component)` 형식을 더한다.
   - `npm run check-types`로 확인한다. 커밋: `feat(webapp): add recognition client and types`.
-- [ ] T005 관리 화면 틀을 TDD로 만든다(T004 뒤).
+- [X] T005 관리 화면 틀을 TDD로 만든다(T004 뒤).
   - 먼저 `webapp/src/components/recognition_admin/index.test.tsx`에 렌더링 테스트를 쓴다: 불러오는 중(`aria-busy`), 불러오기 오류와 [다시 시도], 팀 멤버 아님 안내, 탭 두 개(`role=tablist`, `aria-selected`)와 `?tab=` 값에 따른 선택 탭. RED를 본다.
   - `webapp/src/components/recognition_admin/index.tsx`와 `recognition_admin.scss`를 만든다. 주소의 팀으로 `GET /settings`를 불러와 `can_manage`로 분기하고, 탭 패널 자리에 설정·회사 가치 컴포넌트를 둔다(이 태스크에서는 빈 자리). 탭은 좌우 화살표로 이동한다([contracts/ui.md 진입과 경로·구성·공통 상태](contracts/ui.md)).
   - `webapp/src/index.tsx`에 `registerNeedsTeamRoute('/admin', …)`와 메인 메뉴 "칭찬 관리"를 등록한다. 메뉴는 현재 팀 이름으로 `/<팀>/com.okrbest.badges/admin`을 연다(research R8).

@@ -1,0 +1,25 @@
+import fs from 'fs';
+import path from 'path';
+
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {IntlProvider} from 'react-intl';
+
+// Jest maps i18n JSON imports to a mock, so read the real catalog from disk.
+export function messages(locale: string): Record<string, string> {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '../../../i18n', `${locale}.json`), 'utf8'));
+}
+
+export function render(node: React.ReactElement, locale = 'ko'): string {
+    return renderToStaticMarkup(
+        <IntlProvider
+            locale={locale}
+            messages={messages(locale)}
+            onError={(err) => {
+                throw err;
+            }}
+        >
+            {node}
+        </IntlProvider>,
+    );
+}
