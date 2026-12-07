@@ -135,7 +135,7 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T014 [US2] 가치 API를 구현한다.
   - `server/recognition_api.go`에 4개 핸들러를 둔다. `PATCH /values/{id}`는 가치가 실제로 속한 팀으로 권한을 판정한다. `server/api.go`에 경로를 등록한다.
   - T013이 통과하는지 본다. 커밋: `feat(server): add company values API`.
-- [ ] T015 [P] [US2] 예시와 순서 이동 순수 함수를 TDD로 만든다.
+- [X] T015 [P] [US2] 예시와 순서 이동 순수 함수를 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_admin/examples.test.ts`, `value_order.test.ts`를 쓴다: 예시 5개 순서와 메시지 키, 이미 있는 이름(대소문자·공백 무시)을 건너뛰는 추가 계획, 위·아래 이동과 끝 행 처리. RED를 본다.
   - `webapp/src/components/recognition_admin/examples.ts`, `value_order.ts`를 구현한다. 예시 이름·설명 키 `rr.values.example.*`를 ko·en에 추가한다(설계 5.3절 문구).
   - 커밋: `feat(webapp): add value examples and ordering helpers`.

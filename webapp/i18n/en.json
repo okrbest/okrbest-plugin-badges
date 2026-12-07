@@ -67,5 +67,15 @@
     "rr.settings.saved": "Saved",
     "rr.settings.saving": "Saving…",
     "rr.settings.timezone.help": "Scheduled notices such as the weekly summary follow this time zone.",
-    "rr.settings.timezone.label": "Time zone"
+    "rr.settings.timezone.label": "Time zone",
+    "rr.values.example.customer.name": "Customer focus",
+    "rr.values.example.customer.description": "Start from the customer's problem and own it to the end",
+    "rr.values.example.ownership.name": "Ownership",
+    "rr.values.example.ownership.description": "Move before being asked and deliver results",
+    "rr.values.example.collaboration.name": "Collaboration",
+    "rr.values.example.collaboration.description": "Share what you know and help teammates succeed",
+    "rr.values.example.challenge.name": "Challenge",
+    "rr.values.example.challenge.description": "Set hard goals and learn from failure",
+    "rr.values.example.growth.name": "Growth",
+    "rr.values.example.growth.description": "Find a better way than yesterday and share what you learn"
 }
