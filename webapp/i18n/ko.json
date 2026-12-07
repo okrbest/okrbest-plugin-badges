@@ -67,5 +67,15 @@
     "rr.settings.saved": "저장했어요",
     "rr.settings.saving": "저장 중…",
     "rr.settings.timezone.help": "주간 요약 같은 정기 알림의 기준 시각이에요.",
-    "rr.settings.timezone.label": "표준 시간대"
+    "rr.settings.timezone.label": "표준 시간대",
+    "rr.values.example.customer.name": "고객 중심",
+    "rr.values.example.customer.description": "고객의 문제에서 출발해 끝까지 책임진다",
+    "rr.values.example.ownership.name": "주도성",
+    "rr.values.example.ownership.description": "시키기 전에 먼저 움직이고 결과를 만든다",
+    "rr.values.example.collaboration.name": "협업",
+    "rr.values.example.collaboration.description": "정보를 나누고 동료의 성공을 돕는다",
+    "rr.values.example.challenge.name": "도전",
+    "rr.values.example.challenge.description": "어려운 목표를 세우고 실패에서 배운다",
+    "rr.values.example.growth.name": "성장",
+    "rr.values.example.growth.description": "어제보다 나은 방법을 찾고 배운 것을 나눈다"
 }
