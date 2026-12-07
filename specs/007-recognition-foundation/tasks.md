@@ -53,7 +53,7 @@ description: "007 칭찬 기반 실행 태스크"
   - `server/sqlstore/migrations/000002_recognition_foundation.up.sql`·`.down.sql`을 쓴다. 열과 인덱스는 [data-model.md](data-model.md)의 `rr_team_settings.team_id`·`rr_team_settings.recognition_channel_id`·`rr_team_settings.timezone`·`rr_team_settings.updated_by`·`rr_team_settings.updated_at`, `rr_values.id`·`rr_values.team_id`·`rr_values.name`·`rr_values.description`·`rr_values.emoji`·`rr_values.sort_order`·`rr_values.active`·`rr_values.created_by`·`rr_values.created_at`·`rr_values.updated_by`·`rr_values.updated_at`, 인덱스 `idx_rr_values_team_name`·`idx_rr_values_team_order`를 따른다.
   - down을 적용한 뒤 다시 up이 되는지 확인한다. `000001`은 건드리지 않는다.
   - 커밋: `feat(sqlstore): add recognition settings and values tables`.
-- [ ] T003 권한 판정과 오류 응답을 TDD로 만든다.
+- [X] T003 권한 판정과 오류 응답을 TDD로 만든다.
   - 먼저 `server/recognition_test.go`에 plugintest mock 테스트를 쓴다: `manage_team` 참 → 관리자·멤버, 활성 팀 멤버 → 멤버, 탈퇴(`DeleteAt > 0`) 또는 멤버 아님 → 둘 다 거짓, 팀 멤버가 아니어도 `manage_team` 참(시스템 관리자) → 관리자. RED를 본다.
   - `server/recognition.go`에 판정 함수와 `writeRecognitionError`(오류 `id` → 요청자 로캘 메시지, 선택 필드 `field`·`existing_value`)를 둔다. `server/api.go`의 `APIErrorResponse`에 선택 필드를 더한다(research R2, [contracts/api.md 공통](contracts/api.md#공통)).
   - 오류 키 13개의 ko·en 메시지를 `server/i18n/{ko,en}.json`에 추가하고 기존 카탈로그 테스트(`server/i18n/catalog_test.go`)가 통과하는지 본다. 500 응답에는 내부 오류 문장을 넣지 않는다.

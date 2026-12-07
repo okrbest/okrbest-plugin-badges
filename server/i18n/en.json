@@ -606,5 +606,57 @@
     {
         "id": "badges.server.notify.ungrant_dm.title",
         "translation": "%sbadge removed"
+    },
+    {
+        "id": "badges.server.rr.active_limit",
+        "translation": "You can have up to 20 values in use."
+    },
+    {
+        "id": "badges.server.rr.channel_invalid",
+        "translation": "Choose a public, unarchived channel in this team."
+    },
+    {
+        "id": "badges.server.rr.description_length",
+        "translation": "Descriptions can be up to 200 characters."
+    },
+    {
+        "id": "badges.server.rr.emoji_format",
+        "translation": "Use lowercase letters, numbers, _, + or - for the emoji name."
+    },
+    {
+        "id": "badges.server.rr.forbidden",
+        "translation": "You don't have permission to manage recognition for this team."
+    },
+    {
+        "id": "badges.server.rr.internal",
+        "translation": "The request could not be completed. Try again later."
+    },
+    {
+        "id": "badges.server.rr.name_length",
+        "translation": "Use a name of 1 to 30 characters."
+    },
+    {
+        "id": "badges.server.rr.name_taken",
+        "translation": "A value with this name already exists."
+    },
+    {
+        "id": "badges.server.rr.order_mismatch",
+        "translation": "Someone else changed the values. The list has been reloaded."
+    },
+    {
+        "id": "badges.server.rr.request_invalid",
+        "translation": "The request is not valid."
+    },
+    {
+        "id": "badges.server.rr.timezone_invalid",
+        "translation": "Unknown time zone. Choose one from the list."
+    },
+    {
+        "id": "badges.server.rr.total_limit",
+        "translation": "You can create up to 100 values, including values not in use."
+    },
+    {
+        "id": "badges.server.rr.value_not_found",
+        "translation": "Value not found."
     }
 ]

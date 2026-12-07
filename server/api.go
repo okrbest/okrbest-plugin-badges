@@ -35,6 +35,9 @@ type APIErrorResponse struct {
 	ID         string `json:"id"`
 	Message    string `json:"message"`
 	StatusCode int    `json:"status_code"`
+	// Field and ExistingValue are set only by the recognition API.
+	Field         string `json:"field,omitempty"`
+	ExistingValue any    `json:"existing_value,omitempty"`
 }
 
 func (p *Plugin) initializeAPI() {
