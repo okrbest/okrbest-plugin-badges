@@ -179,7 +179,11 @@
         display: inline-flex;
         align-items: center;
         gap: var(--okr-space-1, 4px);
-        color: var(--online-indicator);
+
+        // Green only on the icon: the host's light themes fall below 4.5:1 for 13px text.
+        .RecognitionAdmin__icon {
+            color: var(--online-indicator);
+        }
     }
 
     &__actions--start {
@@ -252,9 +256,14 @@
             border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
         }
 
-        &.is-inactive &Emoji,
-        &.is-inactive &Text {
+        // Dim without dropping text below 4.5:1: the emoji fades, the text turns muted.
+        &.is-inactive &Emoji {
             opacity: 0.5;
+        }
+
+        &.is-inactive &Name,
+        &.is-inactive &Description {
+            color: rgba(var(--center-channel-color-rgb), 0.64);
         }
     }
 
@@ -460,5 +469,23 @@
 @keyframes RecognitionAdmin-pulse {
     50% {
         opacity: 0.5;
+    }
+}
+
+// The add and edit dialog renders outside .RecognitionAdmin, in the host modal layer.
+.RecognitionAdmin__modal {
+    .modal-content {
+        border-radius: 8px;
+    }
+
+    .modal-body {
+        overscroll-behavior: contain;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+        outline: 2px solid var(--button-bg);
+        outline-offset: 2px;
     }
 }

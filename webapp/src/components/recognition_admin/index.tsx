@@ -1,5 +1,5 @@
 import Client, {RecognitionApiError} from 'client/api';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useSelector} from 'react-redux';
 import {replaceSearch} from 'utils/history';
 
@@ -27,16 +27,27 @@ const RecognitionAdminScreen = () => {
     const [status, setStatus] = useState<AdminStatus>('loading');
     const [settings, setSettings] = useState<TeamRecognitionSettings | null>(null);
 
+    const latest = useRef(0);
+
     const load = useCallback(async () => {
         if (!teamID) {
             return;
         }
+
+        // Only the newest request may update the screen, so a slow answer for another team
+        // cannot replace the current one.
+        const n = ++latest.current;
         setStatus('loading');
         try {
-            setSettings(await client.getTeamRecognitionSettings(teamID));
-            setStatus('ready');
+            const next = await client.getTeamRecognitionSettings(teamID);
+            if (n === latest.current) {
+                setSettings(next);
+                setStatus('ready');
+            }
         } catch (err) {
-            setStatus(err instanceof RecognitionApiError && err.body.status_code === 403 ? 'forbidden' : 'error');
+            if (n === latest.current) {
+                setStatus(err instanceof RecognitionApiError && err.body.status_code === 403 ? 'forbidden' : 'error');
+            }
         }
     }, [teamID]);
 

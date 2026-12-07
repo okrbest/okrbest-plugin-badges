@@ -599,3 +599,18 @@ func TestRecognitionPermissionMatrix(t *testing.T) {
 		}
 	}
 }
+
+func TestGetSettingsHidesUnusableChannelNamesFromMembers(t *testing.T) {
+	for _, ch := range []string{chPrivate, chOther} {
+		env := newRecognitionEnv(t)
+		env.saveChannel(ch)
+
+		member := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrMember, nil))["recognition_channel"].(map[string]any)
+		require.Equal(t, "", member["display_name"], ch)
+		require.Equal(t, "", member["name"], ch)
+		require.Equal(t, false, member["valid"])
+
+		admin := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrAdmin, nil))["recognition_channel"].(map[string]any)
+		require.NotEmpty(t, admin["display_name"], ch)
+	}
+}

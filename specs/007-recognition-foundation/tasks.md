@@ -198,7 +198,7 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T024 web-design-guidelines로 UI를 검토한다.
   - 범위: `webapp/src/components/recognition_admin/` 전체와 쓴 공통 컴포넌트(`components/utils/emoji.tsx`, 호스트 모달·버튼 클래스).
   - 지적을 고치고 다시 검사한다. 사용한 스킬, 검토 범위, 결과, 미검증 항목을 verification.md에 적는다.
-- [ ] T025 requesting-code-review로 독립 리뷰를 받는다.
+- [X] T025 requesting-code-review로 독립 리뷰를 받는다.
   - 범위: `master..HEAD` diff, spec, contracts.
   - 중점: plan 프로젝트 검토의 리뷰 중점(권한 경계, 한도·유일성 경합, 순서 집합 검사, 오류 응답 정보 노출, 접근성·디자인 토큰).
   - receiving-code-review로 Critical·Important를 고치고 다시 검사한다. 고친 결과와 미루는 Minor를 verification.md에 적는다.

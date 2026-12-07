@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 
 export type ComboboxOption = {
     value: string;
@@ -29,6 +29,13 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
     const [active, setActive] = useState(0);
     const listID = `${id}-listbox`;
     const optionID = (i: number) => `${id}-option-${i}`;
+
+    // Keep the highlighted option visible as the arrow keys move it.
+    useEffect(() => {
+        if (open) {
+            document.getElementById(`${id}-option-${active}`)?.scrollIntoView({block: 'nearest'});
+        }
+    }, [open, active, id]);
 
     const openList = () => {
         if (open) {

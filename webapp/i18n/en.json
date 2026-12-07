@@ -87,7 +87,7 @@
     "rr.values.example.add_one": "Add example {name}",
     "rr.values.example.add_all": "Add all examples",
     "rr.values.example.added": "Added {count} examples.",
-    "rr.values.example.skipped": "Skipped {names} because it is already in the list.",
+    "rr.values.example.skipped": "Skipped {names}: already in the list.",
     "rr.values.state.active": "Active",
     "rr.values.state.inactive": "Not in use",
     "rr.values.move_up": "Move {name} up",

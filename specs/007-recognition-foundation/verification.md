@@ -68,3 +68,21 @@
   - 모달 이름 칸 `autoFocus`: UI 계약이 정한 동작(열면 이름 칸 포커스).
 - 미룸: 저장하지 않은 변경 경고(`beforeunload`)와 탭 전환 시 설정 초안 유지. 현재는 탭을 바꾸면 저장하지 않은 설정이 사라진다. 계약 범위 밖이라 후속 개선으로 남긴다.
 - 재검사: eslint 0, `check-types` 0, jest 48개 통과.
+
+## 독립 코드 리뷰 (T025)
+
+- 스킬: `requesting-code-review`(일반 서브에이전트, 이 세션 기록 없이 diff·명세만 받음), `receiving-code-review`. 범위 `b8605f0..8cbf54f`. 리뷰어는 `go test ./server/ ./server/i18n/`와 jest 48개를 돌렸고 DB가 필요한 저장소 테스트는 돌리지 않았다.
+- 판정: "With fixes". Critical 0, Important 2, Minor 10.
+- 고침:
+  - I1 "저장했어요" 글자가 밝은 테마에서 4.5:1 미만(`--online-indicator`): 글자는 흐린 본문색, 초록은 아이콘에만.
+  - I2 콤보박스 강조 항목이 목록 밖으로 나감, 저장된 시간대가 첫 100개 밖에 있어 강조되지 않음: 강조 항목을 `scrollIntoView`, 선택한 시간대를 목록 맨 앞에. 회귀 테스트 추가(RED → GREEN).
+  - M1 모달에 포커스 링·둥글기 8 적용(모달은 `.RecognitionAdmin` 밖에 그려짐).
+  - M2 사용 안 함 행: 글자에 불투명도 0.5 대신 흐린 색(대비 유지), 이모지만 흐리게. `contracts/ui.md` 갱신.
+  - M3 예시 추가 중 실패 문구가 건너뛴 이름 안내에 덮이던 문제: 둘 다 보임.
+  - M4 관리 화면 설정 응답 순서 경합: 마지막 요청만 반영.
+  - M5 무효 채널 이름이 구성원에게 드러남: 관리자가 아니면 이름을 비움. 서버 회귀 테스트 추가(RED → GREEN), `contracts/api.md` 갱신.
+  - M6 `time/tzdata`를 넣어 호스트 이미지의 zoneinfo에 기대지 않음.
+  - M8 en 건너뜀 문구를 복수에도 맞게 "Skipped {names}: already in the list."
+  - M9 가치 탭 로딩에 `aria-busy`.
+- 고치지 않음: M7 이름 칸 `maxLength`가 UTF-16 단위라 서버(글자 수)보다 엄격함(안전한 쪽), M10 빈 PATCH가 갱신 시각만 바꿈(영향 없음).
+- 재검사: `go test ./server/...` 통과, golangci-lint 0 issues, eslint 0, `check-types` 0, jest 49개 통과, `npm run build` 성공.
