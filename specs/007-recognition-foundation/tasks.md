@@ -202,7 +202,7 @@ description: "007 칭찬 기반 실행 태스크"
   - 범위: `master..HEAD` diff, spec, contracts.
   - 중점: plan 프로젝트 검토의 리뷰 중점(권한 경계, 한도·유일성 경합, 순서 집합 검사, 오류 응답 정보 노출, 접근성·디자인 토큰).
   - receiving-code-review로 Critical·Important를 고치고 다시 검사한다. 고친 결과와 미루는 Minor를 verification.md에 적는다.
-- [ ] T026 문서를 갱신한다.
+- [X] T026 문서를 갱신한다.
   - `spec-docs/recognition/HANDOFF.md`와 `spec-docs/recognition/03-roadmap.md` 1단계에 007 완료와 `/칭찬` 확인 결과를 적는다.
   - 커밋: `docs(007): record recognition foundation`.
 - [ ] T027 PR을 만들고 CI를 확인한 뒤 rebase merge로 반영한다. PR 생성과 반영은 각각 사용자 승인 뒤에 한다.
