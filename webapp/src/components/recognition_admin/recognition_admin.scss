@@ -3,6 +3,11 @@
 // px fallbacks because the plugin may run on a host without the fork's tokens.
 
 .RecognitionAdmin {
+    // The host lays out team routes on a grid and asks plugin routes to take the center
+    // area (team_controller passes css={{gridArea: 'center'}}, which a plain element
+    // ignores). Without it the screen falls into the narrow min-content column.
+    grid-area: center;
+    min-width: 0;
     overflow-y: auto;
     height: 100%;
     background: var(--center-channel-bg);
