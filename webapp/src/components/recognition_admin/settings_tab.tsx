@@ -112,6 +112,24 @@ const FieldError = ({id, children}: {id: string; children: React.ReactNode}) => 
     </p>
 );
 
+type ChannelLike = {
+    id: string;
+    type: string;
+    delete_at: number;
+    display_name: string;
+    name: string;
+};
+
+// filterChannels keeps the public, unarchived channels whose display name or name contains
+// the text, ignoring case.
+export function filterChannels(channels: ChannelLike[], text: string): ComboboxOption[] {
+    const q = text.trim().toLowerCase();
+    return channels.
+        filter((c) => c.type === 'O' && c.delete_at === 0).
+        filter((c) => !q || c.display_name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)).
+        map((c) => ({value: c.id, label: c.display_name, detail: `~${c.name}`}));
+}
+
 // SettingsForm shows a team's recognition settings. It holds no data of its own.
 export const SettingsForm = (props: FormProps) => {
     const intl = useIntl();
@@ -339,6 +357,7 @@ const SettingsTab = ({client, settings, onSaved}: TabProps) => {
     const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
     const [changedBy, setChangedBy] = useState('');
     const query = useRef(0);
+    const allChannels = useRef<ChannelLike[]>([]);
 
     const timezoneChoices = useMemo(() => timezoneOptions(settings.timezone, browserTimezones()), [settings.timezone]);
 
@@ -367,15 +386,17 @@ const SettingsTab = ({client, settings, onSaved}: TabProps) => {
         const n = ++query.current;
         try {
             const found = await Client4.autocompleteChannels(settings.team_id, text);
-            if (n !== query.current) {
-                return;
+            if (text === '') {
+                allChannels.current = found;
             }
-            setChannelOptions(found.
-                filter((c) => c.type === 'O' && c.delete_at === 0).
-                map((c) => ({value: c.id, label: c.display_name, detail: `~${c.name}`})));
-        } catch {
             if (n === query.current) {
-                setChannelOptions([]);
+                setChannelOptions(filterChannels(found, ''));
+            }
+        } catch {
+            // The host's channel search can fail, for example when its database lacks the
+            // configured text search language. Narrow the list fetched without a term instead.
+            if (n === query.current) {
+                setChannelOptions(filterChannels(allChannels.current, text));
             }
         }
     };

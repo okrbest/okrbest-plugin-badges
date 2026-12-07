@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {SettingsForm, timezoneLabel, timezoneOptions} from './settings_tab';
+import {SettingsForm, filterChannels, timezoneLabel, timezoneOptions} from './settings_tab';
 import {render} from './test_utils';
 
 type FormProps = React.ComponentProps<typeof SettingsForm>;
@@ -127,5 +127,24 @@ describe('time zones', () => {
         expect(timezoneOptions('Europe/Berlin', undefined)).toEqual(['Europe/Berlin', 'Asia/Seoul', 'UTC']);
         expect(timezoneOptions('UTC', undefined)).toEqual(['UTC', 'Asia/Seoul']);
         expect(timezoneOptions('Asia/Seoul', () => ['Asia/Seoul', 'Europe/Berlin'])).toEqual(['Asia/Seoul', 'Europe/Berlin', 'UTC']);
+    });
+});
+
+describe('filterChannels', () => {
+    const channels = [
+        {id: 'a', type: 'O', delete_at: 0, display_name: '칭찬 게시판', name: 'praise'},
+        {id: 'b', type: 'P', delete_at: 0, display_name: '비공개 칭찬', name: 'secret'},
+        {id: 'c', type: 'O', delete_at: 5, display_name: '옛 칭찬', name: 'old-praise'},
+        {id: 'd', type: 'O', delete_at: 0, display_name: 'Off-Topic', name: 'off-topic'},
+    ];
+
+    test('keeps public, unarchived channels', () => {
+        expect(filterChannels(channels, '').map((c) => c.value)).toEqual(['a', 'd']);
+    });
+
+    test('matches the display name or the name, ignoring case', () => {
+        expect(filterChannels(channels, '칭찬').map((c) => c.value)).toEqual(['a']);
+        expect(filterChannels(channels, 'PRAISE').map((c) => c.value)).toEqual(['a']);
+        expect(filterChannels(channels, 'topic')[0]).toEqual({value: 'd', label: 'Off-Topic', detail: '~off-topic'});
     });
 });
