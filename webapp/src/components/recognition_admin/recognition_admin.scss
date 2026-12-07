@@ -203,6 +203,7 @@
     }
 
     &__count {
+        font-variant-numeric: tabular-nums;
         font-size: 13px;
         line-height: 18px;
         color: rgba(var(--center-channel-color-rgb), 0.72);
@@ -392,6 +393,7 @@
         right: 0;
         left: 0;
         max-height: 280px;
+        overscroll-behavior: contain;
         margin: 0;
         padding: var(--okr-space-1, 4px) 0;
         overflow-y: auto;

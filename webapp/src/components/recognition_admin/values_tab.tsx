@@ -12,6 +12,7 @@ import type {CompanyValue, CompanyValueList} from 'types/recognition';
 
 import {VALUE_EXAMPLES, planExampleAdds} from './examples';
 import Icon from './icons';
+import {focusLater} from './settings_tab';
 import ValueModal from './value_modal';
 import type {ValueDraft, ValueFieldErrors} from './value_modal';
 import {moveValue} from './value_order';
@@ -292,7 +293,10 @@ export const ValuesList = (props: ListProps) => {
                 </p>
             )}
             {props.notice && (
-                <p className='RecognitionAdmin__help RecognitionAdmin__valuesNotice'>{props.notice}</p>
+                <p
+                    className='RecognitionAdmin__help RecognitionAdmin__valuesNotice'
+                    role='status'
+                >{props.notice}</p>
             )}
             {body}
             <p
@@ -505,6 +509,7 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
         if (err instanceof RecognitionApiError && err.body.field) {
             const field = err.body.field as keyof ValueFieldErrors;
             setModal((m) => ({...m, saving: false, fieldErrors: {[field]: err.body.message}, existing: err.body.existing_value ?? null}));
+            focusLater(`rr-value-${field}`);
             return;
         }
         const message = err instanceof RecognitionApiError && err.body.id !== 'rr.internal' ? err.body.message : failed;
