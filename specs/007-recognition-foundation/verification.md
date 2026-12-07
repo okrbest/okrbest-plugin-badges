@@ -28,3 +28,4 @@
 |---|---|---|
 | T002 | `go test ./server/sqlstore/ -run TestRecognitionMigration`: `relation "rr_team_settings" does not exist`, down 파일 없음 | `go test ./server/sqlstore/` 통과 |
 | T003 | `go test ./server/ -run 'TestRecognition\|TestWriteRecognition'`: 컴파일 실패(`recognitionAccessFor`, `writeRecognitionError`, `recognitionError` 없음) | `go test ./server/...` 통과. 카탈로그 테스트(키 일치·코드 키)도 통과 |
+| T004 | 형식·클라이언트만 더함(동작 테스트 없음, tasks 기준) | `npm run check-types` 통과, 변경 파일 eslint 통과 |

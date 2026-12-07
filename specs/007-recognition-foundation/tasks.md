@@ -58,7 +58,7 @@ description: "007 칭찬 기반 실행 태스크"
   - `server/recognition.go`에 판정 함수와 `writeRecognitionError`(오류 `id` → 요청자 로캘 메시지, 선택 필드 `field`·`existing_value`)를 둔다. `server/api.go`의 `APIErrorResponse`에 선택 필드를 더한다(research R2, [contracts/api.md 공통](contracts/api.md#공통)).
   - 오류 키 13개의 ko·en 메시지를 `server/i18n/{ko,en}.json`에 추가하고 기존 카탈로그 테스트(`server/i18n/catalog_test.go`)가 통과하는지 본다. 500 응답에는 내부 오류 문장을 넣지 않는다.
   - 커밋: `feat(server): add recognition permission checks and error responses`.
-- [ ] T004 [P] 웹앱 형식과 클라이언트를 만든다.
+- [X] T004 [P] 웹앱 형식과 클라이언트를 만든다.
   - `webapp/src/types/recognition.ts`: 설정·채널 유효성·가치·목록 응답·오류 형식([contracts/api.md](contracts/api.md)).
   - `webapp/src/client/api.ts`: 6개 엔드포인트 메서드. 실패하면 오류 본문(`id`, `message`, `field`, `existing_value`)을 담은 예외를 던진다. 기존 메서드는 바꾸지 않는다.
   - `webapp/src/types/mattermost-webapp/index.d.ts`에 `registerNeedsTeamRoute(route, component)` 형식을 더한다.
