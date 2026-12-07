@@ -3,8 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sort"
+	"strings"
 	"sync"
 	"testing"
 
@@ -20,6 +23,128 @@ type memRecognitionStore struct {
 
 	mu       sync.Mutex
 	settings map[string]sqlstore.TeamRecognitionSettings
+	values   []*sqlstore.CompanyValue
+}
+
+func (m *memRecognitionStore) teamValues(teamID string, includeInactive bool) []*sqlstore.CompanyValue {
+	out := []*sqlstore.CompanyValue{}
+	for _, v := range m.values {
+		if v.TeamID == teamID && (includeInactive || v.Active) {
+			c := *v
+			out = append(out, &c)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].SortOrder < out[j].SortOrder })
+	return out
+}
+
+func (m *memRecognitionStore) named(teamID, name, exceptID string) *sqlstore.CompanyValue {
+	for _, v := range m.values {
+		if v.TeamID == teamID && v.ID != exceptID && strings.EqualFold(strings.TrimSpace(v.Name), strings.TrimSpace(name)) {
+			c := *v
+			return &c
+		}
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) ListCompanyValues(teamID string, includeInactive bool) ([]*sqlstore.CompanyValue, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.teamValues(teamID, includeInactive), nil
+}
+
+func (m *memRecognitionStore) GetCompanyValue(id string) (*sqlstore.CompanyValue, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, v := range m.values {
+		if v.ID == id {
+			c := *v
+			return &c, nil
+		}
+	}
+	return nil, sqlstore.ErrValueNotFound
+}
+
+func (m *memRecognitionStore) AddCompanyValue(v *sqlstore.CompanyValue) (*sqlstore.CompanyValue, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if existing := m.named(v.TeamID, v.Name, ""); existing != nil {
+		return nil, &sqlstore.ValueNameTakenError{Existing: existing}
+	}
+	all := m.teamValues(v.TeamID, true)
+	if len(all) >= sqlstore.MaxTotalCompanyValues {
+		return nil, sqlstore.ErrTotalValueLimit
+	}
+	if len(m.teamValues(v.TeamID, false)) >= sqlstore.MaxActiveCompanyValues {
+		return nil, sqlstore.ErrActiveValueLimit
+	}
+	added := *v
+	added.ID = model.NewId()
+	added.Name = strings.TrimSpace(v.Name)
+	added.Active = true
+	added.SortOrder = len(all)
+	added.UpdatedBy, added.UpdatedAt = added.CreatedBy, added.CreatedAt
+	m.values = append(m.values, &added)
+	c := added
+	return &c, nil
+}
+
+func (m *memRecognitionStore) UpdateCompanyValue(teamID, id string, patch sqlstore.CompanyValuePatch, by string, at int64) (*sqlstore.CompanyValue, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, v := range m.values {
+		if v.ID != id || v.TeamID != teamID {
+			continue
+		}
+		if patch.Name != nil {
+			if existing := m.named(teamID, *patch.Name, id); existing != nil {
+				return nil, &sqlstore.ValueNameTakenError{Existing: existing}
+			}
+			v.Name = strings.TrimSpace(*patch.Name)
+		}
+		if patch.Description != nil {
+			v.Description = *patch.Description
+		}
+		if patch.Emoji != nil {
+			v.Emoji = *patch.Emoji
+		}
+		if patch.Active != nil {
+			if *patch.Active && !v.Active && len(m.teamValues(teamID, false)) >= sqlstore.MaxActiveCompanyValues {
+				return nil, sqlstore.ErrActiveValueLimit
+			}
+			v.Active = *patch.Active
+		}
+		v.UpdatedBy, v.UpdatedAt = by, at
+		c := *v
+		return &c, nil
+	}
+	return nil, sqlstore.ErrValueNotFound
+}
+
+func (m *memRecognitionStore) ReorderCompanyValues(teamID string, ids []string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	byID := map[string]*sqlstore.CompanyValue{}
+	for _, v := range m.values {
+		if v.TeamID == teamID {
+			byID[v.ID] = v
+		}
+	}
+	if len(byID) != len(ids) {
+		return sqlstore.ErrValueOrderMismatch
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if byID[id] == nil || seen[id] {
+			return sqlstore.ErrValueOrderMismatch
+		}
+		seen[id] = true
+	}
+	for i, id := range ids {
+		byID[id].SortOrder = i
+	}
+	return nil
 }
 
 func (m *memRecognitionStore) GetTeamRecognitionSettings(teamID string) (*sqlstore.TeamRecognitionSettings, error) {
@@ -228,4 +353,182 @@ func TestSettingsRequestValidation(t *testing.T) {
 	env.p.router.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Equal(t, "rr.request.invalid", decodeJSON(t, rec)["id"])
+}
+
+func (e *recognitionEnv) addValue(name string) map[string]any {
+	e.t.Helper()
+	rec := e.do(http.MethodPost, "/values", rrAdmin, map[string]any{"team_id": rrTeam, "name": name, "description": "", "emoji": ""})
+	require.Equal(e.t, http.StatusCreated, rec.Code, rec.Body.String())
+	return decodeJSON(e.t, rec)
+}
+
+func requireRecognitionError(t *testing.T, rec *httptest.ResponseRecorder, status int, id, field string) map[string]any {
+	t.Helper()
+	require.Equal(t, status, rec.Code, rec.Body.String())
+	body := decodeJSON(t, rec)
+	require.Equal(t, id, body["id"])
+	require.NotEmpty(t, body["message"])
+	if field == "" {
+		require.NotContains(t, body, "field")
+	} else {
+		require.Equal(t, field, body["field"])
+	}
+	return body
+}
+
+func TestAddValue(t *testing.T) {
+	env := newRecognitionEnv(t)
+
+	rec := env.do(http.MethodPost, "/values", rrAdmin, map[string]any{"team_id": rrTeam, "name": " 주도성 ", "description": "먼저 움직인다", "emoji": "rocket"})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	v := decodeJSON(t, rec)
+	require.Len(t, v["id"], 26)
+	require.Equal(t, rrTeam, v["team_id"])
+	require.Equal(t, "주도성", v["name"])
+	require.Equal(t, "먼저 움직인다", v["description"])
+	require.Equal(t, "rocket", v["emoji"])
+	require.EqualValues(t, 0, v["sort_order"])
+	require.Equal(t, true, v["active"])
+	require.Equal(t, rrAdmin, v["created_by"])
+	require.Equal(t, rrAdmin, v["updated_by"])
+	require.NotZero(t, v["created_at"])
+}
+
+func TestAddValueValidatesFields(t *testing.T) {
+	env := newRecognitionEnv(t)
+	long := strings.Repeat("가", 31)
+	cases := []struct {
+		body  map[string]any
+		id    string
+		field string
+	}{
+		{map[string]any{"name": "   "}, "rr.values.name_length", "name"},
+		{map[string]any{"name": long}, "rr.values.name_length", "name"},
+		{map[string]any{"name": "좋아", "description": strings.Repeat("나", 201)}, "rr.values.description_length", "description"},
+		{map[string]any{"name": "좋아", "emoji": "Rocket!"}, "rr.values.emoji_format", "emoji"},
+		{map[string]any{"name": "좋아", "emoji": ":rocket:"}, "rr.values.emoji_format", "emoji"},
+	}
+	for _, c := range cases {
+		c.body["team_id"] = rrTeam
+		requireRecognitionError(t, env.do(http.MethodPost, "/values", rrAdmin, c.body), http.StatusBadRequest, c.id, c.field)
+	}
+
+	// Limits count characters, not bytes.
+	rec := env.do(http.MethodPost, "/values", rrAdmin, map[string]any{"team_id": rrTeam, "name": strings.Repeat("가", 30), "description": strings.Repeat("나", 200), "emoji": "+1"})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.Empty(t, env.mem.teamValues(rrOtherTeamID, true))
+}
+
+func TestAddValueReportsTheTakenName(t *testing.T) {
+	env := newRecognitionEnv(t)
+	existing := env.addValue("Ownership")
+	rec := env.do(http.MethodPatch, "/values/"+existing["id"].(string), rrAdmin, map[string]any{"active": false})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	body := requireRecognitionError(t, env.do(http.MethodPost, "/values", rrAdmin, map[string]any{"team_id": rrTeam, "name": " ownership"}), http.StatusConflict, "rr.values.name_taken", "name")
+	require.Equal(t, map[string]any{"id": existing["id"], "name": "Ownership", "active": false}, body["existing_value"])
+}
+
+func TestValueLimits(t *testing.T) {
+	env := newRecognitionEnv(t)
+	for i := 0; i < sqlstore.MaxActiveCompanyValues; i++ {
+		env.addValue(fmt.Sprintf("value %d", i))
+	}
+	body := requireRecognitionError(t, env.do(http.MethodPost, "/values", rrAdmin, map[string]any{"team_id": rrTeam, "name": "more"}), http.StatusConflict, "rr.values.active_limit", "")
+	require.NotContains(t, body, "existing_value")
+
+	first := env.mem.teamValues(rrTeam, true)[0].ID
+	require.Equal(t, http.StatusOK, env.do(http.MethodPatch, "/values/"+first, rrAdmin, map[string]any{"active": false}).Code)
+	env.addValue("more")
+	requireRecognitionError(t, env.do(http.MethodPatch, "/values/"+first, rrAdmin, map[string]any{"active": true}), http.StatusConflict, "rr.values.active_limit", "")
+
+	env2 := newRecognitionEnv(t)
+	for i := 0; i < sqlstore.MaxTotalCompanyValues; i++ {
+		v := env2.addValue(fmt.Sprintf("value %d", i))
+		require.Equal(t, http.StatusOK, env2.do(http.MethodPatch, "/values/"+v["id"].(string), rrAdmin, map[string]any{"active": false}).Code)
+	}
+	requireRecognitionError(t, env2.do(http.MethodPost, "/values", rrAdmin, map[string]any{"team_id": rrTeam, "name": "more"}), http.StatusConflict, "rr.values.total_limit", "")
+}
+
+func TestListValues(t *testing.T) {
+	env := newRecognitionEnv(t)
+	a := env.addValue("a")
+	env.addValue("b")
+	require.Equal(t, http.StatusOK, env.do(http.MethodPatch, "/values/"+a["id"].(string), rrAdmin, map[string]any{"active": false}).Code)
+
+	all := decodeJSON(t, env.do(http.MethodGet, "/values?team_id="+rrTeam+"&include_inactive=true", rrAdmin, nil))
+	require.Len(t, all["values"], 2)
+	require.EqualValues(t, 1, all["active_count"])
+	require.EqualValues(t, 2, all["total_count"])
+	require.EqualValues(t, 20, all["active_limit"])
+	require.EqualValues(t, 100, all["total_limit"])
+
+	active := decodeJSON(t, env.do(http.MethodGet, "/values?team_id="+rrTeam, rrAdmin, nil))
+	require.Len(t, active["values"], 1)
+	require.Equal(t, "b", active["values"].([]any)[0].(map[string]any)["name"])
+
+	empty := decodeJSON(t, env.do(http.MethodGet, "/values?team_id="+rrOtherTeamID+"&include_inactive=true", rrSysadmin, nil))
+	require.Equal(t, []any{}, empty["values"])
+}
+
+func TestUpdateValue(t *testing.T) {
+	env := newRecognitionEnv(t)
+	v := env.addValue("주도성")
+	env.addValue("도전")
+	path := "/values/" + v["id"].(string)
+
+	rec := env.do(http.MethodPatch, path, rrAdmin, map[string]any{"name": "오너십", "description": "끝까지", "emoji": "muscle"})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	got := decodeJSON(t, rec)
+	require.Equal(t, "오너십", got["name"])
+	require.Equal(t, "끝까지", got["description"])
+	require.Equal(t, "muscle", got["emoji"])
+	require.Equal(t, true, got["active"])
+
+	// Fields left out stay as they are.
+	got = decodeJSON(t, env.do(http.MethodPatch, path, rrAdmin, map[string]any{"description": ""}))
+	require.Equal(t, "오너십", got["name"])
+	require.Equal(t, "", got["description"])
+
+	requireRecognitionError(t, env.do(http.MethodPatch, path, rrAdmin, map[string]any{"name": ""}), http.StatusBadRequest, "rr.values.name_length", "name")
+	requireRecognitionError(t, env.do(http.MethodPatch, path, rrAdmin, map[string]any{"emoji": "no spaces"}), http.StatusBadRequest, "rr.values.emoji_format", "emoji")
+	requireRecognitionError(t, env.do(http.MethodPatch, path, rrAdmin, map[string]any{"name": "도전"}), http.StatusConflict, "rr.values.name_taken", "name")
+	requireRecognitionError(t, env.do(http.MethodPatch, "/values/"+model.NewId(), rrAdmin, map[string]any{"name": "x"}), http.StatusNotFound, "rr.values.not_found", "")
+}
+
+func TestUpdateValueOfAnotherTeam(t *testing.T) {
+	env := newRecognitionEnv(t)
+	other := &sqlstore.CompanyValue{ID: model.NewId(), TeamID: rrOtherTeamID, Name: "남의 가치", Active: true}
+	env.mem.values = append(env.mem.values, other)
+
+	// A team admin of rrTeam cannot touch it; the value is judged by its own team.
+	requireRecognitionError(t, env.do(http.MethodPatch, "/values/"+other.ID, rrAdmin, map[string]any{"name": "x"}), http.StatusNotFound, "rr.values.not_found", "")
+	require.Equal(t, "남의 가치", other.Name)
+}
+
+func TestReorderValues(t *testing.T) {
+	env := newRecognitionEnv(t)
+	a := env.addValue("a")["id"].(string)
+	b := env.addValue("b")["id"].(string)
+	c := env.addValue("c")["id"].(string)
+
+	rec := env.do(http.MethodPut, "/values/order?team_id="+rrTeam, rrAdmin, map[string]any{"ids": []string{c, a, b}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body := decodeJSON(t, rec)
+	names := []string{}
+	for _, v := range body["values"].([]any) {
+		names = append(names, v.(map[string]any)["name"].(string))
+	}
+	require.Equal(t, []string{"c", "a", "b"}, names)
+	require.EqualValues(t, 3, body["total_count"])
+
+	requireRecognitionError(t, env.do(http.MethodPut, "/values/order?team_id="+rrTeam, rrAdmin, map[string]any{"ids": []string{c, a}}), http.StatusConflict, "rr.values.order_mismatch", "")
+	requireRecognitionError(t, env.do(http.MethodPut, "/values/order?team_id="+rrTeam, rrAdmin, map[string]any{}), http.StatusConflict, "rr.values.order_mismatch", "")
+}
+
+func TestValuesRequestValidation(t *testing.T) {
+	env := newRecognitionEnv(t)
+	requireRecognitionError(t, env.do(http.MethodGet, "/values", rrAdmin, nil), http.StatusBadRequest, "rr.request.invalid", "")
+	requireRecognitionError(t, env.do(http.MethodPost, "/values", rrAdmin, map[string]any{"name": "x"}), http.StatusBadRequest, "rr.request.invalid", "")
+	requireRecognitionError(t, env.do(http.MethodPut, "/values/order", rrAdmin, map[string]any{"ids": []string{}}), http.StatusBadRequest, "rr.request.invalid", "")
 }

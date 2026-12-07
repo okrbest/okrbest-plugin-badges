@@ -2,8 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -25,6 +29,10 @@ const (
 func (p *Plugin) initializeRecognitionAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/settings", p.extractUserMiddleWare(p.getRecognitionSettings, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/settings", p.extractUserMiddleWare(p.putRecognitionSettings, ResponseTypeJSON)).Methods(http.MethodPut)
+	apiRouter.HandleFunc("/values", p.extractUserMiddleWare(p.listCompanyValues, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/values", p.extractUserMiddleWare(p.addCompanyValue, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/values/order", p.extractUserMiddleWare(p.reorderCompanyValues, ResponseTypeJSON)).Methods(http.MethodPut)
+	apiRouter.HandleFunc("/values/{id}", p.extractUserMiddleWare(p.updateCompanyValue, ResponseTypeJSON)).Methods(http.MethodPatch)
 }
 
 type recognitionChannelResponse struct {
@@ -171,4 +179,217 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	writeRecognitionJSON(w, http.StatusOK, p.recognitionSettingsBody(next, true))
+}
+
+// Field limits of a company value (data-model.md, rr_values).
+const (
+	maxValueNameLength        = 30
+	maxValueDescriptionLength = 200
+)
+
+var valueEmojiPattern = regexp.MustCompile(`^[a-z0-9_+-]{1,64}$`)
+
+type companyValueList struct {
+	Values      []*sqlstore.CompanyValue `json:"values"`
+	ActiveCount int                      `json:"active_count"`
+	TotalCount  int                      `json:"total_count"`
+	ActiveLimit int                      `json:"active_limit"`
+	TotalLimit  int                      `json:"total_limit"`
+}
+
+type companyValueRequest struct {
+	TeamID      string  `json:"team_id"`
+	Name        *string `json:"name"`
+	Description *string `json:"description"`
+	Emoji       *string `json:"emoji"`
+	Active      *bool   `json:"active"`
+}
+
+type valueOrderRequest struct {
+	IDs []string `json:"ids"`
+}
+
+func badField(id, field string) *recognitionError {
+	return &recognitionError{id: id, status: http.StatusBadRequest, field: field}
+}
+
+// validateValueFields checks the fields present in a value request.
+func validateValueFields(req *companyValueRequest) *recognitionError {
+	if req.Name != nil {
+		n := utf8.RuneCountInString(strings.TrimSpace(*req.Name))
+		if n < 1 || n > maxValueNameLength {
+			return badField(rrErrNameLength, "name")
+		}
+	}
+	if req.Description != nil && utf8.RuneCountInString(*req.Description) > maxValueDescriptionLength {
+		return badField(rrErrDescriptionLength, "description")
+	}
+	if req.Emoji != nil && *req.Emoji != "" && !valueEmojiPattern.MatchString(*req.Emoji) {
+		return badField(rrErrEmojiFormat, "emoji")
+	}
+	return nil
+}
+
+// writeValueStoreError answers a failed value change: an expected conflict, or an internal error.
+func (p *Plugin) writeValueStoreError(w http.ResponseWriter, userID string, err error) {
+	var taken *sqlstore.ValueNameTakenError
+	switch {
+	case errors.As(err, &taken):
+		p.writeRecognitionError(w, userID, recognitionError{
+			id: rrErrNameTaken, status: http.StatusConflict, field: "name",
+			existing: map[string]any{"id": taken.Existing.ID, "name": taken.Existing.Name, "active": taken.Existing.Active},
+		})
+	case errors.Is(err, sqlstore.ErrActiveValueLimit):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrActiveLimit, status: http.StatusConflict})
+	case errors.Is(err, sqlstore.ErrTotalValueLimit):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrTotalLimit, status: http.StatusConflict})
+	case errors.Is(err, sqlstore.ErrValueOrderMismatch):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrOrderMismatch, status: http.StatusConflict})
+	case errors.Is(err, sqlstore.ErrValueNotFound):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrValueNotFound, status: http.StatusNotFound})
+	default:
+		p.writeRecognitionInternalError(w, userID, err)
+	}
+}
+
+// valueList lists the team's values. Members see only active ones, and their total is
+// the active count.
+func (p *Plugin) valueList(teamID string, includeInactive bool) (*companyValueList, error) {
+	all, err := p.store.ListCompanyValues(teamID, true)
+	if err != nil {
+		return nil, err
+	}
+	out := &companyValueList{Values: []*sqlstore.CompanyValue{}, ActiveLimit: sqlstore.MaxActiveCompanyValues, TotalLimit: sqlstore.MaxTotalCompanyValues}
+	for _, v := range all {
+		if v.Active {
+			out.ActiveCount++
+		}
+		if v.Active || includeInactive {
+			out.Values = append(out.Values, v)
+		}
+	}
+	out.TotalCount = out.ActiveCount
+	if includeInactive {
+		out.TotalCount = len(all)
+	}
+	return out, nil
+}
+
+func (p *Plugin) writeValueList(w http.ResponseWriter, userID, teamID string, includeInactive bool) {
+	list, err := p.valueList(teamID, includeInactive)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, list)
+}
+
+func (p *Plugin) listCompanyValues(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	if teamID == "" {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	includeInactive := r.URL.Query().Get("include_inactive") == "true"
+	access := p.recognitionAccessFor(userID, teamID)
+	if !access.member || (includeInactive && !access.admin) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	p.writeValueList(w, userID, teamID, includeInactive)
+}
+
+func (p *Plugin) addCompanyValue(w http.ResponseWriter, r *http.Request, userID string) {
+	var req companyValueRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.TeamID == "" {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	if !p.recognitionAccessFor(userID, req.TeamID).admin {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	if req.Name == nil {
+		req.Name = new(string)
+	}
+	if e := validateValueFields(&req); e != nil {
+		p.writeRecognitionError(w, userID, *e)
+		return
+	}
+	v := &sqlstore.CompanyValue{
+		TeamID:    req.TeamID,
+		Name:      *req.Name,
+		CreatedBy: userID,
+		CreatedAt: model.GetMillis(),
+	}
+	if req.Description != nil {
+		v.Description = *req.Description
+	}
+	if req.Emoji != nil {
+		v.Emoji = *req.Emoji
+	}
+	added, err := p.store.AddCompanyValue(v)
+	if err != nil {
+		p.writeValueStoreError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusCreated, added)
+}
+
+func (p *Plugin) updateCompanyValue(w http.ResponseWriter, r *http.Request, userID string) {
+	id := mux.Vars(r)["id"]
+	var req companyValueRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	current, err := p.store.GetCompanyValue(id)
+	if err != nil {
+		p.writeValueStoreError(w, userID, err)
+		return
+	}
+	// The value's own team decides. Someone outside that team is not told the value exists.
+	access := p.recognitionAccessFor(userID, current.TeamID)
+	if !access.member {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrValueNotFound, status: http.StatusNotFound})
+		return
+	}
+	if !access.admin {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	if e := validateValueFields(&req); e != nil {
+		p.writeRecognitionError(w, userID, *e)
+		return
+	}
+	updated, err := p.store.UpdateCompanyValue(current.TeamID, id, sqlstore.CompanyValuePatch{
+		Name: req.Name, Description: req.Description, Emoji: req.Emoji, Active: req.Active,
+	}, userID, model.GetMillis())
+	if err != nil {
+		p.writeValueStoreError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, updated)
+}
+
+func (p *Plugin) reorderCompanyValues(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	var req valueOrderRequest
+	if teamID == "" {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	if !p.recognitionAccessFor(userID, teamID).admin {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	if err := p.store.ReorderCompanyValues(teamID, req.IDs); err != nil {
+		p.writeValueStoreError(w, userID, err)
+		return
+	}
+	p.writeValueList(w, userID, teamID, true)
 }
