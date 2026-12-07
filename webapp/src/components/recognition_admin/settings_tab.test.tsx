@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {SettingsForm, filterChannels, timezoneLabel, timezoneOptions} from './settings_tab';
+import {SettingsForm, filterChannels, matchTimezones, timezoneLabel, timezoneOptions} from './settings_tab';
 import {render} from './test_utils';
 
 type FormProps = React.ComponentProps<typeof SettingsForm>;
@@ -146,5 +146,23 @@ describe('filterChannels', () => {
         expect(filterChannels(channels, '칭찬').map((c) => c.value)).toEqual(['a']);
         expect(filterChannels(channels, 'PRAISE').map((c) => c.value)).toEqual(['a']);
         expect(filterChannels(channels, 'topic')[0]).toEqual({value: 'd', label: 'Off-Topic', detail: '~off-topic'});
+    });
+});
+
+describe('matchTimezones', () => {
+    const zones = ['Asia/Seoul', 'Etc/UTC', 'Europe/Berlin', 'UTC'];
+
+    test('puts the chosen zone first when nothing is typed', () => {
+        expect(matchTimezones(zones, 'Europe/Berlin', '')).toEqual(['Europe/Berlin', 'Asia/Seoul', 'Etc/UTC', 'UTC']);
+    });
+
+    test('ranks zone names that match before offsets that match', () => {
+        // Every label reads "(UTC+hh:mm) …", so "utc" must not keep the chosen zone on top.
+        expect(matchTimezones(zones, 'Europe/Berlin', 'utc').slice(0, 2)).toEqual(['UTC', 'Etc/UTC']);
+        expect(matchTimezones(zones, 'Europe/Berlin', 'seoul')).toEqual(['Asia/Seoul']);
+    });
+
+    test('finds zones by offset', () => {
+        expect(matchTimezones(zones, 'UTC', '+09')).toEqual(['Asia/Seoul']);
     });
 });

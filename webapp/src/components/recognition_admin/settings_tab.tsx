@@ -54,6 +54,28 @@ export function timezoneOptions(saved: string, supported: (() => string[]) | und
     return out.filter((z, i) => z && out.indexOf(z) === i);
 }
 
+// matchTimezones lists the zones to show for what was typed. With nothing typed the chosen
+// zone comes first, so the cut to MAX_TIMEZONE_OPTIONS never hides it. Zone names that
+// match come before zones found only by their offset: every label contains "UTC".
+export function matchTimezones(zones: string[], chosen: string, query: string, at: Date = new Date()): string[] {
+    const ordered = [chosen, ...zones.filter((z) => z !== chosen)];
+    const q = query.trim().toLowerCase();
+    if (!q) {
+        return ordered;
+    }
+    const rank = (zone: string) => {
+        const name = zone.toLowerCase();
+        if (name === q) {
+            return 0;
+        }
+        return name.slice(name.lastIndexOf('/') + 1).startsWith(q) ? 1 : 2;
+    };
+    const byName = ordered.filter((z) => z.toLowerCase().includes(q));
+    byName.sort((a, b) => rank(a) - rank(b));
+    const byOffset = ordered.filter((z) => !byName.includes(z) && timezoneLabel(z, at).toLowerCase().includes(q));
+    return [...byName, ...byOffset];
+}
+
 function browserTimezones(): (() => string[]) | undefined {
     const intl = Intl as unknown as {supportedValuesOf?: (key: string) => string[]};
     if (typeof intl.supportedValuesOf !== 'function') {
@@ -136,13 +158,9 @@ export const SettingsForm = (props: FormProps) => {
     const [timezoneQuery, setTimezoneQuery] = useState('');
 
     const timezoneComboOptions = useMemo(() => {
-        const q = timezoneQuery.trim().toLowerCase();
-
-        // The chosen zone goes first so the cut below never hides it.
-        const zones = [props.timezone, ...props.timezoneChoices.filter((z) => z !== props.timezone)];
-        const all = zones.map((z) => ({value: z, label: timezoneLabel(z)}));
-        const matched = q ? all.filter((o) => o.label.toLowerCase().includes(q)) : all;
-        return matched.slice(0, MAX_TIMEZONE_OPTIONS);
+        return matchTimezones(props.timezoneChoices, props.timezone, timezoneQuery).
+            slice(0, MAX_TIMEZONE_OPTIONS).
+            map((z) => ({value: z, label: timezoneLabel(z)}));
     }, [props.timezone, props.timezoneChoices, timezoneQuery]);
 
     if (!props.canManage) {
