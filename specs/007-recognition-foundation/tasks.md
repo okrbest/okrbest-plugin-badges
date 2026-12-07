@@ -48,7 +48,7 @@ description: "007 칭찬 기반 실행 태스크"
 
 **Purpose**: 모든 스토리가 쓰는 스키마, 권한·오류 응답, 웹앱 클라이언트, 관리 화면 틀
 
-- [ ] T002 마이그레이션 `000002`를 TDD로 만든다.
+- [X] T002 마이그레이션 `000002`를 TDD로 만든다.
   - 먼저 `server/sqlstore/recognition_store_test.go`에 테스트를 쓴다: 마이그레이션 뒤 두 테이블이 있고, 같은 팀에서 대소문자·앞뒤 공백만 다른 이름을 두 번 넣으면 유일 인덱스가 거부한다. RED를 본다.
   - `server/sqlstore/migrations/000002_recognition_foundation.up.sql`·`.down.sql`을 쓴다. 열과 인덱스는 [data-model.md](data-model.md)의 `rr_team_settings.team_id`·`rr_team_settings.recognition_channel_id`·`rr_team_settings.timezone`·`rr_team_settings.updated_by`·`rr_team_settings.updated_at`, `rr_values.id`·`rr_values.team_id`·`rr_values.name`·`rr_values.description`·`rr_values.emoji`·`rr_values.sort_order`·`rr_values.active`·`rr_values.created_by`·`rr_values.created_at`·`rr_values.updated_by`·`rr_values.updated_at`, 인덱스 `idx_rr_values_team_name`·`idx_rr_values_team_order`를 따른다.
   - down을 적용한 뒤 다시 up이 되는지 확인한다. `000001`은 건드리지 않는다.
