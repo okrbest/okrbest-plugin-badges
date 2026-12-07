@@ -44,6 +44,9 @@ type Store interface {
 
 	// PAPI
 	EnsureBadges(badges []*badgesmodel.Badge, pluginID, botID string) ([]*badgesmodel.Badge, error)
+
+	// Recognition settings and company values
+	RecognitionStore
 }
 
 type sqlStoreAdapter struct {
