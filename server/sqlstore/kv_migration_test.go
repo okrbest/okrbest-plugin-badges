@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -148,6 +149,37 @@ func TestMigrateFromKVCopiesAllData(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, kvMigrationDoneVal, done)
 
+	require.Equal(t, map[string]int{"badge_types": 1, "badges": 2, "badge_ownership": 2, "badge_subscriptions": 1}, countRows(t, s))
+}
+
+// A row the new schema rejects is skipped; it must not abort the rows after it or the commit.
+func TestMigrateFromKVSkipsRejectedRow(t *testing.T) {
+	s := newTestStore(t)
+	f := newKVFixture()
+	tooLong := &badgesmodel.Badge{
+		ID:        badgesmodel.BadgeID(model.NewId()),
+		Name:      strings.Repeat("x", 129), // badges.name is VARCHAR(128)
+		Image:     "x",
+		ImageType: badgesmodel.ImageTypeEmoji,
+		Type:      f.types[0].ID,
+		CreatedBy: model.NewId(),
+	}
+	f.badges = []*badgesmodel.Badge{f.badges[0], tooLong, f.badges[1]}
+	api := newKVAPI(t, &f)
+
+	require.NoError(t, s.MigrateFromKV(api))
+	api.AssertExpectations(t)
+
+	_, err := s.GetBadge(tooLong.ID)
+	require.Error(t, err)
+	for _, kvBadge := range []*badgesmodel.Badge{f.badges[0], f.badges[2]} {
+		_, getErr := s.GetBadge(kvBadge.ID)
+		require.NoError(t, getErr)
+	}
+
+	done, err := s.getSystemValue(s.db, kvMigrationDoneKey)
+	require.NoError(t, err)
+	require.Equal(t, kvMigrationDoneVal, done)
 	require.Equal(t, map[string]int{"badge_types": 1, "badges": 2, "badge_ownership": 2, "badge_subscriptions": 1}, countRows(t, s))
 }
 
