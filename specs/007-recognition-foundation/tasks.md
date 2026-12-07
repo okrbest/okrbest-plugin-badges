@@ -160,7 +160,7 @@ description: "007 칭찬 기반 실행 태스크"
 
 **Independent Test**: 구성원·팀 관리자·팀 멤버가 아닌 시스템 관리자·다른 팀 사용자로 같은 화면과 API를 시도해 결과를 비교한다(quickstart 2·5-6).
 
-- [ ] T018 [US3] 권한 표 전체를 API 테스트로 확인한다.
+- [X] T018 [US3] 권한 표 전체를 API 테스트로 확인한다.
   - `server/recognition_api_test.go`에 표 기반 테스트를 더한다: 4종 사용자 × (설정 읽기·저장, 가치 읽기·비활성 포함 읽기·추가·수정·순서). 기대값은 [contracts/api.md 공통](contracts/api.md#공통)과 각 엔드포인트의 권한 열을 따른다. 멤버의 `total_count`가 사용 중 수와 같은지도 확인한다.
   - 실패하는 칸이 있으면 해당 핸들러를 고친다. 커밋: `test(server): cover recognition permission matrix`.
 - [ ] T019 [US3] 구성원 읽기 전용 화면을 TDD로 만든다.

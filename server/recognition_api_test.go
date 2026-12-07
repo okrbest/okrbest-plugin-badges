@@ -532,3 +532,70 @@ func TestValuesRequestValidation(t *testing.T) {
 	requireRecognitionError(t, env.do(http.MethodPost, "/values", rrAdmin, map[string]any{"name": "x"}), http.StatusBadRequest, "rr.request.invalid", "")
 	requireRecognitionError(t, env.do(http.MethodPut, "/values/order", rrAdmin, map[string]any{"ids": []string{}}), http.StatusBadRequest, "rr.request.invalid", "")
 }
+
+// TestRecognitionPermissionMatrix tries every endpoint as each kind of user
+// (contracts/api.md, 공통 and each endpoint's permission).
+func TestRecognitionPermissionMatrix(t *testing.T) {
+	type call struct {
+		name   string
+		method string
+		path   string
+		body   func(valueID string) any
+	}
+	calls := []call{
+		{"read settings", http.MethodGet, "/settings?team_id=" + rrTeam, nil},
+		{"save settings", http.MethodPut, "/settings?team_id=" + rrTeam, func(string) any { return map[string]any{"recognition_channel_id": nil, "timezone": "UTC"} }},
+		{"read values", http.MethodGet, "/values?team_id=" + rrTeam, nil},
+		{"read all values", http.MethodGet, "/values?team_id=" + rrTeam + "&include_inactive=true", nil},
+		{"add value", http.MethodPost, "/values", func(string) any { return map[string]any{"team_id": rrTeam, "name": "새 가치"} }},
+		{"change value", http.MethodPatch, "/values/{id}", func(string) any { return map[string]any{"description": "바꿈"} }},
+		{"reorder values", http.MethodPut, "/values/order?team_id=" + rrTeam, nil},
+	}
+	allowed := []int{http.StatusOK, http.StatusOK, http.StatusOK, http.StatusOK, http.StatusCreated, http.StatusOK, http.StatusOK}
+	memberOnly := []int{http.StatusOK, http.StatusForbidden, http.StatusOK, http.StatusForbidden, http.StatusForbidden, http.StatusForbidden, http.StatusForbidden}
+	// Someone outside the team is not told that its values exist.
+	outside := []int{http.StatusForbidden, http.StatusForbidden, http.StatusForbidden, http.StatusForbidden, http.StatusForbidden, http.StatusNotFound, http.StatusForbidden}
+
+	users := []struct {
+		name string
+		id   string
+		want []int
+	}{
+		{"team admin", rrAdmin, allowed},
+		{"system admin outside the team", rrSysadmin, allowed},
+		{"member", rrMember, memberOnly},
+		{"user of another team", rrOutsider, outside},
+		{"member who left", rrLeftMember, outside},
+	}
+
+	for _, u := range users {
+		for i, c := range calls {
+			env := newRecognitionEnv(t)
+			v := env.addValue("주도성")
+			inactive := env.addValue("도전")
+			require.Equal(t, http.StatusOK, env.do(http.MethodPatch, "/values/"+inactive["id"].(string), rrAdmin, map[string]any{"active": false}).Code)
+			id := v["id"].(string)
+
+			path := strings.Replace(c.path, "{id}", id, 1)
+			var body any
+			if c.body != nil {
+				body = c.body(id)
+			}
+			if c.name == "reorder values" {
+				body = map[string]any{"ids": []string{inactive["id"].(string), id}}
+			}
+			rec := env.do(c.method, path, u.id, body)
+			require.Equal(t, u.want[i], rec.Code, "%s: %s: %s", u.name, c.name, rec.Body.String())
+
+			if rec.Code == http.StatusForbidden {
+				require.Equal(t, "rr.forbidden", decodeJSON(t, rec)["id"])
+			}
+			if c.name == "read values" && rec.Code == http.StatusOK {
+				list := decodeJSON(t, rec)
+				require.Len(t, list["values"], 1, u.name)
+				require.EqualValues(t, 1, list["active_count"], u.name)
+				require.EqualValues(t, 1, list["total_count"], "%s: without inactive values the total is the active count", u.name)
+			}
+		}
+	}
+}

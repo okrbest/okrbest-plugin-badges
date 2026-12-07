@@ -38,3 +38,4 @@
 | T015 | `npx jest …/examples …/value_order`: `Cannot find module` 2건 | 5개 통과(전체 jest 23개), eslint·`check-types` 통과 |
 | T016 | `npx jest …/values_tab`: `Cannot find module './values_tab'` | 8개 통과(전체 jest 34개), eslint·`check-types` 통과, `npm run build` 성공. 추가·편집 버튼은 T017에서 모달에 연결 |
 | T017 | `npx jest …/value_modal`: `Cannot find module './value_modal'` | 9개 통과(전체 jest 43개), eslint·`check-types` 통과, `npm run build` 성공 |
+| T018 | 표 테스트 첫 실행에서 35칸 모두 통과(핸들러 수정 없음). 변이 확인: `include_inactive` 관리자 검사를 지우면 "member: read all values"가 실패함을 확인 후 원복 | `go test ./server/...` 통과, golangci-lint 0 issues |
