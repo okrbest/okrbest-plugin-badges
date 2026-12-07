@@ -191,7 +191,7 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T021 다국어 키 일치를 확인한다.
   - `webapp/i18n/{ko,en}.json`의 `rr.*` 키 집합이 같은지 검사하는 테스트를 `webapp/src/components/recognition_admin/i18n.test.ts`에 둔다. 서버는 기존 카탈로그 테스트로 확인한다(SC-006 자동 부분).
   - 커밋: `test(webapp): check recognition message keys`.
-- [ ] T022 전체 품질 게이트를 실행하고 기준선과 비교한다(quickstart 4, SC-007).
+- [X] T022 전체 품질 게이트를 실행하고 기준선과 비교한다(quickstart 4, SC-007).
   - `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `node .specify/scripts/check-workflow-wiring.mjs`. 새 실패 0개를 verification.md에 적는다.
 - [ ] T023 로컬 12.2 서버에서 quickstart 5를 수행한다(SC-001·002·004·005·006·007).
   - 1~8번을 직접 수행하고 걸린 시간, 동작 수, 키보드 전용 결과, 라이트·다크 대비 측정값, 로캘별 결과, 권한 결과, 기존 배지 화면 결과를 verification.md에 적는다. 확인하지 못한 항목은 미검증으로 적는다.

@@ -41,3 +41,15 @@
 | T018 | 표 테스트 첫 실행에서 35칸 모두 통과(핸들러 수정 없음). 변이 확인: `include_inactive` 관리자 검사를 지우면 "member: read all values"가 실패함을 확인 후 원복 | `go test ./server/...` 통과, golangci-lint 0 issues |
 | T019 | `npx jest src/components/recognition_admin`: 구성원 테스트 2개 실패(버튼·개수·예시가 보임) | 45개 통과, eslint·`check-types` 통과, `npm run build` 성공. 설정 탭 안내는 T010에서 이미 구현, 콤보박스 미노출 단언을 더함. 구성원은 `include_inactive=false`로 부름 |
 | T021 | 검사 테스트(새 동작 없음). 변이 확인: en에서 `rr.values.edit`를 지우면 2개 실패, 원복 후 통과 | 3개 통과(키 집합 일치, 코드에서 쓰는 키 존재, en 자리표시자 ⊆ ko). 서버 카탈로그 테스트는 `go test ./server/i18n` 통과 |
+
+## 전체 품질 게이트 (T022, quickstart 4, SC-007)
+
+| 검사 | 기준선(T001) | 현재 |
+|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 0 |
+| `make check-style` | 0, golangci 0 issues | 0, golangci 0 issues, eslint 오류 0 |
+| `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | 0, Go PASS 61·SKIP 0, jest 2 suites 3 tests | 0, Go PASS 93·SKIP 0, jest 9 suites 48 tests |
+| `make dist` | 0 | 0, `dist/com.okrbest.badges-0.3.0.tar.gz` |
+| `node .specify/scripts/check-workflow-wiring.mjs` | — | 0, "Workflow wiring OK" |
+
+새 실패 0개. 웹앱 빌드의 번들 크기 경고 3개는 기준선과 같다.
