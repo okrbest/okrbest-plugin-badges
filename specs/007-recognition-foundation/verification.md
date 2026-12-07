@@ -86,3 +86,12 @@
   - M9 가치 탭 로딩에 `aria-busy`.
 - 고치지 않음: M7 이름 칸 `maxLength`가 UTF-16 단위라 서버(글자 수)보다 엄격함(안전한 쪽), M10 빈 PATCH가 갱신 시각만 바꿈(영향 없음).
 - 재검사: `go test ./server/...` 통과, golangci-lint 0 issues, eslint 0, `check-types` 0, jest 49개 통과, `npm run build` 성공.
+
+## `/칭찬` 한글 트리거 확인 (T020, quickstart 6, FR-022, SC-008)
+
+- 방법: 기능 브랜치(`8cbf54f`)에서 임시 브랜치 `spike/hangul-trigger`를 scratch worktree로 만들었다(커밋·푸시 없음). `server/plugin.go`에 `칭찬`·`kudos` 등록, `server/command.go`에 고정 응답("spike ok: …")을 넣고 `make dist` 후 `pluginctl deploy`로 로컬 12.2 서버에 올렸다.
+- 서버: 플러그인이 `active`. 등록이 거부되면 `OnActivate`가 실패하므로 서버가 한글 트리거 `칭찬` 등록을 받아들였다.
+- 웹(사용자 확인): `/칭` 입력 시 자동완성에 `칭찬` 표시 — 통과. `/칭찬` 실행 응답 — 통과. `/kudos` 실행 응답 — 통과.
+- 모바일: 미검증(확인 환경 없음).
+- 정리: scratch worktree와 `spike/hangul-trigger` 삭제. 기능 브랜치 빌드(`8cb4506`)를 다시 올려 `active` 확인. `git diff master... -- server/command.go server/plugin.go`에 `칭찬`·`kudos` 0건.
+- **결론: 008은 `/칭찬`과 `/kudos`를 함께 등록한다.** 모바일 동작은 008 확인 항목으로 넘긴다.

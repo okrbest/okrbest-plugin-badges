@@ -176,7 +176,7 @@ description: "007 칭찬 기반 실행 태스크"
 
 **Independent Test**: 임시 빌드에서 `/칭` 자동완성과 `/칭찬`·`/kudos` 실행 결과를 기록한다(quickstart 6).
 
-- [ ] T020 [US4] 임시 빌드로 `/칭찬`을 확인하고 기록한다.
+- [X] T020 [US4] 임시 빌드로 `/칭찬`을 확인하고 기록한다.
   - 기능 브랜치에서 `spike/hangul-trigger` 임시 브랜치를 만든다(푸시하지 않음). `server/command.go`에 `칭찬`·`kudos` 등록과 고정 응답을 넣고 `make dist`로 만든다(research R12).
   - 로컬 12.2 서버에 올려 웹 자동완성(`/칭`)과 실행(`/칭찬`, `/kudos`)을 확인한다. 모바일은 확인할 수 있으면 확인하고, 아니면 미검증으로 둔다.
   - 기능 브랜치 빌드를 다시 올리고 임시 브랜치를 지운다. `git diff master... -- server/command.go`에 등록이 없는지 확인한다.
