@@ -65,6 +65,7 @@
 
 - 채널이 없으면 `recognition_channel`은 `null`이다.
 - `invalid_reason`: `""`, `not_found`, `other_team`, `not_public`, `archived`. `not_found`이면 `display_name`·`name`은 빈 문자열이다.
+- 관리자가 아닌 요청자에게는 무효 채널의 `display_name`·`name`을 빈 문자열로 준다. 채널 조회가 요청자 권한을 보지 않으므로, 비공개로 바뀌거나 다른 팀으로 옮긴 채널의 이름이 구성원에게 드러나지 않게 한다(T025 리뷰).
 - 저장한 적이 없으면 `timezone: "Asia/Seoul"`, `updated_by: ""`, `updated_at: 0`.
 
 ### `PUT /settings?team_id={team_id}` — 관리자

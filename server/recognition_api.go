@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	_ "time/tzdata" // bundle zones so time zone checks do not depend on the host image
 	"unicode/utf8"
 
 	"github.com/gorilla/mux"
@@ -90,7 +91,13 @@ func (p *Plugin) recognitionSettingsBody(s *sqlstore.TeamRecognitionSettings, ca
 		CanManage: canManage,
 	}
 	if s.RecognitionChannelID != nil && *s.RecognitionChannelID != "" {
-		body.RecognitionChannel = p.describeRecognitionChannel(s.TeamID, *s.RecognitionChannelID)
+		ch := p.describeRecognitionChannel(s.TeamID, *s.RecognitionChannelID)
+		// The lookup ignores the requester's permissions. A channel that is now private or in
+		// another team keeps its name from members; admins need it to fix the setting.
+		if !canManage && !ch.Valid {
+			ch.DisplayName, ch.Name = "", ""
+		}
+		body.RecognitionChannel = ch
 	}
 	return body
 }

@@ -119,10 +119,13 @@ export const SettingsForm = (props: FormProps) => {
 
     const timezoneComboOptions = useMemo(() => {
         const q = timezoneQuery.trim().toLowerCase();
-        const all = props.timezoneChoices.map((z) => ({value: z, label: timezoneLabel(z)}));
+
+        // The chosen zone goes first so the cut below never hides it.
+        const zones = [props.timezone, ...props.timezoneChoices.filter((z) => z !== props.timezone)];
+        const all = zones.map((z) => ({value: z, label: timezoneLabel(z)}));
         const matched = q ? all.filter((o) => o.label.toLowerCase().includes(q)) : all;
         return matched.slice(0, MAX_TIMEZONE_OPTIONS);
-    }, [props.timezoneChoices, timezoneQuery]);
+    }, [props.timezone, props.timezoneChoices, timezoneQuery]);
 
     if (!props.canManage) {
         return (

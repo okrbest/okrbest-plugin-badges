@@ -407,6 +407,7 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
         return (
             <div
                 className='RecognitionAdmin__skeleton'
+                aria-busy='true'
                 aria-hidden='true'
             >
                 <span/>
@@ -452,6 +453,7 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
     const addExamples = async (chosen: ResolvedExample[]) => {
         const plan = planExampleAdds(chosen, list.values.map((v) => v.name));
         const skipped = plan.skipped.map((e) => e.name);
+        const notices: string[] = [];
         let added = 0;
         setBusy(true);
         setNotice('');
@@ -470,15 +472,16 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
                 }
             }
         } catch (err) {
-            setNotice(err instanceof RecognitionApiError ? err.body.message : failed);
+            notices.push(err instanceof RecognitionApiError ? err.body.message : failed);
         }
         if (skipped.length > 0) {
             const names = skipped.join(', ');
-            setNotice(intl.formatMessage(
-                {id: 'rr.values.example.skipped', defaultMessage: 'Skipped {names} because it is already in the list.'},
+            notices.unshift(intl.formatMessage(
+                {id: 'rr.values.example.skipped', defaultMessage: 'Skipped {names}: already in the list.'},
                 {names, eun: topicParticle(names)},
             ));
         }
+        setNotice(notices.join(' '));
         if (added > 0) {
             setAnnouncement(intl.formatMessage({id: 'rr.values.example.added', defaultMessage: 'Added {count} examples.'}, {count: added}));
         }

@@ -97,6 +97,12 @@ describe('settings form', () => {
         expect(html).toContain('rr-settings-timezone-error');
     });
 
+    test('lists the chosen time zone first so it is never cut off', () => {
+        const zones = Array.from({length: 150}, (_, i) => `Zone/Z${String(i).padStart(3, '0')}`);
+        const html = form({timezone: 'Zone/Z149', timezoneChoices: zones});
+        expect(html).toMatch(/id="rr-settings-timezone-option-0"[^>]*aria-selected="true"[^>]*>.*?Zone\/Z149/);
+    });
+
     test('tells a member that only team admins can change the settings', () => {
         const html = form({canManage: false});
         expect(html).toContain('팀 관리자만 칭찬 설정을 바꿀 수 있어요.');
