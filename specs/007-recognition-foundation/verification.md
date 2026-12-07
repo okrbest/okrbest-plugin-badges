@@ -36,3 +36,4 @@
 | T011·T012 | `go test ./server/sqlstore/`: 컴파일 실패(`CompanyValue`, `AddCompanyValue`, `ListCompanyValues` 없음) | 7개 새 테스트 포함 `go test ./server/...` 통과(동시 추가 2건 중 1건만 한도 오류), `go vet`·golangci-lint 0 issues |
 | T013·T014 | `go test ./server/ -run Value`: 9개 실패(라우트 없음) | 9개 통과, `go test ./server/...` 통과, `go vet`·golangci-lint 0 issues |
 | T015 | `npx jest …/examples …/value_order`: `Cannot find module` 2건 | 5개 통과(전체 jest 23개), eslint·`check-types` 통과 |
+| T016 | `npx jest …/values_tab`: `Cannot find module './values_tab'` | 8개 통과(전체 jest 34개), eslint·`check-types` 통과, `npm run build` 성공. 추가·편집 버튼은 T017에서 모달에 연결 |

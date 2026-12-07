@@ -139,7 +139,7 @@ description: "007 칭찬 기반 실행 태스크"
   - 먼저 `webapp/src/components/recognition_admin/examples.test.ts`, `value_order.test.ts`를 쓴다: 예시 5개 순서와 메시지 키, 이미 있는 이름(대소문자·공백 무시)을 건너뛰는 추가 계획, 위·아래 이동과 끝 행 처리. RED를 본다.
   - `webapp/src/components/recognition_admin/examples.ts`, `value_order.ts`를 구현한다. 예시 이름·설명 키 `rr.values.example.*`를 ko·en에 추가한다(설계 5.3절 문구).
   - 커밋: `feat(webapp): add value examples and ordering helpers`.
-- [ ] T016 [US2] 회사 가치 탭을 TDD로 만든다(T015 뒤).
+- [X] T016 [US2] 회사 가치 탭을 TDD로 만든다(T015 뒤).
   - 먼저 `webapp/src/components/recognition_admin/values_tab.test.tsx`: 관리자 목록(이모지·이름·설명·사용 중/사용 안 함 글), "사용 중 n/20", 순서 버튼의 대상 포함 `aria-label`과 끝 행 비활성, 20개 도달 시 추가 비활성과 안내, 빈 상태 예시 5개와 [예시 모두 추가]. RED를 본다.
   - `webapp/src/components/recognition_admin/values_tab.tsx`: 순서 변경 후 포커스 유지와 `aria-live` 안내, 순서 불일치(409)면 목록을 새로 불러온다. 예시 모두 추가는 건너뛴 이름을 안내한다([contracts/ui.md 회사 가치 탭](contracts/ui.md#회사-가치-탭)).
   - 가치 행 스타일은 research R13(이모지 20px, 이름 15/700, 설명 13/18 흐림 2줄)을 따른다.

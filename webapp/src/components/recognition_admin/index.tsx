@@ -12,6 +12,7 @@ import type {AdminStatus} from './admin_view';
 import SettingsTab from './settings_tab';
 import {readTab, writeTab} from './tabs';
 import type {AdminTab} from './tabs';
+import ValuesTab from './values_tab';
 
 import IntlProviderWrapper from '../intl_provider_wrapper';
 
@@ -63,7 +64,14 @@ const RecognitionAdminScreen = () => {
                     onSaved={setSettings}
                 />
             )}
-            valuesPanel={null}
+            valuesPanel={settings && (
+                <ValuesTab
+                    key={settings.team_id}
+                    client={client}
+                    teamID={settings.team_id}
+                    canManage={settings.can_manage}
+                />
+            )}
         />
     );
 };
