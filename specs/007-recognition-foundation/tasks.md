@@ -80,10 +80,10 @@ description: "007 칭찬 기반 실행 태스크"
 
 **Independent Test**: 팀 관리자로 설정 탭에서 채널과 시간대를 저장하고 다시 열어 값이 유지되는지 확인한다(quickstart 1·2·5-1).
 
-- [ ] T006 [US1] 설정 저장소 테스트를 쓴다(RED).
+- [X] T006 [US1] 설정 저장소 테스트를 쓴다(RED).
   - `server/sqlstore/recognition_store_test.go`: 행이 없을 때 기본값(채널 없음, `Asia/Seoul`, `updated_at` 0), 저장 후 읽기, 다시 저장하면 갱신, 채널 비우기, `updated_by`·`updated_at` 기록.
   - 규칙 근거: [data-model.md](data-model.md)의 `rr_team_settings.recognition_channel_id`·`rr_team_settings.timezone`·`rr_team_settings.updated_by`·`rr_team_settings.updated_at`.
-- [ ] T007 [US1] 설정 저장소를 구현한다.
+- [X] T007 [US1] 설정 저장소를 구현한다.
   - `server/sqlstore/recognition_store.go`에 설정 읽기·저장(upsert)을 둔다. `server/store.go`의 `Store` 인터페이스와 어댑터에 연결한다.
   - T006이 통과하는지 본다. 커밋: `feat(sqlstore): store team recognition settings`.
 - [ ] T008 [US1] 설정 API 테스트를 쓴다(RED).

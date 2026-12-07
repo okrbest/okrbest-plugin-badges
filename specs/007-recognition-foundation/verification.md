@@ -30,3 +30,4 @@
 | T003 | `go test ./server/ -run 'TestRecognition\|TestWriteRecognition'`: 컴파일 실패(`recognitionAccessFor`, `writeRecognitionError`, `recognitionError` 없음) | `go test ./server/...` 통과. 카탈로그 테스트(키 일치·코드 키)도 통과 |
 | T004 | 형식·클라이언트만 더함(동작 테스트 없음, tasks 기준) | `npm run check-types` 통과, 변경 파일 eslint 통과 |
 | T005 | `npx jest src/components/recognition_admin`: `Cannot find module './admin_view'` | 7 tests 통과, `check-types` 통과, eslint 오류 0(기존 `src/index.tsx` 경고 4개는 그대로) |
+| T006·T007 | `go test ./server/sqlstore/ -run TestTeamSettings`: 컴파일 실패(`GetTeamRecognitionSettings`, `TeamRecognitionSettings` 없음) | `go test ./server/...` 통과, golangci-lint 0 issues |

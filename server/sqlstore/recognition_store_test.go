@@ -49,3 +49,38 @@ func TestRecognitionMigrationDownAndUp(t *testing.T) {
 	require.NoError(t, s.db.Get(&exists, "SELECT to_regclass('rr_values') IS NOT NULL"))
 	require.True(t, exists)
 }
+
+func TestTeamSettingsDefaultsWhenUnset(t *testing.T) {
+	s := newTestStore(t)
+
+	got, err := s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, &TeamRecognitionSettings{TeamID: "team1", Timezone: DefaultRecognitionTimezone}, got)
+	require.Equal(t, "Asia/Seoul", DefaultRecognitionTimezone)
+}
+
+func TestTeamSettingsSaveAndUpdate(t *testing.T) {
+	s := newTestStore(t)
+	channelID := model.NewId()
+
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{
+		TeamID: "team1", RecognitionChannelID: &channelID, Timezone: "Europe/Berlin", UpdatedBy: "u1", UpdatedAt: 100,
+	}))
+	got, err := s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, &TeamRecognitionSettings{
+		TeamID: "team1", RecognitionChannelID: &channelID, Timezone: "Europe/Berlin", UpdatedBy: "u1", UpdatedAt: 100,
+	}, got)
+
+	// Saving again replaces both fields; a nil channel clears it.
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{
+		TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 200,
+	}))
+	got, err = s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, &TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 200}, got)
+
+	other, err := s.GetTeamRecognitionSettings("team2")
+	require.NoError(t, err)
+	require.Equal(t, DefaultRecognitionTimezone, other.Timezone, "settings are per team")
+}
