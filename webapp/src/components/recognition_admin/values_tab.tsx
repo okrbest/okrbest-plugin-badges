@@ -51,6 +51,9 @@ export type ResolvedExample = {
 };
 
 type ListProps = {
+
+    // canManage shows the admin controls; members only read the active values.
+    canManage: boolean;
     values: CompanyValue[];
     activeCount: number;
     activeLimit: number;
@@ -91,6 +94,44 @@ export const ValuesList = (props: ListProps) => {
             />
         </button>
     );
+
+    if (!props.canManage) {
+        return (
+            <section className='RecognitionAdmin__valuesTab'>
+                <div className='RecognitionAdmin__valuesHeader'>
+                    <h2 className='RecognitionAdmin__sectionTitle'>
+                        <FormattedMessage
+                            id='rr.values.heading'
+                            defaultMessage='Company values'
+                        />
+                    </h2>
+                </div>
+                {props.values.length === 0 ? (
+                    <p className='RecognitionAdmin__help'>
+                        <FormattedMessage
+                            id='rr.values.empty_member'
+                            defaultMessage='There are no company values yet.'
+                        />
+                    </p>
+                ) : (
+                    <ul className='RecognitionAdmin__values'>
+                        {props.values.map((v) => (
+                            <li
+                                key={v.id}
+                                className='RecognitionAdmin__value'
+                            >
+                                <span className='RecognitionAdmin__valueEmoji'>{v.emoji && props.renderEmoji(v.emoji)}</span>
+                                <div className='RecognitionAdmin__valueText'>
+                                    <span className='RecognitionAdmin__valueName'>{v.name}</span>
+                                    {v.description && <span className='RecognitionAdmin__valueDescription'>{v.description}</span>}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+        );
+    }
 
     let body: React.ReactNode;
     if (props.values.length === 0) {
@@ -507,6 +548,7 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
     return (
         <>
             <ValuesList
+                canManage={canManage}
                 values={list.values}
                 activeCount={list.active_count}
                 activeLimit={list.active_limit}

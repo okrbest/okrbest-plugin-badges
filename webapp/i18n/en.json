@@ -111,5 +111,6 @@
     "rr.values.form.submit_edit": "Save",
     "rr.values.result.added": "Added {name}",
     "rr.values.result.saved": "Saved {name}",
-    "rr.values.result.reactivated": "Using {name} again"
+    "rr.values.result.reactivated": "Using {name} again",
+    "rr.values.empty_member": "There are no company values yet."
 }
