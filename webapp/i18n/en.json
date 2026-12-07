@@ -44,5 +44,12 @@
     "Menu.createBadge": "Create badge",
     "Menu.createBadgeType": "Create badge type",
     "Menu.addSubscription": "Add badge subscription",
-    "Menu.removeSubscription": "Remove badge subscription"
+    "Menu.removeSubscription": "Remove badge subscription",
+    "rr.admin.title": "Recognition settings",
+    "rr.admin.tab.settings": "Settings",
+    "rr.admin.tab.values": "Company values",
+    "rr.admin.not_member": "You don't have permission to see this team's recognition settings.",
+    "rr.admin.load_error": "Couldn't load the recognition settings.",
+    "rr.admin.retry": "Try again",
+    "rr.admin.menu": "Recognition settings"
 }

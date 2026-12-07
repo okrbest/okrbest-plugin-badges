@@ -6,11 +6,13 @@ import type {Store, AnyAction} from 'redux';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
+import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
 import {openAddSubscription, openCreateBadge, openCreateType, openRemoveSubscription, setRHSView, setShowRHSAction} from 'actions/actions';
 
 import ChannelHeaderButton from 'components/channel_header_button';
+import RecognitionAdmin from 'components/recognition_admin';
 import RHS from 'components/rhs';
 
 // eslint-disable-next-line import/no-unresolved
@@ -20,6 +22,7 @@ import {getMessages} from './i18n';
 import manifest from './manifest';
 import Reducer from './reducers';
 import type {PluginRegistry} from './types/mattermost-webapp';
+import {navigateTo} from './utils/history';
 
 export default class Plugin {
     public async initialize(registry: PluginRegistry, store: Store<GlobalState, AnyAction>) {
@@ -76,6 +79,18 @@ export default class Plugin {
             intl.formatMessage({id: 'Menu.createBadgeType', defaultMessage: 'Create badge type'}),
             () => {
                 store.dispatch(openCreateType() as any);
+            },
+            null,
+        );
+
+        registry.registerNeedsTeamRoute('/admin', RecognitionAdmin);
+        registry.registerMainMenuAction(
+            intl.formatMessage({id: 'rr.admin.menu', defaultMessage: 'Recognition settings'}),
+            () => {
+                const team = getCurrentTeam(store.getState());
+                if (team) {
+                    navigateTo(`/${team.name}/${manifest.id}/admin`);
+                }
             },
             null,
         );

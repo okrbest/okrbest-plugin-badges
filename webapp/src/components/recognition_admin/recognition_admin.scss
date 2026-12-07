@@ -1,0 +1,141 @@
+// Recognition admin screen. Values follow OKR.BEST DESIGN.md (theme variables §2.3,
+// spacing tokens §3.1, type scale §4.2, pill tabs §6.2, states §8). Spacing tokens carry
+// px fallbacks because the plugin may run on a host without the fork's tokens.
+
+.RecognitionAdmin {
+    overflow-y: auto;
+    height: 100%;
+    background: var(--center-channel-bg);
+    color: var(--center-channel-color);
+    font-size: 15px;
+    line-height: 22px;
+
+    &__inner {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: var(--okr-space-6, 24px);
+    }
+
+    &__header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--okr-space-3, 12px);
+        flex-wrap: wrap;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 30px;
+    }
+
+    &__team {
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    // Pill tabs: height 28, radius 14, 13/600 (DESIGN.md §6.2).
+    &__tabs {
+        display: flex;
+        gap: var(--okr-space-1, 4px);
+        margin-top: var(--okr-space-4, 16px);
+        padding-bottom: var(--okr-space-3, 12px);
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &__tab {
+        display: inline-flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 var(--okr-space-3, 12px);
+        border: 0;
+        border-radius: 14px;
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+        transition: background-color var(--okr-anim-fast, 80ms) linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        &[aria-selected='true'] {
+            background: rgba(var(--button-bg-rgb), 0.08);
+            color: var(--center-channel-color);
+        }
+    }
+
+    &__panel {
+        padding-top: var(--okr-space-6, 24px);
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    &__notice {
+        margin: var(--okr-space-6, 24px) 0 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+
+        p {
+            margin: 0 0 var(--okr-space-3, 12px);
+        }
+    }
+
+    &__skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-3, 12px);
+
+        span {
+            display: block;
+            height: 16px;
+            border-radius: 4px;
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            animation: RecognitionAdmin-pulse 1.2s ease-in-out infinite;
+
+            &:nth-child(2) {
+                width: 80%;
+            }
+
+            &:nth-child(3) {
+                width: 60%;
+            }
+        }
+    }
+
+    &__icon {
+        flex: none;
+    }
+
+    // Keyboard focus only (DESIGN.md §8, §9.2).
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible,
+    &__panel:focus-visible {
+        outline: 2px solid var(--button-bg);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__skeleton span {
+            animation: none;
+        }
+
+        &__tab {
+            transition: none;
+        }
+    }
+}
+
+@keyframes RecognitionAdmin-pulse {
+    50% {
+        opacity: 0.5;
+    }
+}

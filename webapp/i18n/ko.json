@@ -44,5 +44,12 @@
     "Menu.createBadge": "뱃지 만들기",
     "Menu.createBadgeType": "뱃지 유형 만들기",
     "Menu.addSubscription": "뱃지 구독 추가",
-    "Menu.removeSubscription": "뱃지 구독 제거"
+    "Menu.removeSubscription": "뱃지 구독 제거",
+    "rr.admin.title": "칭찬 관리",
+    "rr.admin.tab.settings": "설정",
+    "rr.admin.tab.values": "회사 가치",
+    "rr.admin.not_member": "이 팀의 칭찬 설정을 볼 권한이 없어요.",
+    "rr.admin.load_error": "칭찬 설정을 불러오지 못했어요.",
+    "rr.admin.retry": "다시 시도",
+    "rr.admin.menu": "칭찬 관리"
 }
