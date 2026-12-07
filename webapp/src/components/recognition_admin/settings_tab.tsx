@@ -182,6 +182,7 @@ export const SettingsForm = (props: FormProps) => {
     const channelError = props.fieldErrors.channel;
     const channelDescribedBy = [ids.channelHelp, (invalidReason || channelError) && ids.channelError].filter(Boolean).join(' ');
     const timezoneDescribedBy = [ids.timezoneHelp, props.fieldErrors.timezone && ids.timezoneError].filter(Boolean).join(' ');
+    const cannotSave = !props.dirty || props.saveState === 'saving';
 
     let status: React.ReactNode = null;
     if (props.saveState === 'saving') {
@@ -219,7 +220,7 @@ export const SettingsForm = (props: FormProps) => {
             noValidate={true}
             onSubmit={(e) => {
                 e.preventDefault();
-                if (props.dirty && props.saveState !== 'saving') {
+                if (!cannotSave) {
                     props.onSave();
                 }
             }}
@@ -333,10 +334,12 @@ export const SettingsForm = (props: FormProps) => {
                 >
                     {status}
                 </span>
+                {/* aria-disabled, not disabled: a disabled button drops keyboard focus to the
+                    page when a save finishes. The form's submit handler does the guarding. */}
                 <button
                     type='submit'
-                    className='btn btn-primary'
-                    disabled={!props.dirty || props.saveState === 'saving'}
+                    className={cannotSave ? 'btn btn-primary disabled' : 'btn btn-primary'}
+                    aria-disabled={cannotSave || undefined}
                 >
                     <FormattedMessage
                         id='rr.settings.save'
