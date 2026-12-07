@@ -83,6 +83,7 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
         <div className='RecognitionAdmin__combobox'>
             <input
                 id={id}
+                name={id}
                 type='text'
                 role='combobox'
                 className='form-control RecognitionAdmin__input'
@@ -113,7 +114,12 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
                 hidden={!showList}
             >
                 {options.length === 0 && (
-                    <li className='RecognitionAdmin__listboxEmpty'>{emptyText}</li>
+                    <li
+                        role='option'
+                        aria-disabled='true'
+                        aria-selected='false'
+                        className='RecognitionAdmin__listboxEmpty'
+                    >{emptyText}</li>
                 )}
                 {options.map((o, i) => (
                     <li
@@ -129,7 +135,12 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
                         onClick={() => choose(i)}
                     >
                         <span>{o.label}</span>
-                        {o.detail && <span className='RecognitionAdmin__optionDetail'>{o.detail}</span>}
+                        {o.detail && (
+                            <span
+                                className='RecognitionAdmin__optionDetail'
+                                translate='no'
+                            >{o.detail}</span>
+                        )}
                     </li>
                 ))}
             </ul>

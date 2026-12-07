@@ -155,8 +155,10 @@ const ValueModal = (props: Props) => {
                             </div>
                             <input
                                 id={ids.name}
+                                name={ids.name}
                                 type='text'
                                 className='form-control'
+                                autoComplete='off'
                                 autoFocus={true}
                                 maxLength={VALUE_NAME_MAX}
                                 value={draft.name}
@@ -195,6 +197,7 @@ const ValueModal = (props: Props) => {
                             <div className='RecognitionAdmin__emojiRow'>
                                 <input
                                     id={ids.emoji}
+                                    name={ids.emoji}
                                     type='text'
                                     className='form-control'
                                     autoComplete='off'
@@ -239,6 +242,7 @@ const ValueModal = (props: Props) => {
                             </div>
                             <textarea
                                 id={ids.description}
+                                name={ids.description}
                                 className='form-control'
                                 rows={3}
                                 maxLength={VALUE_DESCRIPTION_MAX}

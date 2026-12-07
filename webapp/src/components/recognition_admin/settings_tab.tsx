@@ -99,6 +99,9 @@ const ids = {
     timezoneError: 'rr-settings-timezone-error',
 };
 
+// focusLater moves focus to a field after the error under it has rendered.
+export const focusLater = (id: string) => window.requestAnimationFrame(() => document.getElementById(id)?.focus());
+
 const FieldError = ({id, children}: {id: string; children: React.ReactNode}) => (
     <p
         id={id}
@@ -390,9 +393,11 @@ const SettingsTab = ({client, settings, onSaved}: TabProps) => {
             if (err instanceof RecognitionApiError && err.body.field === 'recognition_channel_id') {
                 setFieldErrors({channel: err.body.message});
                 setSaveState('idle');
+                focusLater(ids.channel);
             } else if (err instanceof RecognitionApiError && err.body.field === 'timezone') {
                 setFieldErrors({timezone: err.body.message});
                 setSaveState('idle');
+                focusLater(ids.timezone);
             } else {
                 setSaveState('error');
             }

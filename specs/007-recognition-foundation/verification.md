@@ -53,3 +53,18 @@
 | `node .specify/scripts/check-workflow-wiring.mjs` | — | 0, "Workflow wiring OK" |
 
 새 실패 0개. 웹앱 빌드의 번들 크기 경고 3개는 기준선과 같다.
+
+## UI 검토 (T024)
+
+- 스킬: `web-design-guidelines`(프로젝트 사본 `.claude/skills/web-design-guidelines`, 규칙 스냅샷 `references/command.md`). 코드 정적 검토다. 브라우저 확인은 T023에서 따로 기록한다.
+- 범위: `webapp/src/components/recognition_admin/`의 `admin_view.tsx`·`settings_tab.tsx`·`combobox.tsx`·`values_tab.tsx`·`value_modal.tsx`·`icons.tsx`·`recognition_admin.scss`, 공통 `components/utils/emoji.tsx`, 호스트 `btn` 클래스·react-bootstrap `Modal`.
+- 고침:
+  - 콤보박스: `name`, 빈 결과 항목 `role=option aria-disabled`, 채널 식별자 `translate="no"`, 목록 `overscroll-behavior: contain`.
+  - 설정 탭·가치 모달: 서버 필드 오류 뒤 그 칸으로 포커스 이동. 모달 입력에 `name`, 이름 칸 `autoComplete=off`.
+  - 가치 탭: 안내 문구(건너뛴 예시·실패)를 `role=status`로 알림. 개수에 `tabular-nums`.
+- 고치지 않음(이유):
+  - 변경 없을 때 [저장] 비활성: UI 계약(contracts/ui.md 설정 탭)이 정한 동작.
+  - en 문구의 곧은 따옴표·문장형 대소문자: 호스트 Mattermost 문구 관례.
+  - 모달 이름 칸 `autoFocus`: UI 계약이 정한 동작(열면 이름 칸 포커스).
+- 미룸: 저장하지 않은 변경 경고(`beforeunload`)와 탭 전환 시 설정 초안 유지. 현재는 탭을 바꾸면 저장하지 않은 설정이 사라진다. 계약 범위 밖이라 후속 개선으로 남긴다.
+- 재검사: eslint 0, `check-types` 0, jest 48개 통과.
