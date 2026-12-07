@@ -188,7 +188,7 @@ description: "007 칭찬 기반 실행 태스크"
 
 **Purpose**: 다국어 확인, 전체 게이트, 브라우저 확인, UI 검토, 리뷰, 기록, 반영
 
-- [ ] T021 다국어 키 일치를 확인한다.
+- [X] T021 다국어 키 일치를 확인한다.
   - `webapp/i18n/{ko,en}.json`의 `rr.*` 키 집합이 같은지 검사하는 테스트를 `webapp/src/components/recognition_admin/i18n.test.ts`에 둔다. 서버는 기존 카탈로그 테스트로 확인한다(SC-006 자동 부분).
   - 커밋: `test(webapp): check recognition message keys`.
 - [ ] T022 전체 품질 게이트를 실행하고 기준선과 비교한다(quickstart 4, SC-007).

@@ -40,3 +40,4 @@
 | T017 | `npx jest …/value_modal`: `Cannot find module './value_modal'` | 9개 통과(전체 jest 43개), eslint·`check-types` 통과, `npm run build` 성공 |
 | T018 | 표 테스트 첫 실행에서 35칸 모두 통과(핸들러 수정 없음). 변이 확인: `include_inactive` 관리자 검사를 지우면 "member: read all values"가 실패함을 확인 후 원복 | `go test ./server/...` 통과, golangci-lint 0 issues |
 | T019 | `npx jest src/components/recognition_admin`: 구성원 테스트 2개 실패(버튼·개수·예시가 보임) | 45개 통과, eslint·`check-types` 통과, `npm run build` 성공. 설정 탭 안내는 T010에서 이미 구현, 콤보박스 미노출 단언을 더함. 구성원은 `include_inactive=false`로 부름 |
+| T021 | 검사 테스트(새 동작 없음). 변이 확인: en에서 `rr.values.edit`를 지우면 2개 실패, 원복 후 통과 | 3개 통과(키 집합 일치, 코드에서 쓰는 키 존재, en 자리표시자 ⊆ ko). 서버 카탈로그 테스트는 `go test ./server/i18n` 통과 |
