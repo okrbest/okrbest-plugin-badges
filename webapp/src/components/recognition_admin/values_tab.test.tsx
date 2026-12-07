@@ -38,6 +38,7 @@ type ListProps = React.ComponentProps<typeof ValuesList>;
 function list(props: Partial<ListProps> = {}, locale = 'ko') {
     return render(
         <ValuesList
+            canManage={true}
             values={[]}
             activeCount={0}
             activeLimit={20}
@@ -124,6 +125,26 @@ describe('values list for admins', () => {
         const html = list({values, activeCount: 2}, 'en');
         expect(html).toContain('Active 2/20');
         expect(button(html, 'Move 주도성 up')).toBeTruthy();
+    });
+});
+
+describe('values list for members', () => {
+    test('shows the values without order, edit, add or counts', () => {
+        const html = list({canManage: false, values: [value('v1', '주도성', {emoji: 'rocket', description: '먼저 움직인다'})], activeCount: 1});
+        expect(html).toContain('주도성');
+        expect(html).toContain('먼저 움직인다');
+        expect(html).toContain('data-emoji="rocket"');
+        expect(html).not.toContain('<button');
+        expect(html).not.toContain('사용 중 1/20');
+        expect(html).not.toContain('가치 추가');
+        expect(html).not.toContain('사용 안 함');
+    });
+
+    test('says there are no values without offering examples', () => {
+        const html = list({canManage: false});
+        expect(html).toContain('아직 회사 가치가 없어요.');
+        expect(html).not.toContain('예시');
+        expect(html).not.toContain('<button');
     });
 });
 

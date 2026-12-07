@@ -111,5 +111,6 @@
     "rr.values.form.submit_edit": "저장",
     "rr.values.result.added": "{name}{eul} 추가했어요",
     "rr.values.result.saved": "{name}{eul} 저장했어요",
-    "rr.values.result.reactivated": "{name}{eul} 다시 사용해요"
+    "rr.values.result.reactivated": "{name}{eul} 다시 사용해요",
+    "rr.values.empty_member": "아직 회사 가치가 없어요."
 }

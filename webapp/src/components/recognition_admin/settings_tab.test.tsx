@@ -101,6 +101,7 @@ describe('settings form', () => {
         const html = form({canManage: false});
         expect(html).toContain('팀 관리자만 칭찬 설정을 바꿀 수 있어요.');
         expect(html).not.toContain('type="submit"');
+        expect(html).not.toContain('role="combobox"');
     });
 
     test('renders in English', () => {

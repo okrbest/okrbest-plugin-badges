@@ -163,7 +163,7 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T018 [US3] 권한 표 전체를 API 테스트로 확인한다.
   - `server/recognition_api_test.go`에 표 기반 테스트를 더한다: 4종 사용자 × (설정 읽기·저장, 가치 읽기·비활성 포함 읽기·추가·수정·순서). 기대값은 [contracts/api.md 공통](contracts/api.md#공통)과 각 엔드포인트의 권한 열을 따른다. 멤버의 `total_count`가 사용 중 수와 같은지도 확인한다.
   - 실패하는 칸이 있으면 해당 핸들러를 고친다. 커밋: `test(server): cover recognition permission matrix`.
-- [ ] T019 [US3] 구성원 읽기 전용 화면을 TDD로 만든다.
+- [X] T019 [US3] 구성원 읽기 전용 화면을 TDD로 만든다.
   - 먼저 `index.test.tsx`·`values_tab.test.tsx`에 테스트를 더한다: `can_manage=false`이면 설정 탭은 "팀 관리자만 칭찬 설정을 바꿀 수 있어요", 회사 가치 탭은 사용 중 가치만(순서·편집·추가·개수 없음), 가치가 없으면 "아직 회사 가치가 없어요." RED를 본다.
   - `index.tsx`·`settings_tab.tsx`·`values_tab.tsx`를 고친다. 구성원은 `include_inactive` 없이 목록을 부른다.
   - 커밋: `feat(webapp): show read-only recognition values to members`.
