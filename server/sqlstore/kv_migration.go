@@ -94,6 +94,28 @@ func (s *SQLStore) MigrateFromKV(api plugin.API) (retErr error) {
 	return nil
 }
 
+// kvRowSavepoint isolates one migrated row. PostgreSQL aborts the whole transaction when a
+// statement fails, so a rejected row is rolled back to this point and the rest go on.
+const kvRowSavepoint = "kv_migration_row"
+
+// insertMigratedRow runs one insert inside its own savepoint. rowErr means the row was
+// rejected and skipped; err means the savepoint itself failed and the migration must stop.
+func insertMigratedRow(tx execer, query string, args ...interface{}) (rowErr, err error) {
+	if _, err = tx.Exec("SAVEPOINT " + kvRowSavepoint); err != nil {
+		return nil, errors.Wrap(err, "could not create row savepoint")
+	}
+	if _, rowErr = tx.Exec(query, args...); rowErr != nil {
+		if _, err = tx.Exec("ROLLBACK TO SAVEPOINT " + kvRowSavepoint); err != nil {
+			return rowErr, errors.Wrap(err, "could not roll back rejected row")
+		}
+		return rowErr, nil
+	}
+	if _, err = tx.Exec("RELEASE SAVEPOINT " + kvRowSavepoint); err != nil {
+		return nil, errors.Wrap(err, "could not release row savepoint")
+	}
+	return nil, nil
+}
+
 func (s *SQLStore) migrateTypes(api plugin.API, tx execer) (int, error) {
 	data, appErr := api.KVGet(kvKeyTypes)
 	if appErr != nil {
@@ -121,14 +143,17 @@ func (s *SQLStore) migrateTypes(api plugin.API, tx execer) (int, error) {
 			continue
 		}
 
-		_, err = tx.Exec(
+		rowErr, err := insertMigratedRow(tx,
 			`INSERT INTO badge_types (id, name, frame, created_by, can_grant, can_create)
 			 VALUES ($1, $2, $3, $4, $5, $6)
 			 ON CONFLICT (id) DO NOTHING`,
 			string(t.ID), t.Name, t.Frame, t.CreatedBy, canGrant, canCreate,
 		)
 		if err != nil {
-			logrus.WithError(err).WithField("type_id", t.ID).Warn("Failed to insert migrated type")
+			return count, err
+		}
+		if rowErr != nil {
+			logrus.WithError(rowErr).WithField("type_id", t.ID).Warn("Failed to insert migrated type")
 			continue
 		}
 		count++
@@ -152,7 +177,7 @@ func (s *SQLStore) migrateBadges(api plugin.API, tx execer) (int, error) {
 
 	count := 0
 	for _, b := range badges {
-		_, err := tx.Exec(
+		rowErr, err := insertMigratedRow(tx,
 			`INSERT INTO badges (id, name, description, image, image_type, multiple, type_id, created_by)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			 ON CONFLICT (id) DO NOTHING`,
@@ -160,7 +185,10 @@ func (s *SQLStore) migrateBadges(api plugin.API, tx execer) (int, error) {
 			string(b.ImageType), b.Multiple, string(b.Type), b.CreatedBy,
 		)
 		if err != nil {
-			logrus.WithError(err).WithField("badge_id", b.ID).Warn("Failed to insert migrated badge")
+			return count, err
+		}
+		if rowErr != nil {
+			logrus.WithError(rowErr).WithField("badge_id", b.ID).Warn("Failed to insert migrated badge")
 			continue
 		}
 		count++
@@ -192,13 +220,16 @@ func (s *SQLStore) migrateOwnership(api plugin.API, tx execer) (int, error) {
 			reason = &o.Reason
 		}
 
-		_, err := tx.Exec(
+		rowErr, err := insertMigratedRow(tx,
 			`INSERT INTO badge_ownership (id, user_id, badge_id, granted_by, reason, granted_at)
 			 VALUES ($1, $2, $3, $4, $5, $6)`,
 			id, o.User, o.Badge, o.GrantedBy, reason, grantedAtMs,
 		)
 		if err != nil {
-			logrus.WithError(err).WithField("user", o.User).WithField("badge", o.Badge).Warn("Failed to insert migrated ownership")
+			return count, err
+		}
+		if rowErr != nil {
+			logrus.WithError(rowErr).WithField("user", o.User).WithField("badge", o.Badge).Warn("Failed to insert migrated ownership")
 			continue
 		}
 		count++
@@ -222,14 +253,17 @@ func (s *SQLStore) migrateSubscriptions(api plugin.API, tx execer) (int, error) 
 
 	count := 0
 	for _, sub := range subs {
-		_, err := tx.Exec(
+		rowErr, err := insertMigratedRow(tx,
 			`INSERT INTO badge_subscriptions (type_id, channel_id)
 			 VALUES ($1, $2)
 			 ON CONFLICT (type_id, channel_id) DO NOTHING`,
 			sub.TypeID, sub.ChannelID,
 		)
 		if err != nil {
-			logrus.WithError(err).WithField("type_id", sub.TypeID).Warn("Failed to insert migrated subscription")
+			return count, err
+		}
+		if rowErr != nil {
+			logrus.WithError(rowErr).WithField("type_id", sub.TypeID).Warn("Failed to insert migrated subscription")
 			continue
 		}
 		count++
