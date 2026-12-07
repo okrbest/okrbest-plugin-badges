@@ -76,6 +76,15 @@ describe('settings form', () => {
         expect(saveButton(form({dirty: true}))).not.toContain('disabled');
     });
 
+    // A disabled button drops keyboard focus to the page once a save finishes (T023).
+    test('keeps the save button focusable while it cannot save', () => {
+        for (const html of [form({saveState: 'saved'}), form({dirty: true, saveState: 'saving'})]) {
+            const button = saveButton(html);
+            expect(button).not.toMatch(/\sdisabled(=""|\s|>)/);
+            expect(button).toContain('aria-disabled="true"');
+        }
+    });
+
     test('shows saving and saved states in a status region', () => {
         let html = form({dirty: true, saveState: 'saving'});
         expect(saveButton(html)).toContain('disabled');
