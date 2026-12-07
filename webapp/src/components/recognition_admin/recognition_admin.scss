@@ -113,6 +113,132 @@
         flex: none;
     }
 
+    // Settings form: fields 20 apart, label 15/600, help 13/18 (DESIGN.md §3.1, §4.2).
+    &__form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-5, 20px);
+    }
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__label {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    &__help,
+    &__caption {
+        margin: 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__caption {
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__fieldError,
+    &__saveError {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--okr-space-1, 4px);
+        margin: 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--error-text);
+
+        .RecognitionAdmin__icon {
+            margin-top: 1px;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--okr-space-3, 12px);
+        flex-wrap: wrap;
+    }
+
+    &__status {
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__saved {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--okr-space-1, 4px);
+        color: var(--online-indicator);
+    }
+
+    &__combobox {
+        position: relative;
+    }
+
+    &__input[aria-invalid='true'] {
+        border-color: var(--error-text);
+    }
+
+    &__listbox {
+        position: absolute;
+        z-index: 10;
+        top: calc(100% + 4px);
+        right: 0;
+        left: 0;
+        max-height: 280px;
+        margin: 0;
+        padding: var(--okr-space-1, 4px) 0;
+        overflow-y: auto;
+        list-style: none;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+        border-radius: 8px;
+        background: var(--center-channel-bg);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__option,
+    &__listboxEmpty {
+        display: flex;
+        align-items: baseline;
+        gap: var(--okr-space-2, 8px);
+        padding: 6px var(--okr-space-4, 16px);
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    &__option {
+        cursor: pointer;
+
+        &.is-active {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        &[aria-selected='true'] {
+            font-weight: 600;
+        }
+    }
+
+    &__optionDetail,
+    &__listboxEmpty {
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 12px;
+    }
+
     // Keyboard focus only (DESIGN.md §8, §9.2).
     button:focus-visible,
     input:focus-visible,

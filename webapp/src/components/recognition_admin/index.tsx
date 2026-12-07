@@ -9,6 +9,7 @@ import type {TeamRecognitionSettings} from 'types/recognition';
 
 import AdminView from './admin_view';
 import type {AdminStatus} from './admin_view';
+import SettingsTab from './settings_tab';
 import {readTab, writeTab} from './tabs';
 import type {AdminTab} from './tabs';
 
@@ -54,7 +55,14 @@ const RecognitionAdminScreen = () => {
             tab={tab}
             onTabChange={onTabChange}
             onRetry={load}
-            settingsPanel={null}
+            settingsPanel={settings && (
+                <SettingsTab
+                    key={settings.team_id}
+                    client={client}
+                    settings={settings}
+                    onSaved={setSettings}
+                />
+            )}
             valuesPanel={null}
         />
     );
