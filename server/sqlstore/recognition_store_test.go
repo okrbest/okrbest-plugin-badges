@@ -1,6 +1,8 @@
 package sqlstore
 
 import (
+	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -84,3 +86,189 @@ func TestTeamSettingsSaveAndUpdate(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, DefaultRecognitionTimezone, other.Timezone, "settings are per team")
 }
+
+func addValue(t *testing.T, s *SQLStore, teamID, name string) *CompanyValue {
+	t.Helper()
+	v, err := s.AddCompanyValue(&CompanyValue{TeamID: teamID, Name: name, CreatedBy: "u1", CreatedAt: 10})
+	require.NoError(t, err, name)
+	return v
+}
+
+func valueNames(t *testing.T, s *SQLStore, teamID string, includeInactive bool) []string {
+	t.Helper()
+	values, err := s.ListCompanyValues(teamID, includeInactive)
+	require.NoError(t, err)
+	names := []string{}
+	for _, v := range values {
+		names = append(names, v.Name)
+	}
+	return names
+}
+
+func TestAddCompanyValueAppendsAndTrims(t *testing.T) {
+	s := newTestStore(t)
+
+	first := addValue(t, s, "team1", "  주도성  ")
+	require.Len(t, first.ID, 26)
+	require.Equal(t, "주도성", first.Name)
+	require.Equal(t, 0, first.SortOrder)
+	require.True(t, first.Active)
+	require.Equal(t, "u1", first.UpdatedBy)
+	require.EqualValues(t, 10, first.UpdatedAt)
+
+	second, err := s.AddCompanyValue(&CompanyValue{TeamID: "team1", Name: "도전", Description: "어려운 일", Emoji: "fire", CreatedBy: "u1", CreatedAt: 11})
+	require.NoError(t, err)
+	require.Equal(t, 1, second.SortOrder)
+
+	got, err := s.GetCompanyValue(second.ID)
+	require.NoError(t, err)
+	require.Equal(t, second, got)
+	require.Equal(t, []string{"주도성", "도전"}, valueNames(t, s, "team1", false))
+	require.Empty(t, valueNames(t, s, "team2", true))
+}
+
+func TestAddCompanyValueRejectsTakenNames(t *testing.T) {
+	s := newTestStore(t)
+	existing := addValue(t, s, "team1", "Ownership")
+	_, err := s.UpdateCompanyValue("team1", existing.ID, CompanyValuePatch{Active: boolPtr(false)}, "u1", 20)
+	require.NoError(t, err)
+
+	for _, name := range []string{"Ownership", " ownership ", "OWNERSHIP"} {
+		_, err := s.AddCompanyValue(&CompanyValue{TeamID: "team1", Name: name, CreatedBy: "u1", CreatedAt: 30})
+		var taken *ValueNameTakenError
+		require.ErrorAs(t, err, &taken, name)
+		require.Equal(t, existing.ID, taken.Existing.ID)
+		require.False(t, taken.Existing.Active)
+	}
+	addValue(t, s, "team2", "Ownership")
+}
+
+func TestCompanyValueLimits(t *testing.T) {
+	s := newTestStore(t)
+	for i := 0; i < MaxActiveCompanyValues; i++ {
+		addValue(t, s, "team1", fmt.Sprintf("value %d", i))
+	}
+	_, err := s.AddCompanyValue(&CompanyValue{TeamID: "team1", Name: "one more", CreatedBy: "u1"})
+	require.ErrorIs(t, err, ErrActiveValueLimit)
+
+	// Turning one off makes room; turning another back on is checked too.
+	values, err := s.ListCompanyValues("team1", true)
+	require.NoError(t, err)
+	_, err = s.UpdateCompanyValue("team1", values[0].ID, CompanyValuePatch{Active: boolPtr(false)}, "u1", 20)
+	require.NoError(t, err)
+	addValue(t, s, "team1", "one more")
+	_, err = s.UpdateCompanyValue("team1", values[0].ID, CompanyValuePatch{Active: boolPtr(true)}, "u1", 21)
+	require.ErrorIs(t, err, ErrActiveValueLimit)
+
+	// The total counts inactive values.
+	s2 := newTestStore(t)
+	for i := 0; i < MaxTotalCompanyValues; i++ {
+		v := addValue(t, s2, "team1", fmt.Sprintf("value %d", i))
+		_, err = s2.UpdateCompanyValue("team1", v.ID, CompanyValuePatch{Active: boolPtr(false)}, "u1", 20)
+		require.NoError(t, err)
+	}
+	_, err = s2.AddCompanyValue(&CompanyValue{TeamID: "team1", Name: "one more", CreatedBy: "u1"})
+	require.ErrorIs(t, err, ErrTotalValueLimit)
+}
+
+func TestConcurrentAddsStayWithinTheLimit(t *testing.T) {
+	s := newTestStore(t)
+	for i := 0; i < MaxActiveCompanyValues-1; i++ {
+		addValue(t, s, "team1", fmt.Sprintf("value %d", i))
+	}
+
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i := range errs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			_, errs[i] = s.AddCompanyValue(&CompanyValue{TeamID: "team1", Name: fmt.Sprintf("racer %d", i), CreatedBy: "u1"})
+		}(i)
+	}
+	wg.Wait()
+
+	failed := 0
+	for _, err := range errs {
+		if err != nil {
+			require.ErrorIs(t, err, ErrActiveValueLimit)
+			failed++
+		}
+	}
+	require.Equal(t, 1, failed)
+	require.Len(t, valueNames(t, s, "team1", false), MaxActiveCompanyValues)
+}
+
+func TestUpdateCompanyValue(t *testing.T) {
+	s := newTestStore(t)
+	v := addValue(t, s, "team1", "주도성")
+	other := addValue(t, s, "team1", "도전")
+
+	got, err := s.UpdateCompanyValue("team1", v.ID, CompanyValuePatch{
+		Name: strPtr(" 오너십 "), Description: strPtr("끝까지"), Emoji: strPtr("rocket"),
+	}, "u2", 50)
+	require.NoError(t, err)
+	require.Equal(t, "오너십", got.Name)
+	require.Equal(t, "끝까지", got.Description)
+	require.Equal(t, "rocket", got.Emoji)
+	require.Equal(t, "u2", got.UpdatedBy)
+	require.EqualValues(t, 50, got.UpdatedAt)
+	require.Equal(t, "u1", got.CreatedBy)
+
+	// Renaming to its own name in another case is allowed; to another value's name is not.
+	_, err = s.UpdateCompanyValue("team1", v.ID, CompanyValuePatch{Name: strPtr("오너십")}, "u2", 51)
+	require.NoError(t, err)
+	_, err = s.UpdateCompanyValue("team1", v.ID, CompanyValuePatch{Name: strPtr("도전")}, "u2", 52)
+	var taken *ValueNameTakenError
+	require.ErrorAs(t, err, &taken)
+	require.Equal(t, other.ID, taken.Existing.ID)
+
+	got, err = s.UpdateCompanyValue("team1", v.ID, CompanyValuePatch{Active: boolPtr(false)}, "u2", 53)
+	require.NoError(t, err)
+	require.False(t, got.Active)
+	require.Equal(t, []string{"도전"}, valueNames(t, s, "team1", false))
+	require.Equal(t, []string{"오너십", "도전"}, valueNames(t, s, "team1", true))
+}
+
+func TestCompanyValuesOfAnotherTeamAreNotFound(t *testing.T) {
+	s := newTestStore(t)
+	v := addValue(t, s, "team1", "주도성")
+
+	_, err := s.UpdateCompanyValue("team2", v.ID, CompanyValuePatch{Name: strPtr("x")}, "u2", 50)
+	require.ErrorIs(t, err, ErrValueNotFound)
+	_, err = s.GetCompanyValue(model.NewId())
+	require.ErrorIs(t, err, ErrValueNotFound)
+	require.ErrorIs(t, s.ReorderCompanyValues("team2", []string{v.ID}), ErrValueOrderMismatch)
+}
+
+func TestReorderCompanyValues(t *testing.T) {
+	s := newTestStore(t)
+	a := addValue(t, s, "team1", "a")
+	b := addValue(t, s, "team1", "b")
+	c := addValue(t, s, "team1", "c")
+	_, err := s.UpdateCompanyValue("team1", b.ID, CompanyValuePatch{Active: boolPtr(false)}, "u1", 20)
+	require.NoError(t, err)
+
+	require.NoError(t, s.ReorderCompanyValues("team1", []string{c.ID, a.ID, b.ID}))
+	values, err := s.ListCompanyValues("team1", true)
+	require.NoError(t, err)
+	for i, want := range []string{"c", "a", "b"} {
+		require.Equal(t, want, values[i].Name)
+		require.Equal(t, i, values[i].SortOrder)
+	}
+
+	for _, ids := range [][]string{
+		{c.ID, a.ID},                // missing one
+		{c.ID, a.ID, b.ID, b.ID},    // duplicated
+		{c.ID, a.ID, model.NewId()}, // unknown
+	} {
+		require.ErrorIs(t, s.ReorderCompanyValues("team1", ids), ErrValueOrderMismatch)
+	}
+	require.Equal(t, []string{"c", "a", "b"}, valueNames(t, s, "team1", true))
+
+	// A new value still goes last.
+	require.Equal(t, 3, addValue(t, s, "team1", "d").SortOrder)
+}
+
+func boolPtr(b bool) *bool    { return &b }
+func strPtr(s string) *string { return &s }
