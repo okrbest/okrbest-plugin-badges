@@ -125,14 +125,14 @@ description: "007 칭찬 기반 실행 태스크"
 - [X] T012 [US2] 가치 저장소를 구현한다.
   - `server/sqlstore/recognition_store.go`에 목록·추가·수정·순서 저장을 둔다. 한도 검사는 트랜잭션 안에서 `rr_team_settings` 행을 `FOR UPDATE`로 잠근 뒤 한다. 행이 없으면 기본값 행을 먼저 만든다(이 행은 `rr_team_settings.updated_by`를 빈 문자열, `rr_team_settings.updated_at`을 0으로 둔다. [data-model.md](data-model.md)).
   - `server/store.go`에 연결한다. T011이 통과하는지 본다. 커밋: `feat(sqlstore): store company values`.
-- [ ] T013 [US2] 가치 API 테스트를 쓴다(RED).
+- [X] T013 [US2] 가치 API 테스트를 쓴다(RED).
   - `server/recognition_api_test.go`:
     - 길이·형식 오류: `rr.values.name_length`, `rr.values.description_length`, `rr.values.emoji_format`(`field` 포함).
     - 충돌: `rr.values.name_taken`(`existing_value` 포함), `rr.values.active_limit`, `rr.values.total_limit`, `rr.values.order_mismatch`.
     - `rr.values.not_found`: 다른 팀 가치.
     - 응답 형식: `active_count`·`total_count`·한도 값.
   - 규칙 근거: [data-model.md](data-model.md)의 `rr_values.name`·`rr_values.description`·`rr_values.emoji`·`rr_values.active`. 형식은 [contracts/api.md 회사 가치](contracts/api.md#회사-가치).
-- [ ] T014 [US2] 가치 API를 구현한다.
+- [X] T014 [US2] 가치 API를 구현한다.
   - `server/recognition_api.go`에 4개 핸들러를 둔다. `PATCH /values/{id}`는 가치가 실제로 속한 팀으로 권한을 판정한다. `server/api.go`에 경로를 등록한다.
   - T013이 통과하는지 본다. 커밋: `feat(server): add company values API`.
 - [ ] T015 [P] [US2] 예시와 순서 이동 순수 함수를 TDD로 만든다.
