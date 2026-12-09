@@ -182,7 +182,7 @@ description: "008 칭찬 보내기 실행 태스크"
 - [X] T020 [P] web-design-guidelines로 `webapp/src/components/recognition_send/`를 검토한다(quickstart 7). 지적 사항을 고치거나 이유를 적고 verification.md에 남긴다.
 - [X] T021 독립 코드 리뷰를 받는다(requesting-code-review·receiving-code-review).
   - 리뷰 서브에이전트에 diff·spec·contracts·plan의 리뷰 중점을 준다. Critical·Important를 모두 고치고 검사를 다시 돌린다. 결과를 verification.md에 적는다.
-- [ ] T022 로컬 12.2 서버에서 quickstart 5를 수행한다(SC-001·002·003·005·006).
+- [X] T022 로컬 12.2 서버에서 quickstart 5를 수행한다(SC-001·002·003·005·006).
   - 비공개 시험 팀과 계정을 새로 만들고, 시간·알림 수·DM·문구를 `specs/008-recognition-send/verification.md`에 기록한다. 감사 메시지 내용이 다른 계정의 채널·스레드·검색에 나오지 않는지도 기록한다(SC-003).
   - 멈춤 조건(plan)에 걸리면 멈추고 사용자에게 알린다. 한 줄 명령에서 읽은 가치가 다이얼로그 `values` 칸에 미리 채워지지 않는 경우도 멈춤 조건으로 다룬다.
 - [ ] T023 모바일 확인 결과를 `specs/008-recognition-send/verification.md`에 기록한다(quickstart 6, SC-008). 환경이 없으면 미검증으로 적는다.
