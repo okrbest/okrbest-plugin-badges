@@ -700,6 +700,10 @@
         "translation": "채널에 공개"
     },
     {
+        "id": "badges.server.rr.dm.private",
+        "translation": "%s 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)"
+    },
+    {
         "id": "badges.server.rr.dm.public",
         "translation": "%s 님이 칭찬했어요: %s"
     },
@@ -746,6 +750,10 @@
     {
         "id": "badges.server.rr.send.channel_not_writable",
         "translation": "이 채널에는 글을 쓸 수 없어 칭찬을 올리지 못해요. 글을 쓸 수 있는 채널에서 다시 보내세요."
+    },
+    {
+        "id": "badges.server.rr.send.done_private",
+        "translation": "%d명에게 감사 메시지를 보냈어요."
     },
     {
         "id": "badges.server.rr.send.done_public",

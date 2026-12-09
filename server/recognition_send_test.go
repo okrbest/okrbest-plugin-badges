@@ -636,3 +636,60 @@ func TestSendPublicRecognitionUnwritableChannel(t *testing.T) {
 	require.Equal(t, "badges.server.rr.send.channel_not_writable", issue.key)
 	require.Empty(t, f.store.recognitions)
 }
+
+func TestSendPrivateRecognition(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	req.private = true
+	// A private message is not posted anywhere, so the current channel does not matter.
+	env.channelAccess(chPublic, rrMember, true, false)
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	r := f.store.only(t)
+	require.Equal(t, sqlstore.RecognitionPrivate, r.Visibility)
+	require.Nil(t, r.ChannelID)
+	require.Nil(t, r.PostID)
+	require.Equal(t, []string{sdJunho, sdSora}, r.RecipientIDs)
+
+	require.Empty(t, f.postsIn(chPublic), "nothing in the channel")
+	junho := f.postsIn("dm-" + sdJunho)
+	sora := f.postsIn("dm-" + sdSora)
+	require.Len(t, junho, 1, "every recipient gets one DM, members of the channel too")
+	require.Len(t, sora, 1)
+	require.Len(t, *f.posts, 2, "only the two DMs")
+	require.Equal(t, "bot", junho[0].UserId)
+	require.Equal(t, "member 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", junho[0].Message)
+	require.Equal(t, "member sent you a thank-you message (only you can see it)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", sora[0].Message)
+	require.NotContains(t, junho[0].Message, "sora", "other recipients are not named")
+	require.NotContains(t, sora[0].Message, "junho")
+
+	require.Len(t, *f.ephemeral, 1)
+	require.Equal(t, chPublic, (*f.ephemeral)[0].ChannelId)
+	require.Equal(t, "2명에게 감사 메시지를 보냈어요.", (*f.ephemeral)[0].Message)
+}
+
+func TestSendPrivateRecognitionPartialNotify(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	req.private = true
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetDirectChannel")
+	env.api.On("GetDirectChannel", "bot", sdJunho).Return(&model.Channel{Id: "dm-" + sdJunho}, nil)
+	env.api.On("GetDirectChannel", "bot", sdSora).Return(nil, model.NewAppError("GetDirectChannel", "x", nil, "", http.StatusInternalServerError))
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Len(t, f.store.recognitions, 1, "the recognition stays")
+	require.NotEmpty(t, env.loggedErrors())
+	require.Equal(t, "2명에게 감사 메시지를 보냈어요. 일부 알림을 보내지 못했어요.", (*f.ephemeral)[0].Message)
+}
+
+func TestRecognitionDialogSubmitPrivate(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+
+	resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "private",
+	})
+	require.Empty(t, resp.Error)
+	require.Empty(t, resp.Errors)
+	require.Equal(t, sqlstore.RecognitionPrivate, f.store.only(t).Visibility)
+	require.Empty(t, f.postsIn(chPublic))
+	require.Len(t, f.postsIn("dm-"+sdJunho), 1)
+}

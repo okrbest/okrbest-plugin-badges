@@ -378,9 +378,28 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 	return nil
 }
 
-// sendPrivateRecognition is filled in by US2 (T012).
-func (p *Plugin) sendPrivateRecognition(_ *sendRequest) *sendIssue {
-	return &sendIssue{key: "badges.server.rr.send.post_failed"}
+// sendPrivateRecognition sends a thank-you message: one DM per recipient and nothing in any
+// channel or thread (FR-012).
+func (p *Plugin) sendPrivateRecognition(req *sendRequest) *sendIssue {
+	r, issue := p.storeRecognition(req, sqlstore.RecognitionPrivate)
+	if issue != nil {
+		return issue
+	}
+	sourceLink := ""
+	if req.sourcePost != nil {
+		sourceLink = p.permalink(req.teamID, req.sourcePost.Id)
+	}
+	senderName := p.displayName(req.sender)
+	partial := false
+	for _, u := range req.recipients {
+		dm := &model.Post{Message: privateRecipientDM(p.tForUser(u), senderName, req.message, req.values, sourceLink)}
+		if err := p.mm.Post.DM(p.BotUserID, u.Id, dm); err != nil {
+			p.mm.Log.Error("Failed to deliver thank-you message", "recognition_id", r.ID, "user_id", u.Id, "error", err.Error())
+			partial = true
+		}
+	}
+	p.confirmToSender(req, privateConfirmation(p.tForUser(req.sender), len(req.recipients), partial))
+	return nil
 }
 
 func (p *Plugin) confirmToSender(req *sendRequest, text string) {

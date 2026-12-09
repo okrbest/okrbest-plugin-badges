@@ -700,6 +700,10 @@
         "translation": "Post in a channel"
     },
     {
+        "id": "badges.server.rr.dm.private",
+        "translation": "%s sent you a thank-you message (only you can see it)"
+    },
+    {
         "id": "badges.server.rr.dm.public",
         "translation": "%s recognized you: %s"
     },
@@ -746,6 +750,10 @@
     {
         "id": "badges.server.rr.send.channel_not_writable",
         "translation": "You can't post in this channel, so the recognition can't go here. Send it from a channel you can post in."
+    },
+    {
+        "id": "badges.server.rr.send.done_private",
+        "translation": "Thank-you message sent to %d recipient(s)."
     },
     {
         "id": "badges.server.rr.send.done_public",

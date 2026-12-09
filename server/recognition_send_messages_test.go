@@ -70,3 +70,22 @@ func TestPermalinkAndDisplayName(t *testing.T) {
 	require.Equal(t, "Jun", env.p.displayName(&model.User{Username: "junho", FirstName: "Junho", Nickname: "Jun"}))
 	require.Equal(t, "junho", env.p.displayName(&model.User{Username: "junho"}))
 }
+
+func TestPrivateRecipientDM(t *testing.T) {
+	ko, en := testTranslatorsKoEn(t)
+
+	got := privateRecipientDM(ko, "지훈", "배포 장애를 밤새 막아 줘서 고마워요", testValues, "https://chat/t/pl/src")
+	require.Equal(t, "지훈 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n"+
+		"> 배포 장애를 밤새 막아 줘서 고마워요\n"+
+		":fire: 주도성 · 협업\n"+
+		"↪ 원본 메시지: https://chat/t/pl/src", got)
+
+	got = privateRecipientDM(en, "Jihoon", "Thanks for the late night", nil, "")
+	require.Equal(t, "Jihoon sent you a thank-you message (only you can see it)\n> Thanks for the late night", got)
+}
+
+func TestPrivateConfirmation(t *testing.T) {
+	ko, en := testTranslatorsKoEn(t)
+	require.Equal(t, "2명에게 감사 메시지를 보냈어요.", privateConfirmation(ko, 2, false))
+	require.Equal(t, "Thank-you message sent to 1 recipient(s). Some notifications couldn't be sent.", privateConfirmation(en, 1, true))
+}
