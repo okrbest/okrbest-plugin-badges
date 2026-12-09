@@ -36,7 +36,7 @@ description: "008 칭찬 보내기 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree를 준비하고 기준선을 잰 뒤 verification.md를 시작한다.
+- [X] T001 worktree를 준비하고 기준선을 잰 뒤 verification.md를 시작한다.
   - 메인 체크아웃을 `master`로 돌리고 `.worktrees/008-recognition-send`에 `008-recognition-send`를 체크아웃한다. `.specify/feature.json`을 다시 만든다.
   - `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`, PostgreSQL 15 테스트 컨테이너를 띄운다.
   - 기준선: `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`의 종료 코드와 요약을 `specs/008-recognition-send/verification.md`에 적는다.
@@ -48,12 +48,12 @@ description: "008 칭찬 보내기 실행 태스크"
 
 **Purpose**: 칭찬 저장, 자격 검사, 명령 등록
 
-- [ ] T002 마이그레이션 `000003`을 TDD로 만든다.
+- [X] T002 마이그레이션 `000003`을 TDD로 만든다.
   - 먼저 `server/sqlstore/recognition_store_test.go`에 테스트를 쓴다: 마이그레이션 뒤 세 테이블이 있고, `visibility`에 다른 값을 넣으면 CHECK가 거부하고, 같은 받는 사람·가치를 두 번 넣으면 PK가 거부하고, 칭찬을 지우면 받는 사람·가치 행이 함께 지워진다. RED를 본다.
   - `server/sqlstore/migrations/000003_recognitions.up.sql`·`.down.sql`을 쓴다. 열·제약·인덱스는 [data-model.md](data-model.md)의 `rr_recognitions.id`·`rr_recognitions.team_id`·`rr_recognitions.sender_id`·`rr_recognitions.message`·`rr_recognitions.visibility`·`rr_recognitions.channel_id`·`rr_recognitions.post_id`·`rr_recognitions.source_post_id`·`rr_recognitions.created_at`, `rr_recognition_recipients.recognition_id`·`rr_recognition_recipients.user_id`, `rr_recognition_values.recognition_id`·`rr_recognition_values.value_id`와 인덱스 `idx_rr_recognitions_team_created`·`idx_rr_recognitions_sender`·`idx_rr_recognitions_post`·`idx_rr_recognition_recipients_user`를 따른다.
   - down을 적용한 뒤 다시 up이 되는지 확인한다. `000001`·`000002`는 건드리지 않는다.
   - 커밋: `feat(sqlstore): add recognition tables`.
-- [ ] T003 칭찬 저장소 메서드를 TDD로 만든다.
+- [X] T003 칭찬 저장소 메서드를 TDD로 만든다.
   - 먼저 `server/sqlstore/recognition_store_test.go`에 테스트를 쓴다: `CreateRecognition`이 칭찬·받는 사람·가치를 한 번에 저장하고 `GetRecognition`으로 읽힌다. 다른 팀 가치나 사용 안 함 가치가 섞이면 `ErrValueNotUsable`(어느 가치인지 포함)과 함께 아무 행도 남지 않는다. `SetRecognitionPost`가 `channel_id`·`post_id`를 채운다. `DeleteRecognition`이 연결 행까지 지운다. RED를 본다.
   - `server/sqlstore/recognition_store.go`에 메서드를 더한다([data-model.md 저장소 메서드](data-model.md#저장소-메서드serversqlstorerecognition_storego에-추가)). 가치 확인은 같은 트랜잭션에서 `FOR SHARE`로 한다(research R8).
   - `server/store.go`의 Store 인터페이스·어댑터에 메서드를 더한다.
