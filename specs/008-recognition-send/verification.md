@@ -44,6 +44,26 @@
 
 지적 0건. 범위 밖 관찰: 서버 다이얼로그 자리표시 문구("이름으로 찾기" 등)는 지침의 "자리표시는 `…`로 끝냄"과 다르지만 호스트 다이얼로그 문구이고 contracts에 정한 문구라 그대로 둔다. 브라우저 확인은 T022에서 한다(이 검토로는 미검증).
 
+## T021 독립 코드 리뷰 (서브에이전트, 범위 `ea5ef21..5b01a99`)
+
+결과: Critical 0, Important 2, Minor 9. 판정 1~16에는 모두 동의. 판정 "With fixes".
+
+| 지적 | 처리 |
+|---|---|
+| I1 원본 채널에 쓸 권한(`create_post`)을 보지 않고 보낸 사람 명의 답글을 단다 | 고침. `TestRecognizeMessageSkipsReplyWhereSenderCannotPost` RED→GREEN |
+| I2 같은 채널·DM·그룹에서 답글이 받는 사람에게 알림을 한 번 더 만든다(SC-002) | 고침(판정 17). `TestRecognizeMessageInItsOwnChannelHasNoThreadReply`, `TestRecognizeDirectMessageHasNoThreadReply` RED→GREEN |
+| M3 `/Kudos`처럼 대소문자가 다르면 `/badges` 처리기로 넘어가 `/Kudos grant`가 배지 지급으로 실행됨 | 고침(실제 오동작이라 이번에 처리). `TestRecognitionTriggerIgnoresCase` RED→GREEN |
+| M4 `--posted …`가 원본 플래그로 읽힘 | 고침. `TestRecognizeMessageFlagMustBeItsOwnWord` RED→GREEN |
+| M6 영어 감사 DM "(only you can see it)"이 여러 명일 때 틀림 | 고침: "(only its recipients can see it)" |
+| M5 가치 목록 조회 실패가 "쓸 수 없는 가치"로 보임 | 미룸(드묾, 저장소 오류 로그는 남음) |
+| M7 스레드(RHS)에서 시작해도 확인 메시지가 가운데 채널에 보임 | 미룸 |
+| M8 웹앱 명령 실행 실패가 콘솔에만 남음 | 미룸(T022에서 미리보기 채널 동작 확인) |
+| M9 다른 팀 검색 결과·가입 안 한 공개 채널 미리보기에서 메뉴가 보이지만 서버가 거절함 | 미룸(서버가 이유를 알림) |
+| M10 웹훅 게시물은 웹훅 만든 사람이 받는 사람으로 채워짐 | 미룸 |
+| M11 저장 뒤 게시 전에 서버가 죽으면 `post_id` 없는 공개 칭찬이 남음 | 미룸. 009·010은 `post_id` 없는 공개 칭찬을 무시해야 함(HANDOFF에 넘김) |
+
+고친 뒤 `go test ./...`(DB) 통과, golangci-lint 0 issues (커밋 `6eea99f`).
+
 ## 태스크별 TDD 기록
 
 | 태스크 | RED(구현 전) | GREEN |
@@ -84,3 +104,4 @@
 14. T014·T017·T018: 명령 실행은 원본 `actions.ts`의 `clientExecuteCommand`를 고치지 않고 포크 소유 `webapp/src/components/recognition_send/commands.ts`의 `runCommand`(채널 지정 가능)로 따로 뒀다. 등록은 `register.tsx`에 모으고 `index.tsx`에는 import와 호출 한 줄만 더했다. 문구 검사 테스트(`recognition_admin/i18n.test.ts`)가 `recognition_send` 폴더도 읽게 했다. 웹앱 문구 세 키는 T014 커밋에 함께 넣었다.
 15. T014: "임시 게시물"은 `failed`이거나 `pending_post_id`가 자기 `id`와 같은 게시물로 정했다. 임시 메시지(`system_ephemeral`)는 시스템 메시지 규칙으로 빠진다.
 16. T017: compass 아이콘에 `hand-heart` 계열이 없어 계약의 대안인 `icon-star-outline`을 썼다. 버튼 클래스는 호스트 공용 `Button`의 규칙(`btn btn-{emphasis} btn-{size}`)에 맞춰, 호스트 주 동작("메시지", primary)보다 낮은 `btn btn-tertiary btn-sm`으로 했다. 접근 이름의 이름은 별명 → 성명 → username 순이다. 틀렸을 때 비용: 클래스 하나.
+17. T021: FR-013(공개 칭찬이면 원본 스레드에 답글)과 SC-002(받는 사람 알림 최대 1건)가 충돌했다. 같은 채널·DM·그룹에서는 답글이 받는 사람(대개 원본 작성자)에게 알림을 더 만들기 때문이다. SC-002를 따라 그 경우와 보낸 사람이 쓸 수 없는 채널에서는 답글을 달지 않기로 하고 spec FR-013·research R10·quickstart를 고쳤다. 칭찬 게시물의 원본 링크는 그대로다. 틀렸을 때 비용: 그 경우 원본 스레드에서 칭찬으로 가는 길이 하나 줄어듦.

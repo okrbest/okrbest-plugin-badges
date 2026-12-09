@@ -180,7 +180,7 @@ description: "008 칭찬 보내기 실행 태스크"
   - `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`. 기준선 대비 새 실패 0을 verification.md에 적는다.
   - 커밋: `docs(008): record quality gates`.
 - [X] T020 [P] web-design-guidelines로 `webapp/src/components/recognition_send/`를 검토한다(quickstart 7). 지적 사항을 고치거나 이유를 적고 verification.md에 남긴다.
-- [ ] T021 독립 코드 리뷰를 받는다(requesting-code-review·receiving-code-review).
+- [X] T021 독립 코드 리뷰를 받는다(requesting-code-review·receiving-code-review).
   - 리뷰 서브에이전트에 diff·spec·contracts·plan의 리뷰 중점을 준다. Critical·Important를 모두 고치고 검사를 다시 돌린다. 결과를 verification.md에 적는다.
 - [ ] T022 로컬 12.2 서버에서 quickstart 5를 수행한다(SC-001·002·003·005·006).
   - 비공개 시험 팀과 계정을 새로 만들고, 시간·알림 수·DM·문구를 `specs/008-recognition-send/verification.md`에 기록한다. 감사 메시지 내용이 다른 계정의 채널·스레드·검색에 나오지 않는지도 기록한다(SC-003).
