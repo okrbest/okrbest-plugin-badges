@@ -33,6 +33,17 @@
 
 새 실패 0 (SC-007).
 
+## T020 UI 검토 (web-design-guidelines, 프로젝트 사본 `references/command.md` 고정판)
+
+범위: `webapp/src/components/recognition_send/`(`profile_button.tsx`, `post_menu.ts`, `commands.ts`, `register.tsx`).
+
+| 파일 | 결과 |
+|---|---|
+| `profile_button.tsx` | 통과. `<button type="button">`, 아이콘 `aria-hidden="true"`, 접근 이름 "{name}님 칭찬하기"가 보이는 글자 "칭찬하기"를 포함(label-in-name). 포커스·호버는 호스트 `btn` 클래스가 맡고 자체 CSS 없음 |
+| `post_menu.ts`·`commands.ts`·`register.tsx` | 해당 없음(마크업 없음, 메뉴 항목은 호스트가 그림) |
+
+지적 0건. 범위 밖 관찰: 서버 다이얼로그 자리표시 문구("이름으로 찾기" 등)는 지침의 "자리표시는 `…`로 끝냄"과 다르지만 호스트 다이얼로그 문구이고 contracts에 정한 문구라 그대로 둔다. 브라우저 확인은 T022에서 한다(이 검토로는 미검증).
+
 ## 태스크별 TDD 기록
 
 | 태스크 | RED(구현 전) | GREEN |
