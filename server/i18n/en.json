@@ -668,6 +668,10 @@
         "translation": "Search by name"
     },
     {
+        "id": "badges.server.rr.dialog.source_intro",
+        "translation": "Recognizing this message:\n> %s"
+    },
+    {
         "id": "badges.server.rr.dialog.submit",
         "translation": "Send"
     },
@@ -744,6 +748,10 @@
         "translation": "↪ Original message: %s"
     },
     {
+        "id": "badges.server.rr.post.thread_reply",
+        "translation": "Recognized %s for this message → %s"
+    },
+    {
         "id": "badges.server.rr.request_invalid",
         "translation": "The request is not valid."
     },
@@ -802,6 +810,10 @@
     {
         "id": "badges.server.rr.send.sender_not_allowed",
         "translation": "Only members of this team can send recognitions."
+    },
+    {
+        "id": "badges.server.rr.send.source_not_readable",
+        "translation": "The message to recognize can't be found, or you can't read it."
     },
     {
         "id": "badges.server.rr.send.value_not_usable",

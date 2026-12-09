@@ -668,6 +668,10 @@
         "translation": "이름으로 찾기"
     },
     {
+        "id": "badges.server.rr.dialog.source_intro",
+        "translation": "이 메시지를 칭찬해요:\n> %s"
+    },
+    {
         "id": "badges.server.rr.dialog.submit",
         "translation": "보내기"
     },
@@ -744,6 +748,10 @@
         "translation": "↪ 원본 메시지: %s"
     },
     {
+        "id": "badges.server.rr.post.thread_reply",
+        "translation": "이 메시지로 %s 님을 칭찬했어요 → %s"
+    },
+    {
         "id": "badges.server.rr.request_invalid",
         "translation": "요청 형식이 올바르지 않아요."
     },
@@ -802,6 +810,10 @@
     {
         "id": "badges.server.rr.send.sender_not_allowed",
         "translation": "이 팀의 멤버만 칭찬을 보낼 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.send.source_not_readable",
+        "translation": "칭찬할 메시지를 찾을 수 없거나 읽을 권한이 없어요."
     },
     {
         "id": "badges.server.rr.send.value_not_usable",

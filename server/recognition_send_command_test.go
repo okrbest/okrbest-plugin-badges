@@ -1,6 +1,9 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -68,4 +71,148 @@ func TestBadgesCommandIsUnchanged(t *testing.T) {
 	posts := env.runRecognitionCommand(t, rrMember, "/badges")
 	require.Len(t, posts, 1)
 	require.Contains(t, posts[0].Message, "사용 가능한 명령:")
+}
+
+const (
+	srcPost     = "srcpostaaaaaaaaaaaaaaaaaaa"
+	srcReply    = "srcreplyaaaaaaaaaaaaaaaaaa"
+	srcMissing  = "srcmissingaaaaaaaaaaaaaaaa"
+	srcHidden   = "srchiddenaaaaaaaaaaaaaaaaa"
+	srcOther    = "srcotheraaaaaaaaaaaaaaaaaa"
+	srcDeleted  = "srcdeletedaaaaaaaaaaaaaaaa"
+	srcBotPost  = "srcbotaaaaaaaaaaaaaaaaaaaa"
+	srcSelfPost = "srcselfaaaaaaaaaaaaaaaaaaa"
+)
+
+// addSourcePosts registers messages to recognize. srcPost and srcReply are junho's messages in
+// chPublic2, which rrMember can read; srcHidden is in chPrivate, which rrMember cannot read.
+func (e *sendEnv) addSourcePosts() {
+	long := strings.Repeat("가", 90)
+	add := func(id, channelID, userID, message string, edit func(*model.Post)) {
+		p := &model.Post{Id: id, ChannelId: channelID, UserId: userID, Message: message}
+		if edit != nil {
+			edit(p)
+		}
+		e.api.On("GetPost", id).Return(p, nil).Maybe()
+	}
+	add(srcPost, chPublic2, sdJunho, "배포 장애를\n밤새 막았어요 "+long, nil)
+	add(srcReply, chPublic2, sdJunho, "답글이에요", func(p *model.Post) { p.RootId = srcPost })
+	add(srcHidden, chPrivate, sdJunho, "비밀", nil)
+	add(srcOther, chOther, sdJunho, "다른 팀", nil)
+	add(srcDeleted, chPublic2, sdJunho, "지워짐", func(p *model.Post) { p.DeleteAt = 9 })
+	add(srcBotPost, chPublic2, sdBot, "봇 메시지", nil)
+	add(srcSelfPost, chPublic2, rrMember, "내 메시지", nil)
+	e.api.On("GetPost", srcMissing).Return(nil, model.NewAppError("GetPost", "app.post.get.app_error", nil, "", http.StatusNotFound)).Maybe()
+	for _, ch := range []string{chPublic2, chOther} {
+		e.api.On("HasPermissionToChannel", rrMember, ch, model.PermissionReadChannel).Return(true).Maybe()
+	}
+	e.api.On("HasPermissionToChannel", rrMember, chPrivate, model.PermissionReadChannel).Return(false).Maybe()
+}
+
+func TestRecognizeMessageOpensPrefilledDialog(t *testing.T) {
+	env := newSendEnv(t)
+	env.addSourcePosts()
+	env.channelAccess(chPublic2, rrMember, true, true)
+	opened := env.captureDialogs()
+
+	posts := env.runRecognitionCommand(t, rrMember, "/kudos --post "+srcPost)
+	require.Empty(t, posts)
+	require.Len(t, *opened, 1)
+	d := (*opened)[0].Dialog
+	require.Equal(t, "junho", element(t, d, "recipients").Default, "the author")
+
+	var state recognitionDialogState
+	require.NoError(t, json.Unmarshal([]byte(d.State), &state))
+	require.Equal(t, recognitionDialogState{TeamID: rrTeam, ChannelID: chPublic2, SourcePostID: srcPost}, state,
+		"the current channel is the message's channel")
+	require.Contains(t, d.IntroductionText, "배포 장애를 밤새 막았어요", "line breaks become spaces")
+	require.Contains(t, d.IntroductionText, "…")
+	require.NotContains(t, d.IntroductionText, strings.Repeat("가", 90), "only the first 80 characters")
+}
+
+func TestRecognizeMessageLeavesRecipientsEmptyForSelfAndBots(t *testing.T) {
+	env := newSendEnv(t)
+	env.addSourcePosts()
+	env.channelAccess(chPublic2, rrMember, true, true)
+	opened := env.captureDialogs()
+
+	for _, id := range []string{srcSelfPost, srcBotPost} {
+		env.runRecognitionCommand(t, rrMember, "/kudos --post "+id)
+	}
+	require.Len(t, *opened, 2)
+	for _, req := range *opened {
+		require.Empty(t, element(t, req.Dialog, "recipients").Default)
+	}
+}
+
+func TestRecognizeMessageRefusesUnreadableSource(t *testing.T) {
+	env := newSendEnv(t)
+	env.addSourcePosts()
+	opened := env.captureDialogs()
+	want := env.p.i18n.For("ko")("badges.server.rr.send.source_not_readable")
+
+	for _, id := range []string{srcMissing, srcHidden, srcOther, srcDeleted, ""} {
+		posts := env.runRecognitionCommand(t, rrMember, "/kudos --post "+id)
+		require.Len(t, posts, 1, id)
+		require.Equal(t, want, posts[0].Message, id)
+	}
+	require.Empty(t, *opened)
+}
+
+func sourceState(channelID, sourceID string) string {
+	b, _ := json.Marshal(recognitionDialogState{TeamID: rrTeam, ChannelID: channelID, SourcePostID: sourceID})
+	return string(b)
+}
+
+func TestRecognizeMessageSubmitPublic(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.addSourcePosts()
+	env.channelAccess(chPublic2, rrMember, true, true)
+	env.channelAccess(chPublic2, sdJunho, true, true)
+
+	resp := env.submit(t, rrMember, sourceState(chPublic, srcReply), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
+	})
+	require.Empty(t, resp.Error)
+	require.Empty(t, resp.Errors)
+
+	r := f.store.only(t)
+	require.Equal(t, srcReply, *r.SourcePostID)
+	require.Equal(t, chPublic2, *r.ChannelID, "posted in the message's channel, whatever the state says")
+
+	posts := f.postsIn(chPublic2)
+	require.Len(t, posts, 2, "the recognition and the thread reply")
+	recognition, reply := posts[0], posts[1]
+	require.Empty(t, recognition.RootId)
+	require.Contains(t, recognition.Message, "↪ 원본 메시지: /dev/pl/"+srcReply)
+	require.Equal(t, srcPost, reply.RootId, "the reply joins the thread of the message")
+	require.Equal(t, rrMember, reply.UserId)
+	require.Equal(t, "이 메시지로 junho 님을 칭찬했어요 → /dev/pl/"+recognition.Id, reply.Message)
+	require.NotContains(t, reply.Message, "@", "no second mention")
+	require.NotContains(t, reply.Message, req.message, "the message stays in the recognition")
+}
+
+func TestRecognizeMessageSubmitPrivateHasNoThreadReply(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.addSourcePosts()
+
+	resp := env.submit(t, rrMember, sourceState(chPublic2, srcPost), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "private",
+	})
+	require.Empty(t, resp.Error)
+	require.Empty(t, f.postsIn(chPublic2))
+	dms := f.postsIn("dm-" + sdJunho)
+	require.Len(t, dms, 1)
+	require.Contains(t, dms[0].Message, "↪ 원본 메시지: /dev/pl/"+srcPost)
+}
+
+func TestRecognizeMessageSubmitRechecksSource(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.addSourcePosts()
+
+	resp := env.submit(t, rrMember, sourceState(chPublic2, srcHidden), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
+	})
+	require.Equal(t, env.p.i18n.For("ko")("badges.server.rr.send.source_not_readable"), resp.Error)
+	require.Empty(t, f.store.recognitions)
 }

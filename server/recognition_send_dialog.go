@@ -147,12 +147,25 @@ func (p *Plugin) recognitionDialog(sender *model.User, teamID, channelID string,
 	}
 }
 
-// openRecognitionDialog opens the dialog for the sender of a command.
-func (p *Plugin) openRecognitionDialog(args *model.CommandArgs, sender *model.User, prefill dialogPrefill) {
+// maxSourceQuote is how many characters of a recognized message the dialog quotes.
+const maxSourceQuote = 80
+
+// sourceQuote shortens a message to one line of at most maxSourceQuote characters.
+func sourceQuote(message string) string {
+	runes := []rune(strings.Join(strings.Fields(message), " "))
+	if len(runes) <= maxSourceQuote {
+		return string(runes)
+	}
+	return string(runes[:maxSourceQuote]) + "…"
+}
+
+// openRecognitionDialog opens the dialog for the sender of a command. channelID is the channel
+// the recognition starts from: the command's channel, or the recognized message's channel.
+func (p *Plugin) openRecognitionDialog(args *model.CommandArgs, sender *model.User, channelID string, prefill dialogPrefill) {
 	err := p.mm.Frontend.OpenInteractiveDialog(model.OpenDialogRequest{
 		TriggerId: args.TriggerId,
 		URL:       p.getDialogURL() + dialogPathRecognitionSend,
-		Dialog:    p.recognitionDialog(sender, args.TeamId, args.ChannelId, prefill),
+		Dialog:    p.recognitionDialog(sender, args.TeamId, channelID, prefill),
 	})
 	if err != nil {
 		p.mm.Log.Error("Failed to open the recognition dialog", "user_id", sender.Id, "error", err.Error())
@@ -224,6 +237,18 @@ func (p *Plugin) dialogRecognitionSend(w http.ResponseWriter, r *http.Request, u
 		return
 	}
 
+	// A recognized message decides the current channel; the state's channel is not trusted for it.
+	hereChannelID := state.ChannelID
+	var source *model.Post
+	if state.SourcePostID != "" {
+		source, issue = p.checkSourcePost(state.TeamID, sender.Id, state.SourcePostID)
+		if issue != nil {
+			writeSendIssues(w, tr, []sendIssue{*issue})
+			return
+		}
+		hereChannelID = source.ChannelId
+	}
+
 	var issues []sendIssue
 	recipients, more := p.checkRecipients(state.TeamID, sender.Id, submissionList(req.Submission, sendFieldRecipients))
 	issues = append(issues, more...)
@@ -245,8 +270,9 @@ func (p *Plugin) dialogRecognitionSend(w http.ResponseWriter, r *http.Request, u
 		message:       message,
 		values:        values,
 		private:       submissionText(req.Submission, dialogFieldVisibility) == sqlstore.RecognitionPrivate,
-		hereChannelID: state.ChannelID,
+		hereChannelID: hereChannelID,
 		destination:   submissionText(req.Submission, dialogFieldDestination),
+		sourcePost:    source,
 	})
 	if issue != nil {
 		writeSendIssues(w, tr, []sendIssue{*issue})
