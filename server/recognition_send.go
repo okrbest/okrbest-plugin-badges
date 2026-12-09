@@ -232,6 +232,30 @@ func (p *Plugin) canChooseDestination(teamID, senderID, hereID string) bool {
 	return org != nil && org.Id != hereID && p.writableChannel(teamID, senderID, hereID) != nil
 }
 
+// checkSourcePost loads the message being recognized and checks that the sender can read it
+// and that it belongs to the team or to a direct or group message (FR-018, research R10).
+func (p *Plugin) checkSourcePost(teamID, senderID, postID string) (*model.Post, *sendIssue) {
+	notReadable := &sendIssue{key: "badges.server.rr.send.source_not_readable"}
+	if postID == "" {
+		return nil, notReadable
+	}
+	post, appErr := p.API.GetPost(postID)
+	if appErr != nil || post == nil || post.DeleteAt != 0 {
+		return nil, notReadable
+	}
+	ch, appErr := p.API.GetChannel(post.ChannelId)
+	if appErr != nil || ch == nil {
+		return nil, notReadable
+	}
+	if ch.TeamId != teamID && !ch.IsGroupOrDirect() {
+		return nil, notReadable
+	}
+	if !p.API.HasPermissionToChannel(senderID, ch.Id, model.PermissionReadChannel) {
+		return nil, notReadable
+	}
+	return post, nil
+}
+
 // sendRequest is a checked recognition, ready to be stored and delivered.
 type sendRequest struct {
 	teamID     string
@@ -361,6 +385,9 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 	}
 
 	postLink := p.permalink(req.teamID, post.Id)
+	if req.sourcePost != nil {
+		p.replyInSourceThread(req, r.ID, postLink)
+	}
 	senderName := p.displayName(req.sender)
 	partial := false
 	for _, u := range req.recipients {
@@ -376,6 +403,31 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 
 	p.confirmToSender(req, publicConfirmation(p.tForUser(req.sender), postLink, partial))
 	return nil
+}
+
+// replyInSourceThread leaves one reply in the thread of the recognized message, by the sender.
+// It names the recipients without mentioning them, so it notifies no one twice (FR-013, SC-002).
+func (p *Plugin) replyInSourceThread(req *sendRequest, recognitionID, postLink string) {
+	names := make([]string, 0, len(req.recipients))
+	for _, u := range req.recipients {
+		names = append(names, p.displayName(u))
+	}
+	rootID := req.sourcePost.RootId
+	if rootID == "" {
+		rootID = req.sourcePost.Id
+	}
+	reply := &model.Post{
+		UserId:    req.sender.Id,
+		ChannelId: req.sourcePost.ChannelId,
+		RootId:    rootID,
+		Message:   p.serverT()("badges.server.rr.post.thread_reply", strings.Join(names, ", "), postLink),
+	}
+	reply.AddProp("from_plugin", true)
+	reply.AddProp("rr_recognition_id", recognitionID)
+	if err := p.mm.Post.CreatePost(reply); err != nil {
+		p.mm.Log.Error("Failed to reply in the thread of the recognized message",
+			"recognition_id", recognitionID, "post_id", req.sourcePost.Id, "error", err.Error())
+	}
 }
 
 // sendPrivateRecognition sends a thank-you message: one DM per recipient and nothing in any

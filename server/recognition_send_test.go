@@ -242,7 +242,7 @@ var errNotMember = model.NewAppError("GetChannelMember", "app.channel.get_member
 // channelAccess sets whether userID is a member of channelID and may post in it.
 func (e *sendEnv) channelAccess(channelID, userID string, member, canPost bool) {
 	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "GetChannelMember", channelID, userID)
-	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "HasPermissionToChannel", userID, channelID)
+	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "HasPermissionToChannel", userID, channelID, model.PermissionCreatePost)
 	if member {
 		e.api.On("GetChannelMember", channelID, userID).Return(&model.ChannelMember{ChannelId: channelID, UserId: userID}, nil).Maybe()
 	} else {
