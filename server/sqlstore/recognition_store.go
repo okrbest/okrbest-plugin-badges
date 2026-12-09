@@ -324,3 +324,133 @@ func (s *SQLStore) ReorderCompanyValues(teamID string, ids []string) error {
 		return nil
 	})
 }
+
+// Visibility of a recognition.
+const (
+	RecognitionPublic  = "public"
+	RecognitionPrivate = "private"
+)
+
+var (
+	ErrRecognitionNotFound = errors.New("recognition not found")
+	ErrValueNotUsable      = errors.New("company value cannot be used")
+)
+
+// ValueNotUsableError names the value that is not an active value of the recognition's team.
+type ValueNotUsableError struct {
+	ValueID string
+}
+
+func (e *ValueNotUsableError) Error() string {
+	return "company value cannot be used: " + e.ValueID
+}
+
+// Is lets errors.Is match ErrValueNotUsable.
+func (e *ValueNotUsableError) Is(target error) bool {
+	return target == ErrValueNotUsable
+}
+
+// Recognition is a row in rr_recognitions with its recipients and values.
+// See specs/008-recognition-send/data-model.md.
+type Recognition struct {
+	ID           string   `db:"id"`
+	TeamID       string   `db:"team_id"`
+	SenderID     string   `db:"sender_id"`
+	Message      string   `db:"message"`
+	Visibility   string   `db:"visibility"`
+	ChannelID    *string  `db:"channel_id"`
+	PostID       *string  `db:"post_id"`
+	SourcePostID *string  `db:"source_post_id"`
+	CreatedAt    int64    `db:"created_at"`
+	RecipientIDs []string `db:"-"`
+	ValueIDs     []string `db:"-"`
+}
+
+// CreateRecognition stores the recognition with its recipients and values in one transaction.
+// Every value must be an active value of the recognition's team, checked under a share lock so
+// that it cannot be switched off before the transaction ends (research R8).
+func (s *SQLStore) CreateRecognition(r Recognition, recipientIDs, valueIDs []string) (retErr error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() {
+		if retErr != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	for _, valueID := range valueIDs {
+		var usable bool
+		err := tx.Get(&usable,
+			`SELECT active FROM rr_values WHERE id = $1 AND team_id = $2 FOR SHARE`, valueID, r.TeamID)
+		if err == sql.ErrNoRows || (err == nil && !usable) {
+			return &ValueNotUsableError{ValueID: valueID}
+		}
+		if err != nil {
+			return errors.Wrap(err, "failed to check company value")
+		}
+	}
+
+	if _, err := tx.NamedExec(
+		`INSERT INTO rr_recognitions (id, team_id, sender_id, message, visibility, channel_id, post_id, source_post_id, created_at)
+		 VALUES (:id, :team_id, :sender_id, :message, :visibility, :channel_id, :post_id, :source_post_id, :created_at)`,
+		&r); err != nil {
+		return errors.Wrap(err, "failed to insert recognition")
+	}
+	for _, userID := range recipientIDs {
+		if _, err := tx.Exec(`INSERT INTO rr_recognition_recipients (recognition_id, user_id) VALUES ($1, $2)`, r.ID, userID); err != nil {
+			return errors.Wrap(err, "failed to insert recognition recipient")
+		}
+	}
+	for _, valueID := range valueIDs {
+		if _, err := tx.Exec(`INSERT INTO rr_recognition_values (recognition_id, value_id) VALUES ($1, $2)`, r.ID, valueID); err != nil {
+			return errors.Wrap(err, "failed to insert recognition value")
+		}
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit transaction")
+}
+
+// SetRecognitionPost records where a public recognition was posted.
+func (s *SQLStore) SetRecognitionPost(id, channelID, postID string) error {
+	res, err := s.db.Exec(`UPDATE rr_recognitions SET channel_id = $1, post_id = $2 WHERE id = $3`, channelID, postID, id)
+	if err != nil {
+		return errors.Wrap(err, "failed to set recognition post")
+	}
+	if n, err := res.RowsAffected(); err == nil && n == 0 {
+		return ErrRecognitionNotFound
+	}
+	return nil
+}
+
+// DeleteRecognition removes a recognition with its recipients and values. It undoes a
+// recognition whose post could not be made (FR-021).
+func (s *SQLStore) DeleteRecognition(id string) error {
+	_, err := s.db.Exec(`DELETE FROM rr_recognitions WHERE id = $1`, id)
+	return errors.Wrap(err, "failed to delete recognition")
+}
+
+// GetRecognition returns a recognition with its recipient and value IDs, or ErrRecognitionNotFound.
+func (s *SQLStore) GetRecognition(id string) (*Recognition, error) {
+	var r Recognition
+	err := s.db.Get(&r,
+		`SELECT id, team_id, sender_id, message, visibility, channel_id, post_id, source_post_id, created_at
+		 FROM rr_recognitions WHERE id = $1`, id)
+	if err == sql.ErrNoRows {
+		return nil, ErrRecognitionNotFound
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get recognition")
+	}
+	r.RecipientIDs = []string{}
+	if err := s.db.Select(&r.RecipientIDs,
+		`SELECT user_id FROM rr_recognition_recipients WHERE recognition_id = $1 ORDER BY user_id`, id); err != nil {
+		return nil, errors.Wrap(err, "failed to get recognition recipients")
+	}
+	r.ValueIDs = []string{}
+	if err := s.db.Select(&r.ValueIDs,
+		`SELECT value_id FROM rr_recognition_values WHERE recognition_id = $1 ORDER BY value_id`, id); err != nil {
+		return nil, errors.Wrap(err, "failed to get recognition values")
+	}
+	return &r, nil
+}
