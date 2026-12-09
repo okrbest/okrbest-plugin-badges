@@ -636,6 +636,70 @@
         "translation": "Descriptions can be up to 200 characters."
     },
     {
+        "id": "badges.server.rr.dialog.destination",
+        "translation": "Post in"
+    },
+    {
+        "id": "badges.server.rr.dialog.destination_here",
+        "translation": "This channel"
+    },
+    {
+        "id": "badges.server.rr.dialog.destination_here_restricted",
+        "translation": "If posted here, only people in this channel can see it."
+    },
+    {
+        "id": "badges.server.rr.dialog.destination_org",
+        "translation": "Recognition channel (%s)"
+    },
+    {
+        "id": "badges.server.rr.dialog.message",
+        "translation": "Message"
+    },
+    {
+        "id": "badges.server.rr.dialog.message_placeholder",
+        "translation": "Say what they did and why it mattered"
+    },
+    {
+        "id": "badges.server.rr.dialog.recipients",
+        "translation": "Recipients"
+    },
+    {
+        "id": "badges.server.rr.dialog.recipients_placeholder",
+        "translation": "Search by name"
+    },
+    {
+        "id": "badges.server.rr.dialog.submit",
+        "translation": "Send"
+    },
+    {
+        "id": "badges.server.rr.dialog.title",
+        "translation": "Recognize"
+    },
+    {
+        "id": "badges.server.rr.dialog.values",
+        "translation": "Company values"
+    },
+    {
+        "id": "badges.server.rr.dialog.values_help",
+        "translation": "Choose up to %d."
+    },
+    {
+        "id": "badges.server.rr.dialog.visibility",
+        "translation": "Who can see it"
+    },
+    {
+        "id": "badges.server.rr.dialog.visibility_private",
+        "translation": "Only the recipients"
+    },
+    {
+        "id": "badges.server.rr.dialog.visibility_private_help",
+        "translation": "Messages only for the recipients aren't posted in any channel, and their content isn't shown in admin screens or analytics."
+    },
+    {
+        "id": "badges.server.rr.dialog.visibility_public",
+        "translation": "Post in a channel"
+    },
+    {
         "id": "badges.server.rr.dm.public",
         "translation": "%s recognized you: %s"
     },
