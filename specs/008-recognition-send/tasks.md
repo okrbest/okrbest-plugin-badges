@@ -79,15 +79,15 @@ description: "008 칭찬 보내기 실행 태스크"
 
 **Independent Test**: quickstart 5의 1·3·4·5·6·10단계.
 
-- [ ] T006 [P] [US1] 게시 위치 결정을 TDD로 만든다.
+- [X] T006 [P] [US1] 게시 위치 결정을 TDD로 만든다.
   - 먼저 `server/recognition_send_test.go`에 테스트를 쓴다: `here` 선택 → 지금 채널. 유효한 조직 칭찬 채널 → 그 채널. 조직 채널이 없거나 보관·비공개·다른 팀·삭제 → 지금 채널. 지금 채널에 `create_post` 권한이 없거나 보관됨 → `channel_not_writable`. 보낸 사람이 조직 채널 비멤버 → 채널에 추가할 대상으로 표시, 추가 실패 → 보내지 않음. RED를 본다.
   - `server/recognition_send.go`에 둔다. 조직 채널 판정은 `describeRecognitionChannel`(007)을 쓴다(research R7).
   - 커밋: `feat(server): choose where a public recognition is posted`.
-- [ ] T007 [P] [US1] 공개 칭찬 문구 조립을 TDD로 만든다.
+- [X] T007 [P] [US1] 공개 칭찬 문구 조립을 TDD로 만든다.
   - 먼저 `server/recognition_send_messages_test.go`에 테스트를 쓴다: 게시물 대체 문구(받는 사람 `@username`, 메시지 인용, 가치 줄은 있을 때만, 원본 줄은 있을 때만), 비멤버 DM(게시물 링크, 비공개·DM·그룹 채널이면 덧붙임 줄), 보낸 사람 확인. 서버 기본 언어와 사용자 언어가 다를 때 각각 맞는 언어인지. RED를 본다.
   - `server/recognition_send_messages.go`에 순수 함수로 둔다. 문구는 [contracts/messages.md](contracts/messages.md)의 키를 따르고 ko·en을 추가한다.
   - 커밋: `feat(server): compose public recognition posts and notices`.
-- [ ] T008 [US1] 공개 칭찬 보내기 흐름을 TDD로 만든다.
+- [X] T008 [US1] 공개 칭찬 보내기 흐름을 TDD로 만든다.
   - 먼저 `server/recognition_send_test.go`에 plugintest 테스트를 쓴다: 저장 → 보낸 사람 명의 게시물(`from_plugin`, `rr_recognition_id`) → `SetRecognitionPost` → 게시 채널 비멤버 받는 사람에게만 봇 DM → 보낸 사람 확인 임시 메시지. 멤버인 받는 사람에게 DM이 가지 않는다. 게시물 생성 실패 → `DeleteRecognition`, `post_failed`. 게시물은 만들었지만 `SetRecognitionPost` 실패 → 게시물을 지우고 `DeleteRecognition`, `post_failed`(지우기 실패는 칭찬·게시물 ID 로그). 조직 채널에 추가된 보낸 사람은 게시가 실패해도 멤버로 남는다. DM 일부 실패 → 칭찬 유지, 로그, 확인 메시지에 `partial_notify`. 조직 채널 비멤버 보낸 사람은 게시 전에 채널에 추가된다. RED를 본다.
   - `server/recognition_send.go`에 `sendRecognition`을 둔다(research R6·R8).
   - 커밋: `feat(server): post public recognitions and notify recipients`.

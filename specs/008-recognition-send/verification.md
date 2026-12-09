@@ -30,6 +30,9 @@
 | T003 | `go test ./server/sqlstore/ -run Recognition`: 컴파일 실패(`Recognition`, `RecognitionPublic`, `CreateRecognition` 등 없음) | 5개 테스트(사용 불가 가치 3종 하위 테스트 포함) 통과, `go test -race ./server/...` 통과 |
 | T004 | `go test ./server/ -run 'TestCheck\|TestSendIssues'`: 컴파일 실패(`checkSender`, `checkRecipients`, `maxRecipients` 등 없음) | 7개 테스트(하위 테스트 18개) 통과, 카탈로그 테스트 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 | T005 | `go test ./server/ -run 'TestRegisterCommands\|TestRecognitionCommand\|TestBadgesCommandIsUnchanged'`: 컴파일 실패(`registerCommands` 없음) | 4개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
+| T006 | `go test ./server/ -run Destination`: 컴파일 실패(`chooseDestination`, `destinationOrg` 없음) | 5개 테스트(하위 8개) 통과 |
+| T007 | `go test ./server/ -run 'TestPublicPostMessage\|TestPublicRecipientDM\|TestSendConfirmation\|TestPermalink'`: 컴파일 실패(`publicConfirmation`, `permalink`, `displayName` 없음) | 4개 통과, 카탈로그 테스트 통과 |
+| T008 | `go test ./server/ -run TestSendPublic`: 컴파일 실패(`sendRecognition` 없음) | 9개 통과(합류·합류 실패·게시 실패·연결 실패·되돌림 실패 로그·일부 DM 실패·가치 사용 안 함·쓸 수 없는 채널), `go test -race ./server/...`·golangci-lint 0 issues |
 
 ## 판정(Ruling)
 
@@ -39,3 +42,5 @@
 4. T004: contracts에 없는 키 `badges.server.rr.send.sender_not_allowed`를 더했다. 보낸 사람이 팀 비멤버·비활성·봇일 때(FR-006)의 안내가 필요했다. 가치 목록 조회 같은 저장소 실패는 `post_failed`("보내지 못했어요. 다시 시도하세요")로 알린다. 틀렸을 때 비용: 문구 하나.
 5. T004: 다른 팀·없는 가치는 이름 대신 `?`로 보인다. 정상 다이얼로그로는 생기지 않고(조작된 요청), 다른 팀 가치 이름을 드러내지 않기 위해서다.
 6. T005: `OnActivate`의 등록 한 줄을 `registerCommands()`(`server/recognition_send_command.go`)로 바꿨다. 등록을 테스트할 수 있게 하고 원본 파일 변경을 한 줄로 줄였다. 명령 처리기는 이 태스크에서 보낸 사람 검사(게스트·비멤버 안내)까지만 한다.
+7. T008: 보낸 사람을 조직 칭찬 채널에 넣지 못했을 때의 안내 키 `badges.server.rr.send.join_failed`를 더했다(research R7의 "이유를 알린다"). `channel_not_writable` 문구는 "이 채널에 쓸 수 없다"여서 맞지 않았다.
+8. T008: 보낸 사람 확인은 `sendRecognition` 안에서 `hereChannelID`(시작한 채널)로 보낸다. 실패 안내는 호출한 쪽(다이얼로그·명령)이 보여 준다. 감사 메시지 경로는 T012 전까지 `post_failed`를 돌려주는 자리만 있다.
