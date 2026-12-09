@@ -129,7 +129,7 @@ description: "008 칭찬 보내기 실행 태스크"
 
 **Independent Test**: quickstart 5의 2·3·4단계(시간 측정 포함).
 
-- [ ] T013 [US3] 원본 메시지 처리를 TDD로 만든다.
+- [X] T013 [US3] 원본 메시지 처리를 TDD로 만든다.
   - 먼저 테스트를 쓴다: `/kudos --post <id>`가 원본을 읽어 작성자를 받는 사람으로 채우고(작성자가 자신·봇이면 비움), 다이얼로그 안내에 원본 앞 80자를 인용한다. 원본이 없거나 읽을 수 없거나 다른 팀이면 `source_not_readable`. 제출 때 원본을 다시 검사한다. 공개 칭찬이면 원본 스레드에 보낸 사람 명의 답글 하나(받는 사람 표시 이름, `@` 없음, 메시지 내용 없음, 칭찬 게시물 링크), 감사 메시지면 답글 없음. 게시 위치 "지금 채널"은 원본의 채널이다. RED를 본다.
   - `server/recognition_send_command.go`, `server/recognition_send.go`, `server/recognition_send_messages.go`에 더한다(research R10).
   - 커밋: `feat(server): recognize a message from its menu`.
@@ -146,7 +146,7 @@ description: "008 칭찬 보내기 실행 태스크"
 
 **Independent Test**: quickstart 5의 8단계.
 
-- [ ] T015 [P] [US4] 한 줄 명령 파서를 TDD로 만든다.
+- [X] T015 [P] [US4] 한 줄 명령 파서를 TDD로 만든다.
   - 먼저 `server/recognition_send_parse_test.go`를 쓴다: `--post <id>` 분리, 앞쪽 `@username` 모음, `#` 뒤 가장 긴 가치 이름 맞춤(대소문자·앞뒤 공백 무시, `#고객 중심`), 같은 가치 두 번은 한 번, 모르는 가치, 나머지가 메시지, 빈 입력, 받는 사람만 있는 입력, `#`가 메시지 중간에 나오면 메시지의 일부. RED를 본다.
   - `server/recognition_send_parse.go`에 순수 함수로 둔다(research R5).
   - 커밋: `feat(server): parse one-line recognitions`.

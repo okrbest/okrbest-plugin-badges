@@ -32,11 +32,13 @@
 | T005 | `go test ./server/ -run 'TestRegisterCommands\|TestRecognitionCommand\|TestBadgesCommandIsUnchanged'`: 컴파일 실패(`registerCommands` 없음) | 4개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 | T006 | `go test ./server/ -run Destination`: 컴파일 실패(`chooseDestination`, `destinationOrg` 없음) | 5개 테스트(하위 8개) 통과 |
 | T007 | `go test ./server/ -run 'TestPublicPostMessage\|TestPublicRecipientDM\|TestSendConfirmation\|TestPermalink'`: 컴파일 실패(`publicConfirmation`, `permalink`, `displayName` 없음) | 4개 통과, 카탈로그 테스트 통과 |
+| T008 | `go test ./server/ -run TestSendPublic`: 컴파일 실패(`sendRecognition` 없음) | 9개 통과(합류·합류 실패·게시 실패·연결 실패·되돌림 실패 로그·일부 DM 실패·가치 사용 안 함·쓸 수 없는 채널), `go test -race ./server/...`·golangci-lint 0 issues |
 | T009 | `go test ./server/ -run TestRecognitionDialog`: 컴파일 실패(`recognitionDialog`, `dialogPrefill` 없음) | 5개 통과(호스트 `OpenDialogRequest.IsValid` 포함) |
 | T010 | `go test ./server/ -run TestRecipientLookup`: 컴파일 실패(`maxLookupResults` 없음) | 4개 테스트(하위 5개) 통과 |
 | T011 | `go test ./server/ -run 'TestRecognitionCommandOpensDialog\|TestRecognitionDialogSubmit\|TestRecognitionDialogCancel'`: 다이얼로그가 열리지 않음, 제출 경로 404 | 8개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 | T012 | `go test ./server/ -run Private`: 컴파일 실패(`privateRecipientDM`, `privateConfirmation` 없음). 흐름은 자리표시가 `post_failed`를 돌려주던 상태 | 5개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
-| T008 | `go test ./server/ -run TestSendPublic`: 컴파일 실패(`sendRecognition` 없음) | 9개 통과(합류·합류 실패·게시 실패·연결 실패·되돌림 실패 로그·일부 DM 실패·가치 사용 안 함·쓸 수 없는 채널), `go test -race ./server/...`·golangci-lint 0 issues |
+| T015 | `go test ./server/ -run TestParseOneLine`: 컴파일 실패(`parseOneLine` 없음) | 표 기반 `TestParseOneLine` 통과, golangci-lint 0 issues (커밋 `87ce9a4`) |
+| T013 | `go test ./server/ -run TestRecognizeMessage`: 6개 테스트가 `SourcePostID` 없음·원본 검사 없음으로 실패(패닉) | 6개 통과(작성자 채우기·자신과 봇은 비움·읽을 수 없는 원본·공개 제출의 스레드 답글·감사 메시지는 답글 없음·제출 때 재검사), `go test ./...`·golangci-lint 0 issues (커밋 `ab83e37`) |
 
 ## 판정(Ruling)
 
@@ -50,3 +52,5 @@
 8. T008: 보낸 사람 확인은 `sendRecognition` 안에서 `hereChannelID`(시작한 채널)로 보낸다. 실패 안내는 호출한 쪽(다이얼로그·명령)이 보여 준다. 감사 메시지 경로는 T012 전까지 `post_failed`를 돌려주는 자리만 있다.
 9. T010: 검색어가 비면 `SearchUsers` 대신 `GetUsersInTeam`으로 팀 멤버를 보여 준다. 빈 검색어에 대한 호스트 `SearchUsers` 동작에 기대지 않기 위해서다. 검색 결과 라벨은 서버의 이름 표시 설정과 관계없이 "별명 또는 이름 (@username)"이다. 아이디가 항상 함께 보이기 때문이다.
 10. T011: 다중 선택 값은 웹앱이 문자열 목록으로, 다른 클라이언트가 쉼표로 이은 문자열로 보낼 수 있어 둘 다 받는다. 칸 밖 오류(`error`)는 기존 배지 다이얼로그의 "오류: …" 꾸밈 없이 문구만 보낸다(contracts/command.md 제출 응답). 호스트 필드 `Cancelled`에는 misspell 린트 예외를 달았다.
+11. T013: 원본 메시지는 다이얼로그 상태의 채널을 믿지 않고 제출 때 원본을 다시 읽어 그 채널을 "지금 채널"로 쓴다. 다이얼로그 안내 키 `badges.server.rr.dialog.source_intro`와 읽을 수 없음 키 `badges.server.rr.send.source_not_readable`, 답글 키 `badges.server.rr.post.thread_reply`를 더했다. `/kudos --post`(아이디 없음)도 `source_not_readable`이다. 틀렸을 때 비용: 문구 몇 개.
+12. T013: 테스트 픽스처 `channelAccess`가 같은 사용자·채널의 `read_channel` 기대까지 지워 원본 검사가 깨졌다. `create_post` 기대만 지우도록 좁혔다. 테스트에서는 이름 표시 설정이 없어 답글에 username이 보인다(실서버는 표시 이름).
