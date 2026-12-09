@@ -169,10 +169,11 @@ func sourceState(channelID, sourceID string) string {
 func TestRecognizeMessageSubmitPublic(t *testing.T) {
 	env, f, req := publicSendEnv(t)
 	env.addSourcePosts()
+	env.saveChannel(chPublic) // the recognition channel, where rrMember and junho are members
 	env.channelAccess(chPublic2, rrMember, true, true)
 	env.channelAccess(chPublic2, sdJunho, true, true)
 
-	resp := env.submit(t, rrMember, sourceState(chPublic, srcReply), map[string]any{
+	resp := env.submit(t, rrMember, sourceState(chPublic2, srcReply), map[string]any{
 		"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
 	})
 	require.Empty(t, resp.Error)
@@ -180,11 +181,12 @@ func TestRecognizeMessageSubmitPublic(t *testing.T) {
 
 	r := f.store.only(t)
 	require.Equal(t, srcReply, *r.SourcePostID)
-	require.Equal(t, chPublic2, *r.ChannelID, "posted in the message's channel, whatever the state says")
+	require.Equal(t, chPublic, *r.ChannelID)
 
-	posts := f.postsIn(chPublic2)
-	require.Len(t, posts, 2, "the recognition and the thread reply")
-	recognition, reply := posts[0], posts[1]
+	require.Len(t, f.postsIn(chPublic), 1)
+	recognition := f.postsIn(chPublic)[0]
+	require.Len(t, f.postsIn(chPublic2), 1, "one thread reply")
+	reply := f.postsIn(chPublic2)[0]
 	require.Empty(t, recognition.RootId)
 	require.Contains(t, recognition.Message, "↪ 원본 메시지: /dev/pl/"+srcReply)
 	require.Equal(t, srcPost, reply.RootId, "the reply joins the thread of the message")
@@ -192,6 +194,78 @@ func TestRecognizeMessageSubmitPublic(t *testing.T) {
 	require.Equal(t, "이 메시지로 junho 님을 칭찬했어요 → /dev/pl/"+recognition.Id, reply.Message)
 	require.NotContains(t, reply.Message, "@", "no second mention")
 	require.NotContains(t, reply.Message, req.message, "the message stays in the recognition")
+}
+
+// When the recognition is posted in the message's own channel, a thread reply would only notify
+// the author a second time (SC-002); the recognition already links the message.
+func TestRecognizeMessageInItsOwnChannelHasNoThreadReply(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.addSourcePosts()
+	env.channelAccess(chPublic2, rrMember, true, true)
+	env.channelAccess(chPublic2, sdJunho, true, true)
+
+	resp := env.submit(t, rrMember, sourceState(chPublic, srcReply), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
+	})
+	require.Empty(t, resp.Error)
+
+	r := f.store.only(t)
+	require.Equal(t, chPublic2, *r.ChannelID, "no recognition channel: the message's channel, whatever the state says")
+	posts := f.postsIn(chPublic2)
+	require.Len(t, posts, 1, "the recognition only")
+	require.Contains(t, posts[0].Message, "↪ 원본 메시지: /dev/pl/"+srcReply)
+}
+
+func TestRecognizeMessageSkipsReplyWhereSenderCannotPost(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.addSourcePosts()
+	env.channelAccess(chPublic2, rrMember, true, false) // can read, cannot post
+	source, _ := env.p.API.GetPost(srcPost)
+	req.sourcePost = source
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Len(t, f.postsIn(chPublic), 1, "the recognition is sent")
+	require.Empty(t, f.postsIn(chPublic2), "no reply in a channel the sender cannot post in")
+}
+
+func TestRecognizeDirectMessageHasNoThreadReply(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.addDirectChannels()
+	env.channelAccess(chDM, rrMember, true, true)
+	env.channelAccess(chGroup, rrMember, true, true)
+	req.sourcePost = &model.Post{Id: srcPost, ChannelId: chDM, UserId: sdJunho}
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Len(t, f.postsIn(chPublic), 1)
+	require.Empty(t, f.postsIn(chDM), "every post in a DM notifies; the recognition is enough")
+
+	req.sourcePost = &model.Post{Id: srcPost, ChannelId: chGroup, UserId: sdJunho}
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Empty(t, f.postsIn(chGroup))
+}
+
+func TestRecognitionTriggerIgnoresCase(t *testing.T) {
+	for _, command := range []string{"/Kudos", "/KUDOS @junho", "/kudos\t@junho"} {
+		_, ok := recognitionCommandText(command)
+		require.True(t, ok, command)
+	}
+	text, _ := recognitionCommandText("/Kudos @junho thanks")
+	require.Equal(t, "@junho thanks", text)
+	_, ok := recognitionCommandText("/kudosx")
+	require.False(t, ok)
+}
+
+func TestRecognizeMessageFlagMustBeItsOwnWord(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	opened := env.captureDialogs()
+
+	posts := env.runRecognitionCommand(t, rrMember, "/kudos --posted "+req.message)
+
+	require.Empty(t, *opened)
+	require.Empty(t, f.store.recognitions)
+	require.Len(t, posts, 1)
+	require.NotContains(t, posts[0].Message, env.p.i18n.For("ko")("badges.server.rr.send.source_not_readable"))
+	require.Contains(t, posts[0].Message, env.p.i18n.For("ko")("badges.server.rr.send.recipients_required"))
 }
 
 func TestRecognizeMessageSubmitPrivateHasNoThreadReply(t *testing.T) {
