@@ -40,7 +40,7 @@
 |---|---|---|---|
 | `recipients` | select, `data_source: dynamic`, `multiselect: true`, `data_source_url: /plugins/com.okrbest.badges/dialog/recognition/recipients` | 예 | 값 = username. 기본값 = 미리 채운 username을 쉼표로 |
 | `message` | textarea, `min_length 10`, `max_length 1000` | 예 | |
-| `values` | select, 정적 옵션, `multiselect: true` | 아니오 | 사용 중인 가치(관리 순서). 옵션 문구 `:emoji: 이름`. 가치가 없으면 칸을 넣지 않는다 |
+| `values` | select, 정적 옵션, `multiselect: true` | 아니오 | 사용 중인 가치(관리 순서). 옵션 문구 `:emoji: 이름`. 값 = 가치 ID. 기본값 = 한 줄 명령에서 읽은 가치 ID를 쉼표로(없으면 비움). 가치가 없으면 칸을 넣지 않는다 |
 | `visibility` | radio `public`·`private`, 기본 `public` | 예 | `private` 도움말 `badges.server.rr.dialog.visibility_private_help` |
 | `destination` | radio `org`·`here`, 기본 `org` | 아니오 | 조건(FR-008)을 만족할 때만 넣는다. 지금 채널이 비공개·DM·그룹이면 `here` 도움말에 그 채널 사람만 본다고 쓴다 |
 

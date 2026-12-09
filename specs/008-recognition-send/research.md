@@ -39,6 +39,7 @@
 
 - **결정**: `OnActivate`에서 `badges`, `칭찬`, `kudos` 세 명령을 등록한다. `칭찬`과 `kudos`는 같은 처리기로 간다. `ExecuteCommand`는 트리거로 분기한다.
 - **이유**: 007 T020에서 호스트가 `칭찬` 등록을 받아들이고 웹 자동완성·실행이 됨을 확인했다. 기존 `/badges`는 그대로 둔다(FR-023).
+- **자동완성 언어**: 명령은 `OnActivate`에서 `serverT()`로 한 번 등록되므로(`server/plugin.go`의 `/badges` 등록과 같다) 자동완성 설명·힌트는 서버 기본 언어로 보인다. 사용자별 언어로 바꿀 방법이 없어 FR-001을 이에 맞췄다(analyze F1, 2026-12-09).
 - **대안**: `/kudos` 하나만. 사용자 결정과 다르다.
 
 ## R5. 한 줄 명령 문법
@@ -82,6 +83,8 @@
 - **결정**: 마이그레이션 `000003_recognitions`로 테이블 3개를 만든다([data-model.md](data-model.md)).
   - 저장소 `CreateRecognition`이 한 트랜잭션에서 칭찬·받는 사람·가치를 넣는다. 가치는 같은 트랜잭션에서 `team_id`와 `active`를 다시 확인한다(`FOR SHARE`).
   - 게시물 생성은 트랜잭션 밖이다. 실패하면 `DeleteRecognition`으로 지운다(받는 사람·가치는 `ON DELETE CASCADE`). 성공하면 `SetRecognitionPost`로 `post_id`·`channel_id`를 채운다.
+  - `SetRecognitionPost`가 실패하면 만든 게시물을 지우고 `DeleteRecognition`으로 칭찬을 지운 뒤 `post_failed`를 돌려준다. 게시물 연결이 빈 칭찬을 남기지 않기 위해서다(FR-021, analyze C3). 지우기도 실패하면 로그에 칭찬 ID와 게시물 ID를 남긴다.
+  - 보낸 사람을 조직 칭찬 채널에 넣은 뒤 게시에 실패해도 채널 멤버로 남겨 둔다. 되돌리면 그 사이 생긴 다른 상태를 건드릴 수 있고, 멤버로 남는 것은 해가 없다(analyze U1).
   - DM 실패는 로그만 남긴다.
 - **이유**: FR-021. 게시물 생성(호스트 API)과 DB 트랜잭션을 하나로 묶을 수 없으므로 보상 삭제를 쓴다.
 - **대안**: 게시물을 먼저 만들고 칭찬을 저장. 저장이 실패하면 게시물을 지워야 하는데, 이미 멘션 알림이 나간 뒤다.
