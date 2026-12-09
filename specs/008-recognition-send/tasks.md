@@ -88,11 +88,11 @@ description: "008 칭찬 보내기 실행 태스크"
   - `server/recognition_send_messages.go`에 순수 함수로 둔다. 문구는 [contracts/messages.md](contracts/messages.md)의 키를 따르고 ko·en을 추가한다.
   - 커밋: `feat(server): compose public recognition posts and notices`.
 - [ ] T008 [US1] 공개 칭찬 보내기 흐름을 TDD로 만든다.
-  - 먼저 `server/recognition_send_test.go`에 plugintest 테스트를 쓴다: 저장 → 보낸 사람 명의 게시물(`from_plugin`, `rr_recognition_id`) → `SetRecognitionPost` → 게시 채널 비멤버 받는 사람에게만 봇 DM → 보낸 사람 확인 임시 메시지. 멤버인 받는 사람에게 DM이 가지 않는다. 게시물 생성 실패 → `DeleteRecognition`, `post_failed`. DM 일부 실패 → 칭찬 유지, 로그, 확인 메시지에 `partial_notify`. 조직 채널 비멤버 보낸 사람은 게시 전에 채널에 추가된다. RED를 본다.
+  - 먼저 `server/recognition_send_test.go`에 plugintest 테스트를 쓴다: 저장 → 보낸 사람 명의 게시물(`from_plugin`, `rr_recognition_id`) → `SetRecognitionPost` → 게시 채널 비멤버 받는 사람에게만 봇 DM → 보낸 사람 확인 임시 메시지. 멤버인 받는 사람에게 DM이 가지 않는다. 게시물 생성 실패 → `DeleteRecognition`, `post_failed`. 게시물은 만들었지만 `SetRecognitionPost` 실패 → 게시물을 지우고 `DeleteRecognition`, `post_failed`(지우기 실패는 칭찬·게시물 ID 로그). 조직 채널에 추가된 보낸 사람은 게시가 실패해도 멤버로 남는다. DM 일부 실패 → 칭찬 유지, 로그, 확인 메시지에 `partial_notify`. 조직 채널 비멤버 보낸 사람은 게시 전에 채널에 추가된다. RED를 본다.
   - `server/recognition_send.go`에 `sendRecognition`을 둔다(research R6·R8).
   - 커밋: `feat(server): post public recognitions and notify recipients`.
 - [ ] T009 [P] [US1] 다이얼로그 정의를 TDD로 만든다.
-  - 먼저 `server/recognition_send_dialog_test.go`에 테스트를 쓴다: 칸 이름·형식·필수 여부가 [contracts/command.md 다이얼로그](contracts/command.md#다이얼로그)와 같다. 사용 중 가치가 없으면 `values` 칸이 없다. `destination` 칸은 FR-008 조건에서만 있고, 지금 채널이 비공개·DM·그룹이면 `here` 도움말이 붙는다. 미리 채운 받는 사람이 쉼표로 이어진 기본값이 된다. `state`에 팀·채널·원본이 들어간다. 호스트 `OpenDialogRequest.IsValid`를 통과한다. 문구가 사용자 언어다. RED를 본다.
+  - 먼저 `server/recognition_send_dialog_test.go`에 테스트를 쓴다: 칸 이름·형식·필수 여부가 [contracts/command.md 다이얼로그](contracts/command.md#다이얼로그)와 같다. 사용 중 가치가 없으면 `values` 칸이 없다. 가치 옵션이 관리 화면 순서대로 나온다(FR-005). 미리 채운 가치 ID가 `values`의 쉼표 기본값이 된다. `destination` 칸은 FR-008 조건에서만 있고, 지금 채널이 비공개·DM·그룹이면 `here` 도움말이 붙는다. 미리 채운 받는 사람이 쉼표로 이어진 기본값이 된다. `state`에 팀·채널·원본이 들어간다. 호스트 `OpenDialogRequest.IsValid`를 통과한다. 문구가 사용자 언어다. RED를 본다.
   - `server/recognition_send_dialog.go`에 둔다(research R1).
   - 커밋: `feat(server): build the recognition dialog`.
 - [ ] T010 [P] [US1] 받는 사람 검색을 TDD로 만든다.
@@ -167,7 +167,7 @@ description: "008 칭찬 보내기 실행 태스크"
   - 먼저 `webapp/src/components/recognition_send/profile_button.test.tsx`를 쓴다: 대상이 자신·봇·게스트이거나 현재 사용자가 게스트면 아무것도 그리지 않는다. 그 밖에는 `<button>`과 접근 이름 "{name}님 칭찬하기"를 그린다. 누르면 `hide()` 뒤 `/kudos @<username>`을 실행한다. RED를 본다.
   - `webapp/src/components/recognition_send/profile_button.tsx`를 쓴다. 버튼 클래스는 호스트 `profile_popover`의 동작 버튼 클래스를 읽어 맞추고, compass 아이콘을 쓴다([contracts/ui.md](contracts/ui.md)). `rr.send.profile_button`·`rr.send.profile_button_label`을 ko·en으로 추가한다.
   - 커밋: `feat(webapp): add a recognize button to profile popovers`.
-- [ ] T018 [US3] [US5] 웹앱 진입점을 등록한다.
+- [ ] T018 [US3] [US5] 웹앱 진입점을 등록한다. 두 진입점 등록이 `webapp/src/index.tsx` 한 곳에 모이므로 스토리 표시를 둘 단다.
   - `webapp/src/index.tsx`에 `registerPostDropdownMenuAction`(T014)과 `registerPopoverUserActionsComponent`(T017) 등록을 몇 줄 더한다. `webapp/src/types/mattermost-webapp/index.d.ts`에 두 함수 형식을 더한다.
   - 기존 `index.test.tsx` 방식으로 두 등록이 호출되는지 테스트를 먼저 쓰고 RED를 본다.
   - 커밋: `feat(webapp): register recognition entry points`.
@@ -183,7 +183,8 @@ description: "008 칭찬 보내기 실행 태스크"
 - [ ] T021 독립 코드 리뷰를 받는다(requesting-code-review·receiving-code-review).
   - 리뷰 서브에이전트에 diff·spec·contracts·plan의 리뷰 중점을 준다. Critical·Important를 모두 고치고 검사를 다시 돌린다. 결과를 verification.md에 적는다.
 - [ ] T022 로컬 12.2 서버에서 quickstart 5를 수행한다(SC-001·002·003·005·006).
-  - 비공개 시험 팀과 계정을 새로 만들고, 시간·알림 수·DM·문구를 `specs/008-recognition-send/verification.md`에 기록한다. 멈춤 조건(plan)에 걸리면 멈추고 사용자에게 알린다.
+  - 비공개 시험 팀과 계정을 새로 만들고, 시간·알림 수·DM·문구를 `specs/008-recognition-send/verification.md`에 기록한다. 감사 메시지 내용이 다른 계정의 채널·스레드·검색에 나오지 않는지도 기록한다(SC-003).
+  - 멈춤 조건(plan)에 걸리면 멈추고 사용자에게 알린다. 한 줄 명령에서 읽은 가치가 다이얼로그 `values` 칸에 미리 채워지지 않는 경우도 멈춤 조건으로 다룬다.
 - [ ] T023 모바일 확인 결과를 `specs/008-recognition-send/verification.md`에 기록한다(quickstart 6, SC-008). 환경이 없으면 미검증으로 적는다.
 - [ ] T024 문서를 갱신한다.
   - `spec-docs/recognition/HANDOFF.md` 4절의 008 상태와 009로 넘길 사항, `spec-docs/recognition/03-roadmap.md` 1단계의 칭찬 보내기 항목.
