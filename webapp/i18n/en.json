@@ -113,5 +113,8 @@
     "rr.values.result.saved": "Saved {name}",
     "rr.values.result.reactivated": "Using {name} again",
     "rr.values.empty_member": "There are no company values yet.",
-    "rr.admin.back": "Back to channels"
+    "rr.admin.back": "Back to channels",
+    "rr.send.post_menu": "Recognize",
+    "rr.send.profile_button": "Recognize",
+    "rr.send.profile_button_label": "Recognize {name}"
 }
