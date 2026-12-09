@@ -7,6 +7,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 
+	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -144,6 +145,114 @@ func (p *Plugin) recognitionDialog(sender *model.User, teamID, channelID string,
 		Elements:         elements,
 		State:            string(state),
 	}
+}
+
+// openRecognitionDialog opens the dialog for the sender of a command.
+func (p *Plugin) openRecognitionDialog(args *model.CommandArgs, sender *model.User, prefill dialogPrefill) {
+	err := p.mm.Frontend.OpenInteractiveDialog(model.OpenDialogRequest{
+		TriggerId: args.TriggerId,
+		URL:       p.getDialogURL() + dialogPathRecognitionSend,
+		Dialog:    p.recognitionDialog(sender, args.TeamId, args.ChannelId, prefill),
+	})
+	if err != nil {
+		p.mm.Log.Error("Failed to open the recognition dialog", "user_id", sender.Id, "error", err.Error())
+		p.postCommandResponse(args, p.tForUser(sender)("badges.server.error.unknown"))
+	}
+}
+
+// submissionList reads a multiselect field: a list from the web app, or comma-separated text.
+func submissionList(submission map[string]any, field string) []string {
+	out := []string{}
+	switch v := submission[field].(type) {
+	case []any:
+		for _, item := range v {
+			if s, ok := item.(string); ok && strings.TrimSpace(s) != "" {
+				out = append(out, strings.TrimSpace(s))
+			}
+		}
+	case []string:
+		for _, s := range v {
+			if strings.TrimSpace(s) != "" {
+				out = append(out, strings.TrimSpace(s))
+			}
+		}
+	case string:
+		for _, s := range strings.Split(v, ",") {
+			if strings.TrimSpace(s) != "" {
+				out = append(out, strings.TrimSpace(s))
+			}
+		}
+	}
+	return out
+}
+
+func submissionText(submission map[string]any, field string) string {
+	s, _ := submission[field].(string)
+	return s
+}
+
+// writeSendIssues answers a dialog submission that cannot be sent; the dialog stays open.
+func writeSendIssues(w http.ResponseWriter, tr i18n.Func, issues []sendIssue) {
+	fields, general := renderSendIssues(tr, issues)
+	resp := model.SubmitDialogResponse{Error: strings.Join(general, " ")}
+	if len(fields) > 0 {
+		resp.Errors = fields
+	}
+	b, _ := json.Marshal(resp)
+	_, _ = w.Write(b)
+}
+
+// dialogRecognitionSend handles the submitted dialog. Everything in it came through the client,
+// so the sender, the team in the state and every field are checked again (FR-007).
+func (p *Plugin) dialogRecognitionSend(w http.ResponseWriter, r *http.Request, userID string) {
+	tr := p.userT(userID)
+	var req model.SubmitDialogRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeSendIssues(w, tr, []sendIssue{{key: "badges.server.rr.send.post_failed"}})
+		return
+	}
+	if req.Cancelled { //nolint:misspell // field name of the host model
+		dialogOK(w)
+		return
+	}
+	var state recognitionDialogState
+	_ = json.Unmarshal([]byte(req.State), &state)
+
+	sender, issue := p.checkSender(state.TeamID, userID)
+	if issue != nil {
+		writeSendIssues(w, tr, []sendIssue{*issue})
+		return
+	}
+
+	var issues []sendIssue
+	recipients, more := p.checkRecipients(state.TeamID, sender.Id, submissionList(req.Submission, sendFieldRecipients))
+	issues = append(issues, more...)
+	message, msgIssue := checkMessage(submissionText(req.Submission, sendFieldMessage))
+	if msgIssue != nil {
+		issues = append(issues, *msgIssue)
+	}
+	values, more := p.checkValues(state.TeamID, submissionList(req.Submission, sendFieldValues))
+	issues = append(issues, more...)
+	if len(issues) > 0 {
+		writeSendIssues(w, tr, issues)
+		return
+	}
+
+	issue = p.sendRecognition(sendRequest{
+		teamID:        state.TeamID,
+		sender:        sender,
+		recipients:    recipients,
+		message:       message,
+		values:        values,
+		private:       submissionText(req.Submission, dialogFieldVisibility) == sqlstore.RecognitionPrivate,
+		hereChannelID: state.ChannelID,
+		destination:   submissionText(req.Submission, dialogFieldDestination),
+	})
+	if issue != nil {
+		writeSendIssues(w, tr, []sendIssue{*issue})
+		return
+	}
+	dialogOK(w)
 }
 
 // maxLookupResults is the most recipients one search returns (research R2).

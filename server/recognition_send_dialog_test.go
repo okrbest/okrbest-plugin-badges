@@ -270,3 +270,170 @@ func TestRecipientLookupRefusesOutsiders(t *testing.T) {
 	rec := env.postDialog(t, dialogPathRecognitionRecipients, "", model.SubmitDialogRequest{State: lookupState(rrTeam)})
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
 }
+
+// captureDialogs records the dialogs the plugin opens.
+func (e *sendEnv) captureDialogs() *[]model.OpenDialogRequest {
+	opened := &[]model.OpenDialogRequest{}
+	e.api.On("OpenInteractiveDialog", mock.Anything).Run(func(a mock.Arguments) {
+		*opened = append(*opened, a.Get(0).(model.OpenDialogRequest))
+	}).Return(nil).Maybe()
+	return opened
+}
+
+func TestRecognitionCommandOpensDialog(t *testing.T) {
+	env := newSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, true)
+	opened := env.captureDialogs()
+
+	for _, command := range []string{"/칭찬", "/kudos", "/kudos   "} {
+		posts := env.runRecognitionCommand(t, rrMember, command)
+		require.Empty(t, posts, command)
+	}
+	require.Len(t, *opened, 3)
+	req := (*opened)[0]
+	require.Equal(t, "trigger1", req.TriggerId)
+	require.Equal(t, "/plugins/com.okrbest.badges/dialog/recognition/send", req.URL[len(req.URL)-len("/plugins/com.okrbest.badges/dialog/recognition/send"):])
+	require.Equal(t, recognitionDialogCallbackID, req.Dialog.CallbackId)
+	require.Equal(t, []string{"recipients", "message", "visibility"}, elementNames(req.Dialog))
+	require.NoError(t, req.IsValid())
+}
+
+func submitState(teamID, channelID string) string {
+	b, _ := json.Marshal(recognitionDialogState{TeamID: teamID, ChannelID: channelID})
+	return string(b)
+}
+
+func submitResponse(t *testing.T, rec *httptest.ResponseRecorder) model.SubmitDialogResponse {
+	t.Helper()
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var resp model.SubmitDialogResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp), rec.Body.String())
+	return resp
+}
+
+func (e *sendEnv) submit(t *testing.T, userID, state string, submission map[string]any) model.SubmitDialogResponse {
+	t.Helper()
+	return submitResponse(t, e.postDialog(t, dialogPathRecognitionSend, userID, model.SubmitDialogRequest{
+		CallbackId: recognitionDialogCallbackID, State: state, UserId: userID, Submission: submission,
+	}))
+}
+
+func TestRecognitionDialogSubmitSends(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+
+	resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": []any{"junho", "sora"},
+		"message":    "  " + req.message + "  ",
+		"values":     []any{req.values[0].ID},
+		"visibility": "public",
+	})
+	require.Empty(t, resp.Error)
+	require.Empty(t, resp.Errors)
+
+	r := f.store.only(t)
+	require.Equal(t, req.message, r.Message, "trimmed")
+	require.Equal(t, []string{sdJunho, sdSora}, r.RecipientIDs)
+	require.Equal(t, []string{req.values[0].ID}, r.ValueIDs)
+	require.Len(t, f.postsIn(chPublic), 1)
+	require.Len(t, *f.ephemeral, 1, "the sender's confirmation")
+}
+
+func TestRecognitionDialogSubmitAcceptsCommaSeparatedValues(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+
+	resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": "junho, sora",
+		"message":    req.message,
+		"values":     req.values[0].ID,
+		"visibility": "public",
+	})
+	require.Empty(t, resp.Error)
+	require.Empty(t, resp.Errors)
+	require.Equal(t, []string{sdJunho, sdSora}, f.store.only(t).RecipientIDs)
+}
+
+func TestRecognitionDialogSubmitShowsFieldErrors(t *testing.T) {
+	env, f, _ := publicSendEnv(t)
+	ko := env.p.i18n.For("ko")
+	ids := []any{}
+	for _, name := range []string{"a1", "a2", "a3", "a4"} {
+		v, err := env.mem.AddCompanyValue(&sqlstore.CompanyValue{TeamID: rrTeam, Name: name, CreatedBy: rrAdmin, CreatedAt: 1})
+		require.NoError(t, err)
+		ids = append(ids, v.ID)
+	}
+
+	resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": []any{"member", "guest"},
+		"message":    "짧아요",
+		"values":     ids,
+		"visibility": "public",
+	})
+	require.Empty(t, resp.Error)
+	require.Contains(t, resp.Errors["recipients"], ko("badges.server.rr.send.recipient_self"))
+	require.Contains(t, resp.Errors["recipients"], "@guest")
+	require.Equal(t, ko("badges.server.rr.send.message_too_short", minMessageLength), resp.Errors["message"])
+	require.Equal(t, ko("badges.server.rr.send.values_too_many", maxValues), resp.Errors["values"])
+	require.Empty(t, f.store.recognitions)
+	require.Empty(t, *f.posts)
+
+	resp = env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{"visibility": "public"})
+	require.Equal(t, ko("badges.server.rr.send.recipients_required"), resp.Errors["recipients"])
+	require.NotEmpty(t, resp.Errors["message"])
+}
+
+func TestRecognitionDialogSubmitRechecksValues(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	_, err := env.mem.UpdateCompanyValue(rrTeam, req.values[0].ID, sqlstore.CompanyValuePatch{Active: model.NewPointer(false)}, rrAdmin, 3)
+	require.NoError(t, err)
+
+	resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "values": []any{req.values[0].ID}, "visibility": "public",
+	})
+	require.Equal(t, env.p.i18n.For("ko")("badges.server.rr.send.value_not_usable", "주도성"), resp.Errors["values"])
+	require.Empty(t, f.store.recognitions)
+}
+
+func TestRecognitionDialogSubmitDistrustsState(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	ko := env.p.i18n.For("ko")
+
+	for name, state := range map[string]string{
+		"another team": submitState(rrOtherTeamID, chOther),
+		"broken":       "{",
+		"no team":      submitState("", chPublic),
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp := env.submit(t, rrMember, state, map[string]any{
+				"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
+			})
+			require.Equal(t, ko("badges.server.rr.send.sender_not_allowed"), resp.Error)
+			require.Empty(t, f.store.recognitions)
+		})
+	}
+
+	resp := env.submit(t, sdGuest, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
+	})
+	require.Equal(t, ko("badges.server.rr.send.guest"), resp.Error)
+}
+
+func TestRecognitionDialogSubmitReportsUnwritableChannel(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, false)
+
+	resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
+	})
+	require.Equal(t, env.p.i18n.For("ko")("badges.server.rr.send.channel_not_writable"), resp.Error)
+	require.Empty(t, resp.Errors)
+	require.Empty(t, f.store.recognitions)
+}
+
+func TestRecognitionDialogCancelDoesNothing(t *testing.T) {
+	env, f, _ := publicSendEnv(t)
+	rec := env.postDialog(t, dialogPathRecognitionSend, rrMember, model.SubmitDialogRequest{
+		CallbackId: recognitionDialogCallbackID, State: submitState(rrTeam, chPublic), Cancelled: true, //nolint:misspell // field name of the host model
+	})
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Empty(t, f.store.recognitions)
+}
