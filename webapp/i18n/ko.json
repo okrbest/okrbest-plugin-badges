@@ -113,5 +113,8 @@
     "rr.values.result.saved": "{name}{eul} 저장했어요",
     "rr.values.result.reactivated": "{name}{eul} 다시 사용해요",
     "rr.values.empty_member": "아직 회사 가치가 없어요.",
-    "rr.admin.back": "채널로 돌아가기"
+    "rr.admin.back": "채널로 돌아가기",
+    "rr.send.post_menu": "칭찬하기",
+    "rr.send.profile_button": "칭찬하기",
+    "rr.send.profile_button_label": "{name}님 칭찬하기"
 }
