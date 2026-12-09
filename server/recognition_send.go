@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"unicode/utf8"
 
@@ -229,6 +230,165 @@ func (p *Plugin) chooseDestination(teamID, senderID, hereID, choice string) (*se
 func (p *Plugin) canChooseDestination(teamID, senderID, hereID string) bool {
 	org := p.recognitionChannel(teamID)
 	return org != nil && org.Id != hereID && p.writableChannel(teamID, senderID, hereID) != nil
+}
+
+// sendRequest is a checked recognition, ready to be stored and delivered.
+type sendRequest struct {
+	teamID     string
+	sender     *model.User
+	recipients []*model.User
+	message    string
+	values     []*sqlstore.CompanyValue
+	private    bool
+	// hereChannelID is the channel the sender started from; the confirmation goes there.
+	hereChannelID string
+	// destination is the dialog's destination field: destinationOrg or destinationHere.
+	destination string
+	// sourcePost is the message being recognized, if any.
+	sourcePost *model.Post
+}
+
+func (req *sendRequest) recipientIDs() []string {
+	ids := make([]string, 0, len(req.recipients))
+	for _, u := range req.recipients {
+		ids = append(ids, u.Id)
+	}
+	return ids
+}
+
+func (req *sendRequest) valueIDs() []string {
+	ids := make([]string, 0, len(req.values))
+	for _, v := range req.values {
+		ids = append(ids, v.ID)
+	}
+	return ids
+}
+
+// storeRecognition saves the recognition with its recipients and values (FR-020).
+func (p *Plugin) storeRecognition(req *sendRequest, visibility string) (*sqlstore.Recognition, *sendIssue) {
+	r := sqlstore.Recognition{
+		ID: model.NewId(), TeamID: req.teamID, SenderID: req.sender.Id, Message: req.message,
+		Visibility: visibility, CreatedAt: model.GetMillis(),
+	}
+	if req.sourcePost != nil {
+		r.SourcePostID = model.NewPointer(req.sourcePost.Id)
+	}
+	err := p.store.CreateRecognition(r, req.recipientIDs(), req.valueIDs())
+	var notUsable *sqlstore.ValueNotUsableError
+	if errors.As(err, &notUsable) {
+		// A value was switched off after the sender chose it.
+		name := "?"
+		for _, v := range req.values {
+			if v.ID == notUsable.ValueID {
+				name = v.Name
+			}
+		}
+		return nil, &sendIssue{field: sendFieldValues, key: "badges.server.rr.send.value_not_usable", args: []any{name}}
+	}
+	if err != nil {
+		p.mm.Log.Error("Failed to store recognition", "team_id", req.teamID, "error", err.Error())
+		return nil, &sendIssue{key: "badges.server.rr.send.post_failed"}
+	}
+	return &r, nil
+}
+
+// undoRecognition removes a recognition whose post could not be completed, with the post if
+// one was made (FR-021, research R8).
+func (p *Plugin) undoRecognition(recognitionID, postID string) {
+	if postID != "" {
+		if err := p.mm.Post.DeletePost(postID); err != nil {
+			p.mm.Log.Error("Failed to delete the post of an undone recognition",
+				"recognition_id", recognitionID, "post_id", postID, "error", err.Error())
+		}
+	}
+	if err := p.store.DeleteRecognition(recognitionID); err != nil {
+		p.mm.Log.Error("Failed to delete an undone recognition",
+			"recognition_id", recognitionID, "post_id", postID, "error", err.Error())
+	}
+}
+
+// sendRecognition stores a checked recognition and delivers it. On success it confirms to the
+// sender; on failure it returns the issue for the caller to show and leaves nothing behind.
+func (p *Plugin) sendRecognition(req sendRequest) *sendIssue {
+	if req.private {
+		return p.sendPrivateRecognition(&req)
+	}
+	return p.sendPublicRecognition(&req)
+}
+
+func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
+	dest, issue := p.chooseDestination(req.teamID, req.sender.Id, req.hereChannelID, req.destination)
+	if issue != nil {
+		return issue
+	}
+	if dest.joinSender {
+		if _, appErr := p.API.AddChannelMember(dest.channel.Id, req.sender.Id); appErr != nil {
+			p.mm.Log.Warn("Failed to add the sender to the recognition channel",
+				"channel_id", dest.channel.Id, "user_id", req.sender.Id, "error", appErr.Error())
+			return &sendIssue{key: "badges.server.rr.send.join_failed"}
+		}
+	}
+
+	r, issue := p.storeRecognition(req, sqlstore.RecognitionPublic)
+	if issue != nil {
+		return issue
+	}
+
+	usernames := make([]string, 0, len(req.recipients))
+	for _, u := range req.recipients {
+		usernames = append(usernames, u.Username)
+	}
+	sourceLink := ""
+	if req.sourcePost != nil {
+		sourceLink = p.permalink(req.teamID, req.sourcePost.Id)
+	}
+	post := &model.Post{
+		UserId:    req.sender.Id,
+		ChannelId: dest.channel.Id,
+		Message:   publicPostMessage(p.serverT(), usernames, req.message, req.values, sourceLink),
+	}
+	post.AddProp("from_plugin", true)
+	post.AddProp("rr_recognition_id", r.ID)
+	if err := p.mm.Post.CreatePost(post); err != nil {
+		p.mm.Log.Error("Failed to post recognition", "recognition_id", r.ID, "channel_id", dest.channel.Id, "error", err.Error())
+		p.undoRecognition(r.ID, "")
+		return &sendIssue{key: "badges.server.rr.send.post_failed"}
+	}
+	if err := p.store.SetRecognitionPost(r.ID, dest.channel.Id, post.Id); err != nil {
+		p.mm.Log.Error("Failed to link recognition to its post", "recognition_id", r.ID, "post_id", post.Id, "error", err.Error())
+		p.undoRecognition(r.ID, post.Id)
+		return &sendIssue{key: "badges.server.rr.send.post_failed"}
+	}
+
+	postLink := p.permalink(req.teamID, post.Id)
+	senderName := p.displayName(req.sender)
+	partial := false
+	for _, u := range req.recipients {
+		if p.isChannelMember(dest.channel.Id, u.Id) {
+			continue // The mention notifies them (FR-011).
+		}
+		dm := &model.Post{Message: publicRecipientDM(p.tForUser(u), senderName, postLink, req.message, dest.restricted)}
+		if err := p.mm.Post.DM(p.BotUserID, u.Id, dm); err != nil {
+			p.mm.Log.Error("Failed to notify recognition recipient", "recognition_id", r.ID, "user_id", u.Id, "error", err.Error())
+			partial = true
+		}
+	}
+
+	p.confirmToSender(req, publicConfirmation(p.tForUser(req.sender), postLink, partial))
+	return nil
+}
+
+// sendPrivateRecognition is filled in by US2 (T012).
+func (p *Plugin) sendPrivateRecognition(_ *sendRequest) *sendIssue {
+	return &sendIssue{key: "badges.server.rr.send.post_failed"}
+}
+
+func (p *Plugin) confirmToSender(req *sendRequest, text string) {
+	p.mm.Post.SendEphemeralPost(req.sender.Id, &model.Post{
+		UserId:    p.BotUserID,
+		ChannelId: req.hereChannelID,
+		Message:   text,
+	})
 }
 
 // checkValues resolves value IDs to active values of the team, counting each once (FR-005).

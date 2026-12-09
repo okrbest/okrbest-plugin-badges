@@ -364,3 +364,275 @@ func TestCanChooseDestination(t *testing.T) {
 	env.channelAccess(chPublic, rrMember, true, false)
 	require.False(t, env.p.canChooseDestination(rrTeam, rrMember, chPublic), "cannot post here")
 }
+
+// memSendStore adds stored recognitions to the in-memory recognition store.
+type memSendStore struct {
+	*memRecognitionStore
+
+	recognitions map[string]*sqlstore.Recognition
+	failCreate   error
+	failSetPost  error
+	failDelete   error
+}
+
+func (m *memSendStore) CreateRecognition(r sqlstore.Recognition, recipientIDs, valueIDs []string) error {
+	if m.failCreate != nil {
+		return m.failCreate
+	}
+	active, _ := m.ListCompanyValues(r.TeamID, false)
+	for _, id := range valueIDs {
+		found := false
+		for _, v := range active {
+			found = found || v.ID == id
+		}
+		if !found {
+			return &sqlstore.ValueNotUsableError{ValueID: id}
+		}
+	}
+	r.RecipientIDs = append([]string{}, recipientIDs...)
+	r.ValueIDs = append([]string{}, valueIDs...)
+	m.recognitions[r.ID] = &r
+	return nil
+}
+
+func (m *memSendStore) SetRecognitionPost(id, channelID, postID string) error {
+	if m.failSetPost != nil {
+		return m.failSetPost
+	}
+	r, ok := m.recognitions[id]
+	if !ok {
+		return sqlstore.ErrRecognitionNotFound
+	}
+	r.ChannelID, r.PostID = &channelID, &postID
+	return nil
+}
+
+func (m *memSendStore) DeleteRecognition(id string) error {
+	if m.failDelete != nil {
+		return m.failDelete
+	}
+	delete(m.recognitions, id)
+	return nil
+}
+
+func (m *memSendStore) GetRecognition(id string) (*sqlstore.Recognition, error) {
+	r, ok := m.recognitions[id]
+	if !ok {
+		return nil, sqlstore.ErrRecognitionNotFound
+	}
+	return r, nil
+}
+
+func (m *memSendStore) only(t *testing.T) *sqlstore.Recognition {
+	t.Helper()
+	require.Len(t, m.recognitions, 1)
+	for _, r := range m.recognitions {
+		return r
+	}
+	return nil
+}
+
+// flowSetup wires a store for recognitions and records the posts, DMs and ephemeral messages
+// the plugin makes. Posts get IDs; a DM goes to channel "dm-<user ID>".
+type flowSetup struct {
+	store     *memSendStore
+	posts     *[]*model.Post
+	ephemeral *[]*model.Post
+	deleted   *[]string
+}
+
+func (e *sendEnv) setupFlow(t *testing.T) *flowSetup {
+	t.Helper()
+	store := &memSendStore{memRecognitionStore: e.mem, recognitions: map[string]*sqlstore.Recognition{}}
+	e.p.store = store
+	f := &flowSetup{store: store, posts: &[]*model.Post{}, deleted: &[]string{}}
+	e.api.On("CreatePost", mock.Anything).Return(func(post *model.Post) *model.Post {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		created := post.Clone()
+		created.Id = model.NewId()
+		*f.posts = append(*f.posts, created)
+		return created
+	}, nil).Maybe()
+	e.api.On("DeletePost", mock.Anything).Run(func(a mock.Arguments) {
+		*f.deleted = append(*f.deleted, a.String(0))
+	}).Return(nil).Maybe()
+	e.api.On("GetDirectChannel", "bot", mock.Anything).Return(func(_, other string) *model.Channel {
+		return &model.Channel{Id: "dm-" + other}
+	}, nil).Maybe()
+	e.api.On("GetTeam", rrTeam).Return(&model.Team{Id: rrTeam, Name: "dev"}, nil).Maybe()
+	f.ephemeral = e.captureEphemeral()
+	return f
+}
+
+func (f *flowSetup) postsIn(channelID string) []*model.Post {
+	out := []*model.Post{}
+	for _, p := range *f.posts {
+		if p.ChannelId == channelID {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// publicSendEnv: rrMember sends from chPublic; junho is a member of chPublic, sora is not.
+func publicSendEnv(t *testing.T) (*sendEnv, *flowSetup, sendRequest) {
+	t.Helper()
+	env := newSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, true)
+	env.channelAccess(chPublic, sdJunho, true, true)
+	env.channelAccess(chPublic, sdSora, false, false)
+	f := env.setupFlow(t)
+	v, err := env.mem.AddCompanyValue(&sqlstore.CompanyValue{TeamID: rrTeam, Name: "주도성", Emoji: "fire", CreatedBy: rrAdmin, CreatedAt: 1})
+	require.NoError(t, err)
+
+	sender, _ := env.p.mm.User.Get(rrMember)
+	junho, _ := env.p.mm.User.Get(sdJunho)
+	sora, _ := env.p.mm.User.Get(sdSora)
+	req := sendRequest{
+		teamID: rrTeam, sender: sender, recipients: []*model.User{junho, sora},
+		message: "배포 장애를 밤새 막아 줘서 고마워요", values: []*sqlstore.CompanyValue{v},
+		hereChannelID: chPublic, destination: destinationOrg,
+	}
+	return env, f, req
+}
+
+func TestSendPublicRecognition(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	r := f.store.only(t)
+	require.Equal(t, rrTeam, r.TeamID)
+	require.Equal(t, rrMember, r.SenderID)
+	require.Equal(t, sqlstore.RecognitionPublic, r.Visibility)
+	require.Equal(t, req.message, r.Message)
+	require.Equal(t, []string{sdJunho, sdSora}, r.RecipientIDs)
+	require.Equal(t, []string{req.values[0].ID}, r.ValueIDs)
+	require.Nil(t, r.SourcePostID)
+
+	channelPosts := f.postsIn(chPublic)
+	require.Len(t, channelPosts, 1)
+	post := channelPosts[0]
+	require.Equal(t, rrMember, post.UserId, "the sender authors the post")
+	require.Equal(t, true, post.GetProp("from_plugin"))
+	require.Equal(t, r.ID, post.GetProp("rr_recognition_id"))
+	require.Equal(t, "@junho @sora 님을 칭찬했어요\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", post.Message, "server language")
+	require.Equal(t, chPublic, *r.ChannelID)
+	require.Equal(t, post.Id, *r.PostID)
+
+	require.Empty(t, f.postsIn("dm-"+sdJunho), "a member is notified by the mention")
+	dms := f.postsIn("dm-" + sdSora)
+	require.Len(t, dms, 1, "a recipient outside the channel gets one DM")
+	require.Equal(t, "bot", dms[0].UserId)
+	require.Equal(t, "member recognized you: /dev/pl/"+post.Id+"\n> 배포 장애를 밤새 막아 줘서 고마워요", dms[0].Message, "recipient language")
+
+	require.Len(t, *f.ephemeral, 1)
+	confirm := (*f.ephemeral)[0]
+	require.Equal(t, chPublic, confirm.ChannelId)
+	require.Equal(t, "칭찬을 보냈어요: /dev/pl/"+post.Id, confirm.Message)
+	require.Empty(t, env.loggedErrors())
+}
+
+func TestSendPublicRecognitionJoinsRecognitionChannel(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.saveChannel(chPublic2)
+	env.channelAccess(chPublic2, rrMember, false, false)
+	env.channelAccess(chPublic2, sdJunho, true, true)
+	env.channelAccess(chPublic2, sdSora, true, true)
+	joined := []string{}
+	env.api.On("AddChannelMember", chPublic2, rrMember).Run(func(mock.Arguments) {
+		joined = append(joined, rrMember)
+		require.Empty(t, *f.posts, "the sender joins before posting")
+	}).Return(&model.ChannelMember{}, nil).Once()
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Equal(t, []string{rrMember}, joined)
+	require.Len(t, f.postsIn(chPublic2), 1)
+	require.Empty(t, f.postsIn(chPublic))
+	require.Equal(t, chPublic, (*f.ephemeral)[0].ChannelId, "the confirmation shows where the sender is")
+}
+
+func TestSendPublicRecognitionJoinFailure(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.saveChannel(chPublic2)
+	env.channelAccess(chPublic2, rrMember, false, false)
+	env.api.On("AddChannelMember", chPublic2, rrMember).
+		Return(nil, model.NewAppError("AddChannelMember", "x", nil, "", http.StatusForbidden)).Once()
+
+	issue := env.p.sendRecognition(req)
+	require.NotNil(t, issue)
+	require.Equal(t, "badges.server.rr.send.join_failed", issue.key)
+	require.Empty(t, f.store.recognitions)
+	require.Empty(t, *f.posts)
+}
+
+func TestSendPublicRecognitionPostFailure(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "CreatePost")
+	env.api.On("CreatePost", mock.Anything).Return(nil, model.NewAppError("CreatePost", "x", nil, "", http.StatusInternalServerError))
+
+	issue := env.p.sendRecognition(req)
+	require.NotNil(t, issue)
+	require.Equal(t, "badges.server.rr.send.post_failed", issue.key)
+	require.Empty(t, f.store.recognitions, "the recognition is undone")
+	require.Empty(t, *f.ephemeral, "the caller shows the issue")
+}
+
+func TestSendPublicRecognitionLinkFailure(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	f.store.failSetPost = fmt.Errorf("db down")
+
+	issue := env.p.sendRecognition(req)
+	require.NotNil(t, issue)
+	require.Equal(t, "badges.server.rr.send.post_failed", issue.key)
+	require.Len(t, f.postsIn(chPublic), 1)
+	require.Equal(t, []string{f.postsIn(chPublic)[0].Id}, *f.deleted, "the post is removed")
+	require.Empty(t, f.store.recognitions, "the recognition is undone")
+	require.Empty(t, f.postsIn("dm-"+sdSora))
+}
+
+func TestSendPublicRecognitionUndoFailureIsLogged(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	f.store.failSetPost = fmt.Errorf("db down")
+	f.store.failDelete = fmt.Errorf("still down")
+
+	require.NotNil(t, env.p.sendRecognition(req))
+	logged := strings.Join(env.loggedErrors(), "\n")
+	require.Contains(t, logged, "recognition_id")
+	require.Contains(t, logged, f.postsIn(chPublic)[0].Id)
+}
+
+func TestSendPublicRecognitionPartialNotify(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetDirectChannel")
+	env.api.On("GetDirectChannel", "bot", sdSora).Return(nil, model.NewAppError("GetDirectChannel", "x", nil, "", http.StatusInternalServerError))
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Len(t, f.store.recognitions, 1, "the recognition stays")
+	require.NotEmpty(t, env.loggedErrors())
+	require.Equal(t, "칭찬을 보냈어요: /dev/pl/"+f.postsIn(chPublic)[0].Id+" 일부 알림을 보내지 못했어요.", (*f.ephemeral)[0].Message)
+}
+
+func TestSendPublicRecognitionValueSwitchedOff(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	_, err := env.mem.UpdateCompanyValue(rrTeam, req.values[0].ID, sqlstore.CompanyValuePatch{Active: model.NewPointer(false)}, rrAdmin, 3)
+	require.NoError(t, err)
+
+	issue := env.p.sendRecognition(req)
+	require.NotNil(t, issue)
+	require.Equal(t, sendFieldValues, issue.field)
+	require.Equal(t, "badges.server.rr.send.value_not_usable", issue.key)
+	require.Equal(t, []any{"주도성"}, issue.args)
+	require.Empty(t, *f.posts)
+}
+
+func TestSendPublicRecognitionUnwritableChannel(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, false)
+
+	issue := env.p.sendRecognition(req)
+	require.NotNil(t, issue)
+	require.Equal(t, "badges.server.rr.send.channel_not_writable", issue.key)
+	require.Empty(t, f.store.recognitions)
+}
