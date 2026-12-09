@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
@@ -229,4 +230,137 @@ func TestSendIssuesTranslate(t *testing.T) {
 		require.NotContains(t, text, "badges.server", "every key has a message")
 		require.NotContains(t, text, "%!", "every argument fills a verb")
 	}
+}
+
+const (
+	chDM    = "chdmaaaaaaaaaaaaaaaaaaaaaa"
+	chGroup = "chgroupaaaaaaaaaaaaaaaaaaa"
+)
+
+var errNotMember = model.NewAppError("GetChannelMember", "app.channel.get_member.missing.app_error", nil, "", http.StatusNotFound)
+
+// channelAccess sets whether userID is a member of channelID and may post in it.
+func (e *sendEnv) channelAccess(channelID, userID string, member, canPost bool) {
+	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "GetChannelMember", channelID, userID)
+	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "HasPermissionToChannel", userID, channelID)
+	if member {
+		e.api.On("GetChannelMember", channelID, userID).Return(&model.ChannelMember{ChannelId: channelID, UserId: userID}, nil).Maybe()
+	} else {
+		e.api.On("GetChannelMember", channelID, userID).Return(nil, errNotMember).Maybe()
+	}
+	e.api.On("HasPermissionToChannel", userID, channelID, model.PermissionCreatePost).Return(canPost).Maybe()
+}
+
+// removeCallsWith drops expectations of method whose first arguments equal args.
+func removeCallsWith(calls []*mock.Call, method string, args ...any) []*mock.Call {
+	kept := calls[:0]
+	for _, c := range calls {
+		match := c.Method == method && len(c.Arguments) >= len(args)
+		for i := 0; match && i < len(args); i++ {
+			match = c.Arguments[i] == args[i]
+		}
+		if !match {
+			kept = append(kept, c)
+		}
+	}
+	return kept
+}
+
+func (e *sendEnv) addDirectChannels() {
+	e.api.On("GetChannel", chDM).Return(&model.Channel{Id: chDM, Type: model.ChannelTypeDirect, Name: rrMember + "__" + sdJunho}, nil).Maybe()
+	e.api.On("GetChannel", chGroup).Return(&model.Channel{Id: chGroup, Type: model.ChannelTypeGroup, Name: "group"}, nil).Maybe()
+}
+
+func TestChooseDestinationHere(t *testing.T) {
+	env := newSendEnv(t)
+	env.addDirectChannels()
+	for _, ch := range []string{chPublic, chPrivate, chDM, chGroup} {
+		env.channelAccess(ch, rrMember, true, true)
+	}
+
+	cases := map[string]struct {
+		here       string
+		restricted bool
+	}{
+		"public":  {chPublic, false},
+		"private": {chPrivate, true},
+		"direct":  {chDM, true},
+		"group":   {chGroup, true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			dest, issue := env.p.chooseDestination(rrTeam, rrMember, c.here, destinationOrg)
+			require.Nil(t, issue)
+			require.Equal(t, c.here, dest.channel.Id, "no recognition channel, so the current channel")
+			require.Equal(t, c.restricted, dest.restricted)
+			require.False(t, dest.joinSender)
+		})
+	}
+}
+
+func TestChooseDestinationRecognitionChannel(t *testing.T) {
+	env := newSendEnv(t)
+	env.saveChannel(chPublic2)
+	env.channelAccess(chPublic, rrMember, true, true)
+	env.channelAccess(chPublic2, rrMember, true, true)
+
+	for _, choice := range []string{destinationOrg, ""} {
+		dest, issue := env.p.chooseDestination(rrTeam, rrMember, chPublic, choice)
+		require.Nil(t, issue)
+		require.Equal(t, chPublic2, dest.channel.Id)
+		require.False(t, dest.restricted)
+		require.False(t, dest.joinSender)
+	}
+
+	dest, issue := env.p.chooseDestination(rrTeam, rrMember, chPublic, destinationHere)
+	require.Nil(t, issue)
+	require.Equal(t, chPublic, dest.channel.Id, "the sender chose this channel")
+
+	env.channelAccess(chPublic2, rrMember, false, false)
+	env.channelAccess(chPublic, rrMember, false, false)
+	dest, issue = env.p.chooseDestination(rrTeam, rrMember, chPublic, destinationOrg)
+	require.Nil(t, issue, "the current channel does not matter when posting to the recognition channel")
+	require.Equal(t, chPublic2, dest.channel.Id)
+	require.True(t, dest.joinSender, "a sender who is not a member joins first")
+}
+
+func TestChooseDestinationIgnoresUnusableRecognitionChannel(t *testing.T) {
+	for _, saved := range []string{chPrivate, chArchived, chOther, chMissing} {
+		t.Run(saved, func(t *testing.T) {
+			env := newSendEnv(t)
+			env.saveChannel(saved)
+			env.channelAccess(chPublic, rrMember, true, true)
+			dest, issue := env.p.chooseDestination(rrTeam, rrMember, chPublic, destinationOrg)
+			require.Nil(t, issue)
+			require.Equal(t, chPublic, dest.channel.Id)
+		})
+	}
+}
+
+func TestChooseDestinationRefusesUnwritableChannel(t *testing.T) {
+	env := newSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, false)
+	env.channelAccess(chArchived, rrMember, true, true)
+	env.channelAccess(chOther, rrMember, true, true)
+
+	for _, here := range []string{chPublic, chArchived, chOther, chMissing} {
+		_, issue := env.p.chooseDestination(rrTeam, rrMember, here, destinationOrg)
+		require.NotNil(t, issue, here)
+		require.Equal(t, "badges.server.rr.send.channel_not_writable", issue.key, here)
+		require.Empty(t, issue.field)
+	}
+}
+
+func TestCanChooseDestination(t *testing.T) {
+	env := newSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, true)
+	env.channelAccess(chPublic2, rrMember, true, true)
+	require.False(t, env.p.canChooseDestination(rrTeam, rrMember, chPublic), "no recognition channel")
+
+	env.saveChannel(chPublic2)
+	require.True(t, env.p.canChooseDestination(rrTeam, rrMember, chPublic))
+	require.False(t, env.p.canChooseDestination(rrTeam, rrMember, chPublic2), "already in the recognition channel")
+
+	env.channelAccess(chPublic, rrMember, true, false)
+	require.False(t, env.p.canChooseDestination(rrTeam, rrMember, chPublic), "cannot post here")
 }

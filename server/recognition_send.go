@@ -150,6 +150,87 @@ func checkMessage(message string) (string, *sendIssue) {
 	return message, nil
 }
 
+// Values of the dialog's destination field.
+const (
+	destinationOrg  = "org"
+	destinationHere = "here"
+)
+
+// sendDestination is the channel a public recognition is posted in.
+type sendDestination struct {
+	channel *model.Channel
+	// joinSender is set when the sender must join the recognition channel before posting.
+	joinSender bool
+	// restricted is set when people outside the channel cannot see the post.
+	restricted bool
+}
+
+// recognitionChannel returns the team's recognition channel when it can be used (research R7).
+func (p *Plugin) recognitionChannel(teamID string) *model.Channel {
+	settings, err := p.store.GetTeamRecognitionSettings(teamID)
+	if err != nil {
+		p.mm.Log.Warn("Failed to get team recognition settings", "team_id", teamID, "error", err.Error())
+		return nil
+	}
+	if settings.RecognitionChannelID == nil || *settings.RecognitionChannelID == "" {
+		return nil
+	}
+	if !p.describeRecognitionChannel(teamID, *settings.RecognitionChannelID).Valid {
+		return nil
+	}
+	ch, appErr := p.API.GetChannel(*settings.RecognitionChannelID)
+	if appErr != nil {
+		return nil
+	}
+	return ch
+}
+
+// writableChannel returns the channel when the sender may post in it: it exists, is not
+// archived, belongs to the team or is a direct or group message, and the sender has create_post.
+func (p *Plugin) writableChannel(teamID, senderID, channelID string) *model.Channel {
+	if channelID == "" {
+		return nil
+	}
+	ch, appErr := p.API.GetChannel(channelID)
+	if appErr != nil || ch == nil || ch.DeleteAt != 0 {
+		return nil
+	}
+	if ch.TeamId != teamID && !ch.IsGroupOrDirect() {
+		return nil
+	}
+	if !p.API.HasPermissionToChannel(senderID, channelID, model.PermissionCreatePost) {
+		return nil
+	}
+	return ch
+}
+
+func (p *Plugin) isChannelMember(channelID, userID string) bool {
+	member, appErr := p.API.GetChannelMember(channelID, userID)
+	return appErr == nil && member != nil
+}
+
+// chooseDestination picks the channel of a public recognition (FR-008, FR-009). hereID is the
+// channel the sender started from; choice is the dialog's destination field.
+func (p *Plugin) chooseDestination(teamID, senderID, hereID, choice string) (*sendDestination, *sendIssue) {
+	if choice != destinationHere {
+		if org := p.recognitionChannel(teamID); org != nil {
+			return &sendDestination{channel: org, joinSender: !p.isChannelMember(org.Id, senderID)}, nil
+		}
+	}
+	here := p.writableChannel(teamID, senderID, hereID)
+	if here == nil {
+		return nil, &sendIssue{key: "badges.server.rr.send.channel_not_writable"}
+	}
+	return &sendDestination{channel: here, restricted: here.Type != model.ChannelTypeOpen}, nil
+}
+
+// canChooseDestination reports whether the dialog offers a choice between the recognition
+// channel and the current channel (FR-008).
+func (p *Plugin) canChooseDestination(teamID, senderID, hereID string) bool {
+	org := p.recognitionChannel(teamID)
+	return org != nil && org.Id != hereID && p.writableChannel(teamID, senderID, hereID) != nil
+}
+
 // checkValues resolves value IDs to active values of the team, counting each once (FR-005).
 func (p *Plugin) checkValues(teamID string, valueIDs []string) ([]*sqlstore.CompanyValue, []sendIssue) {
 	ids := []string{}

@@ -664,6 +664,10 @@
         "translation": "요청 형식이 올바르지 않아요."
     },
     {
+        "id": "badges.server.rr.send.channel_not_writable",
+        "translation": "이 채널에는 글을 쓸 수 없어 칭찬을 올리지 못해요. 글을 쓸 수 있는 채널에서 다시 보내세요."
+    },
+    {
         "id": "badges.server.rr.send.guest",
         "translation": "게스트 계정은 칭찬을 보내거나 받을 수 없어요."
     },

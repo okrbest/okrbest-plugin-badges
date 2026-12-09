@@ -664,6 +664,10 @@
         "translation": "The request is not valid."
     },
     {
+        "id": "badges.server.rr.send.channel_not_writable",
+        "translation": "You can't post in this channel, so the recognition can't go here. Send it from a channel you can post in."
+    },
+    {
         "id": "badges.server.rr.send.guest",
         "translation": "Guest accounts can't send or receive recognitions."
     },
