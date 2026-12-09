@@ -58,12 +58,12 @@ description: "008 칭찬 보내기 실행 태스크"
   - `server/sqlstore/recognition_store.go`에 메서드를 더한다([data-model.md 저장소 메서드](data-model.md#저장소-메서드serversqlstorerecognition_storego에-추가)). 가치 확인은 같은 트랜잭션에서 `FOR SHARE`로 한다(research R8).
   - `server/store.go`의 Store 인터페이스·어댑터에 메서드를 더한다.
   - 커밋: `feat(sqlstore): store recognitions with recipients and values`.
-- [ ] T004 [P] 보낸 사람·받는 사람·메시지·가치 검사를 TDD로 만든다.
+- [X] T004 [P] 보낸 사람·받는 사람·메시지·가치 검사를 TDD로 만든다.
   - 먼저 `server/recognition_send_test.go`에 테스트를 쓴다(plugintest mock): 보낸 사람이 게스트·팀 비멤버·비활성이면 거부. 받는 사람 0명·중복 제거 뒤 11명·자기 자신·봇·게스트·다른 팀·비활성·없는 사용자 각각 해당 오류 키. 메시지 9자·1001자(앞뒤 공백 제외, 글자 수 기준). 가치 4개. 오류 키는 [contracts/command.md 칸 오류 키](contracts/command.md#제출-응답) 표를 따른다. RED를 본다.
   - `server/recognition_send.go`에 검사 함수를 둔다. 사용자 판정은 research R9, 가치 사용 가능 여부는 저장소의 사용 중 가치 목록으로 한다.
   - 오류 키의 ko·en 문구를 `server/i18n/{ko,en}.json`에 추가하고 `server/i18n/catalog_test.go`가 통과하는지 본다.
   - 커밋: `feat(server): validate recognition senders, recipients and content`.
-- [ ] T005 `/칭찬`·`/kudos` 명령을 등록하고 분기한다.
+- [X] T005 `/칭찬`·`/kudos` 명령을 등록하고 분기한다.
   - 먼저 `server/command_i18n_test.go` 또는 새 `server/recognition_send_command_test.go`에 테스트를 쓴다: `OnActivate`가 `badges`·`칭찬`·`kudos`를 등록한다. `ExecuteCommand`가 `칭찬`·`kudos` 트리거를 칭찬 처리기로 보내고 `/badges`는 기존대로다. 게스트가 실행하면 `badges.server.rr.send.guest` 임시 메시지만 보인다. RED를 본다.
   - `server/plugin.go`에 등록 두 줄, `server/command.go`의 `ExecuteCommand` 앞부분에 트리거 분기를 더한다(research R4). 칭찬 처리기 본체는 `server/recognition_send_command.go`에 둔다. 이 태스크에서는 분기와 게스트 거부만 만들고, 다이얼로그 열기(T011)·한 줄 보내기(T016)는 해당 태스크에서 채운다.
   - 자동완성 설명·힌트(`badges.server.rr.command.*`)를 ko·en으로 추가한다.

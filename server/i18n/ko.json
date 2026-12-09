@@ -616,6 +616,22 @@
         "translation": "같은 팀의 보관되지 않은 공개 채널만 칭찬 채널로 고를 수 있어요."
     },
     {
+        "id": "badges.server.rr.command.autocomplete_desc",
+        "translation": "동료를 칭찬해요. 비워 두면 칭찬 창이 열려요."
+    },
+    {
+        "id": "badges.server.rr.command.autocomplete_hint",
+        "translation": "[@받는사람 …] [#가치 …] [메시지]"
+    },
+    {
+        "id": "badges.server.rr.command.description",
+        "translation": "동료에게 칭찬이나 감사 메시지를 보냅니다"
+    },
+    {
+        "id": "badges.server.rr.command.display_name",
+        "translation": "칭찬"
+    },
+    {
         "id": "badges.server.rr.description_length",
         "translation": "설명은 200자까지 쓸 수 있어요."
     },

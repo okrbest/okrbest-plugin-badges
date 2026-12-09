@@ -63,6 +63,9 @@ type commandHandler func(i18n.Func, []string, *model.CommandArgs) (bool, *model.
 
 // ExecuteCommand executes a given command and returns a command response.
 func (p *Plugin) ExecuteCommand(c *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+	if text, ok := recognitionCommandText(args.Command); ok {
+		return p.executeRecognitionCommand(args, text), nil
+	}
 	stringArgs := commandparser.Parse(args.Command)
 	lengthOfArgs := len(stringArgs)
 	restOfArgs := []string{}
