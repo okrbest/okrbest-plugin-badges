@@ -185,8 +185,8 @@ description: "008 칭찬 보내기 실행 태스크"
 - [X] T022 로컬 12.2 서버에서 quickstart 5를 수행한다(SC-001·002·003·005·006).
   - 비공개 시험 팀과 계정을 새로 만들고, 시간·알림 수·DM·문구를 `specs/008-recognition-send/verification.md`에 기록한다. 감사 메시지 내용이 다른 계정의 채널·스레드·검색에 나오지 않는지도 기록한다(SC-003).
   - 멈춤 조건(plan)에 걸리면 멈추고 사용자에게 알린다. 한 줄 명령에서 읽은 가치가 다이얼로그 `values` 칸에 미리 채워지지 않는 경우도 멈춤 조건으로 다룬다.
-- [ ] T023 모바일 확인 결과를 `specs/008-recognition-send/verification.md`에 기록한다(quickstart 6, SC-008). 환경이 없으면 미검증으로 적는다.
-- [ ] T024 문서를 갱신한다.
+- [X] T023 모바일 확인 결과를 `specs/008-recognition-send/verification.md`에 기록한다(quickstart 6, SC-008). 환경이 없으면 미검증으로 적는다.
+- [X] T024 문서를 갱신한다.
   - `spec-docs/recognition/HANDOFF.md` 4절의 008 상태와 009로 넘길 사항, `spec-docs/recognition/03-roadmap.md` 1단계의 칭찬 보내기 항목.
   - 커밋: `docs(008): record recognition sending`.
 - [ ] T025 PR을 만들고 CI를 확인한 뒤 rebase merge로 반영한다. PR 생성과 반영은 각각 사용자 승인 뒤에 한다.
