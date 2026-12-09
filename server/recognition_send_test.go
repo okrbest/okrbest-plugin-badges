@@ -1,0 +1,232 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+)
+
+// Users of the send tests, on top of addRecognitionUsers. rrMember ("member") sends.
+const (
+	sdJunho    = "junhoaaaaaaaaaaaaaaaaaaaaa"
+	sdSora     = "soraaaaaaaaaaaaaaaaaaaaaaa"
+	sdBot      = "helperbotaaaaaaaaaaaaaaaaa"
+	sdGuest    = "guestaaaaaaaaaaaaaaaaaaaaa"
+	sdInactive = "goneaaaaaaaaaaaaaaaaaaaaaa"
+)
+
+type sendEnv struct {
+	*recognitionEnv
+}
+
+func newSendEnv(t *testing.T) *sendEnv {
+	t.Helper()
+	env := &sendEnv{newRecognitionEnv(t)}
+	env.addTeamUser(sdJunho, "junho", "ko", nil)
+	env.addTeamUser(sdSora, "sora", "en", nil)
+	env.addTeamUser(sdBot, "helperbot", "ko", func(u *model.User) { u.IsBot = true })
+	env.addTeamUser(sdGuest, "guest", "ko", func(u *model.User) { u.Roles = model.SystemGuestRoleId })
+	env.addTeamUser(sdInactive, "gone", "ko", func(u *model.User) { u.DeleteAt = 5 })
+	env.missingUsername("nobody")
+	return env
+}
+
+// addTeamUser registers an active member of rrTeam, changed by edit when given.
+func (e *sendEnv) addTeamUser(id, username, locale string, edit func(*model.User)) *model.User {
+	u := &model.User{Id: id, Username: username, Locale: locale, Roles: model.SystemUserRoleId, FirstName: strings.ToUpper(username[:1]) + username[1:]}
+	if edit != nil {
+		edit(u)
+	}
+	e.api.On("GetUser", id).Return(u, nil).Maybe()
+	e.api.On("GetUserByUsername", username).Return(u, nil).Maybe()
+	e.api.On("GetTeamMember", rrTeam, id).Return(&model.TeamMember{TeamId: rrTeam, UserId: id}, nil).Maybe()
+	e.api.On("GetTeamMember", rrOtherTeamID, id).
+		Return(nil, model.NewAppError("GetTeamMember", "app.team.get_member.missing.app_error", nil, "", http.StatusNotFound)).Maybe()
+	return u
+}
+
+func issueKeys(issues []sendIssue) []string {
+	keys := []string{}
+	for _, i := range issues {
+		keys = append(keys, i.field+":"+i.key)
+	}
+	return keys
+}
+
+func TestCheckSender(t *testing.T) {
+	env := newSendEnv(t)
+
+	user, issue := env.p.checkSender(rrTeam, rrMember)
+	require.Nil(t, issue)
+	require.Equal(t, rrMember, user.Id)
+
+	cases := map[string]struct {
+		userID, teamID, key string
+	}{
+		"guest":           {sdGuest, rrTeam, "badges.server.rr.send.guest"},
+		"not a member":    {rrOutsider, rrTeam, "badges.server.rr.send.sender_not_allowed"},
+		"left the team":   {rrLeftMember, rrTeam, "badges.server.rr.send.sender_not_allowed"},
+		"inactive":        {sdInactive, rrTeam, "badges.server.rr.send.sender_not_allowed"},
+		"bot":             {sdBot, rrTeam, "badges.server.rr.send.sender_not_allowed"},
+		"other team":      {sdJunho, rrOtherTeamID, "badges.server.rr.send.sender_not_allowed"},
+		"no team in call": {rrMember, "", "badges.server.rr.send.sender_not_allowed"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, issue := env.p.checkSender(c.teamID, c.userID)
+			require.NotNil(t, issue)
+			require.Equal(t, c.key, issue.key)
+			require.Empty(t, issue.field)
+		})
+	}
+}
+
+func TestCheckRecipientsAcceptsTeamMembers(t *testing.T) {
+	env := newSendEnv(t)
+
+	users, issues := env.p.checkRecipients(rrTeam, rrMember, []string{"@junho", "sora", "JUNHO", " junho "})
+	require.Empty(t, issues)
+	require.Len(t, users, 2, "duplicates count once, ignoring @, case and spaces")
+	require.Equal(t, sdJunho, users[0].Id)
+	require.Equal(t, sdSora, users[1].Id)
+}
+
+func TestCheckRecipientsRejects(t *testing.T) {
+	env := newSendEnv(t)
+
+	cases := map[string]struct {
+		usernames []string
+		want      []string
+		args      []any
+	}{
+		"none":      {nil, []string{"recipients:badges.server.rr.send.recipients_required"}, nil},
+		"blank":     {[]string{" ", "@"}, []string{"recipients:badges.server.rr.send.recipients_required"}, nil},
+		"self":      {[]string{"member"}, []string{"recipients:badges.server.rr.send.recipient_self"}, nil},
+		"bot":       {[]string{"helperbot"}, []string{"recipients:badges.server.rr.send.recipient_not_allowed"}, []any{"@helperbot"}},
+		"guest":     {[]string{"guest"}, []string{"recipients:badges.server.rr.send.recipient_not_allowed"}, []any{"@guest"}},
+		"inactive":  {[]string{"gone"}, []string{"recipients:badges.server.rr.send.recipient_not_allowed"}, []any{"@gone"}},
+		"outsider":  {[]string{"outsider"}, []string{"recipients:badges.server.rr.send.recipient_not_allowed"}, []any{"@outsider"}},
+		"left team": {[]string{"left"}, []string{"recipients:badges.server.rr.send.recipient_not_allowed"}, []any{"@left"}},
+		"unknown":   {[]string{"nobody"}, []string{"recipients:badges.server.rr.send.recipient_not_allowed"}, []any{"@nobody"}},
+		"several":   {[]string{"junho", "nobody", "guest"}, []string{"recipients:badges.server.rr.send.recipient_not_allowed"}, []any{"@nobody, @guest"}},
+		"self and bot": {[]string{"member", "helperbot"}, []string{
+			"recipients:badges.server.rr.send.recipient_self",
+			"recipients:badges.server.rr.send.recipient_not_allowed",
+		}, nil},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			users, issues := env.p.checkRecipients(rrTeam, rrMember, c.usernames)
+			require.Nil(t, users)
+			require.Equal(t, c.want, issueKeys(issues))
+			if c.args != nil {
+				require.Equal(t, c.args, issues[len(issues)-1].args)
+			}
+		})
+	}
+}
+
+func TestCheckRecipientsLimit(t *testing.T) {
+	env := newSendEnv(t)
+	names := []string{}
+	for i := 0; i <= maxRecipients; i++ {
+		name := fmt.Sprintf("user%02d", i)
+		env.addTeamUser(fmt.Sprintf("user%02daaaaaaaaaaaaaaaaaaaa", i), name, "ko", nil)
+		names = append(names, name)
+	}
+
+	users, issues := env.p.checkRecipients(rrTeam, rrMember, names[:maxRecipients])
+	require.Empty(t, issues)
+	require.Len(t, users, 10)
+
+	_, issues = env.p.checkRecipients(rrTeam, rrMember, names)
+	require.Equal(t, []string{"recipients:badges.server.rr.send.recipients_too_many"}, issueKeys(issues))
+	require.Equal(t, []any{maxRecipients}, issues[0].args)
+
+	// Duplicates do not count toward the limit.
+	_, issues = env.p.checkRecipients(rrTeam, rrMember, append(names[:maxRecipients:maxRecipients], "user00"))
+	require.Empty(t, issues)
+}
+
+func TestCheckMessage(t *testing.T) {
+	ten := strings.Repeat("가", 10)
+	msg, issue := checkMessage("  " + ten + "\n")
+	require.Nil(t, issue)
+	require.Equal(t, ten, msg, "outer spaces are trimmed and characters, not bytes, are counted")
+
+	_, issue = checkMessage(" " + strings.Repeat("가", 9) + "   ")
+	require.Equal(t, "message:badges.server.rr.send.message_too_short", issue.field+":"+issue.key)
+	require.Equal(t, []any{minMessageLength}, issue.args)
+
+	msg, issue = checkMessage(strings.Repeat("가", 1000))
+	require.Nil(t, issue)
+	require.Len(t, []rune(msg), 1000)
+
+	_, issue = checkMessage(strings.Repeat("가", 1001))
+	require.Equal(t, "message:badges.server.rr.send.message_too_long", issue.field+":"+issue.key)
+	require.Equal(t, []any{maxMessageLength}, issue.args)
+}
+
+func TestCheckValues(t *testing.T) {
+	env := newSendEnv(t)
+	ids := []string{}
+	for _, name := range []string{"Ownership", "Customer focus", "Candor", "Speed"} {
+		v, err := env.mem.AddCompanyValue(&sqlstore.CompanyValue{TeamID: rrTeam, Name: name, CreatedBy: rrAdmin, CreatedAt: 1})
+		require.NoError(t, err)
+		ids = append(ids, v.ID)
+	}
+	off, err := env.mem.AddCompanyValue(&sqlstore.CompanyValue{TeamID: rrTeam, Name: "Retired", CreatedBy: rrAdmin, CreatedAt: 1})
+	require.NoError(t, err)
+	_, err = env.mem.UpdateCompanyValue(rrTeam, off.ID, sqlstore.CompanyValuePatch{Active: model.NewPointer(false)}, rrAdmin, 2)
+	require.NoError(t, err)
+	other, err := env.mem.AddCompanyValue(&sqlstore.CompanyValue{TeamID: rrOtherTeamID, Name: "Elsewhere", CreatedBy: rrAdmin, CreatedAt: 1})
+	require.NoError(t, err)
+
+	values, issues := env.p.checkValues(rrTeam, nil)
+	require.Empty(t, issues)
+	require.Empty(t, values)
+
+	values, issues = env.p.checkValues(rrTeam, []string{ids[2], ids[0], ids[2]})
+	require.Empty(t, issues)
+	require.Len(t, values, 2, "a value chosen twice counts once")
+	require.Equal(t, "Candor", values[0].Name)
+	require.Equal(t, "Ownership", values[1].Name)
+
+	_, issues = env.p.checkValues(rrTeam, ids)
+	require.Equal(t, []string{"values:badges.server.rr.send.values_too_many"}, issueKeys(issues))
+	require.Equal(t, []any{maxValues}, issues[0].args)
+
+	_, issues = env.p.checkValues(rrTeam, []string{ids[0], off.ID})
+	require.Equal(t, []string{"values:badges.server.rr.send.value_not_usable"}, issueKeys(issues))
+	require.Equal(t, []any{"Retired"}, issues[0].args, "a value of the team is named")
+
+	_, issues = env.p.checkValues(rrTeam, []string{other.ID, "missingvalueaaaaaaaaaaaaaa"})
+	require.Equal(t, []string{"values:badges.server.rr.send.value_not_usable"}, issueKeys(issues))
+	require.Equal(t, []any{"?, ?"}, issues[0].args, "values of other teams are not named")
+}
+
+func TestSendIssuesTranslate(t *testing.T) {
+	env := newSendEnv(t)
+	tr := env.p.i18n.For("ko")
+
+	fields, general := renderSendIssues(tr, []sendIssue{
+		{field: sendFieldRecipients, key: "badges.server.rr.send.recipient_self"},
+		{field: sendFieldRecipients, key: "badges.server.rr.send.recipient_not_allowed", args: []any{"@guest"}},
+		{field: sendFieldMessage, key: "badges.server.rr.send.message_too_short", args: []any{10}},
+		{key: "badges.server.rr.send.guest"},
+	})
+	require.Contains(t, fields[sendFieldRecipients], tr("badges.server.rr.send.recipient_self"))
+	require.Contains(t, fields[sendFieldRecipients], "@guest")
+	require.Contains(t, fields[sendFieldMessage], "10")
+	require.Equal(t, []string{tr("badges.server.rr.send.guest")}, general)
+	for _, text := range fields {
+		require.NotContains(t, text, "badges.server", "every key has a message")
+		require.NotContains(t, text, "%!", "every argument fills a verb")
+	}
+}
