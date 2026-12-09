@@ -127,6 +127,7 @@ func (p *Plugin) recognitionDialog(sender *model.User, teamID, channelID string,
 			DisplayName: tr("badges.server.rr.dialog.destination"),
 			Name:        dialogFieldDestination,
 			Type:        "radio",
+			Optional:    true,
 			Default:     destinationOrg,
 			Options: []*model.PostActionOptions{
 				{Text: tr("badges.server.rr.dialog.destination_org", org.DisplayName), Value: destinationOrg},
