@@ -22,6 +22,17 @@
 | `make test` | 0 | Go `--- PASS` 94, `--- SKIP` 0. jest 9 suites, 56 tests 통과 |
 | `make dist` | 0 | 배포판 생성 |
 
+## T019 품질 게이트 (2026-12-09, 커밋 `ec5f9ee`)
+
+| 명령 | 종료 코드 | 결과 (기준선 대비) |
+|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 통과 |
+| `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues |
+| `make test` (DB 연결) | 0 | Go `--- PASS` 215(하위 테스트 포함, 기준선 94), `--- SKIP` 0, `--- FAIL` 0. jest 12 suites, 64 tests 통과(기준선 9·56) |
+| `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` 생성. 경고는 기존 Sass `legacy-js-api` 사용 중단 경고뿐 |
+
+새 실패 0 (SC-007).
+
 ## 태스크별 TDD 기록
 
 | 태스크 | RED(구현 전) | GREEN |

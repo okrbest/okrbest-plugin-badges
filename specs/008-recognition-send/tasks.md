@@ -176,7 +176,7 @@ description: "008 칭찬 보내기 실행 태스크"
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T019 전체 품질 게이트를 실행한다(quickstart 4, SC-007).
+- [X] T019 전체 품질 게이트를 실행한다(quickstart 4, SC-007).
   - `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`. 기준선 대비 새 실패 0을 verification.md에 적는다.
   - 커밋: `docs(008): record quality gates`.
 - [ ] T020 [P] web-design-guidelines로 `webapp/src/components/recognition_send/`를 검토한다(quickstart 7). 지적 사항을 고치거나 이유를 적고 verification.md에 남긴다.
