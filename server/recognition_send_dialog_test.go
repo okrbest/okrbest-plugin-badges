@@ -1,10 +1,15 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
@@ -161,4 +166,107 @@ func TestRecognitionDialogDestination(t *testing.T) {
 
 	d = env.p.recognitionDialog(env.user(t, rrMember), rrTeam, chPublic2, dialogPrefill{})
 	require.NotContains(t, elementNames(d), "destination", "already in the recognition channel")
+}
+
+// postDialog sends a dialog request to the plugin as userID ("" for none).
+func (e *sendEnv) postDialog(t *testing.T, path, userID string, req model.SubmitDialogRequest) *httptest.ResponseRecorder {
+	t.Helper()
+	body, err := json.Marshal(req)
+	require.NoError(t, err)
+	r := httptest.NewRequest(http.MethodPost, DialogPath+path, bytes.NewReader(body))
+	if userID != "" {
+		r.Header.Set("Mattermost-User-ID", userID)
+	}
+	rec := httptest.NewRecorder()
+	e.p.router.ServeHTTP(rec, r)
+	return rec
+}
+
+func lookupState(teamID string) string {
+	b, _ := json.Marshal(recognitionDialogState{TeamID: teamID, ChannelID: chPublic})
+	return string(b)
+}
+
+func lookupItems(t *testing.T, rec *httptest.ResponseRecorder) []model.DialogSelectOption {
+	t.Helper()
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var resp model.LookupDialogResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp), rec.Body.String())
+	require.NotNil(t, resp.Items, "items is a list, even when empty")
+	return resp.Items
+}
+
+func TestRecipientLookup(t *testing.T) {
+	env := newSendEnv(t)
+	found := []*model.User{
+		env.user(t, sdJunho), env.user(t, rrMember), env.user(t, sdBot), env.user(t, sdGuest),
+		env.user(t, sdInactive), env.user(t, sdSora),
+	}
+	var search *model.UserSearch
+	env.api.On("SearchUsers", mock.Anything).Run(func(a mock.Arguments) {
+		search = a.Get(0).(*model.UserSearch)
+	}).Return(found, nil)
+
+	rec := env.postDialog(t, dialogPathRecognitionRecipients, rrMember, model.SubmitDialogRequest{
+		State: lookupState(rrTeam), Submission: map[string]any{"query": "  ju "},
+	})
+	items := lookupItems(t, rec)
+	require.Equal(t, []model.DialogSelectOption{
+		{Text: "Junho (@junho)", Value: "junho"},
+		{Text: "Sora (@sora)", Value: "sora"},
+	}, items, "no sender, bots, guests or inactive users")
+	require.Equal(t, "ju", search.Term)
+	require.Equal(t, rrTeam, search.TeamId)
+	require.False(t, search.AllowInactive)
+	require.GreaterOrEqual(t, search.Limit, maxLookupResults)
+}
+
+func TestRecipientLookupLimitsResults(t *testing.T) {
+	env := newSendEnv(t)
+	many := []*model.User{}
+	for i := 0; i < 30; i++ {
+		many = append(many, &model.User{Id: fmt.Sprintf("user%02daaaaaaaaaaaaaaaaaaaa", i), Username: fmt.Sprintf("user%02d", i), Roles: model.SystemUserRoleId})
+	}
+	env.api.On("SearchUsers", mock.Anything).Return(many, nil)
+
+	items := lookupItems(t, env.postDialog(t, dialogPathRecognitionRecipients, rrMember, model.SubmitDialogRequest{
+		State: lookupState(rrTeam), Submission: map[string]any{"query": "user"},
+	}))
+	require.Len(t, items, maxLookupResults)
+	require.Equal(t, "@user00", items[0].Text, "a user without a display name shows the username")
+}
+
+func TestRecipientLookupWithoutQueryListsTeamMembers(t *testing.T) {
+	env := newSendEnv(t)
+	env.api.On("GetUsersInTeam", rrTeam, 0, mock.Anything).Return([]*model.User{env.user(t, sdSora), env.user(t, rrMember)}, nil)
+
+	items := lookupItems(t, env.postDialog(t, dialogPathRecognitionRecipients, rrMember, model.SubmitDialogRequest{
+		State: lookupState(rrTeam), Submission: map[string]any{},
+	}))
+	require.Equal(t, []model.DialogSelectOption{{Text: "Sora (@sora)", Value: "sora"}}, items)
+}
+
+func TestRecipientLookupRefusesOutsiders(t *testing.T) {
+	env := newSendEnv(t)
+	cases := map[string]struct {
+		userID, state string
+	}{
+		"guest":         {sdGuest, lookupState(rrTeam)},
+		"not a member":  {rrOutsider, lookupState(rrTeam)},
+		"another team":  {rrMember, lookupState(rrOtherTeamID)},
+		"broken state":  {rrMember, "{"},
+		"missing state": {rrMember, ""},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			items := lookupItems(t, env.postDialog(t, dialogPathRecognitionRecipients, c.userID, model.SubmitDialogRequest{
+				State: c.state, Submission: map[string]any{"query": "ju"},
+			}))
+			require.Empty(t, items)
+		})
+	}
+	env.api.AssertNotCalled(t, "SearchUsers", mock.Anything)
+
+	rec := env.postDialog(t, dialogPathRecognitionRecipients, "", model.SubmitDialogRequest{State: lookupState(rrTeam)})
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
 }
