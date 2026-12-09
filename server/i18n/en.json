@@ -616,6 +616,22 @@
         "translation": "Choose a public, unarchived channel in this team."
     },
     {
+        "id": "badges.server.rr.command.autocomplete_desc",
+        "translation": "Recognize teammates. Leave it empty to open the recognition dialog."
+    },
+    {
+        "id": "badges.server.rr.command.autocomplete_hint",
+        "translation": "[@person …] [#value …] [message]"
+    },
+    {
+        "id": "badges.server.rr.command.description",
+        "translation": "Send a recognition or a thank-you message to teammates"
+    },
+    {
+        "id": "badges.server.rr.command.display_name",
+        "translation": "Recognition"
+    },
+    {
         "id": "badges.server.rr.description_length",
         "translation": "Descriptions can be up to 200 characters."
     },

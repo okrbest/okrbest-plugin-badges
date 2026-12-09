@@ -28,9 +28,14 @@
 |---|---|---|
 | T002 | `go test ./server/sqlstore/ -run TestRecognitionSendMigration`: `relation "rr_recognitions" does not exist`, `000003_recognitions.down.sql: file does not exist` | 2개 통과. 전체 sqlstore에서 `TestRecognitionMigrationDownAndUp`(000002)이 `cannot drop table rr_values because other objects depend on it`로 실패 → 판정 1 뒤 `go test ./server/sqlstore/` 통과 |
 | T003 | `go test ./server/sqlstore/ -run Recognition`: 컴파일 실패(`Recognition`, `RecognitionPublic`, `CreateRecognition` 등 없음) | 5개 테스트(사용 불가 가치 3종 하위 테스트 포함) 통과, `go test -race ./server/...` 통과 |
+| T004 | `go test ./server/ -run 'TestCheck\|TestSendIssues'`: 컴파일 실패(`checkSender`, `checkRecipients`, `maxRecipients` 등 없음) | 7개 테스트(하위 테스트 18개) 통과, 카탈로그 테스트 통과, `go test -race ./server/...`·golangci-lint 0 issues |
+| T005 | `go test ./server/ -run 'TestRegisterCommands\|TestRecognitionCommand\|TestBadgesCommandIsUnchanged'`: 컴파일 실패(`registerCommands` 없음) | 4개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 
 ## 판정(Ruling)
 
 1. T002: 000003이 `rr_values`를 참조하므로 000002 down 테스트가 실패했다. morph는 역순으로 내리므로 테스트에서 000003 down을 먼저 실행하게 고쳤다. 배포한 000002는 고치지 않는다(constitution II). 틀렸을 때 비용: 테스트 수정 한 줄.
 2. T003: tasks는 `server/store.go`의 Store 인터페이스를 고치라고 했지만, 칭찬 저장소 인터페이스는 007에서 포크 소유 파일 `server/recognition_store.go`(`RecognitionStore`)에 있다. 그곳에 메서드를 더해 원본 파일을 건드리지 않았다. 틀렸을 때 비용: 없음(Store가 RecognitionStore를 포함한다).
 3. T003: `ErrValueNotUsable`은 어느 가치인지 담는 `*ValueNotUsableError`로 돌려주고 `errors.Is(err, ErrValueNotUsable)`로도 맞는다. 다른 팀·사용 안 함·없는 가치를 모두 이 오류로 다룬다.
+4. T004: contracts에 없는 키 `badges.server.rr.send.sender_not_allowed`를 더했다. 보낸 사람이 팀 비멤버·비활성·봇일 때(FR-006)의 안내가 필요했다. 가치 목록 조회 같은 저장소 실패는 `post_failed`("보내지 못했어요. 다시 시도하세요")로 알린다. 틀렸을 때 비용: 문구 하나.
+5. T004: 다른 팀·없는 가치는 이름 대신 `?`로 보인다. 정상 다이얼로그로는 생기지 않고(조작된 요청), 다른 팀 가치 이름을 드러내지 않기 위해서다.
+6. T005: `OnActivate`의 등록 한 줄을 `registerCommands()`(`server/recognition_send_command.go`)로 바꿨다. 등록을 테스트할 수 있게 하고 원본 파일 변경을 한 줄로 줄였다. 명령 처리기는 이 태스크에서 보낸 사람 검사(게스트·비멤버 안내)까지만 한다.

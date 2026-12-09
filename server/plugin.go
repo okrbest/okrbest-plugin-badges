@@ -77,5 +77,5 @@ func (p *Plugin) OnActivate() error {
 	p.store = NewSQLStoreAdapter(sqlStore, p.API)
 	p.initializeAPI()
 
-	return p.mm.SlashCommand.Register(p.getCommand(p.serverT()))
+	return p.registerCommands()
 }
