@@ -189,8 +189,8 @@ description: "008 칭찬 보내기 실행 태스크"
 - [X] T024 문서를 갱신한다.
   - `spec-docs/recognition/HANDOFF.md` 4절의 008 상태와 009로 넘길 사항, `spec-docs/recognition/03-roadmap.md` 1단계의 칭찬 보내기 항목.
   - 커밋: `docs(008): record recognition sending`.
-- [ ] T025 PR을 만들고 CI를 확인한 뒤 rebase merge로 반영한다. PR 생성과 반영은 각각 사용자 승인 뒤에 한다.
-- [ ] T026 verification-before-completion과 speckit-converge로 SC-001~008을 대조해 `specs/008-recognition-send/verification.md`에 적는다. 남은 일은 `specs/008-recognition-send/tasks.md`에 추가한다. 끝나면 finishing-a-development-branch로 worktree, 브랜치, 테스트 DB 컨테이너, 로컬 시험 데이터를 정리한다(시험 데이터 정리는 사용자 확인 뒤).
+- [X] T025 PR을 만들고 CI를 확인한 뒤 rebase merge로 반영한다. PR 생성과 반영은 각각 사용자 승인 뒤에 한다.
+- [X] T026 verification-before-completion과 speckit-converge로 SC-001~008을 대조해 `specs/008-recognition-send/verification.md`에 적는다. 남은 일은 `specs/008-recognition-send/tasks.md`에 추가한다. 끝나면 finishing-a-development-branch로 worktree, 브랜치, 테스트 DB 컨테이너, 로컬 시험 데이터를 정리한다(시험 데이터 정리는 사용자 확인 뒤).
 
 ---
 
@@ -214,3 +214,7 @@ description: "008 칭찬 보내기 실행 태스크"
 - **MVP**: Phase 1~3(T001~T011). `/칭찬` 다이얼로그로 공개 칭찬을 보낼 수 있다
 - **증분**: US2(감사 메시지) → US3(메시지 메뉴, G1의 핵심 경로) → US4(한 줄 명령, 모바일 대체) → US5(프로필)
 - 각 체크포인트에서 `go test -race ./server/...`와 웹앱 `npm test`를 통과시키고 다음 단계로 간다
+
+## Phase 9: Convergence
+
+- [X] T027 다이얼로그의 게시 위치(`destination`) 칸을 선택 칸(`Optional`)으로 둔다 per contracts/command.md 다이얼로그 표 (contradicts)

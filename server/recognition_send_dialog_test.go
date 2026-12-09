@@ -155,6 +155,7 @@ func TestRecognitionDialogDestination(t *testing.T) {
 	require.Equal(t, []string{"recipients", "message", "visibility", "destination"}, elementNames(d))
 	dest := element(t, d, "destination")
 	require.Equal(t, "radio", dest.Type)
+	require.True(t, dest.Optional, "not required (contracts/command.md)")
 	require.Equal(t, destinationOrg, dest.Default)
 	require.Equal(t, []string{destinationOrg, destinationHere}, []string{dest.Options[0].Value, dest.Options[1].Value})
 	require.Contains(t, dest.Options[0].Text, "채널 chpublic", "names the recognition channel")
