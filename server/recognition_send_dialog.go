@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -142,5 +143,65 @@ func (p *Plugin) recognitionDialog(sender *model.User, teamID, channelID string,
 		SubmitLabel:      tr("badges.server.rr.dialog.submit"),
 		Elements:         elements,
 		State:            string(state),
+	}
+}
+
+// maxLookupResults is the most recipients one search returns (research R2).
+const maxLookupResults = 20
+
+// lookupText labels a user in the recipient search. The username is always shown, so the label
+// adds the nickname or full name when there is one.
+func lookupText(u *model.User) string {
+	name := u.GetDisplayName(model.ShowNicknameFullName)
+	if name == "" || name == u.Username {
+		return "@" + u.Username
+	}
+	return name + " (@" + u.Username + ")"
+}
+
+// dialogRecognitionRecipients answers the recipient search of the dialog. The team comes from
+// the dialog state, which the client could change, so the requester's membership is checked.
+func (p *Plugin) dialogRecognitionRecipients(w http.ResponseWriter, r *http.Request, userID string) {
+	items := []model.DialogSelectOption{}
+	defer func() {
+		writeRecognitionJSON(w, http.StatusOK, model.LookupDialogResponse{Items: items})
+	}()
+
+	var req model.SubmitDialogRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return
+	}
+	var state recognitionDialogState
+	if err := json.Unmarshal([]byte(req.State), &state); err != nil || state.TeamID == "" {
+		return
+	}
+	requester, err := p.mm.User.Get(userID)
+	if err != nil || requester.IsGuest() || !p.canTakePart(state.TeamID, requester) {
+		return
+	}
+
+	query, _ := req.Submission["query"].(string)
+	query = strings.TrimSpace(query)
+	// Ask for more than we show: some results are filtered out below.
+	limit := maxLookupResults * 2
+	var users []*model.User
+	var appErr *model.AppError
+	if query == "" {
+		users, appErr = p.API.GetUsersInTeam(state.TeamID, 0, limit)
+	} else {
+		users, appErr = p.API.SearchUsers(&model.UserSearch{Term: query, TeamId: state.TeamID, Limit: limit})
+	}
+	if appErr != nil {
+		p.mm.Log.Warn("Failed to search recognition recipients", "team_id", state.TeamID, "error", appErr.Error())
+		return
+	}
+	for _, u := range users {
+		if len(items) == maxLookupResults {
+			break
+		}
+		if u.Id == userID || u.IsBot || u.IsGuest() || u.DeleteAt != 0 {
+			continue
+		}
+		items = append(items, model.DialogSelectOption{Text: lookupText(u), Value: u.Username})
 	}
 }
