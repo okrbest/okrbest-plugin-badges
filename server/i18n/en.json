@@ -648,6 +648,50 @@
         "translation": "The request is not valid."
     },
     {
+        "id": "badges.server.rr.send.guest",
+        "translation": "Guest accounts can't send or receive recognitions."
+    },
+    {
+        "id": "badges.server.rr.send.message_too_long",
+        "translation": "Messages can be up to %d characters."
+    },
+    {
+        "id": "badges.server.rr.send.message_too_short",
+        "translation": "Write at least %d characters."
+    },
+    {
+        "id": "badges.server.rr.send.post_failed",
+        "translation": "The recognition couldn't be sent. Try again in a moment."
+    },
+    {
+        "id": "badges.server.rr.send.recipient_not_allowed",
+        "translation": "You can't recognize %s. Only members of this team can be recognized, not guests or bots."
+    },
+    {
+        "id": "badges.server.rr.send.recipient_self",
+        "translation": "You can't recognize yourself."
+    },
+    {
+        "id": "badges.server.rr.send.recipients_required",
+        "translation": "Choose at least one person to recognize."
+    },
+    {
+        "id": "badges.server.rr.send.recipients_too_many",
+        "translation": "You can recognize up to %d people at once."
+    },
+    {
+        "id": "badges.server.rr.send.sender_not_allowed",
+        "translation": "Only members of this team can send recognitions."
+    },
+    {
+        "id": "badges.server.rr.send.value_not_usable",
+        "translation": "These company values can't be used now: %s. Choose others."
+    },
+    {
+        "id": "badges.server.rr.send.values_too_many",
+        "translation": "Choose up to %d company values."
+    },
+    {
         "id": "badges.server.rr.timezone_invalid",
         "translation": "Unknown time zone. Choose one from the list."
     },
