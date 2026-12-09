@@ -39,6 +39,10 @@
 | T012 | `go test ./server/ -run Private`: 컴파일 실패(`privateRecipientDM`, `privateConfirmation` 없음). 흐름은 자리표시가 `post_failed`를 돌려주던 상태 | 5개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 | T015 | `go test ./server/ -run TestParseOneLine`: 컴파일 실패(`parseOneLine` 없음) | 표 기반 `TestParseOneLine` 통과, golangci-lint 0 issues (커밋 `87ce9a4`) |
 | T013 | `go test ./server/ -run TestRecognizeMessage`: 6개 테스트가 `SourcePostID` 없음·원본 검사 없음으로 실패(패닉) | 6개 통과(작성자 채우기·자신과 봇은 비움·읽을 수 없는 원본·공개 제출의 스레드 답글·감사 메시지는 답글 없음·제출 때 재검사), `go test ./...`·golangci-lint 0 issues (커밋 `ab83e37`) |
+| T016 | `go test ./server/ -run TestOneLine`: 5개 실패(한 줄을 입력해도 빈 다이얼로그가 열림) | 5개 통과(바로 보내기·받는 사람만이면 다이얼로그·이유 전부와 예시·받을 수 없는 사람·보내기 실패는 예시 없이), `go test ./...`·golangci-lint 0 issues (커밋 `e94730a`) |
+| T014 | `npx jest src/components/recognition_send`: `Cannot find module './post_menu'` | 4개 통과 (커밋 `fb3dde2`) |
+| T017 | 같은 실행: `Cannot find module './profile_button'` | 3개 통과(그리지 않는 경우·버튼 클래스와 접근 이름·`hide` 뒤 명령 실행) (커밋 `bbace68`) |
+| T018 | `npx jest src/components/recognition_send/register`: `Cannot find module './register'` | 1개 통과. 전체 jest 64개 통과, `tsc --noEmit` 0, eslint 0 errors (커밋 `bae938d`) |
 
 ## 판정(Ruling)
 
@@ -54,3 +58,7 @@
 10. T011: 다중 선택 값은 웹앱이 문자열 목록으로, 다른 클라이언트가 쉼표로 이은 문자열로 보낼 수 있어 둘 다 받는다. 칸 밖 오류(`error`)는 기존 배지 다이얼로그의 "오류: …" 꾸밈 없이 문구만 보낸다(contracts/command.md 제출 응답). 호스트 필드 `Cancelled`에는 misspell 린트 예외를 달았다.
 11. T013: 원본 메시지는 다이얼로그 상태의 채널을 믿지 않고 제출 때 원본을 다시 읽어 그 채널을 "지금 채널"로 쓴다. 다이얼로그 안내 키 `badges.server.rr.dialog.source_intro`와 읽을 수 없음 키 `badges.server.rr.send.source_not_readable`, 답글 키 `badges.server.rr.post.thread_reply`를 더했다. `/kudos --post`(아이디 없음)도 `source_not_readable`이다. 틀렸을 때 비용: 문구 몇 개.
 12. T013: 테스트 픽스처 `channelAccess`가 같은 사용자·채널의 `read_channel` 기대까지 지워 원본 검사가 깨졌다. `create_post` 기대만 지우도록 좁혔다. 테스트에서는 이름 표시 설정이 없어 답글에 username이 보인다(실서버는 표시 이름).
+13. T016: 한 줄 명령에서 모르는 가치(`#없는가치`)는 `value_not_usable`(이름 포함) 이유로 알린다. 메시지도 모르는 가치도 없으면 읽은 받는 사람·가치로 다이얼로그를 연다(`#가치`만 쓴 경우 포함). 이유는 줄마다 하나씩, 마지막 줄에 `badges.server.rr.send.usage` 예시를 둔다. 입력은 맞았지만 보내기가 실패한 경우(`channel_not_writable`·`post_failed` 등)는 예시 없이 그 이유만 보인다. 틀렸을 때 비용: 안내 문구 형식.
+14. T014·T017·T018: 명령 실행은 원본 `actions.ts`의 `clientExecuteCommand`를 고치지 않고 포크 소유 `webapp/src/components/recognition_send/commands.ts`의 `runCommand`(채널 지정 가능)로 따로 뒀다. 등록은 `register.tsx`에 모으고 `index.tsx`에는 import와 호출 한 줄만 더했다. 문구 검사 테스트(`recognition_admin/i18n.test.ts`)가 `recognition_send` 폴더도 읽게 했다. 웹앱 문구 세 키는 T014 커밋에 함께 넣었다.
+15. T014: "임시 게시물"은 `failed`이거나 `pending_post_id`가 자기 `id`와 같은 게시물로 정했다. 임시 메시지(`system_ephemeral`)는 시스템 메시지 규칙으로 빠진다.
+16. T017: compass 아이콘에 `hand-heart` 계열이 없어 계약의 대안인 `icon-star-outline`을 썼다. 버튼 클래스는 호스트 공용 `Button`의 규칙(`btn btn-{emphasis} btn-{size}`)에 맞춰, 호스트 주 동작("메시지", primary)보다 낮은 `btn btn-tertiary btn-sm`으로 했다. 접근 이름의 이름은 별명 → 성명 → username 순이다. 틀렸을 때 비용: 클래스 하나.
