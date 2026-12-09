@@ -133,7 +133,7 @@ description: "008 칭찬 보내기 실행 태스크"
   - 먼저 테스트를 쓴다: `/kudos --post <id>`가 원본을 읽어 작성자를 받는 사람으로 채우고(작성자가 자신·봇이면 비움), 다이얼로그 안내에 원본 앞 80자를 인용한다. 원본이 없거나 읽을 수 없거나 다른 팀이면 `source_not_readable`. 제출 때 원본을 다시 검사한다. 공개 칭찬이면 원본 스레드에 보낸 사람 명의 답글 하나(받는 사람 표시 이름, `@` 없음, 메시지 내용 없음, 칭찬 게시물 링크), 감사 메시지면 답글 없음. 게시 위치 "지금 채널"은 원본의 채널이다. RED를 본다.
   - `server/recognition_send_command.go`, `server/recognition_send.go`, `server/recognition_send_messages.go`에 더한다(research R10).
   - 커밋: `feat(server): recognize a message from its menu`.
-- [ ] T014 [P] [US3] 웹앱 메시지 메뉴 항목을 TDD로 만든다.
+- [X] T014 [P] [US3] 웹앱 메시지 메뉴 항목을 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_send/post_menu.test.ts`를 쓴다: `filter`가 시스템 메시지·임시 게시물·게스트 사용자에게 거짓, 일반 게시물(자기 메시지 포함)에 참. `action`이 `/kudos --post <postId>`를 원본 채널에서 실행한다. RED를 본다.
   - `webapp/src/components/recognition_send/post_menu.ts`를 쓰고 `rr.send.post_menu` 문구를 ko·en으로 추가한다([contracts/ui.md](contracts/ui.md)).
   - 커밋: `feat(webapp): add a recognize item to the message menu`.
@@ -150,7 +150,7 @@ description: "008 칭찬 보내기 실행 태스크"
   - 먼저 `server/recognition_send_parse_test.go`를 쓴다: `--post <id>` 분리, 앞쪽 `@username` 모음, `#` 뒤 가장 긴 가치 이름 맞춤(대소문자·앞뒤 공백 무시, `#고객 중심`), 같은 가치 두 번은 한 번, 모르는 가치, 나머지가 메시지, 빈 입력, 받는 사람만 있는 입력, `#`가 메시지 중간에 나오면 메시지의 일부. RED를 본다.
   - `server/recognition_send_parse.go`에 순수 함수로 둔다(research R5).
   - 커밋: `feat(server): parse one-line recognitions`.
-- [ ] T016 [US4] 한 줄 명령 실행을 TDD로 만든다.
+- [X] T016 [US4] 한 줄 명령 실행을 TDD로 만든다.
   - 먼저 테스트를 쓴다: 받는 사람 + 메시지 → 다이얼로그 없이 공개 칭찬(T008 흐름, 게시 위치는 조직 채널 또는 지금 채널). 받는 사람만 → 그 받는 사람·가치를 채운 다이얼로그. 가치·메시지만(`@` 없음) → 받는 사람 없음 오류. 오류는 칭찬을 저장하지 않고 이유 전부와 `badges.server.rr.send.usage` 예시를 담은 임시 메시지 하나로 보인다. RED를 본다.
   - `server/recognition_send_command.go`에 둔다. ko·en 문구를 추가한다.
   - 커밋: `feat(server): send recognitions from one line`.
@@ -163,11 +163,11 @@ description: "008 칭찬 보내기 실행 태스크"
 
 **Independent Test**: quickstart 5의 9단계.
 
-- [ ] T017 [P] [US5] 프로필 팝오버 버튼을 TDD로 만든다.
+- [X] T017 [P] [US5] 프로필 팝오버 버튼을 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_send/profile_button.test.tsx`를 쓴다: 대상이 자신·봇·게스트이거나 현재 사용자가 게스트면 아무것도 그리지 않는다. 그 밖에는 `<button>`과 접근 이름 "{name}님 칭찬하기"를 그린다. 누르면 `hide()` 뒤 `/kudos @<username>`을 실행한다. RED를 본다.
   - `webapp/src/components/recognition_send/profile_button.tsx`를 쓴다. 버튼 클래스는 호스트 `profile_popover`의 동작 버튼 클래스를 읽어 맞추고, compass 아이콘을 쓴다([contracts/ui.md](contracts/ui.md)). `rr.send.profile_button`·`rr.send.profile_button_label`을 ko·en으로 추가한다.
   - 커밋: `feat(webapp): add a recognize button to profile popovers`.
-- [ ] T018 [US3] [US5] 웹앱 진입점을 등록한다. 두 진입점 등록이 `webapp/src/index.tsx` 한 곳에 모이므로 스토리 표시를 둘 단다.
+- [X] T018 [US3] [US5] 웹앱 진입점을 등록한다. 두 진입점 등록이 `webapp/src/index.tsx` 한 곳에 모이므로 스토리 표시를 둘 단다.
   - `webapp/src/index.tsx`에 `registerPostDropdownMenuAction`(T014)과 `registerPopoverUserActionsComponent`(T017) 등록을 몇 줄 더한다. `webapp/src/types/mattermost-webapp/index.d.ts`에 두 함수 형식을 더한다.
   - 기존 `index.test.tsx` 방식으로 두 등록이 호출되는지 테스트를 먼저 쓰고 RED를 본다.
   - 커밋: `feat(webapp): register recognition entry points`.
