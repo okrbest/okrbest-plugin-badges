@@ -636,6 +636,14 @@
         "translation": "Descriptions can be up to 200 characters."
     },
     {
+        "id": "badges.server.rr.dm.public",
+        "translation": "%s recognized you: %s"
+    },
+    {
+        "id": "badges.server.rr.dm.public_restricted",
+        "translation": "Join that channel to see the post."
+    },
+    {
         "id": "badges.server.rr.emoji_format",
         "translation": "Use lowercase letters, numbers, _, + or - for the emoji name."
     },
@@ -660,12 +668,24 @@
         "translation": "Someone else changed the values. The list has been reloaded."
     },
     {
+        "id": "badges.server.rr.post.headline",
+        "translation": "Recognized %s"
+    },
+    {
+        "id": "badges.server.rr.post.source",
+        "translation": "↪ Original message: %s"
+    },
+    {
         "id": "badges.server.rr.request_invalid",
         "translation": "The request is not valid."
     },
     {
         "id": "badges.server.rr.send.channel_not_writable",
         "translation": "You can't post in this channel, so the recognition can't go here. Send it from a channel you can post in."
+    },
+    {
+        "id": "badges.server.rr.send.done_public",
+        "translation": "Recognition sent: %s"
     },
     {
         "id": "badges.server.rr.send.guest",
@@ -678,6 +698,10 @@
     {
         "id": "badges.server.rr.send.message_too_short",
         "translation": "Write at least %d characters."
+    },
+    {
+        "id": "badges.server.rr.send.partial_notify",
+        "translation": "Some notifications couldn't be sent."
     },
     {
         "id": "badges.server.rr.send.post_failed",

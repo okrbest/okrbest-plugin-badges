@@ -636,6 +636,14 @@
         "translation": "설명은 200자까지 쓸 수 있어요."
     },
     {
+        "id": "badges.server.rr.dm.public",
+        "translation": "%s 님이 칭찬했어요: %s"
+    },
+    {
+        "id": "badges.server.rr.dm.public_restricted",
+        "translation": "그 채널에 들어가야 게시물을 볼 수 있어요."
+    },
+    {
         "id": "badges.server.rr.emoji_format",
         "translation": "이모지 이름은 영문 소문자·숫자·_·+·-로 쓰세요."
     },
@@ -660,12 +668,24 @@
         "translation": "다른 사람이 가치 목록을 바꿨어요. 목록을 새로 불러왔어요."
     },
     {
+        "id": "badges.server.rr.post.headline",
+        "translation": "%s 님을 칭찬했어요"
+    },
+    {
+        "id": "badges.server.rr.post.source",
+        "translation": "↪ 원본 메시지: %s"
+    },
+    {
         "id": "badges.server.rr.request_invalid",
         "translation": "요청 형식이 올바르지 않아요."
     },
     {
         "id": "badges.server.rr.send.channel_not_writable",
         "translation": "이 채널에는 글을 쓸 수 없어 칭찬을 올리지 못해요. 글을 쓸 수 있는 채널에서 다시 보내세요."
+    },
+    {
+        "id": "badges.server.rr.send.done_public",
+        "translation": "칭찬을 보냈어요: %s"
     },
     {
         "id": "badges.server.rr.send.guest",
@@ -678,6 +698,10 @@
     {
         "id": "badges.server.rr.send.message_too_short",
         "translation": "메시지를 %d자 이상 쓰세요."
+    },
+    {
+        "id": "badges.server.rr.send.partial_notify",
+        "translation": "일부 알림을 보내지 못했어요."
     },
     {
         "id": "badges.server.rr.send.post_failed",
