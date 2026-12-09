@@ -13,6 +13,7 @@ import {openAddSubscription, openCreateBadge, openCreateType, openRemoveSubscrip
 
 import ChannelHeaderButton from 'components/channel_header_button';
 import RecognitionAdmin from 'components/recognition_admin';
+import {registerRecognitionSend} from 'components/recognition_send/register';
 import RHS from 'components/rhs';
 
 // eslint-disable-next-line import/no-unresolved
@@ -82,6 +83,8 @@ export default class Plugin {
             },
             null,
         );
+
+        registerRecognitionSend(registry, store, intl.formatMessage);
 
         registry.registerNeedsTeamRoute('/admin', RecognitionAdmin);
         registry.registerMainMenuAction(

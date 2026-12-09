@@ -12,6 +12,10 @@ function usedKeys(): string[] {
         filter((f) => (/\.tsx?$/).test(f) && !(/\.test\.tsx?$/).test(f)).
         map((f) => path.join(dir, f));
     files.push(path.join(dir, '../../index.tsx'));
+    const sendDir = path.join(dir, '../recognition_send');
+    files.push(...fs.readdirSync(sendDir).
+        filter((f) => (/\.tsx?$/).test(f) && !(/\.test\.tsx?$/).test(f)).
+        map((f) => path.join(sendDir, f)));
     const found = new Set<string>();
     for (const file of files) {
         const source = fs.readFileSync(file, 'utf8');
