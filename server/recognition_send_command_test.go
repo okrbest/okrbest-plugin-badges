@@ -9,6 +9,8 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // runRecognitionCommand executes a slash command in rrTeam's chPublic channel and returns the
@@ -215,4 +217,79 @@ func TestRecognizeMessageSubmitRechecksSource(t *testing.T) {
 	})
 	require.Equal(t, env.p.i18n.For("ko")("badges.server.rr.send.source_not_readable"), resp.Error)
 	require.Empty(t, f.store.recognitions)
+}
+
+func TestOneLineSendsPublicRecognition(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	opened := env.captureDialogs()
+
+	posts := env.runRecognitionCommand(t, rrMember, "/칭찬 @junho @sora #주도성 "+req.message)
+
+	require.Empty(t, *opened, "no dialog")
+	r := f.store.only(t)
+	require.Equal(t, sqlstore.RecognitionPublic, r.Visibility)
+	require.Equal(t, []string{sdJunho, sdSora}, r.RecipientIDs)
+	require.Equal(t, []string{req.values[0].ID}, r.ValueIDs)
+	require.Equal(t, req.message, r.Message)
+	require.Nil(t, r.SourcePostID)
+	require.Len(t, f.postsIn(chPublic), 1, "no recognition channel, so the current channel")
+	require.Len(t, posts, 1)
+	require.Equal(t, "칭찬을 보냈어요: /dev/pl/"+f.postsIn(chPublic)[0].Id, posts[0].Message)
+}
+
+func TestOneLineWithRecipientsOnlyOpensPrefilledDialog(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	opened := env.captureDialogs()
+
+	posts := env.runRecognitionCommand(t, rrMember, "/kudos @junho @sora #주도성")
+
+	require.Empty(t, posts)
+	require.Empty(t, f.store.recognitions)
+	require.Len(t, *opened, 1)
+	d := (*opened)[0].Dialog
+	require.Equal(t, "junho,sora", element(t, d, "recipients").Default)
+	require.Equal(t, req.values[0].ID, element(t, d, "values").Default)
+}
+
+func TestOneLineReportsEveryIssueAtOnce(t *testing.T) {
+	env, f, _ := publicSendEnv(t)
+	opened := env.captureDialogs()
+	ko := env.p.i18n.For("ko")
+
+	posts := env.runRecognitionCommand(t, rrMember, "/kudos #주도성 #없는가치 짧아요")
+
+	require.Empty(t, *opened)
+	require.Empty(t, f.store.recognitions, "nothing is stored")
+	require.Empty(t, *f.posts)
+	require.Len(t, posts, 1, "one ephemeral message")
+	msg := posts[0].Message
+	require.Equal(t, "bot", posts[0].UserId)
+	require.Contains(t, msg, ko("badges.server.rr.send.recipients_required"))
+	require.Contains(t, msg, ko("badges.server.rr.send.value_not_usable", "없는가치"))
+	require.Contains(t, msg, ko("badges.server.rr.send.message_too_short", minMessageLength))
+	require.Contains(t, msg, ko("badges.server.rr.send.usage"))
+}
+
+func TestOneLineRefusesRecipientsThatCannotBeRecognized(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	ko := env.p.i18n.For("ko")
+
+	posts := env.runRecognitionCommand(t, rrMember, "/kudos @junho @nobody "+req.message)
+
+	require.Empty(t, f.store.recognitions)
+	require.Len(t, posts, 1)
+	require.Contains(t, posts[0].Message, ko("badges.server.rr.send.recipient_not_allowed", "nobody"))
+	require.Contains(t, posts[0].Message, ko("badges.server.rr.send.usage"))
+}
+
+func TestOneLineShowsSendFailureWithoutUsage(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, false)
+	ko := env.p.i18n.For("ko")
+
+	posts := env.runRecognitionCommand(t, rrMember, "/kudos @junho "+req.message)
+
+	require.Empty(t, f.store.recognitions)
+	require.Len(t, posts, 1)
+	require.Equal(t, ko("badges.server.rr.send.channel_not_writable"), posts[0].Message)
 }
