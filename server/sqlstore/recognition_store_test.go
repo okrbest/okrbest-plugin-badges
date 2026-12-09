@@ -35,6 +35,12 @@ func TestRecognitionMigrationCreatesTables(t *testing.T) {
 func TestRecognitionMigrationDownAndUp(t *testing.T) {
 	s := newTestStore(t)
 
+	// Later migrations reference rr_values, so roll them back first as morph would.
+	laterDown, err := Assets.ReadFile("migrations/000003_recognitions.down.sql")
+	require.NoError(t, err)
+	_, err = s.db.Exec(string(laterDown))
+	require.NoError(t, err)
+
 	down, err := Assets.ReadFile("migrations/000002_recognition_foundation.down.sql")
 	require.NoError(t, err)
 	up, err := Assets.ReadFile("migrations/000002_recognition_foundation.up.sql")
@@ -272,3 +278,73 @@ func TestReorderCompanyValues(t *testing.T) {
 
 func boolPtr(b bool) *bool    { return &b }
 func strPtr(s string) *string { return &s }
+
+func insertRawRecognition(s *SQLStore, id, visibility string) error {
+	_, err := s.db.Exec(
+		`INSERT INTO rr_recognitions (id, team_id, sender_id, message, visibility, created_at)
+		 VALUES ($1, $2, $3, 'thank you so much', $4, 1)`,
+		id, model.NewId(), model.NewId(), visibility,
+	)
+	return err
+}
+
+func TestRecognitionSendMigrationCreatesTables(t *testing.T) {
+	s := newTestStore(t)
+
+	for _, table := range []string{"rr_recognitions", "rr_recognition_recipients", "rr_recognition_values"} {
+		var n int
+		require.NoError(t, s.db.Get(&n, "SELECT COUNT(*) FROM "+table), table)
+	}
+	for _, index := range []string{
+		"idx_rr_recognitions_team_created", "idx_rr_recognitions_sender",
+		"idx_rr_recognitions_post", "idx_rr_recognition_recipients_user",
+	} {
+		var exists bool
+		require.NoError(t, s.db.Get(&exists, "SELECT to_regclass($1) IS NOT NULL", index))
+		require.True(t, exists, index)
+	}
+
+	require.Error(t, insertRawRecognition(s, model.NewId(), "secret"), "visibility must be public or private")
+
+	recognitionID := model.NewId()
+	require.NoError(t, insertRawRecognition(s, recognitionID, "public"))
+	valueID := addValue(t, s, "team1", "Ownership").ID
+
+	_, err := s.db.Exec(`INSERT INTO rr_recognition_recipients (recognition_id, user_id) VALUES ($1, 'u1')`, recognitionID)
+	require.NoError(t, err)
+	_, err = s.db.Exec(`INSERT INTO rr_recognition_recipients (recognition_id, user_id) VALUES ($1, 'u1')`, recognitionID)
+	require.Error(t, err, "a recipient is listed once")
+	_, err = s.db.Exec(`INSERT INTO rr_recognition_values (recognition_id, value_id) VALUES ($1, $2)`, recognitionID, valueID)
+	require.NoError(t, err)
+	_, err = s.db.Exec(`INSERT INTO rr_recognition_values (recognition_id, value_id) VALUES ($1, $2)`, recognitionID, valueID)
+	require.Error(t, err, "a value is listed once")
+	_, err = s.db.Exec(`INSERT INTO rr_recognition_values (recognition_id, value_id) VALUES ($1, $2)`, recognitionID, model.NewId())
+	require.Error(t, err, "a value must exist")
+
+	_, err = s.db.Exec(`DELETE FROM rr_recognitions WHERE id = $1`, recognitionID)
+	require.NoError(t, err)
+	var left int
+	require.NoError(t, s.db.Get(&left,
+		`SELECT (SELECT COUNT(*) FROM rr_recognition_recipients) + (SELECT COUNT(*) FROM rr_recognition_values)`))
+	require.Zero(t, left, "recipients and values go with the recognition")
+}
+
+func TestRecognitionSendMigrationDownAndUp(t *testing.T) {
+	s := newTestStore(t)
+
+	down, err := Assets.ReadFile("migrations/000003_recognitions.down.sql")
+	require.NoError(t, err)
+	up, err := Assets.ReadFile("migrations/000003_recognitions.up.sql")
+	require.NoError(t, err)
+
+	_, err = s.db.Exec(string(down))
+	require.NoError(t, err)
+	var exists bool
+	require.NoError(t, s.db.Get(&exists, "SELECT to_regclass('rr_recognitions') IS NOT NULL"))
+	require.False(t, exists)
+
+	_, err = s.db.Exec(string(up))
+	require.NoError(t, err)
+	require.NoError(t, s.db.Get(&exists, "SELECT to_regclass('rr_recognitions') IS NOT NULL"))
+	require.True(t, exists)
+}
