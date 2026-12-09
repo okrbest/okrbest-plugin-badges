@@ -59,9 +59,11 @@ func recognitionCommandText(command string) (string, bool) {
 // executeRecognitionCommand handles /칭찬 and /kudos. Only people who may send recognitions in
 // the team get further than the first check (FR-006, FR-017).
 func (p *Plugin) executeRecognitionCommand(args *model.CommandArgs, _ string) *model.CommandResponse {
-	if _, issue := p.checkSender(args.TeamId, args.UserId); issue != nil {
+	sender, issue := p.checkSender(args.TeamId, args.UserId)
+	if issue != nil {
 		p.postCommandResponse(args, p.userT(args.UserId)(issue.key, issue.args...))
 		return &model.CommandResponse{}
 	}
+	p.openRecognitionDialog(args, sender, dialogPrefill{})
 	return &model.CommandResponse{}
 }

@@ -91,15 +91,15 @@ description: "008 칭찬 보내기 실행 태스크"
   - 먼저 `server/recognition_send_test.go`에 plugintest 테스트를 쓴다: 저장 → 보낸 사람 명의 게시물(`from_plugin`, `rr_recognition_id`) → `SetRecognitionPost` → 게시 채널 비멤버 받는 사람에게만 봇 DM → 보낸 사람 확인 임시 메시지. 멤버인 받는 사람에게 DM이 가지 않는다. 게시물 생성 실패 → `DeleteRecognition`, `post_failed`. 게시물은 만들었지만 `SetRecognitionPost` 실패 → 게시물을 지우고 `DeleteRecognition`, `post_failed`(지우기 실패는 칭찬·게시물 ID 로그). 조직 채널에 추가된 보낸 사람은 게시가 실패해도 멤버로 남는다. DM 일부 실패 → 칭찬 유지, 로그, 확인 메시지에 `partial_notify`. 조직 채널 비멤버 보낸 사람은 게시 전에 채널에 추가된다. RED를 본다.
   - `server/recognition_send.go`에 `sendRecognition`을 둔다(research R6·R8).
   - 커밋: `feat(server): post public recognitions and notify recipients`.
-- [ ] T009 [P] [US1] 다이얼로그 정의를 TDD로 만든다.
+- [X] T009 [P] [US1] 다이얼로그 정의를 TDD로 만든다.
   - 먼저 `server/recognition_send_dialog_test.go`에 테스트를 쓴다: 칸 이름·형식·필수 여부가 [contracts/command.md 다이얼로그](contracts/command.md#다이얼로그)와 같다. 사용 중 가치가 없으면 `values` 칸이 없다. 가치 옵션이 관리 화면 순서대로 나온다(FR-005). 미리 채운 가치 ID가 `values`의 쉼표 기본값이 된다. `destination` 칸은 FR-008 조건에서만 있고, 지금 채널이 비공개·DM·그룹이면 `here` 도움말이 붙는다. 미리 채운 받는 사람이 쉼표로 이어진 기본값이 된다. `state`에 팀·채널·원본이 들어간다. 호스트 `OpenDialogRequest.IsValid`를 통과한다. 문구가 사용자 언어다. RED를 본다.
   - `server/recognition_send_dialog.go`에 둔다(research R1).
   - 커밋: `feat(server): build the recognition dialog`.
-- [ ] T010 [P] [US1] 받는 사람 검색을 TDD로 만든다.
+- [X] T010 [P] [US1] 받는 사람 검색을 TDD로 만든다.
   - 먼저 `server/recognition_send_dialog_test.go`에 테스트를 쓴다: `state.team_id` 팀의 활성 멤버 요청이면 검색 결과를 `{"items":[{"text","value"}]}`로 돌려주고 봇·게스트·비활성·요청 사용자 자신을 뺀다. 팀 비멤버·게스트 요청이나 깨진 `state`는 빈 목록. 최대 20개. RED를 본다.
   - `server/recognition_send_dialog.go`에 처리기를 두고 `server/api.go`의 dialog 라우터에 `/recognition/recipients` 경로를 한 줄 더한다(research R2).
   - 커밋: `feat(server): search recognition recipients for the dialog`.
-- [ ] T011 [US1] 다이얼로그 열기와 제출을 연결한다.
+- [X] T011 [US1] 다이얼로그 열기와 제출을 연결한다.
   - 먼저 테스트를 쓴다: 인자 없는 `/칭찬`·`/kudos`가 T009의 다이얼로그를 연다. 제출이 `state`를 다시 검사하고(팀 멤버십), T004 검사 실패는 `errors` 칸별로, 칸 밖 오류는 `error`로 돌려주며 다이얼로그를 닫지 않는다. 성공하면 T008 흐름을 탄다. 다이얼로그를 연 뒤 가치가 사용 안 함이 되었으면 `value_not_usable`. RED를 본다.
   - `server/recognition_send_command.go`와 `server/recognition_send_dialog.go`에 둔다. `server/api.go`의 dialog 라우터에 `/recognition/send`를 한 줄 더한다.
   - 커밋: `feat(server): open and submit the recognition dialog`.

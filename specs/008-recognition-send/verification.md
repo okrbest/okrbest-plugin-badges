@@ -32,6 +32,9 @@
 | T005 | `go test ./server/ -run 'TestRegisterCommands\|TestRecognitionCommand\|TestBadgesCommandIsUnchanged'`: 컴파일 실패(`registerCommands` 없음) | 4개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 | T006 | `go test ./server/ -run Destination`: 컴파일 실패(`chooseDestination`, `destinationOrg` 없음) | 5개 테스트(하위 8개) 통과 |
 | T007 | `go test ./server/ -run 'TestPublicPostMessage\|TestPublicRecipientDM\|TestSendConfirmation\|TestPermalink'`: 컴파일 실패(`publicConfirmation`, `permalink`, `displayName` 없음) | 4개 통과, 카탈로그 테스트 통과 |
+| T009 | `go test ./server/ -run TestRecognitionDialog`: 컴파일 실패(`recognitionDialog`, `dialogPrefill` 없음) | 5개 통과(호스트 `OpenDialogRequest.IsValid` 포함) |
+| T010 | `go test ./server/ -run TestRecipientLookup`: 컴파일 실패(`maxLookupResults` 없음) | 4개 테스트(하위 5개) 통과 |
+| T011 | `go test ./server/ -run 'TestRecognitionCommandOpensDialog\|TestRecognitionDialogSubmit\|TestRecognitionDialogCancel'`: 다이얼로그가 열리지 않음, 제출 경로 404 | 8개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 | T008 | `go test ./server/ -run TestSendPublic`: 컴파일 실패(`sendRecognition` 없음) | 9개 통과(합류·합류 실패·게시 실패·연결 실패·되돌림 실패 로그·일부 DM 실패·가치 사용 안 함·쓸 수 없는 채널), `go test -race ./server/...`·golangci-lint 0 issues |
 
 ## 판정(Ruling)
@@ -44,3 +47,5 @@
 6. T005: `OnActivate`의 등록 한 줄을 `registerCommands()`(`server/recognition_send_command.go`)로 바꿨다. 등록을 테스트할 수 있게 하고 원본 파일 변경을 한 줄로 줄였다. 명령 처리기는 이 태스크에서 보낸 사람 검사(게스트·비멤버 안내)까지만 한다.
 7. T008: 보낸 사람을 조직 칭찬 채널에 넣지 못했을 때의 안내 키 `badges.server.rr.send.join_failed`를 더했다(research R7의 "이유를 알린다"). `channel_not_writable` 문구는 "이 채널에 쓸 수 없다"여서 맞지 않았다.
 8. T008: 보낸 사람 확인은 `sendRecognition` 안에서 `hereChannelID`(시작한 채널)로 보낸다. 실패 안내는 호출한 쪽(다이얼로그·명령)이 보여 준다. 감사 메시지 경로는 T012 전까지 `post_failed`를 돌려주는 자리만 있다.
+9. T010: 검색어가 비면 `SearchUsers` 대신 `GetUsersInTeam`으로 팀 멤버를 보여 준다. 빈 검색어에 대한 호스트 `SearchUsers` 동작에 기대지 않기 위해서다. 검색 결과 라벨은 서버의 이름 표시 설정과 관계없이 "별명 또는 이름 (@username)"이다. 아이디가 항상 함께 보이기 때문이다.
+10. T011: 다중 선택 값은 웹앱이 문자열 목록으로, 다른 클라이언트가 쉼표로 이은 문자열로 보낼 수 있어 둘 다 받는다. 칸 밖 오류(`error`)는 기존 배지 다이얼로그의 "오류: …" 꾸밈 없이 문구만 보낸다(contracts/command.md 제출 응답). 호스트 필드 `Cancelled`에는 misspell 린트 예외를 달았다.
