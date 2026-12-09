@@ -35,6 +35,7 @@
 | T009 | `go test ./server/ -run TestRecognitionDialog`: 컴파일 실패(`recognitionDialog`, `dialogPrefill` 없음) | 5개 통과(호스트 `OpenDialogRequest.IsValid` 포함) |
 | T010 | `go test ./server/ -run TestRecipientLookup`: 컴파일 실패(`maxLookupResults` 없음) | 4개 테스트(하위 5개) 통과 |
 | T011 | `go test ./server/ -run 'TestRecognitionCommandOpensDialog\|TestRecognitionDialogSubmit\|TestRecognitionDialogCancel'`: 다이얼로그가 열리지 않음, 제출 경로 404 | 8개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
+| T012 | `go test ./server/ -run Private`: 컴파일 실패(`privateRecipientDM`, `privateConfirmation` 없음). 흐름은 자리표시가 `post_failed`를 돌려주던 상태 | 5개 통과, `go test -race ./server/...`·golangci-lint 0 issues |
 | T008 | `go test ./server/ -run TestSendPublic`: 컴파일 실패(`sendRecognition` 없음) | 9개 통과(합류·합류 실패·게시 실패·연결 실패·되돌림 실패 로그·일부 DM 실패·가치 사용 안 함·쓸 수 없는 채널), `go test -race ./server/...`·golangci-lint 0 issues |
 
 ## 판정(Ruling)

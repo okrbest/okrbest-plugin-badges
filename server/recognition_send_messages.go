@@ -74,6 +74,28 @@ func publicConfirmation(tr i18n.Func, postLink string, partialNotify bool) strin
 	return text
 }
 
+// privateRecipientDM carries a thank-you message to one recipient, in the recipient's language.
+// It does not name the other recipients (contracts/messages.md).
+func privateRecipientDM(tr i18n.Func, senderName, message string, values []*sqlstore.CompanyValue, sourceLink string) string {
+	lines := []string{tr("badges.server.rr.dm.private", senderName), quote(message)}
+	if len(values) > 0 {
+		lines = append(lines, valuesLine(values))
+	}
+	if sourceLink != "" {
+		lines = append(lines, tr("badges.server.rr.post.source", sourceLink))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// privateConfirmation tells the sender how many people got the thank-you message.
+func privateConfirmation(tr i18n.Func, count int, partialNotify bool) string {
+	text := tr("badges.server.rr.send.done_private", count)
+	if partialNotify {
+		text += " " + tr("badges.server.rr.send.partial_notify")
+	}
+	return text
+}
+
 // permalink returns the link to a post as seen from the team.
 func (p *Plugin) permalink(teamID, postID string) string {
 	teamName := teamID

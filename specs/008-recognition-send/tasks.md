@@ -114,7 +114,7 @@ description: "008 칭찬 보내기 실행 태스크"
 
 **Independent Test**: quickstart 5의 7단계.
 
-- [ ] T012 [US2] 감사 메시지 흐름과 문구를 TDD로 만든다.
+- [X] T012 [US2] 감사 메시지 흐름과 문구를 TDD로 만든다.
   - 먼저 테스트를 쓴다: `visibility=private` 제출이 게시물·스레드 답글을 만들지 않고, 받는 사람마다 봇 DM 하나를 보내며, DM에 다른 받는 사람 이름이 없다. `channel_id`·`post_id`가 NULL로 저장된다. 일부 DM 실패 시 칭찬 유지·로그·`partial_notify`. 보낸 사람 확인은 `done_private`(인원 수). 다이얼로그의 `private` 도움말이 [contracts/messages.md](contracts/messages.md)와 설계 5.3절의 "관리자 화면과 분석에는 내용이 보이지 않아요" 범위를 넘지 않는다. RED를 본다.
   - `server/recognition_send.go`, `server/recognition_send_messages.go`에 더한다. ko·en 문구를 추가한다.
   - 커밋: `feat(server): send private thank-you messages`.
