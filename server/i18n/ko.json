@@ -692,6 +692,10 @@
         "translation": "게스트 계정은 칭찬을 보내거나 받을 수 없어요."
     },
     {
+        "id": "badges.server.rr.send.join_failed",
+        "translation": "칭찬 채널에 들어가지 못해 칭찬을 올리지 못했어요. 잠시 뒤 다시 시도하세요."
+    },
+    {
         "id": "badges.server.rr.send.message_too_long",
         "translation": "메시지는 %d자까지 쓸 수 있어요."
     },

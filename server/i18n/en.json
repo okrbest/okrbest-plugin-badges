@@ -692,6 +692,10 @@
         "translation": "Guest accounts can't send or receive recognitions."
     },
     {
+        "id": "badges.server.rr.send.join_failed",
+        "translation": "You couldn't be added to the recognition channel, so the recognition wasn't posted. Try again in a moment."
+    },
+    {
         "id": "badges.server.rr.send.message_too_long",
         "translation": "Messages can be up to %d characters."
     },
