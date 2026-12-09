@@ -705,7 +705,7 @@
     },
     {
         "id": "badges.server.rr.dm.private",
-        "translation": "%s sent you a thank-you message (only you can see it)"
+        "translation": "%s sent you a thank-you message (only its recipients can see it)"
     },
     {
         "id": "badges.server.rr.dm.public",

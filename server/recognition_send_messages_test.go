@@ -81,7 +81,7 @@ func TestPrivateRecipientDM(t *testing.T) {
 		"↪ 원본 메시지: https://chat/t/pl/src", got)
 
 	got = privateRecipientDM(en, "Jihoon", "Thanks for the late night", nil, "")
-	require.Equal(t, "Jihoon sent you a thank-you message (only you can see it)\n> Thanks for the late night", got)
+	require.Equal(t, "Jihoon sent you a thank-you message (only its recipients can see it)\n> Thanks for the late night", got)
 }
 
 func TestPrivateConfirmation(t *testing.T) {

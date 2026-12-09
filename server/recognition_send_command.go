@@ -2,6 +2,7 @@ package main
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/mattermost/mattermost/server/public/model"
 
@@ -43,14 +44,16 @@ func recognitionCommand(tr i18n.Func, trigger string) *model.Command {
 // recognitionCommandText returns the text after a recognition trigger, and whether the command
 // is a recognition command at all.
 func recognitionCommandText(command string) (string, bool) {
+	// The host routes triggers case-insensitively but passes the command as typed.
 	command = strings.TrimSpace(command)
+	end := strings.IndexFunc(command, unicode.IsSpace)
+	if end < 0 {
+		end = len(command)
+	}
+	first := command[:end]
 	for _, trigger := range []string{recognitionTriggerKo, recognitionTriggerEn} {
-		prefix := "/" + trigger
-		if command == prefix {
-			return "", true
-		}
-		if strings.HasPrefix(command, prefix+" ") || strings.HasPrefix(command, prefix+"\n") {
-			return strings.TrimSpace(command[len(prefix):]), true
+		if strings.EqualFold(first, "/"+trigger) {
+			return strings.TrimSpace(command[end:]), true
 		}
 	}
 	return "", false
@@ -70,7 +73,7 @@ func (p *Plugin) executeRecognitionCommand(args *model.CommandArgs, text string)
 		values = nil
 	}
 	line := parseOneLine(text, values)
-	if strings.HasPrefix(strings.TrimSpace(text), sourcePostFlag) {
+	if fields := strings.Fields(text); len(fields) > 0 && fields[0] == sourcePostFlag {
 		p.recognizeMessage(args, sender, line)
 		return &model.CommandResponse{}
 	}

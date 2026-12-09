@@ -659,7 +659,7 @@ func TestSendPrivateRecognition(t *testing.T) {
 	require.Len(t, *f.posts, 2, "only the two DMs")
 	require.Equal(t, "bot", junho[0].UserId)
 	require.Equal(t, "member 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", junho[0].Message)
-	require.Equal(t, "member sent you a thank-you message (only you can see it)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", sora[0].Message)
+	require.Equal(t, "member sent you a thank-you message (only its recipients can see it)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", sora[0].Message)
 	require.NotContains(t, junho[0].Message, "sora", "other recipients are not named")
 	require.NotContains(t, sora[0].Message, "junho")
 

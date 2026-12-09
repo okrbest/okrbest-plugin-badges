@@ -386,7 +386,7 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 
 	postLink := p.permalink(req.teamID, post.Id)
 	if req.sourcePost != nil {
-		p.replyInSourceThread(req, r.ID, postLink)
+		p.replyInSourceThread(req, r.ID, postLink, dest.channel.Id)
 	}
 	senderName := p.displayName(req.sender)
 	partial := false
@@ -407,7 +407,17 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 
 // replyInSourceThread leaves one reply in the thread of the recognized message, by the sender.
 // It names the recipients without mentioning them, so it notifies no one twice (FR-013, SC-002).
-func (p *Plugin) replyInSourceThread(req *sendRequest, recognitionID, postLink string) {
+// There is no reply where it would notify again or where the sender cannot post: in the channel
+// that has the recognition, in a direct or group message, or in a channel the sender cannot
+// write in.
+func (p *Plugin) replyInSourceThread(req *sendRequest, recognitionID, postLink, recognitionChannelID string) {
+	if req.sourcePost.ChannelId == recognitionChannelID {
+		return
+	}
+	channel := p.writableChannel(req.teamID, req.sender.Id, req.sourcePost.ChannelId)
+	if channel == nil || channel.Type == model.ChannelTypeDirect || channel.Type == model.ChannelTypeGroup {
+		return
+	}
 	names := make([]string, 0, len(req.recipients))
 	for _, u := range req.recipients {
 		names = append(names, p.displayName(u))
