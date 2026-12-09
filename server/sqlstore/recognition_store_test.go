@@ -348,3 +348,102 @@ func TestRecognitionSendMigrationDownAndUp(t *testing.T) {
 	require.NoError(t, s.db.Get(&exists, "SELECT to_regclass('rr_recognitions') IS NOT NULL"))
 	require.True(t, exists)
 }
+
+func newRecognition(teamID string) Recognition {
+	return Recognition{
+		ID: model.NewId(), TeamID: teamID, SenderID: "sender1", Message: "thanks for the help",
+		Visibility: RecognitionPublic, CreatedAt: 100,
+	}
+}
+
+func countRecognitionRows(t *testing.T, s *SQLStore) int {
+	t.Helper()
+	var n int
+	require.NoError(t, s.db.Get(&n, `SELECT (SELECT COUNT(*) FROM rr_recognitions)
+		+ (SELECT COUNT(*) FROM rr_recognition_recipients) + (SELECT COUNT(*) FROM rr_recognition_values)`))
+	return n
+}
+
+func TestCreateAndGetRecognition(t *testing.T) {
+	s := newTestStore(t)
+	a := addValue(t, s, "team1", "Ownership")
+	b := addValue(t, s, "team1", "Customer focus")
+
+	r := newRecognition("team1")
+	source := model.NewId()
+	r.SourcePostID = &source
+	require.NoError(t, s.CreateRecognition(r, []string{"u2", "u1"}, []string{b.ID, a.ID}))
+
+	got, err := s.GetRecognition(r.ID)
+	require.NoError(t, err)
+	require.Equal(t, r.ID, got.ID)
+	require.Equal(t, "team1", got.TeamID)
+	require.Equal(t, "sender1", got.SenderID)
+	require.Equal(t, "thanks for the help", got.Message)
+	require.Equal(t, RecognitionPublic, got.Visibility)
+	require.Nil(t, got.ChannelID)
+	require.Nil(t, got.PostID)
+	require.Equal(t, &source, got.SourcePostID)
+	require.Equal(t, int64(100), got.CreatedAt)
+	require.ElementsMatch(t, []string{"u1", "u2"}, got.RecipientIDs)
+	require.ElementsMatch(t, []string{a.ID, b.ID}, got.ValueIDs)
+}
+
+func TestCreateRecognitionWithoutValues(t *testing.T) {
+	s := newTestStore(t)
+	r := newRecognition("team1")
+	r.Visibility = RecognitionPrivate
+	require.NoError(t, s.CreateRecognition(r, []string{"u1"}, nil))
+
+	got, err := s.GetRecognition(r.ID)
+	require.NoError(t, err)
+	require.Equal(t, RecognitionPrivate, got.Visibility)
+	require.Equal(t, []string{"u1"}, got.RecipientIDs)
+	require.Empty(t, got.ValueIDs)
+}
+
+func TestCreateRecognitionRejectsUnusableValues(t *testing.T) {
+	s := newTestStore(t)
+	good := addValue(t, s, "team1", "Ownership")
+	inactive := addValue(t, s, "team1", "Old value")
+	_, err := s.UpdateCompanyValue("team1", inactive.ID, CompanyValuePatch{Active: boolPtr(false)}, "u1", 20)
+	require.NoError(t, err)
+	otherTeam := addValue(t, s, "team2", "Elsewhere")
+
+	for name, bad := range map[string]string{"inactive": inactive.ID, "other team": otherTeam.ID, "unknown": model.NewId()} {
+		t.Run(name, func(t *testing.T) {
+			err := s.CreateRecognition(newRecognition("team1"), []string{"u1"}, []string{good.ID, bad})
+			require.ErrorIs(t, err, ErrValueNotUsable)
+			var notUsable *ValueNotUsableError
+			require.ErrorAs(t, err, &notUsable)
+			require.Equal(t, bad, notUsable.ValueID)
+			require.Zero(t, countRecognitionRows(t, s), "nothing is stored")
+		})
+	}
+}
+
+func TestSetRecognitionPost(t *testing.T) {
+	s := newTestStore(t)
+	r := newRecognition("team1")
+	require.NoError(t, s.CreateRecognition(r, []string{"u1"}, nil))
+
+	require.NoError(t, s.SetRecognitionPost(r.ID, "channel1", "post1"))
+	got, err := s.GetRecognition(r.ID)
+	require.NoError(t, err)
+	require.Equal(t, "channel1", *got.ChannelID)
+	require.Equal(t, "post1", *got.PostID)
+
+	require.ErrorIs(t, s.SetRecognitionPost(model.NewId(), "c", "p"), ErrRecognitionNotFound)
+}
+
+func TestDeleteRecognition(t *testing.T) {
+	s := newTestStore(t)
+	v := addValue(t, s, "team1", "Ownership")
+	r := newRecognition("team1")
+	require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2"}, []string{v.ID}))
+
+	require.NoError(t, s.DeleteRecognition(r.ID))
+	require.Zero(t, countRecognitionRows(t, s))
+	_, err := s.GetRecognition(r.ID)
+	require.ErrorIs(t, err, ErrRecognitionNotFound)
+}
