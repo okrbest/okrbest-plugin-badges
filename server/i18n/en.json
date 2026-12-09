@@ -816,6 +816,10 @@
         "translation": "The message to recognize can't be found, or you can't read it."
     },
     {
+        "id": "badges.server.rr.send.usage",
+        "translation": "Example: /kudos @minji @junho #Customer first Thanks for staying up to fix the outage"
+    },
+    {
         "id": "badges.server.rr.send.value_not_usable",
         "translation": "These company values can't be used now: %s. Choose others."
     },

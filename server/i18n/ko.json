@@ -816,6 +816,10 @@
         "translation": "칭찬할 메시지를 찾을 수 없거나 읽을 권한이 없어요."
     },
     {
+        "id": "badges.server.rr.send.usage",
+        "translation": "예: /칭찬 @minji @junho #고객 중심 배포 장애를 밤새 막아 줘서 고마워요"
+    },
+    {
         "id": "badges.server.rr.send.value_not_usable",
         "translation": "지금 쓸 수 없는 회사 가치예요: %s. 다른 가치를 고르세요."
     },

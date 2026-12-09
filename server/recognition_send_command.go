@@ -74,8 +74,52 @@ func (p *Plugin) executeRecognitionCommand(args *model.CommandArgs, text string)
 		p.recognizeMessage(args, sender, line)
 		return &model.CommandResponse{}
 	}
-	p.openRecognitionDialog(args, sender, args.ChannelId, dialogPrefill{})
+	if line.message == "" && len(line.unknownValues) == 0 {
+		p.openRecognitionDialog(args, sender, args.ChannelId, dialogPrefill{usernames: line.usernames, valueIDs: line.valueIDs})
+		return &model.CommandResponse{}
+	}
+	p.sendOneLine(args, sender, line)
 	return &model.CommandResponse{}
+}
+
+// sendOneLine sends a public recognition written on one line (FR-016). Input issues are all
+// shown in one ephemeral message with an example; nothing is stored.
+func (p *Plugin) sendOneLine(args *model.CommandArgs, sender *model.User, line oneLine) {
+	tr := p.tForUser(sender)
+	var issues []sendIssue
+	recipients, more := p.checkRecipients(args.TeamId, sender.Id, line.usernames)
+	issues = append(issues, more...)
+	message, msgIssue := checkMessage(line.message)
+	if msgIssue != nil {
+		issues = append(issues, *msgIssue)
+	}
+	values, more := p.checkValues(args.TeamId, line.valueIDs)
+	issues = append(issues, more...)
+	for _, name := range line.unknownValues {
+		issues = append(issues, sendIssue{field: sendFieldValues, key: "badges.server.rr.send.value_not_usable", args: []any{name}})
+	}
+	if len(issues) > 0 {
+		texts := make([]string, 0, len(issues)+1)
+		for _, issue := range issues {
+			texts = append(texts, tr(issue.key, issue.args...))
+		}
+		texts = append(texts, tr("badges.server.rr.send.usage"))
+		p.postCommandResponse(args, strings.Join(texts, "\n"))
+		return
+	}
+
+	issue := p.sendRecognition(sendRequest{
+		teamID:        args.TeamId,
+		sender:        sender,
+		recipients:    recipients,
+		message:       message,
+		values:        values,
+		hereChannelID: args.ChannelId,
+		destination:   destinationOrg,
+	})
+	if issue != nil {
+		p.postCommandResponse(args, tr(issue.key, issue.args...))
+	}
 }
 
 // recognizeMessage opens the dialog for a message chosen from its menu (FR-015, research R3).
