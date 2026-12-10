@@ -166,7 +166,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 테스트를 쓴다: 지워진 배지는 `badge_not_found`, 줄 수 없는 배지는 `badge_not_allowed`, 감사 메시지에 배지는 `badge_private`이고 모두 `badge` 칸 오류. 배지 없는 제출과 한 줄 명령은 008과 같다. RED를 본다.
   - `server/recognition_send_dialog.go`·`server/recognition_send.go`를 고친다(`sendRequest`에 배지).
   - 커밋: `feat(server): check the badge of a recognition`.
-- [ ] T019 [US3] 칭찬 배지 부여와 구독 알림을 TDD로 만든다.
+- [X] T019 [US3] 칭찬 배지 부여와 구독 알림을 TDD로 만든다.
   - 먼저 `server/recognition_send_test.go`·`server/recognition_badge_test.go`에 테스트를 쓴다: 공개 칭찬 게시·연결 뒤 받는 사람마다 T004 메서드로 부여하고, 중복 불가 보유자는 건너뛰며, 받는 사람 DM은 0건이다. 구독 채널마다 기존 채널 문구의 게시물을 만들고 `badge_notice`로 기록한다. 카드 `message`에 배지 줄이 있다([contracts/messages.md](contracts/messages.md)). 부여 실패는 기록하고 칭찬은 유지한다. 기존 `notifyGrant` 테스트는 그대로 통과한다. RED를 본다.
   - `server/recognition_badge.go`와 `server/recognition_send.go`·`server/recognition_send_messages.go`를 고친다. ko·en 키를 더한다.
   - 커밋: `feat(server): grant the recognition badge to every recipient`.
