@@ -52,6 +52,13 @@ function scrollIntoView() {
     }
 }
 
+async function fail(call: {answer: ReturnType<typeof deferred<RecognitionPage>>}, message = '') {
+    await act(async () => {
+        call.answer.reject(Object.assign(new Error(message || 'rr.internal'), {body: {id: 'rr.internal', message, status_code: 500}}));
+        await call.answer.promise.catch(() => undefined);
+    });
+}
+
 async function answer(call: {answer: ReturnType<typeof deferred<RecognitionPage>>}, p: RecognitionPage) {
     await act(async () => {
         call.answer.resolve(p);
@@ -59,13 +66,14 @@ async function answer(call: {answer: ReturnType<typeof deferred<RecognitionPage>
     });
 }
 
-function mountList(client: ReturnType<typeof fakeClient>, tab: RecognitionPanelTab = 'all', teamId = 'team1') {
+function mountList(client: ReturnType<typeof fakeClient>, tab: RecognitionPanelTab = 'all', teamId = 'team1', onCompose = jest.fn()) {
     const el = (t: RecognitionPanelTab, team: string) => (
         <RecognitionList
             client={client}
             teamId={team}
             tab={t}
             renderItem={(i) => <a href={`#${i.id}`}>{i.id}</a>}
+            onCompose={onCompose}
         />
     );
     const ui = mountUI(el(tab, teamId));
@@ -161,6 +169,76 @@ describe('recognition list', () => {
         await answer(client.calls[1], page(['late']));
         await answer(client.calls[2], page(['r']));
         expect(ui.ids()).toEqual(['r']);
+        ui.unmount();
+    });
+});
+
+describe('recognition list: empty and failed', () => {
+    test.each([
+        ['all', '아직 칭찬이 없어요', '동료의 좋은 일을 처음으로 칭찬해 보세요.', true],
+        ['received', '아직 받은 칭찬이 없어요', '동료가 칭찬하면 여기에 모여요.', false],
+        ['sent', '아직 보낸 칭찬이 없어요', '고마운 동료가 있다면 칭찬을 보내 보세요.', true],
+    ] as const)('an empty %s tab says so and suggests what to do', async (tab, title, hint, compose) => {
+        const client = fakeClient();
+        const onCompose = jest.fn();
+        const ui = mountList(client, tab, 'team1', onCompose);
+        await answer(client.calls[0], page([]));
+        const empty = ui.container.querySelector('.RecognitionList__empty');
+        expect(empty?.querySelector('.RecognitionList__emptyTitle')?.textContent).toBe(title);
+        expect(empty?.querySelector('.RecognitionList__emptyHint')?.textContent).toBe(hint);
+        expect(empty?.querySelector('.RecognitionList__emptyIcon')?.getAttribute('aria-hidden')).toBe('true');
+        expect(ui.container.querySelector('ul')).toBeNull();
+        const button = ui.buttonNamed('칭찬하기');
+        expect(Boolean(button)).toBe(compose);
+        act(() => button?.click());
+        expect(onCompose).toHaveBeenCalledTimes(compose ? 1 : 0);
+        ui.unmount();
+    });
+
+    test('an empty page with a cursor reads on instead of saying the tab is empty', async () => {
+        const client = fakeClient();
+        const ui = mountList(client);
+        await answer(client.calls[0], page([], 'c1'));
+        expect(client.calls[1]?.cursor).toBe('c1');
+        expect(ui.container.querySelector('.RecognitionList__empty')).toBeNull();
+        await answer(client.calls[1], page([], 'c2'));
+        expect(client.calls[2]?.cursor).toBe('c2');
+        await answer(client.calls[2], page(['a']));
+        expect(ui.ids()).toEqual(['a']);
+        ui.unmount();
+    });
+
+    test('a failed first page gives the reason and a retry', async () => {
+        const client = fakeClient();
+        const ui = mountList(client);
+        await fail(client.calls[0], '잠시 뒤 다시 시도해 주세요.');
+        const alert = ui.container.querySelector('[role="alert"]');
+        expect(alert?.textContent).toBe('칭찬을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        expect(ui.container.querySelector('.RecognitionList__empty')).toBeNull();
+
+        act(() => ui.buttonNamed('다시 시도')?.click());
+        expect(client.calls).toHaveLength(2);
+        expect(client.calls[1].cursor).toBeUndefined();
+        await answer(client.calls[1], page(['a']));
+        expect(ui.ids()).toEqual(['a']);
+        expect(ui.container.querySelector('[role="alert"]')).toBeNull();
+        ui.unmount();
+    });
+
+    test('a failed next page keeps the items and retries from the same cursor', async () => {
+        const client = fakeClient();
+        const ui = mountList(client);
+        await answer(client.calls[0], page(['a'], 'c1'));
+        act(() => ui.buttonNamed('더 보기')?.click());
+        await fail(client.calls[1]);
+        expect(ui.ids()).toEqual(['a']);
+        expect(ui.container.querySelector('[role="alert"]')?.textContent).toBe('칭찬을 불러오지 못했어요.');
+        expect(ui.buttonNamed('더 보기')).toBeUndefined();
+
+        act(() => ui.buttonNamed('다시 시도')?.click());
+        expect(client.calls[2].cursor).toBe('c1');
+        await answer(client.calls[2], page(['b']));
+        expect(ui.ids()).toEqual(['a', 'b']);
         ui.unmount();
     });
 });

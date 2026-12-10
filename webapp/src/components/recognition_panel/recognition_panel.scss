@@ -173,3 +173,78 @@ a.RecognitionPanel__where:focus-visible {
         }
     }
 }
+
+// An empty tab: left-aligned with the list text, one next step.
+.RecognitionList__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 24px 20px;
+}
+
+.RecognitionList__emptyIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: rgba(var(--button-bg-rgb), 0.08);
+    color: var(--button-bg);
+    font-size: 20px;
+
+    .icon::before {
+        margin: 0;
+    }
+}
+
+.RecognitionList__emptyTitle {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 22px;
+}
+
+.RecognitionList__emptyHint {
+    margin: 0;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+// A failed read: what went wrong, then a retry.
+.RecognitionList__error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 16px 20px;
+
+    p {
+        margin: 0;
+        color: rgb(var(--semantic-color-danger, 210, 75, 78));
+        font-size: 13px;
+        line-height: 20px;
+    }
+}
+
+.RecognitionList__retry {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--center-channel-color);
+    font-size: 13px;
+    font-weight: 600;
+
+    &:hover {
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--button-bg);
+        outline-offset: 2px;
+    }
+}

@@ -36,18 +36,22 @@ const RecognitionPanel: React.FC = () => {
         // The badge screen opens on its full list; the reducer turns the tab to badges.
         dispatch(next === PANEL_TAB_BADGES ? setRHSView(RHS_STATE_ALL) : selectPanelTab(next));
     };
+
+    // Recognize opens the empty dialog in the current channel (FR-020).
+    const compose = () => dispatch(runCommand('/kudos') as unknown as AnyAction);
     return (
         <IntlProviderWrapper>
             <Panel
                 tab={tab}
                 onSelect={onSelect}
-                onCompose={() => dispatch(runCommand('/kudos') as unknown as AnyAction)}
+                onCompose={compose}
             >
                 {tab === 'badges' ? <BadgeScreen/> : (
                     <RecognitionList
                         client={client}
                         teamId={teamId}
                         tab={tab}
+                        onCompose={compose}
                         renderItem={(item) => (
                             <PanelItem
                                 item={item}
