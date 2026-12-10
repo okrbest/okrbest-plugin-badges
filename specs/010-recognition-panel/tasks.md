@@ -85,7 +85,7 @@ description: "010 칭찬 패널 실행 태스크"
   - 먼저 `server/recognition_panel_api_test.go`에 테스트를 쓴다: `team_id`·`tab`·`cursor` 검사(`400 rr.request.invalid`), 팀 비멤버 `403 rr.forbidden`, 응답 모양(`items`, `next_cursor`), 항목의 상태 부분이 `GET /recognitions/{id}`와 같다.
   - `server/recognition_panel_api.go`에 `initializeRecognitionPanelAPI`를 두고, `server/api.go`에 등록 한 줄을 더한다.
   - 커밋: `feat(server): add the recognition panel API`.
-- [ ] T008 [P] 웹앱 탭 상태를 TDD로 만든다(research R8, [data-model.md](data-model.md) "웹앱 상태").
+- [X] T008 [P] 웹앱 탭 상태를 TDD로 만든다(research R8, [data-model.md](data-model.md) "웹앱 상태").
   - 먼저 `webapp/src/reducers/index.test.ts`에 테스트를 쓴다: `panelTab`은 처음 `'all'`, `PANEL_TAB_SELECTED`를 따르고, `RECEIVED_RHS_VIEW`에 `'badges'`가 된다. `recognitionRefresh`는 그대로다.
   - `webapp/src/action_types/index.ts`(`PANEL_TAB_SELECTED`), `webapp/src/actions/actions.ts`(`selectPanelTab`), `webapp/src/reducers/index.ts`(`panelTab`), `webapp/src/selectors/index.ts`(`getPanelTab`), `webapp/src/constants.ts`·`webapp/src/types/general.ts`(탭 상수·`PluginState.panelTab`, `initialState`)를 바꾼다.
   - 커밋: `feat(webapp): keep the recognition panel tab`.

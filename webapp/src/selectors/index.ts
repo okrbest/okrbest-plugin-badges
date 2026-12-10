@@ -3,7 +3,7 @@ import type {GlobalState} from '@mattermost/types/store';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getCustomEmojisByName} from 'mattermost-redux/selectors/entities/emojis';
 
-import type {PluginState} from 'types/general';
+import type {PanelTab, PluginState} from 'types/general';
 
 import {initialState} from '../constants';
 import {id as pluginId} from '../manifest';
@@ -53,3 +53,6 @@ export const getRHSBadge = createSelector(
 
 // getRecognitionRefresh is the change counter of one recognition; 0 before any change event.
 export const getRecognitionRefresh = (state: GlobalState, recognitionID: string): number => getPluginState(state).recognitionRefresh?.[recognitionID] ?? 0;
+
+// getPanelTab is the recognition panel's tab.
+export const getPanelTab = (state: GlobalState): PanelTab => getPluginState(state).panelTab ?? initialState.panelTab;

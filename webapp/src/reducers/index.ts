@@ -1,8 +1,10 @@
 import {combineReducers} from 'redux';
 import type {AnyAction} from 'redux';
 
+import type {PanelTab} from 'types/general';
+
 import ActionTypes from '../action_types';
-import {RHS_STATE_MY} from '../constants';
+import {PANEL_TAB_ALL, PANEL_TAB_BADGES, RHS_STATE_MY} from '../constants';
 
 function showRHS(state = null, action: AnyAction) {
     switch (action.type) {
@@ -54,10 +56,24 @@ function recognitionRefresh(state: Record<string, number> = {}, action: AnyActio
     }
 }
 
+// panelTab is the recognition panel's tab. Any change of the badge view (the popover's links, moves
+// inside the badge screen) shows the badges tab, so original code needs no change.
+function panelTab(state: PanelTab = PANEL_TAB_ALL, action: AnyAction): PanelTab {
+    switch (action.type) {
+    case ActionTypes.PANEL_TAB_SELECTED:
+        return action.data;
+    case ActionTypes.RECEIVED_RHS_VIEW:
+        return PANEL_TAB_BADGES;
+    default:
+        return state;
+    }
+}
+
 export default combineReducers({
     showRHS,
     rhsView,
     rhsUser,
     rhsBadge,
     recognitionRefresh,
+    panelTab,
 });
