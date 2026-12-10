@@ -126,3 +126,37 @@ describe('recognition card: the sender may edit and cancel for 15 minutes', () =
         ui.unmount();
     });
 });
+
+describe('recognition card view as a panel item', () => {
+    function item(context?: React.ReactNode) {
+        return render(
+            <CardView
+                state={cardState()}
+                currentUserId='sora'
+                variant='item'
+                context={context}
+                cosign={<span id='cosign'/>}
+            />,
+        );
+    }
+
+    test('the channel card keeps its markup by default', () => {
+        const html = view();
+        expect(html).not.toContain('RecognitionCard--item');
+        expect(html).not.toContain('RecognitionCard__context');
+        expect(html).toContain('RecognitionCard__time');
+    });
+
+    test('is marked as an item and leaves the time to the context line', () => {
+        const html = item();
+        expect(html).toMatch(/^<article class="RecognitionCard RecognitionCard--item" aria-label="지훈님이 민지님, 준호님을 칭찬했어요">/);
+        expect(html).not.toContain('RecognitionCard__time');
+        expect(html).toContain('<span id="cosign"></span>');
+    });
+
+    test('draws the context above the headline', () => {
+        const html = item(<span id='context'/>);
+        expect(html).toContain('<div class="RecognitionCard__context"><span id="context"></span></div><div class="RecognitionCard__headline">');
+        expect(item()).not.toContain('RecognitionCard__context');
+    });
+});

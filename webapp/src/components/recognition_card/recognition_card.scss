@@ -90,6 +90,27 @@
         line-height: 16px;
         color: rgba(var(--center-channel-color-rgb), 0.72);
     }
+
+    // A row of the recognition panel: rows are split by the list's dividers, not framed.
+    &--item {
+        margin: 0;
+        padding: 16px 20px;
+        border: 0;
+        border-radius: 0;
+    }
+
+    // The panel's line above the headline: where the recognition lives, and when.
+    &__context {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+        margin-bottom: -4px;
+        font-size: 12px;
+        line-height: 16px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
 }
 
 // Cosign: a 28px pill. Pressed uses the 6.5 tint formula and a filled icon, so the state is not

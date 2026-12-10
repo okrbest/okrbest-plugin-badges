@@ -90,7 +90,7 @@ description: "010 칭찬 패널 실행 태스크"
   - `webapp/src/action_types/index.ts`(`PANEL_TAB_SELECTED`), `webapp/src/actions/actions.ts`(`selectPanelTab`), `webapp/src/reducers/index.ts`(`panelTab`), `webapp/src/selectors/index.ts`(`getPanelTab`), `webapp/src/constants.ts`·`webapp/src/types/general.ts`(탭 상수·`PluginState.panelTab`, `initialState`)를 바꾼다.
   - 커밋: `feat(webapp): keep the recognition panel tab`.
 - [X] T009 [P] 웹앱 클라이언트와 형식을 더한다([contracts/api.md](contracts/api.md) "웹앱 클라이언트"). `webapp/src/types/recognition.ts`에 `RecognitionPanelItem`·`RecognitionPage`, `webapp/src/client/api.ts`에 `listRecognitions(teamId, tab, cursor?)`를 더한다. 질의 문자열 조립과 오류 변환을 테스트한다(기존 클라이언트 테스트가 있으면 같은 파일, 없으면 `webapp/src/client/api.test.ts`). 커밋: `feat(webapp): list recognitions from the client`.
-- [ ] T010 [P] `CardView`에 `variant`와 `context` 속성을 TDD로 더한다([contracts/ui.md](contracts/ui.md) "항목", plan "화면 설계").
+- [X] T010 [P] `CardView`에 `variant`와 `context` 속성을 TDD로 더한다([contracts/ui.md](contracts/ui.md) "항목", plan "화면 설계").
   - 먼저 `webapp/src/components/recognition_card/card_view.test.tsx`에 테스트를 쓴다: 기본값은 지금과 같은 마크업이다(채널 카드 회귀 없음). `variant="item"`이면 `RecognitionCard--item` 클래스가 붙고 아래줄 시각이 없다. `context`는 머리줄 위에 그려진다.
   - `webapp/src/components/recognition_card/card_view.tsx`와 `recognition_card.scss`를 바꾼다(테두리·모서리 없음, 안쪽 `16px 20px`).
   - 커밋: `feat(webapp): draw recognition cards as panel items`.
