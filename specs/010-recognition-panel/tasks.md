@@ -59,7 +59,7 @@ description: "010 칭찬 패널 실행 태스크"
   - 009 테스트 중 공개 채널 비멤버를 `404`로 기대한 것은 새 기대로 바꾸고 무엇을 바꿨는지 verification.md에 적는다(SC-011).
   - `go test -race ./server/...` 통과. 커밋: `fix(server): let team members read recognitions of public channels they have not joined`.
 - [X] T004 [P] 009 검증 기록을 정정한다(research R2). `specs/009-recognition-cards/verification.md`의 T029 A10 행에 정정 주석을 단다: 기대가 009 spec(엣지 케이스, FR-005·FR-006)과 어긋났고, T003 커밋에서 고쳤으며, 새 결과는 `specs/010-recognition-panel/verification.md`에 있다. 원래 행은 지우지 않는다. 커밋: `docs(009): correct the expected result for public channel outsiders`.
-- [ ] T005 저장소 `ListRecognitionPage`를 TDD로 만든다([data-model.md](data-model.md) "목록 조회").
+- [X] T005 저장소 `ListRecognitionPage`를 TDD로 만든다([data-model.md](data-model.md) "목록 조회").
   - 먼저 `server/sqlstore/recognition_page_store_test.go`에 실제 PostgreSQL 테스트를 쓴다.
     - `RecognitionPageFilter.Tab`의 세 값별 대상, 다른 값은 오류다.
     - `RecognitionPageFilter.UserID`가 `received`·`sent`에서 비면 오류다.
@@ -71,7 +71,7 @@ description: "010 칭찬 패널 실행 태스크"
   - RED를 본 뒤 `server/sqlstore/recognition_page_store.go`에 구현한다. 받는 사람·가치는 `recognition_id = ANY($1)`로 묶음마다 한 번 읽는다.
   - `server/store.go`(인터페이스)와 `server/recognition_store.go`(어댑터)에 메서드를 더한다.
   - 커밋: `feat(sqlstore): list recognitions by team and tab`.
-- [ ] T006 `server/recognition_panel.go`의 목록 조립을 TDD로 만든다(research R4·R6).
+- [X] T006 `server/recognition_panel.go`의 목록 조립을 TDD로 만든다(research R4·R6).
   - 먼저 `server/recognition_panel_test.go`에 테스트를 쓴다. 저장소 읽기와 판정을 주입한 단위 테스트다.
     - 20개를 채우면 멈추고 마지막으로 살펴본 후보로 `next_cursor`를 만든다.
     - 후보가 끝나면 `next_cursor`가 빈 문자열이다.
@@ -81,7 +81,7 @@ description: "010 칭찬 패널 실행 태스크"
   - 항목 조립: 009 `recognitionState`에 패널 항목의 `channel`과 `post_link`([data-model.md](data-model.md) "패널 항목")를 더한다. 공개 칭찬의 `channel`(채널 조회 실패면 빈 이름)과 카드 퍼머링크를 넣는다. 사용자·팀 가치·채널·팀 이름은 요청 안에서 캐시한다.
   - RED를 본 뒤 `server/recognition_panel.go`에 구현한다.
   - 커밋: `feat(server): assemble pages of recognitions for the panel`.
-- [ ] T007 목록 API `GET /recognitions`를 TDD로 만든다([contracts/api.md](contracts/api.md) "GET `/recognitions`").
+- [X] T007 목록 API `GET /recognitions`를 TDD로 만든다([contracts/api.md](contracts/api.md) "GET `/recognitions`").
   - 먼저 `server/recognition_panel_api_test.go`에 테스트를 쓴다: `team_id`·`tab`·`cursor` 검사(`400 rr.request.invalid`), 팀 비멤버 `403 rr.forbidden`, 응답 모양(`items`, `next_cursor`), 항목의 상태 부분이 `GET /recognitions/{id}`와 같다.
   - `server/recognition_panel_api.go`에 `initializeRecognitionPanelAPI`를 두고, `server/api.go`에 등록 한 줄을 더한다.
   - 커밋: `feat(server): add the recognition panel API`.
