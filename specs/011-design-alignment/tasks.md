@@ -84,7 +84,7 @@ description: "011 디자인 정렬 실행 태스크"
 
 **Independent Test**: T014에서 호버 전후 배경과 줄 높이 확인.
 
-- [ ] T008 [US2] `webapp/src/styles/okrbest_overrides.scss`에 contracts/ui.md "팝오버 배지 목록" 값을 ID 겹쳐 쓰기로 더한다. 스캔 테스트 통과, 원본 diff 0. 커밋: `style(webapp): align the popover badge list with the OKR.BEST design`.
+- [X] T008 [US2] `webapp/src/styles/okrbest_overrides.scss`에 contracts/ui.md "팝오버 배지 목록" 값을 ID 겹쳐 쓰기로 더한다. 스캔 테스트 통과, 원본 diff 0. 커밋: `style(webapp): align the popover badge list with the OKR.BEST design`.
 
 ---
 
