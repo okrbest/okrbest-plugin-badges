@@ -699,7 +699,7 @@ func TestSendPrivateRecognition(t *testing.T) {
 	sora := f.postsIn("dm-" + sdSora)
 	require.Len(t, junho, 1, "every recipient gets one DM, members of the channel too")
 	require.Len(t, sora, 1)
-	require.Len(t, *f.posts, 2, "only the two DMs")
+	require.Len(t, *f.posts, 3, "the two DMs and the sender's copy (009 FR-021)")
 	require.Equal(t, "bot", junho[0].UserId)
 	require.Equal(t, "member 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", junho[0].Message)
 	require.Equal(t, "member sent you a thank-you message (only its recipients can see it)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", sora[0].Message)
@@ -717,6 +717,7 @@ func TestSendPrivateRecognitionPartialNotify(t *testing.T) {
 	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetDirectChannel")
 	env.api.On("GetDirectChannel", "bot", sdJunho).Return(&model.Channel{Id: "dm-" + sdJunho}, nil)
 	env.api.On("GetDirectChannel", "bot", sdSora).Return(nil, model.NewAppError("GetDirectChannel", "x", nil, "", http.StatusInternalServerError))
+	env.api.On("GetDirectChannel", "bot", rrMember).Return(&model.Channel{Id: "dm-" + rrMember}, nil) // the sender's copy
 
 	require.Nil(t, env.p.sendRecognition(req))
 	require.Len(t, f.store.recognitions, 1, "the recognition stays")
@@ -797,4 +798,34 @@ func TestSendRecognitionKeepsItWhenTheBadgeFails(t *testing.T) {
 	require.Len(t, f.cards.grants, 1, "junho still gets it")
 	require.Contains(t, strings.Join(env.loggedErrors(), "\n"), sdSora)
 	require.Len(t, *f.ephemeral, 1, "the sender is told it was sent")
+}
+
+func TestSendPrivateRecognitionAsCards(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	req.private = true
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	r := f.store.only(t)
+	junho := f.postsIn("dm-" + sdJunho)[0]
+	sora := f.postsIn("dm-" + sdSora)[0]
+	copies := f.postsIn("dm-" + rrMember)
+	require.Len(t, copies, 1, "one copy for the sender")
+	cp := copies[0]
+	for _, p := range []*model.Post{junho, sora, cp} {
+		require.Equal(t, recognitionPostType, p.Type)
+		require.Equal(t, true, p.GetProp("from_plugin"))
+		require.Equal(t, r.ID, p.GetProp("rr_recognition_id"))
+		require.Equal(t, "bot", p.UserId)
+	}
+	require.Equal(t, "junho님, sora님에게 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 배포 장애를 밤새 막아 줘서 고마워요\n:fire: 주도성", cp.Message,
+		"the sender's language, display names without @")
+
+	require.Equal(t, map[string]*sqlstore.RecognitionPost{
+		junho.Id: {PostID: junho.Id, RecognitionID: r.ID, Kind: sqlstore.RecognitionPostPrivateCard, UserID: model.NewPointer(sdJunho)},
+		sora.Id:  {PostID: sora.Id, RecognitionID: r.ID, Kind: sqlstore.RecognitionPostPrivateCard, UserID: model.NewPointer(sdSora)},
+		cp.Id:    {PostID: cp.Id, RecognitionID: r.ID, Kind: sqlstore.RecognitionPostSenderCopy, UserID: model.NewPointer(rrMember)},
+	}, f.cards.posts)
+	require.Empty(t, f.postsIn(chPublic))
+	require.Equal(t, "2명에게 감사 메시지를 보냈어요.", (*f.ephemeral)[0].Message, "the 008 confirmation stays")
 }

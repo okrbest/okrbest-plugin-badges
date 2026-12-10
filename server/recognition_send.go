@@ -483,14 +483,41 @@ func (p *Plugin) sendPrivateRecognition(req *sendRequest) *sendIssue {
 	senderName := p.displayName(req.sender)
 	partial := false
 	for _, u := range req.recipients {
-		dm := &model.Post{Message: privateRecipientDM(p.tForUser(u), senderName, req.message, req.values, sourceLink)}
+		dm := thankYouCard(r.ID, privateRecipientDM(p.tForUser(u), senderName, req.message, req.values, sourceLink))
 		if err := p.mm.Post.DM(p.BotUserID, u.Id, dm); err != nil {
 			p.mm.Log.Error("Failed to deliver thank-you message", "recognition_id", r.ID, "user_id", u.Id, "error", err.Error())
 			partial = true
+			continue
 		}
+		p.recordRecognitionPost(r.ID, dm.Id, sqlstore.RecognitionPostPrivateCard, u.Id)
 	}
+	p.sendSenderCopy(r, req.sender, req.recipients, req.values, sourceLink)
 	p.confirmToSender(req, privateConfirmation(p.tForUser(req.sender), len(req.recipients), partial))
 	return nil
+}
+
+// thankYouCard is a bot DM that the web app draws as the card of a thank-you message.
+func thankYouCard(recognitionID, message string) *model.Post {
+	post := &model.Post{Message: message, Type: recognitionPostType}
+	post.AddProp("from_plugin", true)
+	post.AddProp("rr_recognition_id", recognitionID)
+	return post
+}
+
+// sendSenderCopy puts a copy of a thank-you message in the sender's bot DM, where the sender can
+// edit or cancel it (FR-021). A failure is logged; the recipients have their cards.
+func (p *Plugin) sendSenderCopy(r *sqlstore.Recognition, sender *model.User, recipients []*model.User, values []*sqlstore.CompanyValue, sourceLink string) {
+	tr := p.tForUser(sender)
+	names := make([]string, 0, len(recipients))
+	for _, u := range recipients {
+		names = append(names, p.displayName(u))
+	}
+	copyPost := thankYouCard(r.ID, privateSenderCopy(tr, names, r.Message, values, sourceLink))
+	if err := p.mm.Post.DM(p.BotUserID, sender.Id, copyPost); err != nil {
+		p.mm.Log.Error("Failed to send the sender's copy of a thank-you message", "recognition_id", r.ID, "user_id", sender.Id, "error", err.Error())
+		return
+	}
+	p.recordRecognitionPost(r.ID, copyPost.Id, sqlstore.RecognitionPostSenderCopy, sender.Id)
 }
 
 func (p *Plugin) confirmToSender(req *sendRequest, text string) {
