@@ -54,6 +54,7 @@ func (p *Plugin) initializeAPI() {
 	apiRouter.HandleFunc("/getAllBadges", p.extractUserMiddleWare(p.getAllBadges, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/ungrantBadge", p.extractUserMiddleWare(p.ungrantBadge, ResponseTypeJSON)).Methods(http.MethodPost)
 	p.initializeRecognitionAPI(apiRouter)
+	p.initializeRecognitionCardAPI(apiRouter)
 
 	pluginAPIRouter.HandleFunc(badgesmodel.PluginAPIPathEnsure, checkPluginRequest(p.ensureBadges)).Methods(http.MethodPost)
 	pluginAPIRouter.HandleFunc(badgesmodel.PluginAPIPathGrant, checkPluginRequest(p.grantBadge)).Methods(http.MethodPost)

@@ -44,6 +44,8 @@ const (
 	rrErrTotalLimit        = "rr.values.total_limit"
 	rrErrOrderMismatch     = "rr.values.order_mismatch"
 	rrErrInternal          = "rr.internal"
+
+	rrErrRecognitionNotFound = "rr.recognitions.not_found"
 )
 
 // recognitionErrorKeys maps each API error ID to its server message key.
@@ -61,6 +63,8 @@ var recognitionErrorKeys = map[string]string{
 	rrErrTotalLimit:        "badges.server.rr.total_limit",
 	rrErrOrderMismatch:     "badges.server.rr.order_mismatch",
 	rrErrInternal:          "badges.server.rr.internal",
+
+	rrErrRecognitionNotFound: "badges.server.rr.recognition_not_found",
 }
 
 // recognitionError is an expected failure of a recognition API request.
