@@ -85,7 +85,14 @@ export function RecognitionCard({post, currentUserId, refresh, client, run}: Pro
                     toggle={toggle}
                 />
             }
-            below={error ? <p className='RecognitionCard__error'>{error}</p> : null}
+            below={error ? (
+                <p
+                    className='RecognitionCard__error'
+                    role='alert'
+                >
+                    {error}
+                </p>
+            ) : null}
             onEdit={() => run(`/kudos --edit ${state.id}`)}
             onCancel={() => client.cancelRecognition(state.id)}
         />
