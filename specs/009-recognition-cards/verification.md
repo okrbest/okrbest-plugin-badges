@@ -130,3 +130,8 @@
 - RED: `TestSendPrivateRecognitionAsCards`가 카드 형식·사본 없음으로 실패. 008 `TestSendPrivateRecognition`의 "DM 2개뿐" 단언도 실패.
 - GREEN: 받는 사람 DM을 `custom_rr_recognition` 카드(받는 사람 언어, `private_card` 기록)로 보내고, 보낸 사람 봇 DM에 사본(보낸 사람 언어, 받는 사람 표시 이름에 `님`, `@` 없음, `sender_copy` 기록)을 보낸다. 008 확인 임시 메시지는 그대로이고 채널 게시물·답글은 없다. ko·en `badges.server.rr.dm.private_copy`·`badges.server.rr.name`. `go test ./server/...` 통과.
 - 008 테스트 조정(명세 변경 반영): `TestSendPrivateRecognition`의 게시물 수 2 → 3(사본, FR-021). `TestSendPrivateRecognitionPartialNotify`는 DM 채널 목을 받는 사람별로 다시 두므로 보낸 사람 DM 채널을 더했다. 단언 내용은 그대로다.
+
+## T021 감사 메시지의 수정·취소·이벤트
+
+- RED: `TestEditThankYouMessage`가 고친 게시물 없음으로 실패. 취소(`TestCancelThankYouMessage`)와 숨김·권한(`TestThankYouMessageIsHiddenFromOthers`)은 T007·T010·T014 구현으로 이미 통과했다(기록된 게시물을 모두 지우는 취소, 사용자별 이벤트, 보임 판정).
+- GREEN: `refreshRecognitionPosts`가 공개 칭찬은 카드 게시물을, 감사 메시지는 받는 사람 카드마다(그 사람 언어)와 보낸 사람 사본(보낸 사람 언어)을 다시 만든다. 가치·원본 링크 조립을 `recognitionValues`·`sourceLink`로 묶었다. 이벤트는 3건(보낸 사람·받는 사람마다). `go test ./server/...` 통과.
