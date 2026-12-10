@@ -36,7 +36,7 @@ function thankYou(edit: Partial<RecognitionPanelItem> = {}): RecognitionPanelIte
 }
 
 function noClient() {
-    return {cosignRecognition: jest.fn(), uncosignRecognition: jest.fn()};
+    return {getRecognition: jest.fn(), cosignRecognition: jest.fn(), uncosignRecognition: jest.fn()};
 }
 
 function html(item: RecognitionPanelItem, reader = 'sora') {
@@ -121,7 +121,7 @@ describe('recognition panel item', () => {
 
     test('cosigns from the panel and shows a failure under the item', async () => {
         const answer = deferred<RecognitionCardState>();
-        const client = {cosignRecognition: jest.fn(() => answer.promise), uncosignRecognition: jest.fn()};
+        const client = {getRecognition: jest.fn(), cosignRecognition: jest.fn(() => answer.promise), uncosignRecognition: jest.fn()};
         const ui = mountUI(
             <PanelItem
                 item={publicItem()}
@@ -142,6 +142,100 @@ describe('recognition panel item', () => {
         });
         expect(ui.buttonNamed('함께 칭찬 3')).toBeDefined();
         expect(ui.container.querySelector('[role="alert"]')?.textContent).toBe('함께 칭찬을 반영하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+        ui.unmount();
+    });
+});
+
+describe('recognition panel item: following changes', () => {
+    function liveClient() {
+        const fetches: Array<ReturnType<typeof deferred<RecognitionCardState>>> = [];
+        const cosigns: Array<ReturnType<typeof deferred<RecognitionCardState>>> = [];
+        return {
+            fetches,
+            cosigns,
+            getRecognition: jest.fn(() => {
+                const d = deferred<RecognitionCardState>();
+                fetches.push(d);
+                return d.promise;
+            }),
+            cosignRecognition: jest.fn(() => {
+                const d = deferred<RecognitionCardState>();
+                cosigns.push(d);
+                return d.promise;
+            }),
+            uncosignRecognition: jest.fn(),
+        };
+    }
+
+    function mountLive(client: ReturnType<typeof liveClient>, onRemove = jest.fn()) {
+        const el = (refresh: number) => (
+            <PanelItem
+                item={publicItem()}
+                currentUserId='sora'
+                client={client}
+                siteURL={siteURL}
+                navigate={jest.fn()}
+                now={now}
+                refresh={refresh}
+                onRemove={onRemove}
+            />
+        );
+        const ui = mountUI(el(0));
+        return {...ui, onRemove, refreshTo: (n: number) => ui.show(el(n))};
+    }
+
+    async function settle(d: ReturnType<typeof deferred<RecognitionCardState>>, outcome: {value?: RecognitionCardState; error?: unknown}) {
+        await act(async () => {
+            if (outcome.error) {
+                d.reject(outcome.error);
+            } else {
+                d.resolve(outcome.value as RecognitionCardState);
+            }
+            await d.promise.catch(() => undefined);
+        });
+    }
+
+    test('reads the recognition again when it changes, keeping where it lives', async () => {
+        const client = liveClient();
+        const ui = mountLive(client);
+        expect(client.getRecognition).not.toHaveBeenCalled();
+
+        ui.refreshTo(1);
+        expect(client.getRecognition).toHaveBeenCalledWith('rec1');
+        await settle(client.fetches[0], {value: cardState({created_at: sentAt, message: '고쳐 쓴 칭찬', cosign_count: 5})});
+        expect(ui.container.querySelector('.RecognitionCard__message')?.textContent).toBe('고쳐 쓴 칭찬');
+        expect(ui.buttonNamed('함께 칭찬 5')).toBeDefined();
+        expect(ui.container.querySelector('.RecognitionPanel__where')?.textContent).toBe('~칭찬');
+        ui.unmount();
+    });
+
+    test('leaves the list when the recognition is gone', async () => {
+        const client = liveClient();
+        const ui = mountLive(client);
+        ui.refreshTo(1);
+        await settle(client.fetches[0], {error: {body: {id: 'rr.recognitions.not_found', message: '', status_code: 404}}});
+        expect(ui.onRemove).toHaveBeenCalledTimes(1);
+        ui.unmount();
+    });
+
+    test('keeps what it shows when reading again fails otherwise', async () => {
+        const client = liveClient();
+        const ui = mountLive(client);
+        ui.refreshTo(1);
+        await settle(client.fetches[0], {error: {body: {id: 'rr.internal', message: '', status_code: 500}}});
+        expect(ui.onRemove).not.toHaveBeenCalled();
+        expect(ui.buttonNamed('함께 칭찬 3')).toBeDefined();
+        ui.unmount();
+    });
+
+    test('a late answer does not undo a cosign made meanwhile', async () => {
+        const client = liveClient();
+        const ui = mountLive(client);
+        ui.refreshTo(1);
+        act(() => ui.buttonNamed('함께 칭찬 3')?.click());
+        await settle(client.cosigns[0], {value: cardState({created_at: sentAt, cosign_count: 4, viewer: {cosigned: true, can_cosign: true, editable_until: 0}})});
+        await settle(client.fetches[0], {value: cardState({created_at: sentAt, cosign_count: 3})});
+        expect(ui.buttonNamed('함께 칭찬 4')).toBeDefined();
         ui.unmount();
     });
 });

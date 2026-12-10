@@ -242,3 +242,26 @@ describe('recognition list: empty and failed', () => {
         ui.unmount();
     });
 });
+
+describe('recognition list: removing items', () => {
+    test('an item can take itself out of the list', async () => {
+        const client = fakeClient();
+        const removers: Record<string, () => void> = {};
+        const ui = mountUI(
+            <RecognitionList
+                client={client}
+                teamId='team1'
+                tab='all'
+                onCompose={jest.fn()}
+                renderItem={(i, remove) => {
+                    removers[i.id] = remove;
+                    return <a href={`#${i.id}`}>{i.id}</a>;
+                }}
+            />,
+        );
+        await answer(client.calls[0], page(['a', 'b', 'c']));
+        act(() => removers.b());
+        expect(Array.from(ui.container.querySelectorAll('li a')).map((a) => a.textContent)).toEqual(['a', 'c']);
+        ui.unmount();
+    });
+});
