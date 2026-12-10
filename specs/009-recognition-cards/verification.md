@@ -40,3 +40,9 @@
 
 - RED: `TestGrantRecognitionBadge`가 `GrantRecognitionBadge` 미정의로 컴파일 실패.
 - GREEN: `server/sqlstore/ownership_store.go`에 새 메서드(기존 `InsertOwnership`·어댑터 `GrantBadge`는 그대로). 첫 실행에서 테스트 도우미가 NULL을 `*string` 목록으로 읽지 못해 실패했고, 도우미를 `sql.NullString`으로 고친 뒤 통과.
+
+## T005 보임·권한·15분 판정과 상태 본문
+
+- RED: `server/recognition_card_test.go`의 표 테스트가 `recognitionVisible` 등 미정의로 컴파일 실패(`go vet ./server/`).
+- GREEN: `server/recognition_card.go`에 순수 함수(`recognitionVisible`, `withinEditWindow`, `canSeeRecognition`, `canCosignRecognition`, `editableUntil`)와 `loadCardViewer`·`recognitionState` 조립. `go vet ./server/...`·`go test ./server/...` 통과.
+- REFACTOR: 메서드 `recognitionState`와 이름이 겹치지 않게 응답 형식을 `recognitionStateResponse`로 바꿨다.

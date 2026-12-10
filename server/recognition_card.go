@@ -1,0 +1,231 @@
+package main
+
+import (
+	"errors"
+
+	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+)
+
+// Recognition cards: who can see and act on a recognition, and the state a card shows
+// (specs/009-recognition-cards/contracts/api.md).
+
+// recognitionEditWindow is how long after sending the sender may edit or cancel (FR-009).
+const recognitionEditWindow = int64(15 * 60 * 1000)
+
+// recognitionVisible reports whether a recognition can be shown at all. A public recognition
+// needs its card: one stored but never posted, or whose card was deleted after the edit window,
+// is hidden (FR-005, data-model.md).
+func recognitionVisible(r *sqlstore.Recognition) bool {
+	if r.Visibility == sqlstore.RecognitionPrivate {
+		return true
+	}
+	return r.PostID != nil && *r.PostID != "" && r.PostMissingAt == nil
+}
+
+// withinEditWindow reports whether now is less than 15 minutes after the recognition was sent.
+// Editing does not extend the window.
+func withinEditWindow(r *sqlstore.Recognition, now int64) bool {
+	return now-r.CreatedAt < recognitionEditWindow
+}
+
+func isRecognitionRecipient(r *sqlstore.Recognition, userID string) bool {
+	for _, id := range r.RecipientIDs {
+		if id == userID {
+			return true
+		}
+	}
+	return false
+}
+
+// cardViewer is what the host says about the person looking at a card.
+type cardViewer struct {
+	user *model.User
+	// canReadChannel is whether they may read the channel of a public recognition.
+	canReadChannel bool
+	// activeTeamMember is whether they belong to the recognition's team and have not left it.
+	activeTeamMember bool
+}
+
+// canSeeRecognition decides who may read a recognition: anyone who can read the channel of a
+// public one, and only the sender and recipients of a thank-you message (FR-005).
+func canSeeRecognition(r *sqlstore.Recognition, v cardViewer) bool {
+	if !recognitionVisible(r) || v.user == nil {
+		return false
+	}
+	if r.Visibility == sqlstore.RecognitionPrivate {
+		return v.user.Id == r.SenderID || isRecognitionRecipient(r, v.user.Id)
+	}
+	return v.canReadChannel
+}
+
+// canCosignRecognition decides who may cosign: active members of the team who can see a public
+// recognition and are not its sender, a recipient, a guest or a bot (FR-006).
+func canCosignRecognition(r *sqlstore.Recognition, v cardViewer) bool {
+	if r.Visibility != sqlstore.RecognitionPublic || !canSeeRecognition(r, v) || !v.activeTeamMember {
+		return false
+	}
+	u := v.user
+	if u.IsBot || u.IsGuest() || u.DeleteAt != 0 {
+		return false
+	}
+	return u.Id != r.SenderID && !isRecognitionRecipient(r, u.Id)
+}
+
+// editableUntil is when the sender's edit window ends, or 0 when the viewer cannot edit or
+// cancel now (FR-009).
+func editableUntil(r *sqlstore.Recognition, v cardViewer, now int64) int64 {
+	if v.user == nil || v.user.Id != r.SenderID || !recognitionVisible(r) || !withinEditWindow(r, now) {
+		return 0
+	}
+	return r.CreatedAt + recognitionEditWindow
+}
+
+// loadCardViewer asks the host about the user looking at the recognition.
+func (p *Plugin) loadCardViewer(r *sqlstore.Recognition, userID string) (cardViewer, error) {
+	u, err := p.mm.User.Get(userID)
+	if err != nil {
+		return cardViewer{}, err
+	}
+	v := cardViewer{user: u, activeTeamMember: p.isActiveTeamMember(r.TeamID, userID)}
+	if r.Visibility == sqlstore.RecognitionPublic && r.ChannelID != nil && *r.ChannelID != "" {
+		v.canReadChannel = p.API.HasPermissionToChannel(userID, *r.ChannelID, model.PermissionReadChannel)
+	}
+	return v, nil
+}
+
+type recognitionStateUser struct {
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+}
+
+type recognitionStateValue struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+}
+
+type recognitionStateBadge struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Image     string `json:"image"`
+	ImageType string `json:"image_type"`
+}
+
+type recognitionStateViewer struct {
+	Cosigned      bool  `json:"cosigned"`
+	CanCosign     bool  `json:"can_cosign"`
+	EditableUntil int64 `json:"editable_until"`
+}
+
+// recognitionStateResponse is the body of GET /recognitions/{id} (contracts/api.md).
+type recognitionStateResponse struct {
+	ID             string                  `json:"id"`
+	Visibility     string                  `json:"visibility"`
+	TeamID         string                  `json:"team_id"`
+	ChannelID      string                  `json:"channel_id"`
+	PostID         string                  `json:"post_id"`
+	Sender         recognitionStateUser    `json:"sender"`
+	Recipients     []recognitionStateUser  `json:"recipients"`
+	Message        string                  `json:"message"`
+	Values         []recognitionStateValue `json:"values"`
+	Badge          *recognitionStateBadge  `json:"badge"`
+	SourcePostLink string                  `json:"source_post_link"`
+	CreatedAt      int64                   `json:"created_at"`
+	CosignCount    int                     `json:"cosign_count"`
+	Viewer         recognitionStateViewer  `json:"viewer"`
+}
+
+func (p *Plugin) stateUser(userID string) recognitionStateUser {
+	u, err := p.mm.User.Get(userID)
+	if err != nil {
+		p.mm.Log.Warn("Failed to get a user of a recognition", "user_id", userID, "error", err.Error())
+		return recognitionStateUser{ID: userID}
+	}
+	return recognitionStateUser{ID: u.Id, Username: u.Username, DisplayName: p.displayName(u)}
+}
+
+// stateValues returns the values attached to the recognition in the team's order, including
+// values switched off since (008 FR-020).
+func (p *Plugin) stateValues(r *sqlstore.Recognition) ([]recognitionStateValue, error) {
+	out := []recognitionStateValue{}
+	if len(r.ValueIDs) == 0 {
+		return out, nil
+	}
+	attached := map[string]bool{}
+	for _, id := range r.ValueIDs {
+		attached[id] = true
+	}
+	all, err := p.store.ListCompanyValues(r.TeamID, true)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range all {
+		if attached[v.ID] {
+			out = append(out, recognitionStateValue{ID: v.ID, Name: v.Name, Emoji: v.Emoji})
+		}
+	}
+	return out, nil
+}
+
+// stateBadge returns the recognition's badge, or nil when it has none or the badge is gone.
+func (p *Plugin) stateBadge(r *sqlstore.Recognition) *recognitionStateBadge {
+	if r.BadgeID == nil || *r.BadgeID == "" {
+		return nil
+	}
+	b, err := p.store.GetBadge(badgesmodel.BadgeID(*r.BadgeID))
+	if err != nil {
+		if !errors.Is(err, sqlstore.ErrBadgeNotFound) {
+			p.mm.Log.Warn("Failed to get the badge of a recognition", "recognition_id", r.ID, "error", err.Error())
+		}
+		return nil
+	}
+	return &recognitionStateBadge{ID: string(b.ID), Name: b.Name, Image: b.Image, ImageType: string(b.ImageType)}
+}
+
+func derefString(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+// recognitionState builds what the viewer's card shows. The caller has checked that the viewer
+// may see the recognition.
+func (p *Plugin) recognitionState(r *sqlstore.Recognition, v cardViewer, now int64) (*recognitionStateResponse, error) {
+	values, err := p.stateValues(r)
+	if err != nil {
+		return nil, err
+	}
+	state := &recognitionStateResponse{
+		ID: r.ID, Visibility: r.Visibility, TeamID: r.TeamID,
+		ChannelID: derefString(r.ChannelID), PostID: derefString(r.PostID),
+		Sender: p.stateUser(r.SenderID), Recipients: []recognitionStateUser{},
+		Message: r.Message, Values: values, CreatedAt: r.CreatedAt,
+	}
+	for _, id := range r.RecipientIDs {
+		state.Recipients = append(state.Recipients, p.stateUser(id))
+	}
+	if r.SourcePostID != nil && *r.SourcePostID != "" {
+		state.SourcePostLink = p.permalink(r.TeamID, *r.SourcePostID)
+	}
+	if r.Visibility == sqlstore.RecognitionPublic {
+		state.Badge = p.stateBadge(r)
+		summary, err := p.store.GetCosignSummary(r.ID)
+		if err != nil {
+			return nil, err
+		}
+		state.CosignCount = summary.Count
+		if v.user != nil {
+			if state.Viewer.Cosigned, err = p.store.HasCosigned(r.ID, v.user.Id); err != nil {
+				return nil, err
+			}
+		}
+		state.Viewer.CanCosign = canCosignRecognition(r, v)
+	}
+	state.Viewer.EditableUntil = editableUntil(r, v, now)
+	return state, nil
+}

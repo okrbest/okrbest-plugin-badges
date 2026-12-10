@@ -69,7 +69,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `server/sqlstore/ownership_store_test.go`에 테스트를 쓴다: 중복 가능 배지는 매번 넣고 `Badge ownership.recognition_id`([data-model.md](data-model.md))를 채운다. 중복 불가 배지를 이미 가졌으면 넣지 않고 `false`. RED를 본다.
   - `server/sqlstore/ownership_store.go`에 새 메서드를 더하고(기존 `InsertOwnership`은 그대로) 어댑터를 더한다.
   - 커밋: `feat(sqlstore): grant badges for a recognition`.
-- [ ] T005 보임·권한·15분 판정과 상태 본문을 TDD로 만든다.
+- [X] T005 보임·권한·15분 판정과 상태 본문을 TDD로 만든다.
   - 먼저 `server/recognition_card_test.go`에 표 테스트를 쓴다. 시각은 주입한다.
     - 보임: 공개+게시물 있음, 게시물 없음, `post_missing_at` 있음, 감사 메시지([data-model.md](data-model.md) "보이는 칭찬").
     - 조회 권한: 채널 읽기 권한 있음·없음, 감사 메시지의 보낸 사람·받는 사람·제3자([contracts/api.md](contracts/api.md) 공통).
