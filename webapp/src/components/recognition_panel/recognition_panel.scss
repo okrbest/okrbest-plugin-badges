@@ -102,3 +102,56 @@
     outline: 2px solid var(--button-bg);
     outline-offset: 2px;
 }
+
+// The list of a tab: rows split by dividers, placeholders while the first page loads.
+.RecognitionList {
+    display: flex;
+    flex-direction: column;
+
+    &__items {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__item + &__item {
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    }
+
+    // Three still blocks the height of an item; no shimmer.
+    &__placeholder {
+        height: 72px;
+        margin: 16px 20px 0;
+        border-radius: 4px;
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &__more {
+        width: 100%;
+        height: 32px;
+        border: 0;
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        background: transparent;
+        color: var(--link-color);
+        font-size: 13px;
+        font-weight: 600;
+        transition: background-color 80ms linear;
+
+        &:hover:not(:disabled) {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        &:disabled {
+            color: rgba(var(--center-channel-color-rgb), 0.72);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: -2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+}
