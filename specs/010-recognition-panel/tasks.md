@@ -166,7 +166,7 @@ description: "010 칭찬 패널 실행 태스크"
 
 **Independent Test**: 패널의 "배지" 탭에서 목록 → 상세 → 내 배지로 이동하고, 팝오버의 "모두 보기"·배지 누르기로 패널이 "배지" 탭으로 열리는지 본다.
 
-- [ ] T018 [US4] `webapp/src/components/recognition_panel/panel.tsx`에 "배지" 탭을 TDD로 만든다(FR-024·FR-025, research R8).
+- [X] T018 [US4] `webapp/src/components/recognition_panel/panel.tsx`에 "배지" 탭을 TDD로 만든다(FR-024·FR-025, research R8).
   - 먼저 `panel.test.tsx`에 테스트를 쓴다: `panelTab`이 `badges`면 기존 `components/rhs`의 `RHS`를 그린다. 팝오버처럼 `setRHSView(RHS_STATE_DETAIL)`을 보낸 뒤 패널을 그리면 "배지" 탭이 골라져 있다. 그 뒤 토글(`selectPanelTab('all')`)로 다시 열면 "전체"다.
   - `panel.tsx`와 `recognition_panel.scss`(탭 내용 칸 `flex: 1; min-height: 0`)를 고친다. `components/rhs/`와 `components/user_popover/`는 바꾸지 않는다(`git diff --stat`으로 확인해 verification.md에 적는다).
   - 커밋: `feat(webapp): keep the badge screens in the panel's badges tab`.
