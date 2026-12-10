@@ -17,6 +17,19 @@ type RecognitionStore interface {
 	SetRecognitionPost(id, channelID, postID string) error
 	DeleteRecognition(id string) error
 	GetRecognition(id string) (*sqlstore.Recognition, error)
+
+	MarkRecognitionPostMissing(id string, at int64) error
+	AddRecognitionPost(recognitionID, postID, kind, userID string) error
+	DeleteRecognitionPost(postID string) error
+	ListRecognitionPosts(recognitionID string) ([]*sqlstore.RecognitionPost, error)
+	FindRecognitionPost(recognitionID, kind, userID string) (*sqlstore.RecognitionPost, error)
+	GetRecognitionPost(postID string) (*sqlstore.RecognitionPost, error)
+	AddCosign(recognitionID, userID string, at int64) (bool, error)
+	RemoveCosign(recognitionID, userID string) (bool, error)
+	HasCosigned(recognitionID, userID string) (bool, error)
+	GetCosignSummary(recognitionID string) (*sqlstore.CosignSummary, error)
+	UpdateRecognitionContent(id, message string, valueIDs []string) error
+	CancelRecognition(id string) error
 }
 
 func (s *sqlStoreAdapter) GetTeamRecognitionSettings(teamID string) (*sqlstore.TeamRecognitionSettings, error) {
@@ -61,4 +74,52 @@ func (s *sqlStoreAdapter) DeleteRecognition(id string) error {
 
 func (s *sqlStoreAdapter) GetRecognition(id string) (*sqlstore.Recognition, error) {
 	return s.sql.GetRecognition(id)
+}
+
+func (s *sqlStoreAdapter) MarkRecognitionPostMissing(id string, at int64) error {
+	return s.sql.MarkRecognitionPostMissing(id, at)
+}
+
+func (s *sqlStoreAdapter) AddRecognitionPost(recognitionID, postID, kind, userID string) error {
+	return s.sql.AddRecognitionPost(recognitionID, postID, kind, userID)
+}
+
+func (s *sqlStoreAdapter) DeleteRecognitionPost(postID string) error {
+	return s.sql.DeleteRecognitionPost(postID)
+}
+
+func (s *sqlStoreAdapter) ListRecognitionPosts(recognitionID string) ([]*sqlstore.RecognitionPost, error) {
+	return s.sql.ListRecognitionPosts(recognitionID)
+}
+
+func (s *sqlStoreAdapter) FindRecognitionPost(recognitionID, kind, userID string) (*sqlstore.RecognitionPost, error) {
+	return s.sql.FindRecognitionPost(recognitionID, kind, userID)
+}
+
+func (s *sqlStoreAdapter) GetRecognitionPost(postID string) (*sqlstore.RecognitionPost, error) {
+	return s.sql.GetRecognitionPost(postID)
+}
+
+func (s *sqlStoreAdapter) AddCosign(recognitionID, userID string, at int64) (bool, error) {
+	return s.sql.AddCosign(recognitionID, userID, at)
+}
+
+func (s *sqlStoreAdapter) RemoveCosign(recognitionID, userID string) (bool, error) {
+	return s.sql.RemoveCosign(recognitionID, userID)
+}
+
+func (s *sqlStoreAdapter) HasCosigned(recognitionID, userID string) (bool, error) {
+	return s.sql.HasCosigned(recognitionID, userID)
+}
+
+func (s *sqlStoreAdapter) GetCosignSummary(recognitionID string) (*sqlstore.CosignSummary, error) {
+	return s.sql.GetCosignSummary(recognitionID)
+}
+
+func (s *sqlStoreAdapter) UpdateRecognitionContent(id, message string, valueIDs []string) error {
+	return s.sql.UpdateRecognitionContent(id, message, valueIDs)
+}
+
+func (s *sqlStoreAdapter) CancelRecognition(id string) error {
+	return s.sql.CancelRecognition(id)
 }

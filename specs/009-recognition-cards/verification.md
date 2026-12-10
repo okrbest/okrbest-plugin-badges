@@ -28,3 +28,10 @@
 - GREEN: `000004_recognition_cards.{up,down}.sql` 추가 뒤 `go test ./server/sqlstore/` 통과.
 - 기존 `000002`·`000003` 내리기 테스트가 `000004` 객체의 의존 때문에 실패했다. 실제 내리기는 역순이므로 마이그레이션은 그대로 두고, 테스트가 나중 단계의 down을 먼저 적용하도록 `rollBackLater` 도우미를 더했다.
 - Ruling: 009 저장소 테스트는 `recognition_store_test.go`(이미 450줄) 대신 새 파일 `server/sqlstore/recognition_card_store_test.go`에 둔다 — 파일 크기와 기능 구분 — 틀려도 비용은 파일 위치뿐이다.
+
+## T003 칭찬 저장소 메서드
+
+- RED: 새 테스트 5개(`TestRecognitionStoresBadgeAndMissingPost`, `TestRecognitionPosts`, `TestCosigns`, `TestUpdateRecognitionContent`, `TestCancelRecognitionTakesBackItsBadgesOnly`)가 `BadgeID`·`MarkRecognitionPostMissing` 등 미정의로 컴파일 실패.
+- GREEN: `Recognition`에 `BadgeID`·`PostMissingAt`, 새 파일 `server/sqlstore/recognition_card_store.go`에 기록·동참·수정·취소 메서드. `go test ./server/...` 통과.
+- REFACTOR: `CreateRecognition`과 `UpdateRecognitionContent`가 가치 검사(`checkUsableValue`, `FOR SHARE`)를 함께 쓴다.
+- 동참 추가는 칭찬이 없으면 `ErrRecognitionNotFound`다(취소와 겹친 동참, spec Edge Cases).
