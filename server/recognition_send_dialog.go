@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
 
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
@@ -16,9 +18,11 @@ const (
 	recognitionDialogCallbackID     = "rr_send"
 	dialogPathRecognitionSend       = "/recognition/send"
 	dialogPathRecognitionRecipients = "/recognition/recipients"
+	dialogPathRecognitionBadges     = "/recognition/badges"
 
 	dialogFieldVisibility  = "visibility"
 	dialogFieldDestination = "destination"
+	dialogFieldBadge       = "badge"
 )
 
 // recognitionDialogState travels through the client with the dialog, so it is checked again
@@ -116,6 +120,19 @@ func (p *Plugin) recognitionDialog(sender *model.User, teamID, channelID string,
 		},
 		HelpText: tr("badges.server.rr.dialog.visibility_private_help"),
 	})
+
+	if len(p.grantableBadges(sender)) > 0 {
+		elements = append(elements, model.DialogElement{
+			DisplayName:   tr("badges.server.rr.dialog.badge"),
+			Name:          dialogFieldBadge,
+			Type:          "select",
+			DataSource:    "dynamic",
+			DataSourceURL: "/plugins/" + manifest.Id + DialogPath + dialogPathRecognitionBadges,
+			Optional:      true,
+			Placeholder:   tr("badges.server.rr.dialog.badge_placeholder"),
+			HelpText:      tr("badges.server.rr.dialog.badge_help"),
+		})
+	}
 
 	if p.canChooseDestination(teamID, sender.Id, channelID) {
 		org := p.recognitionChannel(teamID)
@@ -339,5 +356,63 @@ func (p *Plugin) dialogRecognitionRecipients(w http.ResponseWriter, r *http.Requ
 			continue
 		}
 		items = append(items, model.DialogSelectOption{Text: lookupText(u), Value: u.Username})
+	}
+}
+
+// grantableBadges lists the badges the user may give (the badge plugin's own grant rules).
+func (p *Plugin) grantableBadges(user *model.User) []*badgesmodel.Badge {
+	badges, err := p.filterGrantBadges(user)
+	if err != nil {
+		p.mm.Log.Warn("Failed to list the badges a user may give", "user_id", user.Id, "error", err.Error())
+		return nil
+	}
+	return badges
+}
+
+// badgeOptionText labels a badge in the badge search: ":emoji: name" for emoji badges.
+func badgeOptionText(b *badgesmodel.Badge) string {
+	if b.ImageType == badgesmodel.ImageTypeEmoji && b.Image != "" {
+		return ":" + b.Image + ": " + b.Name
+	}
+	return b.Name
+}
+
+// dialogRecognitionBadges answers the badge search of the dialog: badges the requester may
+// give whose name contains the query, by name, at most maxLookupResults.
+func (p *Plugin) dialogRecognitionBadges(w http.ResponseWriter, r *http.Request, userID string) {
+	items := []model.DialogSelectOption{}
+	defer func() {
+		writeRecognitionJSON(w, http.StatusOK, model.LookupDialogResponse{Items: items})
+	}()
+
+	var req model.SubmitDialogRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return
+	}
+	var state recognitionDialogState
+	if err := json.Unmarshal([]byte(req.State), &state); err != nil || state.TeamID == "" {
+		return
+	}
+	requester, err := p.mm.User.Get(userID)
+	if err != nil || requester.IsGuest() || !p.canTakePart(state.TeamID, requester) {
+		return
+	}
+
+	query, _ := req.Submission["query"].(string)
+	query = strings.ToLower(strings.TrimSpace(query))
+	badges := []*badgesmodel.Badge{}
+	for _, b := range p.grantableBadges(requester) {
+		if strings.Contains(strings.ToLower(b.Name), query) {
+			badges = append(badges, b)
+		}
+	}
+	sort.SliceStable(badges, func(i, j int) bool {
+		return strings.ToLower(badges[i].Name) < strings.ToLower(badges[j].Name)
+	})
+	for _, b := range badges {
+		if len(items) == maxLookupResults {
+			break
+		}
+		items = append(items, model.DialogSelectOption{Text: badgeOptionText(b), Value: string(b.ID)})
 	}
 }

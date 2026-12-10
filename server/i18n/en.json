@@ -894,5 +894,17 @@
     {
         "id": "badges.server.rr.post.badge",
         "translation": "🏅 Badge: %s"
+    },
+    {
+        "id": "badges.server.rr.dialog.badge",
+        "translation": "Badge"
+    },
+    {
+        "id": "badges.server.rr.dialog.badge_help",
+        "translation": "Only for recognitions posted in a channel. Every recipient gets it."
+    },
+    {
+        "id": "badges.server.rr.dialog.badge_placeholder",
+        "translation": "Search badges by name"
     }
 ]

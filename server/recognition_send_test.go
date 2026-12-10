@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -36,6 +37,9 @@ func newSendEnv(t *testing.T) *sendEnv {
 	env.addTeamUser(sdGuest, "guest", "ko", func(u *model.User) { u.Roles = model.SystemGuestRoleId })
 	env.addTeamUser(sdInactive, "gone", "ko", func(u *model.User) { u.DeleteAt = 5 })
 	env.missingUsername("nobody")
+	// No badges unless a test gives some (009 badge field).
+	env.store.getRawBadges = func() ([]*badgesmodel.Badge, error) { return nil, nil }
+	env.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) { return nil, nil }
 	return env
 }
 

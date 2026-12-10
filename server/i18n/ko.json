@@ -894,5 +894,17 @@
     {
         "id": "badges.server.rr.post.badge",
         "translation": "🏅 배지: %s"
+    },
+    {
+        "id": "badges.server.rr.dialog.badge",
+        "translation": "배지"
+    },
+    {
+        "id": "badges.server.rr.dialog.badge_help",
+        "translation": "채널에 공개하는 칭찬에만 붙어요. 받는 사람 모두가 받아요."
+    },
+    {
+        "id": "badges.server.rr.dialog.badge_placeholder",
+        "translation": "배지 이름으로 찾기"
     }
 ]

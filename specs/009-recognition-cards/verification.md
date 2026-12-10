@@ -107,3 +107,9 @@
 
 - RED: `cancel_confirm.test.tsx`가 `./cancel_confirm` 없음으로 실패하고, `card_view.test.tsx`의 보낸 사람 조작 2건과 `recognition_card.test.tsx`의 연결 1건이 실패.
 - GREEN: `cancel_confirm.tsx`(포커스는 "그대로 두기", Esc는 닫기, 요청 중 두 번째 누름 무시, `409`는 "15분이 지나…", 그 밖은 일반 오류 문구). `card_view.tsx`는 보낸 사람이고 `editable_until` 전일 때만 "수정"·"취소"를 보이고 기한에 타이머로 숨기며, 확인 줄이 아래줄을 대신하고 닫으면 포커스가 "취소"로 돌아간다. 컨테이너의 "수정"은 카드 채널에서 `/kudos --edit <id>`를 실행하고 "취소"는 `cancelRecognition`을 부른다. 위험 동작은 글자로 말하고 색은 보조다. ko·en `rr.card.edit`·`cancel*` 7개. 웹앱 jest 95건, `tsc --noEmit`·`eslint --quiet` 통과.
+
+## T017 배지 칸과 검색
+
+- RED: 새 테스트 3개가 `dialogPathRecognitionBadges` 미정의로 컴파일 실패.
+- GREEN: 보낸 사람이 줄 수 있는 배지(`filterGrantBadges`)가 있을 때만 공개 범위 다음에 `badge` 칸(동적 select, 선택, 하나). 검색 `/dialog/recognition/badges`는 이름에 질의가 들어간 배지를 이름순 20개까지 `:emoji: 이름`으로 돌려주고, 게스트·팀 비멤버에게는 빈 목록. 경로는 `server/api.go`에 1줄. ko·en 키 3개. `go test ./server/...` 통과.
+- 테스트 도우미: `newSendEnv`의 가짜 저장소가 기본으로 배지·종류 0개를 돌려준다(008 다이얼로그 테스트는 그대로 통과).

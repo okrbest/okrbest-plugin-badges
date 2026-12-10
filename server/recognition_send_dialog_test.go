@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -437,4 +438,75 @@ func TestRecognitionDialogCancelDoesNothing(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Empty(t, f.store.recognitions)
+}
+
+// giveBadges sets up badges: everyone may grant the "open" type, nobody the "closed" one.
+func (e *sendEnv) giveBadges(badges ...*badgesmodel.Badge) {
+	e.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) {
+		return badgesmodel.BadgeTypeList{
+			{ID: "open", CanGrant: badgesmodel.PermissionScheme{Everyone: true}},
+			{ID: "closed"},
+		}, nil
+	}
+	e.store.getRawBadges = func() ([]*badgesmodel.Badge, error) { return badges, nil }
+}
+
+func TestRecognitionDialogBadgeField(t *testing.T) {
+	env := newSendEnv(t)
+	env.channelAccess(chPublic, rrMember, true, true)
+
+	d := env.p.recognitionDialog(env.user(t, rrMember), rrTeam, chPublic, dialogPrefill{})
+	require.Equal(t, []string{"recipients", "message", "visibility"}, elementNames(d), "no badge to give, no field")
+
+	env.giveBadges(&badgesmodel.Badge{ID: "b1", Name: "위기 해결사", Type: "open"})
+	d = env.p.recognitionDialog(env.user(t, rrMember), rrTeam, chPublic, dialogPrefill{})
+	require.Equal(t, []string{"recipients", "message", "visibility", "badge"}, elementNames(d), "right after visibility")
+	badge := element(t, d, "badge")
+	require.Equal(t, "select", badge.Type)
+	require.Equal(t, "dynamic", badge.DataSource)
+	require.Equal(t, "/plugins/com.okrbest.badges/dialog/recognition/badges", badge.DataSourceURL)
+	require.False(t, badge.MultiSelect)
+	require.True(t, badge.Optional)
+	require.Equal(t, "채널에 공개하는 칭찬에만 붙어요. 받는 사람 모두가 받아요.", badge.HelpText)
+	require.NoError(t, (&model.OpenDialogRequest{TriggerId: "t", URL: "http://x", Dialog: d}).IsValid())
+
+	env.giveBadges(&badgesmodel.Badge{ID: "b2", Name: "닫힌 배지", Type: "closed"})
+	d = env.p.recognitionDialog(env.user(t, rrMember), rrTeam, chPublic, dialogPrefill{})
+	require.NotContains(t, elementNames(d), "badge", "only badges the sender may give count")
+}
+
+func TestRecognitionBadgeLookup(t *testing.T) {
+	env := newSendEnv(t)
+	env.giveBadges(
+		&badgesmodel.Badge{ID: "b1", Name: "Zeta 해결사", Image: "rescue", ImageType: badgesmodel.ImageTypeEmoji, Type: "open"},
+		&badgesmodel.Badge{ID: "b2", Name: "alpha 배지", Image: "https://x/a.png", ImageType: badgesmodel.ImageTypeAbsoluteURL, Type: "open"},
+		&badgesmodel.Badge{ID: "b3", Name: "Alpha 닫힘", Type: "closed"},
+		&badgesmodel.Badge{ID: "b4", Name: "주도성", Type: "open"},
+	)
+	lookup := func(userID, query string) []model.DialogSelectOption {
+		return lookupItems(t, env.postDialog(t, dialogPathRecognitionBadges, userID, model.SubmitDialogRequest{
+			State: lookupState(rrTeam), Submission: map[string]any{"query": query},
+		}))
+	}
+
+	require.Equal(t, []model.DialogSelectOption{
+		{Text: "alpha 배지", Value: "b2"},
+		{Text: ":rescue: Zeta 해결사", Value: "b1"},
+		{Text: "주도성", Value: "b4"},
+	}, lookup(rrMember, ""), "by name, only badges the sender may give")
+	require.Equal(t, []model.DialogSelectOption{{Text: "alpha 배지", Value: "b2"}}, lookup(rrMember, " ALP "))
+	require.Empty(t, lookup(sdGuest, ""))
+	require.Empty(t, lookup(rrOutsider, ""))
+}
+
+func TestRecognitionBadgeLookupLimitsResults(t *testing.T) {
+	env := newSendEnv(t)
+	many := []*badgesmodel.Badge{}
+	for i := 0; i < 25; i++ {
+		many = append(many, &badgesmodel.Badge{ID: badgesmodel.BadgeID(fmt.Sprintf("b%02d", i)), Name: fmt.Sprintf("badge %02d", i), Type: "open"})
+	}
+	env.giveBadges(many...)
+	items := lookupItems(t, env.postDialog(t, dialogPathRecognitionBadges, rrMember, model.SubmitDialogRequest{State: lookupState(rrTeam)}))
+	require.Len(t, items, 20)
+	require.Equal(t, "badge 00", items[0].Text)
 }
