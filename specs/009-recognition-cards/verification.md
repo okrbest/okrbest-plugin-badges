@@ -96,3 +96,9 @@
 
 - RED: `TestCancelRecognition*` 4개가 경로 없음(`404`)으로 실패.
 - GREEN: `DELETE /recognitions/{id}`. 뮤텍스 안에서 보임 → 보낸 사람(`403 rr.recognitions.not_sender`) → 15분(`409 rr.recognitions.edit_window_closed`) 순으로 검사하고, 기록된 게시물 목록(기록 없는 008 카드 게시물 포함)을 읽은 뒤 저장소 취소(배지 보유·칭찬, T003)를 먼저 하고 게시물을 하나씩 지운다. 실패한 삭제는 기록하고 계속한다. 이벤트는 보내지 않는다. 채널 멤버십 API는 부르지 않는다(목에 없어 부르면 실패). 오류 키 2개와 ko·en 문구(키 개수 검사 17). `go test ./server/...` 통과.
+
+## T015 수정 명령과 다이얼로그
+
+- RED: `server/recognition_card_dialog_test.go`가 `recognitionEditState` 등 미정의로 컴파일 실패.
+- GREEN: `server/recognition_card_dialog.go`. `/kudos --edit <id>`(첫 인자일 때만, `recognition_send_command.go`에 분기 4줄)는 ID 없음·형식 오류에 `edit.usage`, 보이지 않음·보낸 사람 아님·15분 지남에 각 안내. 다이얼로그 `rr_edit`는 메시지 기본값, 가치 선택지(사용 중 + 이미 붙은 사용 안 함), 안내의 기한은 보낸 사람 시간대(`15:04`). 제출은 뮤텍스 안에서 모두 다시 검사하고 저장 뒤 카드 게시물 `message`를 다시 만들어(배지 줄 `badges.server.rr.post.badge` 포함) 고치고 이벤트 1회. 알림 DM·답글은 고치지 않는다. 제출 경로는 `server/api.go`에 1줄. ko·en 키 8개. `go test ./server/...` 통과.
+- 테스트 바로잡기: "`--edit`가 첫 인자가 아님" 사례는 긴 ID를 메시지로 읽어 실제로 보내 버려 목에 없는 호출이 났다. 짧은 인자로 바꿔 입력 오류 경로를 확인한다.

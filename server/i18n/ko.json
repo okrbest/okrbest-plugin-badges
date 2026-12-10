@@ -862,5 +862,37 @@
     {
         "id": "badges.server.rr.not_sender",
         "translation": "보낸 사람만 고치거나 취소할 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.edit.introduction",
+        "translation": "메시지와 가치만 고칠 수 있어요. %s까지 고칠 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.edit.not_found",
+        "translation": "고칠 칭찬을 찾을 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.edit.not_sender",
+        "translation": "보낸 사람만 칭찬을 고칠 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.edit.submit",
+        "translation": "고치기"
+    },
+    {
+        "id": "badges.server.rr.edit.title",
+        "translation": "칭찬 고치기"
+    },
+    {
+        "id": "badges.server.rr.edit.usage",
+        "translation": "고칠 칭찬은 카드의 \"수정\"으로 골라 주세요."
+    },
+    {
+        "id": "badges.server.rr.edit.window_closed",
+        "translation": "보낸 지 15분이 지나 고칠 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.post.badge",
+        "translation": "🏅 배지: %s"
     }
 ]

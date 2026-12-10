@@ -862,5 +862,37 @@
     {
         "id": "badges.server.rr.not_sender",
         "translation": "Only the sender can edit or cancel it."
+    },
+    {
+        "id": "badges.server.rr.edit.introduction",
+        "translation": "You can change the message and values only. You can edit until %s."
+    },
+    {
+        "id": "badges.server.rr.edit.not_found",
+        "translation": "The recognition to edit was not found."
+    },
+    {
+        "id": "badges.server.rr.edit.not_sender",
+        "translation": "Only the sender can edit a recognition."
+    },
+    {
+        "id": "badges.server.rr.edit.submit",
+        "translation": "Save"
+    },
+    {
+        "id": "badges.server.rr.edit.title",
+        "translation": "Edit recognition"
+    },
+    {
+        "id": "badges.server.rr.edit.usage",
+        "translation": "Choose the recognition to edit with Edit on its card."
+    },
+    {
+        "id": "badges.server.rr.edit.window_closed",
+        "translation": "More than 15 minutes have passed since sending, so it can no longer be edited."
+    },
+    {
+        "id": "badges.server.rr.post.badge",
+        "translation": "🏅 Badge: %s"
     }
 ]

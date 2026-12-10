@@ -211,6 +211,15 @@ func (m *memCardStore) GetCosignSummary(recognitionID string) (*sqlstore.CosignS
 	return s, nil
 }
 
+func (m *memCardStore) UpdateRecognitionContent(id, message string, valueIDs []string) error {
+	r, ok := m.recognitions[id]
+	if !ok {
+		return sqlstore.ErrRecognitionNotFound
+	}
+	r.Message, r.ValueIDs = message, append([]string(nil), valueIDs...)
+	return nil
+}
+
 func (m *memCardStore) CancelRecognition(id string) error {
 	if m.onCancel != nil {
 		m.onCancel(id)
