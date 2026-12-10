@@ -197,7 +197,7 @@ description: "010 칭찬 패널 실행 태스크"
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [X] T021 [P] 웹앱 i18n 키 일치를 확인한다. `webapp/i18n/{ko,en}.json`의 `rr.panel.*` 키가 [contracts/ui.md](contracts/ui.md) "문구 키"와 같고 짝을 이루는지 기존 키 일치 테스트로 확인한다. 쓰지 않게 된 기존 키(`SidebarRight.title` 등)는 원본 동기화를 위해 남긴다(research R10). 커밋이 필요하면: `chore(i18n): check recognition panel messages`.
-- [ ] T022 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`를 기준선과 비교한다(새 실패 0). quickstart 1~4절의 결과를 적는다.
+- [X] T022 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`를 기준선과 비교한다(새 실패 0). quickstart 1~4절의 결과를 적는다.
 - [ ] T023 독립 코드 리뷰를 받고 중요 지적을 해결한다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan의 리뷰 중점을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [ ] T024 web-design-guidelines로 `webapp/src/components/recognition_panel/`, 바뀐 `webapp/src/components/recognition_card/card_view.tsx`·`recognition_card.scss`, 관련 공통 컴포넌트(`components/utils/emoji`, `components/utils/badge_image`)를 검토한다. 결과와 미검증 항목을 verification.md에 적고, 중요한 지적은 테스트부터 고친다.
 - [ ] T025 로컬 12.2 서버에서 `specs/010-recognition-panel/quickstart.md` 5절을 실행하고 `specs/010-recognition-panel/verification.md`에 기록한다. 두 브라우저로 SC-001~SC-010을 확인하고 응답 시간(SC-005)과 갱신 시간(SC-007)을 잰다. 모바일은 확인 여부를 적는다. plan의 멈춤 조건에 걸리면 멈추고 사용자에게 알린다. 끝나면 시험 팀·계정·데이터를 지운다.
