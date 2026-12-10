@@ -97,8 +97,26 @@
     }
 }
 
+// The item's context line: where the recognition lives (a link) at the left, when at the right.
+.RecognitionPanel__where {
+    overflow: hidden;
+    min-width: 0;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+a.RecognitionPanel__where {
+    color: var(--link-color);
+}
+
+.RecognitionPanel__when {
+    flex: none;
+}
+
 .RecognitionPanel__tab:focus-visible,
-.RecognitionPanel__compose:focus-visible {
+.RecognitionPanel__compose:focus-visible,
+a.RecognitionPanel__where:focus-visible {
     outline: 2px solid var(--button-bg);
     outline-offset: 2px;
 }
