@@ -208,7 +208,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `server/recognition_card_hooks_test.go`에 테스트를 쓴다: 카드 형식이 아닌 게시물은 통과, `message`·형식·`rr_recognition_id`가 같으면 통과(고정), 허용 표에 있는 `message`면 통과, 그 밖에는 거절(`badges.server.rr.post.edit_refused`, 서버 기본 언어). 플러그인의 카드 수정(T015·T021)이 표에 넣고 끝나면 빼는지도 확인한다([research.md R3](research.md)). RED를 본다.
   - `server/recognition_card_hooks.go`를 만들고 `server/plugin.go`에 훅 메서드를 위임하는 몇 줄을 더한다. 카드 수정 코드가 허용 표를 쓰도록 고친다. ko·en 키를 더한다.
   - 커밋: `feat(server): refuse host edits of recognition cards`.
-- [ ] T024 [US5] `MessageHasBeenDeleted`를 TDD로 만든다.
+- [X] T024 [US5] `MessageHasBeenDeleted`를 TDD로 만든다.
   - 먼저 테스트를 쓴다: 공개 카드가 15분 안에 지워지면 그 카드를 건너뛰고 취소(T014)한다. 15분 뒤면 `Recognition.post_missing_at`([data-model.md](data-model.md))을 채우고 다른 게시물·배지는 남긴다. 칭찬이 이미 없으면 무동작이다(취소가 부른 삭제). 다른 연결 게시물(답글, DM, 감사 카드, 사본)이 지워지면 기록 행만 지운다. `rr_recognition_id`가 없는 게시물은 무시한다. 모두 칭찬별 뮤텍스 안에서 한다. RED를 본다.
   - `server/recognition_card_hooks.go`와 `server/plugin.go`를 고친다.
   - 커밋: `feat(server): follow host deletion of recognition cards`.
