@@ -26,6 +26,23 @@ function usedKeys(): string[] {
     return [...found].sort();
 }
 
+// The recognition panel's keys (specs/010-recognition-panel/contracts/ui.md "문구 키").
+const panelKeys = ['title', 'open', 'tabs_label', 'tab_all', 'tab_received', 'tab_sent', 'tab_badges', 'compose', 'more', 'loading', 'load_failed', 'retry',
+    'empty_all', 'empty_all_hint', 'empty_received', 'empty_received_hint', 'empty_sent', 'empty_sent_hint', 'thank_you', 'unknown_channel', 'list_label'].
+    map((k) => `rr.panel.${k}`).sort();
+
+// Any 'rr.panel.*' literal in the panel's code, wherever it is written.
+function panelKeysInCode(): string[] {
+    const dir = path.join(__dirname, '../recognition_panel');
+    const found = new Set<string>();
+    for (const f of fs.readdirSync(dir).filter((name) => (/\.tsx?$/).test(name) && !(/\.test\.tsx?$/).test(name))) {
+        for (const match of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/'(rr\.panel\.[a-z0-9_]+)'/g)) {
+            found.add(match[1]);
+        }
+    }
+    return [...found].sort();
+}
+
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 
 describe('recognition messages', () => {
@@ -42,6 +59,13 @@ describe('recognition messages', () => {
         expect(used.length).toBeGreaterThan(20);
         expect(used.filter((k) => !(k in ko))).toEqual([]);
         expect(used.filter((k) => !(k in en))).toEqual([]);
+    });
+
+    test('the panel has exactly the keys of its contract, in both catalogs, all used', () => {
+        const inCatalog = (catalog: Record<string, string>) => Object.keys(catalog).filter((k) => k.startsWith('rr.panel.')).sort();
+        expect(inCatalog(ko)).toEqual(panelKeys);
+        expect(inCatalog(en)).toEqual(panelKeys);
+        expect(panelKeysInCode()).toEqual(panelKeys);
     });
 
     test('English uses only placeholders the Korean text also has', () => {
