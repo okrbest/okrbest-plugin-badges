@@ -117,9 +117,11 @@
     align-items: center;
     gap: var(--okr-space-3, 12px);
 
+    // Names and descriptions are typed by people; a long unbroken word wraps instead of overflowing.
     > div {
         flex: 1 1 auto;
         min-width: 0;
+        overflow-wrap: anywhere;
     }
 }
 
@@ -178,7 +180,7 @@
         color: rgba(var(--center-channel-color-rgb), 0.64);
         font-size: 16px; // icon
         line-height: 16px; // icon
-        transition: background-color var(--okr-anim-fast, 80ms) linear;
+        transition: background-color var(--okr-anim-fast, 80ms) linear, color var(--okr-anim-fast, 80ms) linear;
 
         &:hover {
             background: rgba(var(--center-channel-color-rgb), 0.08);

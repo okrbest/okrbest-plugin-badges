@@ -73,7 +73,7 @@
 | `token-fallback` | OKR.BEST 토큰에 대체 값이 없거나 기준 값과 다름 |
 | `theme-rgb` | 트리플이 아닌 테마 변수를 투명도 색에 씀 |
 | `border-opacity`, `shadow-hairline` | 등록 밖 테두리 불투명도, 헤어라인 없는 그림자 |
-| `transition` | 80·160ms·모션 토큰 밖 시간, `transition: all` |
+| `transition` | 세부 속성까지 80·160ms·모션 토큰 밖 시간, 속성 `all` |
 
 허용 값 중 쓰임새로만 판정할 수 있는 것은 그 줄 주석의 첫 단어로 표시한다. 표시 뒤에 이유를 쓸 수 있다.
 

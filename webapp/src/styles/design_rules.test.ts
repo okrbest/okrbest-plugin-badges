@@ -148,6 +148,38 @@ describe('checkScss', () => {
         ].join('\n'))).toEqual([]);
     });
 
+    test('a // inside url() is not a comment, so the next declaration is still read', () => {
+        expect(rulesOf(block('    background: url(http://x/a.png);\n    font-size: 11px;'))).toEqual(['font-size']);
+        expect(rulesOf(block('    background: url(//cdn/a.png); font-size: 11px;'))).toEqual(['font-size']);
+    });
+
+    test('a semicolon inside a string or a one-line at-rule does not swallow a declaration', () => {
+        expect(rulesOf(block('    content: \'a;b\';\n    font-size: 11px;'))).toEqual(['font-size']);
+        expect(rulesOf(block('    @include x; font-size: 11px;'))).toEqual(['font-size']);
+        expect(rulesOf(block('    $g: 4px; font-size: 11px;'))).toEqual(['font-size']);
+    });
+
+    test('a /* inside a line comment does not blank the lines below it', () => {
+        expect(rulesOf(block('    gap: 4px; // see a/*.scss\n    font-size: 11px;\n    /* x */'))).toEqual(['font-size']);
+    });
+
+    test('token-fallback: an --okr- token nested in another fallback is checked', () => {
+        expect(rulesOf(block('    padding: var(--x, var(--okr-space-2));'))).toEqual(['token-fallback']);
+        expect(rulesOf(block('    padding: var(--x, var(--okr-space-2, 8px));'))).toEqual([]);
+    });
+
+    test('shadow-hairline: spacing after commas does not matter', () => {
+        expect(rulesOf(block('    box-shadow: 0 0 0 1px rgba(var(--center-channel-color-rgb),0.13), 0 8px 24px rgba(0,0,0,0.12);'))).toEqual([]);
+    });
+
+    test('transition: the longhand properties are checked too', () => {
+        expect(rulesOf(block('    transition-property: all;'))).toEqual(['transition']);
+        expect(rulesOf(block('    transition-delay: 2s;'))).toEqual(['transition']);
+        expect(rulesOf(block('    animation-delay: 2s;'))).toEqual(['transition']);
+        expect(rulesOf(block('    transition-property: background-color, color;'))).toEqual([]);
+        expect(rulesOf(block('    transition-timing-function: var(--okr-ease-out, cubic-bezier(0.36, 0.19, 0.29, 1));'))).toEqual([]);
+    });
+
     test('reads the last declaration of a block that has no semicolon', () => {
         expect(rulesOf('.A {\n    p {\n        margin: 3px\n    }\n}\n')).toEqual(['spacing']);
     });

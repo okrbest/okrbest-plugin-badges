@@ -8,7 +8,7 @@
 |---|---|
 | `.AllBadges`, `.UserBadges`, `.BadgeDetails` | 패딩 16 |
 | 위 화면의 `> div > b`(제목) | block, 15/22, 700, 아래 여백 12 |
-| `.AllBadgesRow`, `.UserBadgesRow` | flex, 가운데 정렬, gap 12, 패딩 8 12, 아래 여백 8, 테두리 1px 0.12, 모서리 6. 글 묶음은 남은 폭을 채우고 줄어들 수 있음 |
+| `.AllBadgesRow`, `.UserBadgesRow` | flex, 가운데 정렬, gap 12, 패딩 8 12, 아래 여백 8, 테두리 1px 0.12, 모서리 6. 글 묶음은 남은 폭을 채우고 줄어들 수 있으며, 띄어쓰기 없는 긴 낱말도 칸 안에서 줄을 바꿈(`overflow-wrap: anywhere`) |
 | `.UserRow` | 패딩 8 12, 아래 여백 8, 테두리 1px 0.12, 모서리 6 |
 | 행의 `.badge-icon`, `.user-badge-icon`(누를 수 있는 이미지 링크) | inline-flex, 패딩 4(이미지 32 → 타깃 40), 모서리 8, 손가락 커서. 호버 배경 0.08을 80ms linear로 바꾸고, 움직임 줄이기 때는 전환하지 않음 |
 | `.BadgeDetails .badge-icon` | inline-flex, 패딩 0(누를 수 없음) |
@@ -27,7 +27,7 @@
 | 선택 대상 | 값 |
 |---|---|
 | `#badgePlugin > div > b`(제목) | block, 12/16, 600 |
-| `#showMoreButton` | 24×24, 모서리 8, 왼쪽 여백 8, 배경 `--center-channel-bg`, 글리프 16(`// icon`), 색 0.64. 호버 배경 0.08, 색 0.8. 80ms linear, 움직임 줄이기 때 없음 |
+| `#showMoreButton` | 24×24, 모서리 8, 왼쪽 여백 8, 배경 `--center-channel-bg`, 글리프 16(`// icon`), 색 0.64. 호버 배경 0.08, 색 0.8. 배경과 색을 함께 80ms linear로 바꾸고, 움직임 줄이기 때 없음 |
 | `#grantBadgeButton` | inline-flex, 가운데 정렬, gap 4, 위 여백 4, 패딩 0, 13/18, 600, 색 `--button-bg` |
 | `#grantBadgeButton .fa-plus-circle` | 오른쪽 여백 0, 글리프 14(`// icon`) |
 | 두 버튼 `:focus-visible` | 2px `--button-bg` 외곽선, 간격 2 |

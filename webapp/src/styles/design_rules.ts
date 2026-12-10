@@ -120,10 +120,90 @@ function withoutFunctions(value: string): string {
     return out;
 }
 
+// Blanks out comments, keeping line numbers, and collects each line's `//` comment.
+// A `//` or `/*` inside a string or inside parentheses such as url(//cdn/…) is not a comment.
+function splitComments(source: string): {lines: string[]; comments: string[]} {
+    let code = '';
+    const comments: string[] = [''];
+    let quote = '';
+    let depth = 0;
+    let mode: '' | 'line' | 'block' = '';
+    for (let i = 0; i < source.length; i++) {
+        const ch = source[i];
+        const next = source[i + 1];
+        if (ch === '\n') {
+            comments.push('');
+            if (mode === 'line') {
+                mode = '';
+            }
+            code += ch;
+        } else if (mode === 'line') {
+            comments[comments.length - 1] += ch;
+        } else if (mode === 'block') {
+            if (ch === '*' && next === '/') {
+                mode = '';
+                code += ' ';
+                i++;
+            }
+            code += ' ';
+        } else if (quote) {
+            code += ch;
+            if (ch === '\\') {
+                code += next ?? '';
+                i++;
+            } else if (ch === quote) {
+                quote = '';
+            }
+        } else if (ch === '/' && next === '*') {
+            mode = 'block';
+            code += '  ';
+            i++;
+        } else if (ch === '/' && next === '/' && depth === 0) {
+            mode = 'line';
+            i++;
+        } else {
+            if (ch === '"' || ch === '\'') {
+                quote = ch;
+            } else if (ch === '(') {
+                depth++;
+            } else if (ch === ')') {
+                depth = Math.max(0, depth - 1);
+            } else if (ch === ';' || ch === '{' || ch === '}') {
+                depth = 0;
+            }
+            code += ch;
+        }
+    }
+    return {lines: code.split('\n'), comments};
+}
+
+// Index of the first `;`, `{` or `}` outside a string, or -1.
+function findEnd(text: string): number {
+    let quote = '';
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quote) {
+            if (ch === '\\') {
+                i++;
+            } else if (ch === quote) {
+                quote = '';
+            }
+        } else if (ch === '"' || ch === '\'') {
+            quote = ch;
+        } else if (ch === ';' || ch === '{' || ch === '}') {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// One spelling for values: single spaces, `, ` after commas, none inside parentheses.
+function normalize(value: string): string {
+    return value.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
+}
+
 function readDeclarations(source: string): Declaration[] {
-    // Block comments become blanks so line numbers stay.
-    const text = source.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
-    const lines = text.split('\n');
+    const {lines, comments} = splitComments(source);
     const out: Declaration[] = [];
     let pending: {line: number; parts: string[]; marks: Set<Mark>} | null = null;
 
@@ -139,18 +219,16 @@ function readDeclarations(source: string): Declaration[] {
         pending = null;
     };
 
-    lines.forEach((raw, i) => {
-        const commentAt = raw.indexOf('//');
-        const code = commentAt >= 0 ? raw.slice(0, commentAt) : raw;
-        const comment = commentAt >= 0 ? raw.slice(commentAt + 2) : '';
+    lines.forEach((code, i) => {
+        const comment = comments[i];
         let rest = code;
         while (rest.trim()) {
             if (!pending) {
                 const trimmed = rest.trim();
                 if (!(/^[a-z-]+\s*:/).test(trimmed)) {
                     // A selector, an at-rule, a SCSS variable or a closing brace.
-                    const brace = trimmed.search(/[{}]/);
-                    rest = brace >= 0 ? trimmed.slice(brace + 1) : '';
+                    const end = findEnd(trimmed);
+                    rest = end >= 0 ? trimmed.slice(end + 1) : '';
                     continue;
                 }
 
@@ -162,7 +240,7 @@ function readDeclarations(source: string): Declaration[] {
                 }
                 pending = {line: i + 1, parts: [], marks};
             }
-            const end = rest.search(/[;{}]/);
+            const end = findEnd(rest);
             if (end < 0) {
                 pending!.parts.push(rest);
                 rest = '';
@@ -222,20 +300,34 @@ function spacingOk(d: Declaration) {
     });
 }
 
+// Every var() call in the value, nested ones included, with its fallback if any.
+function varCalls(value: string): Array<{name: string; fallback?: string}> {
+    const calls: Array<{name: string; fallback?: string}> = [];
+    const re = /var\(/g;
+    for (let m = re.exec(value); m; m = re.exec(value)) {
+        let depth = 1;
+        let j = re.lastIndex;
+        for (; j < value.length && depth > 0; j++) {
+            if (value[j] === '(') {
+                depth++;
+            } else if (value[j] === ')') {
+                depth--;
+            }
+        }
+        const [name, ...fallback] = splitTop(value.slice(re.lastIndex, j - 1), ',');
+        calls.push({name: (name ?? '').trim(), fallback: fallback.length ? fallback.join(', ') : undefined});
+    }
+    return calls;
+}
+
 function tokenFallbackOk(d: Declaration) {
-    const re = /var\(\s*(--[a-z0-9-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*))?\)/g;
-    for (let m = re.exec(d.value); m; m = re.exec(d.value)) {
-        const [, name, fallback] = m;
-        const registered = TOKEN_VALUES[name];
+    return varCalls(d.value).every(({name, fallback}) => {
         if (name.startsWith('--okr-') && fallback === undefined) {
             return false;
         }
-        if (registered !== undefined && fallback !== undefined &&
-            fallback.replace(/\s+/g, ' ').trim() !== registered) {
-            return false;
-        }
-    }
-    return true;
+        const registered = TOKEN_VALUES[name];
+        return registered === undefined || fallback === undefined || normalize(fallback) === registered;
+    });
 }
 
 function themeRgbOk(d: Declaration) {
@@ -316,10 +408,10 @@ export function checkScss(source: string, file: string): Violation[] {
         if ((/^(border|outline)/).test(p) && !p.endsWith('radius') && !borderOpacityOk(d)) {
             report('border-opacity');
         }
-        if (p === 'box-shadow' && !['none', 'inherit'].includes(d.value) && !d.value.includes(HAIRLINE)) {
+        if (p === 'box-shadow' && !['none', 'inherit'].includes(d.value) && !normalize(d.value).includes(HAIRLINE)) {
             report('shadow-hairline');
         }
-        if ((/^(transition|animation)(-duration)?$/).test(p) && !transitionOk(d)) {
+        if ((/^(transition|animation)(-[a-z-]+)?$/).test(p) && !transitionOk(d)) {
             report('transition');
         }
     }

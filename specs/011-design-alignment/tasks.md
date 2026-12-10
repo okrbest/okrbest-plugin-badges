@@ -110,9 +110,9 @@ description: "011 디자인 정렬 실행 태스크"
 - [X] T011 품질 게이트를 실행하고 verification.md에 적는다.
   - `go vet`, `make check-style`, `make test`(DB 있음), `make dist`를 기준선과 비교한다(새 실패 0).
   - quickstart 2절의 일부러 실패시키기(실패 확인 뒤 되돌림)와 3절 원본 diff를 적는다.
-- [ ] T012 독립 코드 리뷰를 받는다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan 리뷰 중점을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
-- [ ] T013 web-design-guidelines로 `webapp/src/styles/okrbest_overrides.scss`와 바뀐 스타일 파일, 관련 원본 배지 컴포넌트를 검토한다. 결과와 미검증 항목을 적고, 중요한 지적은 테스트부터 고친다.
-- [ ] T014 로컬 12.2 서버에서 quickstart 5절을 실행하고 verification.md에 적는다(SC-002, SC-004, 카드·패널 계산값 불변, 칭찬 관리 목록). 끝나면 시험 계정·팀·배지를 지운다.
+- [X] T012 독립 코드 리뷰를 받는다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan 리뷰 중점을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
+- [X] T013 web-design-guidelines로 `webapp/src/styles/okrbest_overrides.scss`와 바뀐 스타일 파일, 관련 원본 배지 컴포넌트를 검토한다. 결과와 미검증 항목을 적고, 중요한 지적은 테스트부터 고친다.
+- [X] T014 로컬 12.2 서버에서 quickstart 5절을 실행하고 verification.md에 적는다(SC-002, SC-004, 카드·패널 계산값 불변, 칭찬 관리 목록). 끝나면 시험 계정·팀·배지를 지운다.
 - [ ] T015 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-006별 결과를 verification.md에 적는다.
 - [ ] T016 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree를 정리한다.
 
