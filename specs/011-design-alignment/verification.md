@@ -194,3 +194,9 @@ all_badges.tsx 등 - 제목이 <b> → 알려진 한계
 | SC-004 더 보기 호버 배경 변화 | 충족 | `rgb(255, 255, 255)` → `rgba(29, 28, 29, 0.08)`(T014) |
 | SC-005 기존 검사 새 실패 0, 원본 diff 0 | 충족 | check-style·test·dist 0. `git diff --stat master -- webapp/src/components/rhs webapp/src/components/user_popover server` 출력 없음 |
 | SC-006 문서에서 한 단계 | 충족 | `spec-docs/workflow.md`, `CLAUDE.md`, `AGENTS.md`의 UI 절이 `spec-docs/design.md`와 `npx jest src/styles`를 가리킴 |
+
+## T016 마무리
+
+- finishing-a-development-branch. 마지막 트리에서 `make check-style`, `make test`, `make dist`를 다시 돌려 모두 0으로 끝났다.
+- 사용자 승인(2026-12-10)으로 `011-design-alignment`를 push하고 PR #14를 열었다(base `master`, rebase merge 예정).
+- 남은 일: 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
