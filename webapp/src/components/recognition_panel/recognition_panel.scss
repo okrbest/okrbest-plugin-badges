@@ -30,9 +30,9 @@
     &__tab {
         flex: none;
         height: 28px;
-        padding: 0 10px;
+        padding: 0 10px; // grid-exception: tab side padding (DESIGN.md 3.1)
         border: 0;
-        border-radius: 14px;
+        border-radius: 14px; // pill: height 28
         background: transparent;
         color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 13px;
@@ -78,7 +78,7 @@
 
         // Compass icons carry their own side margins; the gap spaces the star instead.
         .icon {
-            font-size: 16px;
+            font-size: 16px; // icon
 
             &::before {
                 margin: 0;
@@ -199,7 +199,7 @@ a.RecognitionPanel__where:focus-visible {
     border-radius: 8px;
     background: rgba(var(--button-bg-rgb), 0.08);
     color: var(--button-bg);
-    font-size: 20px;
+    font-size: 20px; // icon
 
     .icon::before {
         margin: 0;

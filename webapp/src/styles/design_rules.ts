@@ -26,7 +26,9 @@ type Declaration = {line: number; property: string; value: string; marks: Set<Ma
 
 const TYPE_STEPS = [12, 13, 15, 18, 22, 28];
 const ICON_SIZES = [14, 16, 20, 24];
-const LINE_HEIGHTS = [16, 18, 20, 22, 28, 30];
+
+// 24 is the subtitle step: 18px at a ratio of at least 1.25 (DESIGN.md 4.2).
+const LINE_HEIGHTS = [16, 18, 20, 22, 24, 28, 30];
 const WEIGHTS = ['400', '500', '600', '700', 'inherit'];
 const RADII = [0, 2, 4, 6, 8, 12, 16];
 const GRID_EXCEPTIONS = [6, 10, 14];
@@ -151,11 +153,12 @@ function readDeclarations(source: string): Declaration[] {
                     rest = brace >= 0 ? trimmed.slice(brace + 1) : '';
                     continue;
                 }
+
+                // The mark is the first word of the line comment; a reason may follow it.
                 const marks = new Set<Mark>();
-                for (const word of comment.split(/\s+/)) {
-                    if (word === 'icon' || word === 'pill' || word === 'grid-exception') {
-                        marks.add(word);
-                    }
+                const mark = (/^\s*(icon|pill|grid-exception)\b/).exec(comment);
+                if (mark) {
+                    marks.add(mark[1] as Mark);
                 }
                 pending = {line: i + 1, parts: [], marks};
             }

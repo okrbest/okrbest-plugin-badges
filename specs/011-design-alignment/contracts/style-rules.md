@@ -17,7 +17,7 @@ type Violation = {file: string; line: number; rule: RuleName; text: string};
   - 이름은 `-`와 영소문자로 된 CSS 속성이다.
   - SCSS 변수 `$x:`, 중첩 선택자, `@media`·`@include` 줄은 선언이 아니다.
 - 마지막 선언에 `;`가 없으면 `}`에서 끝낸다.
-- 표시는 선언 첫 줄의 `//` 뒤 단어다. `icon`, `pill`, `grid-exception`이 있다.
+- 표시는 선언 첫 줄 `//` 주석의 첫 단어다. `icon`, `pill`, `grid-exception`이 있다. 표시 뒤에 이유를 이어 쓸 수 있다(`// grid-exception: 메뉴 행`).
 
 ## 규칙
 
@@ -49,7 +49,7 @@ type Violation = {file: string; line: number; rule: RuleName; text: string};
 ### 줄 높이
 
 - 통과하는 값:
-  - 16·18·20·22·28·30px
+  - 16·18·20·22·24·28·30px(24는 18px subtitle의 행간 비율 1.25 이상, DESIGN 4.2)
   - 단위 없는 수
   - `normal`, `inherit`
   - `// icon` 표시가 있을 때 14·16·20·24px

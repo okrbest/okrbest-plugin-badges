@@ -80,7 +80,7 @@
         height: 28px;
         padding: 0 var(--okr-space-3, 12px);
         border: 0;
-        border-radius: 14px;
+        border-radius: 14px; // pill: height 28
         background: transparent;
         color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 13px;
@@ -125,7 +125,6 @@
             height: 16px;
             border-radius: 4px;
             background: rgba(var(--center-channel-color-rgb), 0.08);
-            animation: RecognitionAdmin-pulse 1.2s ease-in-out infinite;
 
             &:nth-child(2) {
                 width: 80%;
@@ -435,10 +434,14 @@
         padding: var(--okr-space-1, 4px) 0;
         overflow-y: auto;
         list-style: none;
-        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+        border: 0;
         border-radius: 8px;
         background: var(--center-channel-bg);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+        // A floating surface: hairline and drop shadow instead of a border (DESIGN.md 6.1, medium).
+        box-shadow:
+            0 0 0 1px rgba(var(--center-channel-color-rgb), 0.13),
+            0 8px 24px rgba(0, 0, 0, 0.12);
 
         &[hidden] {
             display: none;
@@ -450,9 +453,9 @@
         display: flex;
         align-items: baseline;
         gap: var(--okr-space-2, 8px);
-        padding: 6px var(--okr-space-4, 16px);
-        font-size: 14px;
-        line-height: 20px;
+        padding: 6px var(--okr-space-4, 16px); // grid-exception: menu row (DESIGN.md 6.6)
+        font-size: 15px;
+        line-height: 22px;
     }
 
     &__option {
@@ -484,19 +487,9 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        &__skeleton span {
-            animation: none;
-        }
-
         &__tab {
             transition: none;
         }
-    }
-}
-
-@keyframes RecognitionAdmin-pulse {
-    50% {
-        opacity: 0.5;
     }
 }
 

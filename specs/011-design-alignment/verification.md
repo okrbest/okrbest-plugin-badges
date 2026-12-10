@@ -26,3 +26,25 @@
 - RED: `npx jest src/styles/design_rules.test.ts` → `Cannot find module './design_rules'`(테스트 17개 실행 전 실패).
 - GREEN: `webapp/src/styles/design_rules.ts`의 `checkScss` 구현 뒤 17/17 통과. eslint 0, `tsc --noEmit` 0.
 - 변형 확인(테스트가 규칙을 실제로 잡는지): 표시 없는 비그리드 예외를 허용하도록 바꾸면 2개 실패, `--link-color-rgb`를 허용하도록 바꾸면 1개 실패. 되돌렸다.
+
+## T004~T006 저장소 스캔과 칭찬 화면
+
+- RED: `npx jest src/styles/design_scan.test.ts` → 제외 목록 확인은 통과, 스캔은 위반 13건으로 실패.
+  - 표시만 필요한 허용 값 9건: 아이콘 글리프 16·20(`font-size`), 알약 모서리 14(`radius`), 탭 좌우 패딩 10(`spacing`).
+  - 실제 위반 4건(모두 칭찬 관리):
+    - 스켈레톤 맥동 `animation … 1.2s`(DESIGN 5장 500ms 이하)
+    - 떠 있는 목록 `box-shadow`에 헤어라인 없음
+    - 목록 행 `font-size: 14px`
+    - 목록 행 `padding: 6px …`
+  - 규칙이 너무 엄격했던 1건: 18px 섹션 제목의 `line-height: 24px`. DESIGN 4.2 subtitle "18/22+, 행간 비율 1.25 이상"에 맞으므로 규칙에 24를 더했다.
+- 규칙 보완(테스트 먼저):
+  - 표시 뒤에 이유를 쓸 수 있게 표시를 "주석의 첫 단어"로 읽는다.
+  - 줄 높이 24를 허용한다.
+  - 새 테스트 2개가 실패(RED)한 뒤 통과(GREEN)했다.
+  - contracts/style-rules.md도 맞췄다.
+- 고친 것:
+  - 칭찬 관리 스켈레톤은 움직이지 않는 자리 표시로 바꿨다(010 패널과 같은 방식). 맥동 keyframes와 움직임 줄이기 분기도 지웠다.
+  - 떠 있는 목록은 테두리 대신 중형 마감(헤어라인 0.13 + `0 8px 24px`)을 쓴다.
+  - 목록 행은 15/22로 바꾸고, 패딩 6에는 메뉴 행 예외 표시를 달았다.
+  - 칭찬 카드와 칭찬 패널은 표시만 달았다. 값은 그대로다.
+- GREEN: `npx jest src/styles` 19/19. 웹앱 jest 전체 26 suites, 171 tests 통과.
