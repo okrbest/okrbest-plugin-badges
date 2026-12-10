@@ -25,20 +25,20 @@ description: "011 디자인 정렬 실행 태스크"
 
 ## Phase 1: Setup
 
-- [ ] T001 using-git-worktrees로 `.worktrees/011-design-alignment`에 `011-design-alignment`를 체크아웃한다. 그 안에서 `.specify/feature.json`을 다시 만들고 `npm ci --ignore-scripts --legacy-peer-deps`(webapp)를 실행한다. 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`, `make dist`)을 실행해 `specs/011-design-alignment/verification.md`에 종료 코드와 결과를 적는다.
+- [X] T001 using-git-worktrees로 `.worktrees/011-design-alignment`에 `011-design-alignment`를 체크아웃한다. 그 안에서 `.specify/feature.json`을 다시 만들고 `npm ci --ignore-scripts --legacy-peer-deps`(webapp)를 실행한다. 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`, `make dist`)을 실행해 `specs/011-design-alignment/verification.md`에 종료 코드와 결과를 적는다.
 
 ---
 
 ## Phase 2: Foundational (규칙 검사)
 
-- [ ] T002 `webapp/src/styles/design_rules.test.ts`에 [contracts/style-rules.md](contracts/style-rules.md)의 규칙마다 위반 예 하나 이상과 통과 예를 쓴다. 다음도 함께 확인한다.
+- [X] T002 `webapp/src/styles/design_rules.test.ts`에 [contracts/style-rules.md](contracts/style-rules.md)의 규칙마다 위반 예 하나 이상과 통과 예를 쓴다. 다음도 함께 확인한다.
   - 여러 줄 `box-shadow`
   - 선택자 `#id`(hex 아님)
   - 표시(`// icon`, `// pill`, `// grid-exception`)
   - 블록 주석 무시
   - 위반의 줄 번호
   - `design_rules.ts`가 없어서 실패하는 RED를 본다.
-- [ ] T003 `webapp/src/styles/design_rules.ts`에 `checkScss(source, file)`를 구현해 T002를 통과시킨다(GREEN). eslint와 tsc를 통과시킨다. 커밋: `test(webapp): check styles against the design rules`.
+- [X] T003 `webapp/src/styles/design_rules.ts`에 `checkScss(source, file)`를 구현해 T002를 통과시킨다(GREEN). eslint와 tsc를 통과시킨다. 커밋: `test(webapp): check styles against the design rules`.
 - [ ] T004 `webapp/src/styles/design_scan.test.ts`에 `webapp/src` 아래 모든 `.scss`를 읽어 위반 0을 기대하는 테스트를 쓴다.
   - 제외 목록 7개 파일(research R4)이 모두 있는지 확인한다.
   - 실패 메시지는 `파일:줄 규칙 선언` 목록이다.

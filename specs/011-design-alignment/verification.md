@@ -1,0 +1,28 @@
+# Verification: OKR.BEST 디자인 정렬
+
+로컬 서버 주소·소켓·계정·DSN은 이 문서에 쓰지 않는다. 테스트 DB 환경 변수(`BADGES_TEST_POSTGRES_DSN`, `BADGES_TEST_REQUIRE_DB=true`)는 명령줄에만 둔다.
+
+## 실행 방식
+
+- 분류: 전체 결합 흐름. 사용자가 질문 없이 바로 진행하고 배지 화면을 포함하라고 했다(2026-12-10). brainstorming의 질문 단계는 그 결정으로 생략했다.
+- 산출물 커밋: spec `3d9c9ab`, plan `691f996`, tasks `ddf8c6e`. 체크리스트 `checklists/requirements.md` 16/16 통과.
+- 격리: using-git-worktrees. 메인 체크아웃을 `master`로 돌리고 `.worktrees/011-design-alignment`에 `011-design-alignment`를 체크아웃했다. `.specify/feature.json`은 worktree에서 다시 만들었다.
+- 실행: executing-plans로 tasks.md를 순서대로 직접 실행한다. TDD는 test-driven-development를 따른다.
+- UI 스킬: `check-ui-skills.mjs`가 Cursor 스킬 3개 없음을 보고했다. 사용자가 전에 설치하지 않기로 해 프로젝트 사본(`.claude/skills`)으로 진행한다. frontend-design의 미적 방향 단계는 적용하지 않았다(plan "화면 설계": 등록된 기준을 기존 화면에 맞추는 일).
+
+## T001 기준선
+
+환경: Node(`nvm use`), `npm ci --ignore-scripts --legacy-peer-deps`, PostgreSQL 15 컨테이너 `badges-test-pg-011`, golangci-lint(Go bin 경로를 `PATH`에 더해 실행). 기준 커밋 `ddf8c6e`.
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 통과 |
+| `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues |
+| `make test`(DB 있음) | 0 | `server`·`server/i18n`·`server/sqlstore` ok. jest 24 suites, 152 tests 통과 |
+| `make dist` | 0 | 번들 생성 |
+
+## T002~T003 규칙 함수
+
+- RED: `npx jest src/styles/design_rules.test.ts` → `Cannot find module './design_rules'`(테스트 17개 실행 전 실패).
+- GREEN: `webapp/src/styles/design_rules.ts`의 `checkScss` 구현 뒤 17/17 통과. eslint 0, `tsc --noEmit` 0.
+- 변형 확인(테스트가 규칙을 실제로 잡는지): 표시 없는 비그리드 예외를 허용하도록 바꾸면 2개 실패, `--link-color-rgb`를 허용하도록 바꾸면 1개 실패. 되돌렸다.
