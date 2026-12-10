@@ -132,7 +132,7 @@ description: "010 칭찬 패널 실행 태스크"
 
 **Independent Test**: A가 B에게 공개 칭찬과 감사 메시지를 하나씩 보낸다. B의 받은 칭찬, A의 보낸 칭찬에 둘 다 보이는지, 감사 메시지에 표시가 있고 함께 칭찬이 없는지, 제3자 C의 어느 탭에도 감사 메시지가 없는지 본다.
 
-- [ ] T015 [US2] 받은·보낸 탭과 감사 메시지 `post_link`를 `server/recognition_panel.go`에서 TDD로 마무리한다(FR-008·FR-009·FR-015, research R6).
+- [X] T015 [US2] 받은·보낸 탭과 감사 메시지 `post_link`를 `server/recognition_panel.go`에서 TDD로 마무리한다(FR-008·FR-009·FR-015, research R6).
   - 먼저 `server/recognition_panel_test.go`·`server/recognition_panel_api_test.go`에 테스트를 쓴다: `received`·`sent`가 공개 칭찬과 감사 메시지를 함께 돌려준다. 나간 비공개 채널의 칭찬은 빠진다. 감사 메시지의 제3자는 어느 탭에서도 받지 못한다. 감사 메시지의 `channel`은 `null`이다. `post_link`는 받는 사람이면 그 사람의 `private_card`, 보낸 사람이면 `sender_copy` 기록의 퍼머링크이고 기록이 없으면 빈 문자열이다.
   - RED를 본 뒤 `server/recognition_panel.go`를 고친다.
   - 커밋: `feat(server): list received and sent recognitions with thank-you messages`.

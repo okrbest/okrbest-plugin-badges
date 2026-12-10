@@ -131,3 +131,62 @@ func TestRecognitionPanelAllTabPermissions(t *testing.T) {
 	// Another team's list is not theirs to read.
 	requireRecognitionError(t, env.do(http.MethodGet, panelPath(rrOtherTeamID, "all", ""), sdJunho, nil), http.StatusForbidden, "rr.forbidden", "")
 }
+
+// The received and sent tabs hold public recognitions and thank-you messages together; a
+// thank-you message reaches only its sender and recipients, and links to their own copy
+// (FR-008, FR-009, FR-015).
+func TestRecognitionPanelReceivedAndSent(t *testing.T) {
+	env := newCardEnv(t)
+	public := func(id, channelID string, createdAt int64, recipients ...string) *sqlstore.Recognition {
+		r := publicRecognition()
+		r.ID, r.ChannelID, r.CreatedAt, r.RecipientIDs = id, model.NewPointer(channelID), createdAt, recipients
+		r.PostID = model.NewPointer("post" + id[:22])
+		return env.storeRecognition(r)
+	}
+	thanksTo := func(id string, createdAt int64, recipients ...string) *sqlstore.Recognition {
+		r := privateRecognition()
+		r.ID, r.CreatedAt, r.RecipientIDs = id, createdAt, recipients
+		return env.storeRecognition(r)
+	}
+	pub := public("pubaaaaaaaaaaaaaaaaaaaaaaa", chPublic, 5000, sdJunho, sdSora)
+	left := public("leftaaaaaaaaaaaaaaaaaaaaaa", chPrivate, 4000, sdJunho)
+	thanks := thanksTo("thanksaaaaaaaaaaaaaaaaaaa", 6000, sdJunho)
+	bare := thanksTo("bareaaaaaaaaaaaaaaaaaaaaaa", 3000, sdJunho)
+	require.NoError(t, env.store.AddRecognitionPost(thanks.ID, "dmjunhoaaaaaaaaaaaaaaaaaaa", sqlstore.RecognitionPostPrivateCard, sdJunho))
+	require.NoError(t, env.store.AddRecognitionPost(thanks.ID, "dmsenderaaaaaaaaaaaaaaaaaa", sqlstore.RecognitionPostSenderCopy, rrMember))
+
+	for _, u := range []string{sdJunho, sdSora, rrMember} {
+		env.readAccess(chPublic, u, true)
+		env.readAccess(chPrivate, u, u == rrMember) // junho has left the private channel
+		env.publicReadAccess(u, true)
+	}
+	page := func(tab, userID string) []any {
+		rec := env.do(http.MethodGet, panelPath(rrTeam, tab, ""), userID, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decodeJSON(t, rec)["items"].([]any)
+	}
+	ids := func(items []any) []string {
+		out := []string{}
+		for _, i := range items {
+			out = append(out, i.(map[string]any)["id"].(string))
+		}
+		return out
+	}
+
+	received := page("received", sdJunho)
+	require.Equal(t, []string{thanks.ID, pub.ID, bare.ID}, ids(received), "the left private channel drops out")
+	require.Nil(t, received[0].(map[string]any)["channel"])
+	require.Equal(t, "private", received[0].(map[string]any)["visibility"])
+	require.Equal(t, env.p.permalink(rrTeam, "dmjunhoaaaaaaaaaaaaaaaaaaa"), received[0].(map[string]any)["post_link"])
+	require.Equal(t, "", received[2].(map[string]any)["post_link"], "no recorded copy, no link")
+	require.NotNil(t, received[1].(map[string]any)["channel"])
+
+	sent := page("sent", rrMember)
+	require.Equal(t, []string{thanks.ID, pub.ID, left.ID, bare.ID}, ids(sent))
+	require.Equal(t, env.p.permalink(rrTeam, "dmsenderaaaaaaaaaaaaaaaaaa"), sent[0].(map[string]any)["post_link"])
+
+	// 소라 was recognized in public only; the thank-you messages are not theirs in any tab.
+	require.Equal(t, []string{pub.ID}, ids(page("received", sdSora)))
+	require.Empty(t, page("sent", sdSora))
+	require.Equal(t, []string{pub.ID, left.ID}, ids(page("all", rrMember)))
+}
