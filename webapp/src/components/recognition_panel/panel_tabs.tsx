@@ -1,0 +1,82 @@
+import React, {useRef} from 'react';
+import {useIntl} from 'react-intl';
+
+import type {PanelTab} from 'types/general';
+
+const tabs: Array<{tab: PanelTab; id: string; defaultMessage: string}> = [
+    {tab: 'all', id: 'rr.panel.tab_all', defaultMessage: 'All'},
+    {tab: 'received', id: 'rr.panel.tab_received', defaultMessage: 'Received'},
+    {tab: 'sent', id: 'rr.panel.tab_sent', defaultMessage: 'Sent'},
+    {tab: 'badges', id: 'rr.panel.tab_badges', defaultMessage: 'Badges'},
+];
+
+export const tabPanelId = 'rr-panel-tabpanel';
+export const tabId = (tab: PanelTab) => `rr-panel-tab-${tab}`;
+
+type Props = {
+    tab: PanelTab;
+    onSelect: (tab: PanelTab) => void;
+};
+
+// PanelTabs is the WAI-ARIA tab list of the recognition panel. Arrows, Home and End move focus;
+// a click (or Enter, Space) selects, so moving through the tabs does not load each list.
+export function PanelTabs({tab, onSelect}: Props) {
+    const intl = useIntl();
+    const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+
+    const onKeyDown = (e: React.KeyboardEvent) => {
+        const at = buttons.current.findIndex((b) => b === document.activeElement);
+        const last = tabs.length - 1;
+        let next: number;
+        switch (e.key) {
+        case 'ArrowRight':
+            next = at >= last ? 0 : at + 1;
+            break;
+        case 'ArrowLeft':
+            next = at <= 0 ? last : at - 1;
+            break;
+        case 'Home':
+            next = 0;
+            break;
+        case 'End':
+            next = last;
+            break;
+        default:
+            return;
+        }
+        e.preventDefault();
+        buttons.current[next]?.focus();
+    };
+
+    return (
+        <div
+            className='RecognitionPanel__tabs'
+            role='tablist'
+            aria-label={intl.formatMessage({id: 'rr.panel.tabs_label', defaultMessage: 'Recognition views'})}
+            onKeyDown={onKeyDown}
+        >
+            {tabs.map((t, i) => (
+                <button
+                    key={t.tab}
+                    ref={(el) => {
+                        buttons.current[i] = el;
+                    }}
+                    type='button'
+                    role='tab'
+                    id={tabId(t.tab)}
+                    className='RecognitionPanel__tab'
+                    aria-selected={t.tab === tab}
+                    aria-controls={tabPanelId}
+                    tabIndex={t.tab === tab ? 0 : -1}
+                    onClick={() => {
+                        if (t.tab !== tab) {
+                            onSelect(t.tab);
+                        }
+                    }}
+                >
+                    {intl.formatMessage({id: t.id, defaultMessage: t.defaultMessage})}
+                </button>
+            ))}
+        </div>
+    );
+}

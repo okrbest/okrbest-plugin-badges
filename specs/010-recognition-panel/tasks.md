@@ -94,7 +94,7 @@ description: "010 칭찬 패널 실행 태스크"
   - 먼저 `webapp/src/components/recognition_card/card_view.test.tsx`에 테스트를 쓴다: 기본값은 지금과 같은 마크업이다(채널 카드 회귀 없음). `variant="item"`이면 `RecognitionCard--item` 클래스가 붙고 아래줄 시각이 없다. `context`는 머리줄 위에 그려진다.
   - `webapp/src/components/recognition_card/card_view.tsx`와 `recognition_card.scss`를 바꾼다(테두리·모서리 없음, 안쪽 `16px 20px`).
   - 커밋: `feat(webapp): draw recognition cards as panel items`.
-- [ ] T011 패널 뼈대와 등록을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "등록"·"탭"·"머리줄"·"접근성").
+- [X] T011 패널 뼈대와 등록을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "등록"·"탭"·"머리줄"·"접근성").
   - 먼저 `webapp/src/components/recognition_panel/panel.test.tsx`·`panel_tabs.test.tsx`에 테스트를 쓴다: 탭 네 개의 순서와 이름, `aria-selected`, 고른 탭만 `tabIndex=0`, 왼쪽·오른쪽 화살표와 Home·End, 탭을 누르면 `selectPanelTab`(배지는 `setRHSView(RHS_STATE_ALL)`), 고른 탭을 다시 눌러도 아무것도 보내지 않음, 머리줄의 "칭찬하기".
   - `webapp/src/components/recognition_panel/panel.tsx`, `panel_tabs.tsx`, `index.tsx`(redux 연결, `IntlProviderWrapper`), `recognition_panel.scss`(plan "화면 설계"의 탭 알약·머리줄)를 만든다. 목록 탭 내용은 T012 전까지 빈 자리다.
   - `webapp/src/index.tsx`: RHS 등록 대상을 패널로, 제목을 `rr.panel.title`로, `toggleRHS`를 `selectPanelTab('all')` + `toggleRHSPlugin`으로, 채널 헤더 버튼·앱바 문구를 `rr.panel.title`·`rr.panel.open`으로 바꾼다. 토글이 `setRHSView`를 부르지 않는 것을 `webapp/src/components/recognition_panel/register.test.tsx`(또는 기존 등록 테스트 방식)로 확인한다.

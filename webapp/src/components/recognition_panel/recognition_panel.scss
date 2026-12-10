@@ -1,0 +1,104 @@
+// Recognition panel (specs/010-recognition-panel/plan.md "화면 설계"). Host theme variables only.
+
+.RecognitionPanel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--center-channel-bg);
+    color: var(--center-channel-color);
+
+    // Tabs and the compose button share one line; narrow panels scroll the tabs, not the button.
+    &__header {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    }
+
+    &__tabs {
+        display: flex;
+        flex: 1 1 auto;
+        gap: 4px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    &__tab {
+        flex: none;
+        height: 28px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 14px;
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 28px;
+        white-space: nowrap;
+        transition: background-color 80ms linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        // Selected: tinted fill, link color and a heavier weight, so color is not the only cue.
+        &[aria-selected='true'] {
+            background: rgba(var(--button-bg-rgb), 0.08);
+            color: var(--button-bg);
+            font-weight: 700;
+        }
+    }
+
+    // The only filled button of the panel.
+    &__compose {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--button-bg);
+        color: var(--button-color);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 80ms linear;
+
+        // Compass icons carry their own side margins; the gap spaces the star instead.
+        .icon {
+            font-size: 16px;
+
+            &::before {
+                margin: 0;
+            }
+        }
+    }
+
+    // The badge screen keeps its own scrolling, so the body only takes the space left.
+    &__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__tab,
+        &__compose {
+            transition: none;
+        }
+    }
+}
+
+.RecognitionPanel__tab:focus-visible,
+.RecognitionPanel__compose:focus-visible {
+    outline: 2px solid var(--button-bg);
+    outline-offset: 2px;
+}
