@@ -86,3 +86,16 @@
   - 판 올리기 절차와 알려진 한계
 - `spec-docs/workflow.md` "UI 작업"과 `CLAUDE.md`·`AGENTS.md` "UI 작업"에서 참조 문서와 검사 명령을 가리킨다. 두 지침 파일의 UI 절은 같은 내용을 유지한다.
 - `node .specify/scripts/check-workflow-wiring.mjs` → `Workflow wiring OK`.
+
+## T011 품질 게이트
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 통과 |
+| `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues |
+| `make test`(DB 있음) | 0 | `server`·`server/sqlstore`는 서버 코드가 그대로라 같은 입력의 캐시 통과, `server/i18n` 실행 통과. jest 26 suites, 171 tests(기준선 24/152 + 규칙 테스트 2 suites, 19 tests) |
+| `make dist` | 0 | 번들 생성 |
+
+- 기준선 대비 새 실패 0.
+- 일부러 실패시키기: `recognition_card.scss`에 `font-size: 11px;`을 넣고 `npx jest src/styles`를 돌렸다. `components/recognition_card/recognition_card.scss:9 font-size font-size: 11px;`로 실패했다. 되돌린 뒤 작업 트리 변경은 없다.
+- 원본 불변: `git diff --stat master -- webapp/src/components/rhs webapp/src/components/user_popover`의 출력이 없다.
