@@ -123,3 +123,24 @@ quickstart:
 - 알려진 한계(설계대로): 칭찬 채널 비멤버의 열린 패널은 그 채널 항목의 함께 칭찬 변경을 바로 받지 않는다. 변경 이벤트가 채널 범위로 나가기 때문이다. 4초 동안 변화 없음을 확인했다. 패널을 다시 열거나 탭을 바꾸면 반영된다. HANDOFF에 적는다(T027).
 - 스크립트 문제(제품 결함 아님): 처음 실행에서 두 항목이 실패했다. DM 확인은 조건이 뒤집혀 있었고, 봇이 보낸 게시물 중 누른 뒤 쓰이거나 고쳐진 것을 찾도록 고쳤다. 팀 전환은 호스트가 패널을 닫는다는 점을 반영해 다시 열고 확인하도록 고쳤다. 두 항목만 다시 실행해 통과했다.
 - 정리: 시험 팀 두 개와 계정 다섯을 영구 삭제했고 조회 결과 없음을 확인했다. 배지 유형은 편집 대화상자의 삭제로 지웠다(그 유형의 배지도 함께 지워짐). 임시 폴더의 계정 정보 파일도 지웠다. 플러그인 테이블의 칭찬 행은 지운 팀을 가리킨 채 로컬 DB에 남는다. 삭제 API가 없고 로컬 DB에 직접 SQL을 쓰지 않았다.
+
+## T026 수렴 점검 (speckit-converge)
+
+- 방식: spec(FR-001~026, US1~US5 수용 기준, SC-001~011)·plan·tasks(T001~T025)를 지금 코드와 맞춰 봤다. 읽기만 했다. `.specify/extensions.yml`에 converge 훅은 없다.
+- 결과: ✅ 수렴. 남은 일이 없어 tasks.md에 Convergence 단계를 더하지 않았다.
+- 판단: US1 AC10(팀을 바꾸면 그 팀으로 다시 채움)은 호스트가 팀이 바뀔 때 RHS를 닫으므로 다시 열 때 충족된다. 열린 채 팀 id가 바뀌는 경우의 다시 읽기는 코드에 있고 테스트가 확인한다(FR-013, FR-018). 호스트를 바꾸지 않는 한 패널을 연 채로 둘 수 없다.
+- 최신 품질 게이트(HEAD `412cd92`, T023·T024 수정 뒤): `go vet` 0, `make check-style` 0(golangci-lint 0 issues), `make test`(DB 있음) 0(`server`·`server/sqlstore` 같은 입력의 캐시 통과, `server/i18n` 실행 통과, jest 24 suites, 152 tests), `make dist` 0. 기준선 대비 새 실패 0.
+
+| 성공 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 공개 채널 비멤버 보기·함께 칭찬, 게스트 제외 | 통과(게스트는 자동 검사만) | `TestCanReadRecognitionChannel`, `TestPublicChannelOutsiderSeesAndCosigns`, `TestRecognitionPanelAllTabPermissions`. T025 관찰자 확인. 게스트 브라우저 확인은 미검증 |
+| SC-002 권한 표 | 통과 | `TestRecognitionPanelAllTabPermissions`, `TestRecognitionPanelReceivedAndSent`(나간 비공개 채널, 숨김, 게시물 없음, 다른 팀 403 포함) |
+| SC-003 감사 메시지 제3자 0건 | 통과 | `TestRecognitionPanelReceivedAndSent`, T025 제3자 확인 |
+| SC-004 끝까지 내리기 | 통과 | `TestRecognitionPanelAPIPage`(같은 시각 경계 포함), `recognition_list.test.tsx`, T025 199/199 |
+| SC-005 첫 묶음 2초 이내 | 통과 | T025 322~360ms |
+| SC-006 함께 칭찬 결과 | 통과 | `panel_item.test.tsx`, T025 카드 수·봇 DM |
+| SC-007 3초 안에 반영 | 통과 | `TestCancelThankYouMessageTellsThoseInvolved` 등 이벤트 테스트, T025 57~64ms. 칭찬 채널 비멤버는 US5 AC4대로 다시 열 때 반영 |
+| SC-008 배지 화면 | 통과 | `register.test.tsx`, `panel.test.tsx`, T025 배지 탭·팝오버 배지. 채널 헤더 버튼은 등록 테스트로만 확인했고 브라우저에서는 앱바 아이콘으로 확인했다 |
+| SC-009 언어 | 통과 | i18n 키 일치 테스트(T021), T025 영어 계정 |
+| SC-010 키보드 | 통과(밝은 테마) | `panel_tabs.test.tsx`, `recognition_list.test.tsx` 포커스 테스트, T025 키보드. 어두운 테마 대비는 미검증 |
+| SC-011 기존 자동 검사 | 통과 | 위 최신 품질 게이트 |

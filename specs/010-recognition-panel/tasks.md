@@ -201,7 +201,7 @@ description: "010 칭찬 패널 실행 태스크"
 - [X] T023 독립 코드 리뷰를 받고 중요 지적을 해결한다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan의 리뷰 중점을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [X] T024 web-design-guidelines로 `webapp/src/components/recognition_panel/`, 바뀐 `webapp/src/components/recognition_card/card_view.tsx`·`recognition_card.scss`, 관련 공통 컴포넌트(`components/utils/emoji`, `components/utils/badge_image`)를 검토한다. 결과와 미검증 항목을 verification.md에 적고, 중요한 지적은 테스트부터 고친다.
 - [X] T025 로컬 12.2 서버에서 `specs/010-recognition-panel/quickstart.md` 5절을 실행하고 `specs/010-recognition-panel/verification.md`에 기록한다. 두 브라우저로 SC-001~SC-010을 확인하고 응답 시간(SC-005)과 갱신 시간(SC-007)을 잰다. 모바일은 확인 여부를 적는다. plan의 멈춤 조건에 걸리면 멈추고 사용자에게 알린다. 끝나면 시험 팀·계정·데이터를 지운다.
-- [ ] T026 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 남은 일을 tasks.md에 돌린다. SC-001~SC-011별 결과를 verification.md에 대응시킨다.
+- [X] T026 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 남은 일을 tasks.md에 돌린다. SC-001~SC-011별 결과를 verification.md에 대응시킨다.
 - [ ] T027 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(010 상태, 1단계 마무리, 다음 단계로 넘기는 사항: `index.tsx` RHS 등록 교체의 원본 동기화 위험, 이벤트 범위, 팝오버 칭찬 수 미구현), `spec-docs/recognition/03-roadmap.md`. 커밋: `docs(010): record the recognition panel`.
 - [ ] T028 finishing-a-development-branch로 `010-recognition-panel` 브랜치를 마무리하고 결과를 `specs/010-recognition-panel/verification.md`에 적는다. 사용자 승인 뒤 push·PR(rebase merge)을 하고, 병합 뒤 테스트 컨테이너와 worktree를 정리한다.
 
