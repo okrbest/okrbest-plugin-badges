@@ -152,3 +152,9 @@
 
 - RED: 새 테스트 4개가 `MessageHasBeenDeleted` 미정의로 컴파일 실패.
 - GREEN: `recognitionMessageHasBeenDeleted`. `rr_recognition_id`가 없으면 무시하고, 있으면 칭찬별 뮤텍스 안에서 처리한다. 칭찬이 이미 없으면 무동작(취소가 부른 삭제). 공개 칭찬의 카드(`post_id`와 같음)가 15분 안에 지워지면 취소하되 지워진 카드는 건너뛰고, 15분 뒤면 `post_missing_at`을 채우고 기록 행만 지운다(다른 게시물·배지는 남김). 그 밖의 연결 게시물은 기록 행만 지운다. 취소 핵심은 `takeBackRecognition(r, goneID)`로 묶어 API와 훅이 함께 쓴다. `server/plugin.go`에는 위임 메서드. `go test ./server/...` 통과.
+
+## T025 i18n 키 일치와 사용 검사
+
+- 기존 키 일치 테스트: `go test ./server/i18n/`(카탈로그 ko·en 일치) 통과, 웹앱 `recognition_admin/i18n.test.ts` 통과.
+- 추가 점검(일회성 스크립트, 저장소에 두지 않음): 서버 ko·en 차이 0, 웹앱 ko·en 차이 0, 서버 코드가 쓰는 `badges.server.*` 키 중 카탈로그에 없는 것 0, 웹앱 코드가 쓰는 `rr.*` 메시지 키 중 없는 것 0(`rr.internal`은 오류 ID라 해당 없음), `contracts/ui.md`의 `rr.card.*` 키가 모두 있고 쓰이지 않는 `rr.card.*` 키 0.
+- 빠진 키가 없어 코드 변경 없음.
