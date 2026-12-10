@@ -51,7 +51,7 @@ describe('cancel confirmation', () => {
         const first = confirm(() => closed.promise);
         act(() => first.ui.buttonNamed('칭찬 취소')!.click());
         await act(async () => closed.reject(new RecognitionApiError({id: 'rr.recognitions.edit_window_closed', message: '', status_code: 409})));
-        expect(first.ui.container.textContent).toContain('15분이 지나 취소할 수 없어요.');
+        expect(first.ui.container.querySelector('[role="alert"]')!.textContent).toBe('15분이 지나 취소할 수 없어요.');
         first.ui.unmount();
 
         const failed = deferred<void>();

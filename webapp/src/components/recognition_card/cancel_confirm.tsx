@@ -51,7 +51,14 @@ export function CancelConfirm({onCancel, onKeep}: Props) {
             <p className='RecognitionCard__confirmText'>
                 {intl.formatMessage({id: 'rr.card.cancel_confirm', defaultMessage: 'Cancel this recognition? The card, its notices and badges will all go.'})}
             </p>
-            {error && <p className='RecognitionCard__error'>{error}</p>}
+            {error && (
+                <p
+                    className='RecognitionCard__error'
+                    role='alert'
+                >
+                    {error}
+                </p>
+            )}
             <div className='RecognitionCard__actions'>
                 <button
                     ref={keep}

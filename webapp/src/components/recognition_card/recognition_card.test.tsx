@@ -31,7 +31,7 @@ function deferred<T>() {
     return {promise, resolve, reject};
 }
 
-function mount(load: (id: string) => Promise<RecognitionCardState>, run = jest.fn(), cancel = jest.fn(() => Promise.resolve())) {
+function mount(load: (id: string) => Promise<RecognitionCardState>, run = jest.fn(), cancel = jest.fn(() => Promise.resolve()), cosign = jest.fn()) {
     (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
     const container = document.createElement('div');
     const root = createRoot(container);
@@ -46,7 +46,7 @@ function mount(load: (id: string) => Promise<RecognitionCardState>, run = jest.f
                     currentUserId='sora'
                     refresh={refresh}
                     run={run}
-                    client={{getRecognition: load, cosignRecognition: jest.fn(), uncosignRecognition: jest.fn(), cancelRecognition: cancel}}
+                    client={{getRecognition: load, cosignRecognition: cosign, uncosignRecognition: jest.fn(), cancelRecognition: cancel}}
                 />
             </IntlProvider>,
         );
@@ -89,6 +89,14 @@ describe('recognition card container', () => {
         expect(ui.container.querySelector('button')!.textContent).toBe('함께 칭찬 3');
         await act(async () => second.resolve(cardState({cosign_count: 4})));
         expect(ui.container.querySelector('button')!.textContent).toBe('함께 칭찬 4');
+        ui.unmount();
+    });
+
+    test('announces a failed cosign', async () => {
+        const ui = mount(() => Promise.resolve(cardState()), jest.fn(), jest.fn(() => Promise.resolve()), jest.fn(() => Promise.reject(new Error('down'))));
+        await act(async () => {});
+        await act(async () => ui.container.querySelector('button')!.click());
+        expect(ui.container.querySelector('[role="alert"]')!.textContent).toBe('함께 칭찬을 반영하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
         ui.unmount();
     });
 });

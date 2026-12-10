@@ -177,3 +177,11 @@
     font-size: 13px;
     line-height: 20px;
 }
+
+// Keyboard focus only (DESIGN.md §8), as in the recognition admin screens.
+.RecognitionCard__cosignButton:focus-visible,
+.RecognitionCard__textButton:focus-visible,
+.RecognitionCard__source:focus-visible {
+    outline: 2px solid var(--button-bg);
+    outline-offset: 2px;
+}
