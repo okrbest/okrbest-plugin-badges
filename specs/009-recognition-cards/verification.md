@@ -147,3 +147,8 @@
 - RED: `server/recognition_card_hooks_test.go`가 `MessageWillBeUpdated` 미정의로 컴파일 실패.
 - GREEN: `server/recognition_card_hooks.go`의 수정 허용 표(게시물 ID → 바꿀 글, 프로세스 메모리)와 `recognitionMessageWillBeUpdated`. 카드 형식이 아닌 게시물, 글·형식·`rr_recognition_id`가 그대로인 수정(고정 등), 허용 표의 글과 같은 수정만 통과하고 나머지는 서버 기본 언어 `badges.server.rr.post.edit_refused`로 거절한다. `editPostMessage`가 `UpdatePost` 직전에 표에 넣고 끝나면 뺀다(T015·T021의 카드 수정, T009의 DM 수정이 모두 이 길). `server/plugin.go`에는 위임 메서드와 import 1줄. `go test ./server/...` 통과.
 - 문서 정합: research.md R3의 "거절 이유는 수정한 사람의 언어"를 contracts/command.md·tasks.md와 같은 "서버 기본 언어"로 고쳤다(훅이 수정한 사람을 알 수 없음).
+
+## T024 `MessageHasBeenDeleted`
+
+- RED: 새 테스트 4개가 `MessageHasBeenDeleted` 미정의로 컴파일 실패.
+- GREEN: `recognitionMessageHasBeenDeleted`. `rr_recognition_id`가 없으면 무시하고, 있으면 칭찬별 뮤텍스 안에서 처리한다. 칭찬이 이미 없으면 무동작(취소가 부른 삭제). 공개 칭찬의 카드(`post_id`와 같음)가 15분 안에 지워지면 취소하되 지워진 카드는 건너뛰고, 15분 뒤면 `post_missing_at`을 채우고 기록 행만 지운다(다른 게시물·배지는 남김). 그 밖의 연결 게시물은 기록 행만 지운다. 취소 핵심은 `takeBackRecognition(r, goneID)`로 묶어 API와 훅이 함께 쓴다. `server/plugin.go`에는 위임 메서드. `go test ./server/...` 통과.

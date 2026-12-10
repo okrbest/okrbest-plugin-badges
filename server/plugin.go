@@ -40,6 +40,11 @@ func (p *Plugin) MessageWillBeUpdated(_ *plugin.Context, newPost, oldPost *model
 	return p.recognitionMessageWillBeUpdated(newPost, oldPost)
 }
 
+// MessageHasBeenDeleted keeps recognitions in step with deleted recognition posts (009).
+func (p *Plugin) MessageHasBeenDeleted(_ *plugin.Context, post *model.Post) {
+	p.recognitionMessageHasBeenDeleted(post)
+}
+
 func (p *Plugin) OnActivate() error {
 	p.mm = pluginapi.NewClient(p.API, p.Driver)
 	translator, err := i18n.New()

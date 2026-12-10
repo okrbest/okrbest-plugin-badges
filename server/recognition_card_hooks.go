@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // Host edits and deletions of recognition posts (specs/009-recognition-cards/research.md R3, R4).
@@ -50,4 +53,47 @@ func (p *Plugin) recognitionMessageWillBeUpdated(newPost, oldPost *model.Post) (
 		return newPost, ""
 	}
 	return nil, p.serverT()("badges.server.rr.post.edit_refused")
+}
+
+// recognitionMessageHasBeenDeleted follows the host's deletion of a recognition post (R4).
+// Deleting a public card within 15 minutes cancels the recognition; later it only hides it.
+// Any other post of a recognition only leaves its record. A recognition that is gone already,
+// as when the plugin deletes the posts of a cancelled one, needs nothing.
+func (p *Plugin) recognitionMessageHasBeenDeleted(post *model.Post) {
+	id, _ := post.GetProp("rr_recognition_id").(string)
+	if id == "" {
+		return
+	}
+	unlock, err := p.lockRecognition(id)
+	if err != nil {
+		p.mm.Log.Error("Failed to lock a recognition after its post was deleted", "recognition_id", id, "post_id", post.Id, "error", err.Error())
+		return
+	}
+	defer unlock()
+
+	r, err := p.store.GetRecognition(id)
+	if errors.Is(err, sqlstore.ErrRecognitionNotFound) {
+		return
+	}
+	if err != nil {
+		p.mm.Log.Error("Failed to load a recognition after its post was deleted", "recognition_id", id, "post_id", post.Id, "error", err.Error())
+		return
+	}
+
+	if r.Visibility != sqlstore.RecognitionPublic || derefString(r.PostID) != post.Id {
+		p.forgetRecognitionPost(r.ID, post.Id)
+		return
+	}
+	now := model.GetMillis()
+	if withinEditWindow(r, now) {
+		if err := p.takeBackRecognition(r, post.Id); err != nil && !errors.Is(err, sqlstore.ErrRecognitionNotFound) {
+			p.mm.Log.Error("Failed to cancel a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
+		}
+		return
+	}
+	if err := p.store.MarkRecognitionPostMissing(r.ID, now); err != nil {
+		p.mm.Log.Error("Failed to hide a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
+		return
+	}
+	p.forgetRecognitionPost(r.ID, post.Id)
 }

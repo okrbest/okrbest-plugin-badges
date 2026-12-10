@@ -172,22 +172,7 @@ func (p *Plugin) cancelRecognition(w http.ResponseWriter, req *http.Request, use
 	if !p.senderMayChange(w, userID, r) {
 		return
 	}
-	posts, err := p.store.ListRecognitionPosts(r.ID)
-	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
-	}
-	postIDs := []string{}
-	seen := map[string]bool{}
-	for _, post := range posts {
-		postIDs = append(postIDs, post.PostID)
-		seen[post.PostID] = true
-	}
-	if card := derefString(r.PostID); card != "" && !seen[card] {
-		postIDs = append(postIDs, card) // sent before cards were recorded
-	}
-
-	if err := p.store.CancelRecognition(r.ID); err != nil {
+	if err := p.takeBackRecognition(r, ""); err != nil {
 		if errors.Is(err, sqlstore.ErrRecognitionNotFound) {
 			p.writeRecognitionLoadError(w, userID, errRecognitionHidden)
 			return
@@ -195,10 +180,36 @@ func (p *Plugin) cancelRecognition(w http.ResponseWriter, req *http.Request, use
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// takeBackRecognition removes a recognition with its badges and records, then deletes every
+// post made for it except goneID, which the host already deleted (research R7). The caller
+// holds the recognition's lock.
+func (p *Plugin) takeBackRecognition(r *sqlstore.Recognition, goneID string) error {
+	posts, err := p.store.ListRecognitionPosts(r.ID)
+	if err != nil {
+		return err
+	}
+	postIDs := []string{}
+	seen := map[string]bool{goneID: true}
+	for _, post := range posts {
+		if !seen[post.PostID] {
+			postIDs = append(postIDs, post.PostID)
+			seen[post.PostID] = true
+		}
+	}
+	if card := derefString(r.PostID); card != "" && !seen[card] {
+		postIDs = append(postIDs, card) // sent before cards were recorded
+	}
+
+	if err := p.store.CancelRecognition(r.ID); err != nil {
+		return err
+	}
 	for _, postID := range postIDs {
 		if err := p.mm.Post.DeletePost(postID); err != nil {
 			p.mm.Log.Error("Failed to delete a post of a cancelled recognition", "recognition_id", r.ID, "post_id", postID, "error", err.Error())
 		}
 	}
-	w.WriteHeader(http.StatusNoContent)
+	return nil
 }

@@ -81,3 +81,62 @@ func TestPluginCardEditsPassTheHook(t *testing.T) {
 	_, reason := env.p.MessageWillBeUpdated(nil, edited, old)
 	require.NotEmpty(t, reason, "the allowance ends with the edit")
 }
+
+func TestHostDeletesCardWithinFifteenMinutes(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := env.freshRecognition()
+	env.recordPosts(t, r)
+
+	env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+
+	require.Empty(t, env.store.recognitions, "deleting the card cancels it (FR-024)")
+	require.ElementsMatch(t, []string{"replypost", "noticepost", "cosignpost"}, *env.flow.deleted, "the card is gone already")
+	require.Equal(t, []string{"mutex_rr_recognition_" + r.ID}, acts.locks)
+}
+
+func TestHostDeletesCardLater(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := publicRecognition()
+	r.CreatedAt = model.GetMillis() - recognitionEditWindow
+	env.storeRecognition(r)
+	env.recordPosts(t, r)
+
+	env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+
+	require.NotNil(t, r.PostMissingAt, "hidden from now on")
+	require.Len(t, env.store.recognitions, 1, "kept, with its badges")
+	require.Empty(t, *env.flow.deleted, "other posts stay")
+	require.False(t, recognitionVisible(r))
+}
+
+func TestHostDeletesOtherRecognitionPosts(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := env.freshRecognition()
+	env.recordPosts(t, r)
+
+	reply := &model.Post{Id: "replypost"}
+	reply.AddProp("rr_recognition_id", r.ID)
+	env.p.MessageHasBeenDeleted(nil, reply)
+
+	posts, err := env.store.ListRecognitionPosts(r.ID)
+	require.NoError(t, err)
+	require.Len(t, posts, 3, "only the reply's record goes")
+	require.Nil(t, r.PostMissingAt)
+	require.Len(t, env.store.recognitions, 1)
+	require.Len(t, acts.locks, 1)
+}
+
+func TestHostDeletionsToIgnore(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+
+	env.p.MessageHasBeenDeleted(nil, &model.Post{Id: "plain"})
+	require.Empty(t, acts.locks, "not a recognition post")
+
+	env.p.MessageHasBeenDeleted(nil, cardPost("x")) // the recognition was cancelled first
+	require.Empty(t, *env.flow.deleted)
+	require.Empty(t, env.loggedErrors())
+}
