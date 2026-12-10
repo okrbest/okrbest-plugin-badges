@@ -111,7 +111,7 @@ description: "010 칭찬 패널 실행 태스크"
 
 **Independent Test**: 두 공개 채널과 한 비공개 채널에 칭찬을 보낸 뒤 다른 구성원이 패널을 연다. 읽을 수 있는 채널의 칭찬만 최신순으로 보이는지, 항목에서 함께 칭찬한 결과가 원래 카드에도 있는지, 채널 이름으로 원래 게시물로 가는지 본다.
 
-- [ ] T012 [US1] "전체" 탭의 권한 표를 서버 테스트로 확인한다(FR-007, SC-002). `server/recognition_panel_api_test.go`에 `tab=all`의 공개 채널 멤버·공개 채널 비멤버·비공개 채널 비멤버·게스트·다른 팀 경우와 감사 메시지가 나오지 않음을 더한다. 실패하면 T006·T007 코드를 고친다. 커밋: `test(server): check who sees what in the all tab`.
+- [X] T012 [US1] "전체" 탭의 권한 표를 서버 테스트로 확인한다(FR-007, SC-002). `server/recognition_panel_api_test.go`에 `tab=all`의 공개 채널 멤버·공개 채널 비멤버·비공개 채널 비멤버·게스트·다른 팀 경우와 감사 메시지가 나오지 않음을 더한다. 실패하면 T006·T007 코드를 고친다. 커밋: `test(server): check who sees what in the all tab`.
 - [ ] T013 [US1] 목록 컴포넌트를 TDD로 만든다([contracts/ui.md](contracts/ui.md) "목록").
   - 먼저 `webapp/src/components/recognition_panel/recognition_list.test.tsx`에 테스트를 쓴다(클라이언트 주입): 마운트 때 첫 묶음, 처음 읽는 중의 자리 표시와 `aria-busy`, "더 보기"를 누르면 `next_cursor`로 이어 읽고 새 첫 항목으로 포커스, 화면에 들어오면 스스로 읽기(IntersectionObserver 흉내), `next_cursor`가 없으면 "더 보기" 없음, 탭·팀이 바뀌면 다시 읽고 이전 요청의 늦은 응답은 버림.
   - `webapp/src/components/recognition_panel/recognition_list.tsx`를 만들고 패널의 목록 탭에 연결한다. 팀은 `getCurrentTeamId`로 받는다.

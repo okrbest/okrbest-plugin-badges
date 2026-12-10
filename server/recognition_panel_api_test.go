@@ -3,11 +3,14 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // Tests for GET /recognitions (specs/010-recognition-panel/contracts/api.md).
@@ -73,4 +76,58 @@ func TestRecognitionPanelAPIPage(t *testing.T) {
 	body = decodeJSON(t, rec)
 	require.Len(t, body["items"], 1)
 	require.Equal(t, "", body["next_cursor"])
+}
+
+// itemIDs lists the recognition IDs of a panel page, newest first.
+func itemIDs(t *testing.T, rec *httptest.ResponseRecorder) []string {
+	t.Helper()
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	ids := []string{}
+	for _, item := range decodeJSON(t, rec)["items"].([]any) {
+		ids = append(ids, item.(map[string]any)["id"].(string))
+	}
+	return ids
+}
+
+// The all tab shows the public recognitions the viewer can read, as the channel cards do, and
+// never a thank-you message (FR-007, SC-002).
+func TestRecognitionPanelAllTabPermissions(t *testing.T) {
+	env := newCardEnv(t)
+	at := func(id, channelID string, createdAt int64) *sqlstore.Recognition {
+		r := publicRecognition()
+		r.ID, r.ChannelID, r.CreatedAt = id, model.NewPointer(channelID), createdAt
+		r.PostID = model.NewPointer("post" + id[:22])
+		return env.storeRecognition(r)
+	}
+	joined := at("joinedaaaaaaaaaaaaaaaaaaa", chPublic, 5000)
+	unjoined := at("unjoinedaaaaaaaaaaaaaaaaa", chPublic2, 4000)
+	at("privchaaaaaaaaaaaaaaaaaaaa", chPrivate, 3000)
+	thanks := privateRecognition()
+	thanks.ID, thanks.CreatedAt, thanks.RecipientIDs = "thanksaaaaaaaaaaaaaaaaaaa", 6000, []string{sdJunho}
+	env.storeRecognition(thanks)
+	elsewhere := at("elsewhereaaaaaaaaaaaaaaaa", chOther, 7000)
+	elsewhere.TeamID = rrOtherTeamID
+
+	access := func(userID string, joinedPublic, team bool) {
+		env.readAccess(chPublic, userID, joinedPublic)
+		env.readAccess(chPublic2, userID, false)
+		env.readAccess(chPrivate, userID, false)
+		env.publicReadAccess(userID, team)
+	}
+
+	// A team member reads public channels without joining them, but not the private one, and
+	// does not see a thank-you message addressed to them here.
+	access(sdJunho, true, true)
+	require.Equal(t, []string{joined.ID, unjoined.ID}, itemIDs(t, env.do(http.MethodGet, panelPath(rrTeam, "all", ""), sdJunho, nil)))
+
+	// A guest reads only the channels they joined.
+	access(sdGuest, true, false)
+	require.Equal(t, []string{joined.ID}, itemIDs(t, env.do(http.MethodGet, panelPath(rrTeam, "all", ""), sdGuest, nil)))
+
+	// A member who has joined none of them still sees the public channels through the team.
+	access(sdSora, false, true)
+	require.Equal(t, []string{joined.ID, unjoined.ID}, itemIDs(t, env.do(http.MethodGet, panelPath(rrTeam, "all", ""), sdSora, nil)))
+
+	// Another team's list is not theirs to read.
+	requireRecognitionError(t, env.do(http.MethodGet, panelPath(rrOtherTeamID, "all", ""), sdJunho, nil), http.StatusForbidden, "rr.forbidden", "")
 }
