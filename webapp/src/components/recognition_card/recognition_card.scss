@@ -89,3 +89,47 @@
         color: rgba(var(--center-channel-color-rgb), 0.72);
     }
 }
+
+// Cosign: a 28px pill. Pressed uses the 6.5 tint formula and a filled icon, so the state is not
+// carried by color alone.
+.RecognitionCard__cosignButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+    border-radius: 14px;
+    background: transparent;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
+    transition: background-color 80ms linear;
+
+    .icon {
+        font-size: 16px;
+        margin: 0;
+    }
+
+    &:hover {
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &[aria-pressed='true'] {
+        border-color: transparent;
+        background: rgba(var(--button-bg-rgb), 0.14);
+        color: var(--link-color);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.RecognitionCard__cosignCount {
+    font-size: 13px;
+    line-height: 18px;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+}

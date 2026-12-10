@@ -81,3 +81,8 @@
 - GREEN: `card_view.tsx`(`article` + 머리줄 `aria-label`, 메시지는 글 그대로 `pre-wrap`, 칩 줄은 가치·배지가 있을 때만, 원본 링크, `time`), `recognition_card.scss`(plan.md "화면 설계" 토큰만, 그림자 없음). ko·en `rr.card.*` 6개. jest 6건, 웹앱 전체 70건 통과. `tsc --noEmit`·eslint 통과.
 - 계약 보강: 받는 사람 이름 뒤 호칭을 언어별로 붙이려고 `rr.card.name`을 더했고 `contracts/ui.md` 키 목록에 적었다.
 - 원본 링크는 서버가 준 퍼머링크의 일반 링크다. 같은 창 이동 동작은 quickstart 5절 브라우저 확인에서 본다.
+
+## T012 함께 칭찬 버튼
+
+- RED: `cosign_button.test.tsx`가 `./cosign_button` 없음으로 실패.
+- GREEN: `cosign_button.tsx`. 동참할 수 있으면 `button`+`aria-pressed`(눌리면 채운 별), 아니면 글(수 0이면 없음), 감사 메시지면 없음. 누르면 바로 바꾸고 답으로 덮으며, 실패하면 되돌리고 `onError`로 한 줄을 넘긴다. 요청 중 두 번째 누름은 무시한다. 알약 28px·r14, 눌림은 틴트+링크색+채운 아이콘, 배경 전환 80ms(`prefers-reduced-motion`에서 끔). ko·en `rr.card.cosign`·`cosign_count`·`cosign_error`. jest 11건 통과, `tsc`·eslint 통과.
