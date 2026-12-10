@@ -133,3 +133,10 @@
     line-height: 18px;
     color: rgba(var(--center-channel-color-rgb), 0.72);
 }
+
+.RecognitionCard__error {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: rgb(var(--semantic-color-danger, 210, 75, 78));
+}

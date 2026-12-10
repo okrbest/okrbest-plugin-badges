@@ -1,3 +1,5 @@
+import type {GlobalState} from '@mattermost/types/store';
+
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getCustomEmojisByName} from 'mattermost-redux/selectors/entities/emojis';
 
@@ -48,3 +50,6 @@ export const getRHSBadge = createSelector(
         return state.rhsBadge;
     },
 );
+
+// getRecognitionRefresh is the change counter of one recognition; 0 before any change event.
+export const getRecognitionRefresh = (state: GlobalState, recognitionID: string): number => getPluginState(state).recognitionRefresh?.[recognitionID] ?? 0;
