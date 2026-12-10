@@ -20,6 +20,7 @@ type RecognitionStore interface {
 	SetRecognitionPost(id, channelID, postID string) error
 	DeleteRecognition(id string) error
 	GetRecognition(id string) (*sqlstore.Recognition, error)
+	ListRecognitionPage(f sqlstore.RecognitionPageFilter) ([]*sqlstore.Recognition, error)
 
 	MarkRecognitionPostMissing(id string, at int64) error
 	AddRecognitionPost(recognitionID, postID, kind, userID string) error
@@ -78,6 +79,10 @@ func (s *sqlStoreAdapter) DeleteRecognition(id string) error {
 
 func (s *sqlStoreAdapter) GetRecognition(id string) (*sqlstore.Recognition, error) {
 	return s.sql.GetRecognition(id)
+}
+
+func (s *sqlStoreAdapter) ListRecognitionPage(f sqlstore.RecognitionPageFilter) ([]*sqlstore.Recognition, error) {
+	return s.sql.ListRecognitionPage(f)
 }
 
 func (s *sqlStoreAdapter) MarkRecognitionPostMissing(id string, at int64) error {
