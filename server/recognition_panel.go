@@ -160,6 +160,8 @@ func (p *Plugin) recognitionPage(teamID, tab, userID, cursor string) (*recogniti
 		if r.Visibility == sqlstore.RecognitionPublic {
 			item.Channel = p.panelChannel(channels, derefString(r.ChannelID))
 			item.PostLink = p.lookupPermalink(lookups, r.TeamID, derefString(r.PostID))
+		} else {
+			item.PostLink = p.thankYouLink(r, userID, lookups)
 		}
 		page.Items = append(page.Items, item)
 	}
@@ -180,4 +182,22 @@ func (p *Plugin) panelChannel(cache map[string]*recognitionPanelChannel, channel
 	}
 	cache[channelID] = out
 	return out
+}
+
+// thankYouLink is the viewer's own copy of a thank-you message: the sender's copy for the
+// sender, the recipient's card for a recipient, or "" when none was recorded (research R6).
+func (p *Plugin) thankYouLink(r *sqlstore.Recognition, userID string, l *stateLookups) string {
+	kind := sqlstore.RecognitionPostPrivateCard
+	if r.SenderID == userID {
+		kind = sqlstore.RecognitionPostSenderCopy
+	}
+	rec, err := p.store.FindRecognitionPost(r.ID, kind, userID)
+	if err != nil {
+		p.API.LogWarn("Could not find the viewer's copy of a thank-you message", "recognition_id", r.ID, "error", err.Error())
+		return ""
+	}
+	if rec == nil {
+		return ""
+	}
+	return p.lookupPermalink(l, r.TeamID, rec.PostID)
 }
