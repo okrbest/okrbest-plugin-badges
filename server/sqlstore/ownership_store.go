@@ -130,3 +130,30 @@ func (s *SQLStore) GetBadgeCountByUser(userID string, startMs, endMs int64) (int
 	}
 	return count, nil
 }
+
+// GrantRecognitionBadge gives a badge with a recognition and records the recognition, so that
+// cancelling it takes the badge back (specs/009-recognition-cards). Like the adapter's
+// GrantBadge it skips a badge given once that the user already has, and reports false then.
+func (s *SQLStore) GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, at int64) (bool, error) {
+	badge, err := s.GetBadge(badgeID)
+	if err != nil {
+		return false, err
+	}
+	if !badge.Multiple {
+		owned, err := s.IsOwned(userID, badgeID)
+		if err != nil {
+			return false, err
+		}
+		if owned {
+			return false, nil
+		}
+	}
+	_, err = s.db.Exec(
+		`INSERT INTO badge_ownership (id, user_id, badge_id, granted_by, reason, granted_at, recognition_id)
+		 VALUES ($1, $2, $3, $4, NULL, $5, $6)`,
+		s.NewOwnershipID(), userID, string(badgeID), grantedBy, at, recognitionID)
+	if err != nil {
+		return false, errors.Wrap(err, "failed to grant recognition badge")
+	}
+	return true, nil
+}

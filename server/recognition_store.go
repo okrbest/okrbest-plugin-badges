@@ -1,6 +1,9 @@
 package main
 
-import "github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+import (
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+)
 
 // RecognitionStore holds team recognition settings, company values and recognitions.
 type RecognitionStore interface {
@@ -30,6 +33,7 @@ type RecognitionStore interface {
 	GetCosignSummary(recognitionID string) (*sqlstore.CosignSummary, error)
 	UpdateRecognitionContent(id, message string, valueIDs []string) error
 	CancelRecognition(id string) error
+	GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, at int64) (bool, error)
 }
 
 func (s *sqlStoreAdapter) GetTeamRecognitionSettings(teamID string) (*sqlstore.TeamRecognitionSettings, error) {
@@ -122,4 +126,8 @@ func (s *sqlStoreAdapter) UpdateRecognitionContent(id, message string, valueIDs 
 
 func (s *sqlStoreAdapter) CancelRecognition(id string) error {
 	return s.sql.CancelRecognition(id)
+}
+
+func (s *sqlStoreAdapter) GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, at int64) (bool, error) {
+	return s.sql.GrantRecognitionBadge(badgeID, userID, grantedBy, recognitionID, at)
 }
