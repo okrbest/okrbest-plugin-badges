@@ -109,7 +109,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `server/recognition_card_api_test.go`에 테스트를 쓴다: `POST`·`DELETE /recognitions/{id}/cosign`의 `200` 본문, 이미 동참·동참 안 함의 멱등, `can_cosign` 거짓의 `403 rr.recognitions.cosign_not_allowed`, 보이지 않는 칭찬의 `404`, 칭찬별 뮤텍스 사용, 저장 뒤 DM 동기화와 이벤트 1회. 동참·거두기는 카드 게시물의 `UpdatePost`를 부르지 않는다(FR-008, SC-002). 공개 채널 비멤버인 팀 멤버는 동참할 수 있고 비공개 채널을 읽을 수 없는 사람은 `404`다(FR-006). 동참 사이 취소로 칭찬이 사라지면 `404`. RED를 본다.
   - `server/recognition_card_api.go`, `server/recognition_card.go`, `server/api.go`를 고친다. 오류 키 문구를 더한다.
   - 커밋: `feat(server): let members cosign recognitions`.
-- [ ] T011 [P] [US1] 카드 표시 컴포넌트를 TDD로 만든다.
+- [X] T011 [P] [US1] 카드 표시 컴포넌트를 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_card/card_view.test.tsx`에 테스트를 쓴다: 공개 머리줄, 메시지(줄바꿈 유지, 마크다운 해석 안 함), 칩 줄 유무, 원본 줄 유무, 시각, `article`과 `aria-label`([contracts/ui.md](contracts/ui.md)). RED를 본다.
   - `card_view.tsx`와 `recognition_card.scss`를 만든다. 값은 plan.md "화면 설계"의 토큰만 쓴다. 가치 이모지·배지 이미지는 `components/utils/emoji`·`badge_image`를 쓴다.
   - 커밋: `feat(webapp): render recognition cards`.

@@ -74,3 +74,10 @@
 
 - RED: `TestCosignRecognition`·`TestCosignFromOutsideTheChannel`·`TestCosignRefused`·`TestCosignAfterCancel`이 경로 없음(`404`)으로 실패.
 - GREEN: `POST`·`DELETE /recognitions/{id}/cosign`. 칭찬별 `cluster.Mutex`(`rr_recognition_<id>`, 최대 15초 대기) 안에서 보임·권한을 다시 읽고 저장한다. 바뀌었을 때만 DM 동기화와 이벤트 1회. 카드 게시물은 고치지 않는다. 동참 저장이 `ErrRecognitionNotFound`면 `404`. 오류 키 `rr.recognitions.cosign_not_allowed`와 ko·en 문구(키 개수 검사 15). `go test ./server/...` 통과.
+
+## T011 카드 표시 컴포넌트
+
+- RED: `webapp/src/components/recognition_card/card_view.test.tsx`가 `./card_view` 없음으로 실패.
+- GREEN: `card_view.tsx`(`article` + 머리줄 `aria-label`, 메시지는 글 그대로 `pre-wrap`, 칩 줄은 가치·배지가 있을 때만, 원본 링크, `time`), `recognition_card.scss`(plan.md "화면 설계" 토큰만, 그림자 없음). ko·en `rr.card.*` 6개. jest 6건, 웹앱 전체 70건 통과. `tsc --noEmit`·eslint 통과.
+- 계약 보강: 받는 사람 이름 뒤 호칭을 언어별로 붙이려고 `rr.card.name`을 더했고 `contracts/ui.md` 키 목록에 적었다.
+- 원본 링크는 서버가 준 퍼머링크의 일반 링크다. 같은 창 이동 동작은 quickstart 5절 브라우저 확인에서 본다.
