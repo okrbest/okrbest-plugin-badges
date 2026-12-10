@@ -97,6 +97,7 @@ func (p *Plugin) recognitionMessageHasBeenDeleted(post *model.Post) {
 		p.mm.Log.Error("Failed to hide a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
 		return
 	}
+	p.publishRecognitionChanged(r)
 	p.forgetRecognitionPost(r.ID, post.Id)
 }
 
@@ -108,7 +109,11 @@ func (p *Plugin) hideRecognitionOfDeletedCard(id, postID string, deletedAt int64
 	if err != nil || r.Visibility != sqlstore.RecognitionPublic || derefString(r.PostID) != postID {
 		return
 	}
-	if err := p.store.MarkRecognitionPostMissing(r.ID, deletedAt); err != nil && !errors.Is(err, sqlstore.ErrRecognitionNotFound) {
-		p.mm.Log.Error("Failed to hide a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
+	if err := p.store.MarkRecognitionPostMissing(r.ID, deletedAt); err != nil {
+		if !errors.Is(err, sqlstore.ErrRecognitionNotFound) {
+			p.mm.Log.Error("Failed to hide a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
+		}
+		return
 	}
+	p.publishRecognitionChanged(r)
 }
