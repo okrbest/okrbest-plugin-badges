@@ -3,6 +3,7 @@ import React from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AnyAction} from 'redux';
 
+import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -12,11 +13,12 @@ import {getPanelTab} from 'selectors';
 import type {PanelTab} from 'types/general';
 
 import {Panel} from './panel';
+import {PanelItem} from './panel_item';
 import {RecognitionList} from './recognition_list';
 
 import {PANEL_TAB_BADGES, RHS_STATE_ALL} from '../../constants';
+import {navigateTo} from '../../utils/history';
 import IntlProviderWrapper from '../intl_provider_wrapper';
-import {CardView} from '../recognition_card/card_view';
 import {runCommand} from '../recognition_send/commands';
 import BadgeScreen from '../rhs';
 
@@ -28,6 +30,7 @@ const RecognitionPanel: React.FC = () => {
     const tab = useSelector(getPanelTab);
     const teamId = useSelector(getCurrentTeamId);
     const currentUserId = useSelector(getCurrentUserId);
+    const siteURL = useSelector(getConfig)?.SiteURL || '';
     const dispatch = useDispatch();
     const onSelect = (next: PanelTab) => {
         // The badge screen opens on its full list; the reducer turns the tab to badges.
@@ -46,10 +49,12 @@ const RecognitionPanel: React.FC = () => {
                         teamId={teamId}
                         tab={tab}
                         renderItem={(item) => (
-                            <CardView
-                                state={item}
+                            <PanelItem
+                                item={item}
                                 currentUserId={currentUserId}
-                                variant='item'
+                                client={client}
+                                siteURL={siteURL}
+                                navigate={navigateTo}
                             />
                         )}
                     />

@@ -116,7 +116,7 @@ description: "010 칭찬 패널 실행 태스크"
   - 먼저 `webapp/src/components/recognition_panel/recognition_list.test.tsx`에 테스트를 쓴다(클라이언트 주입): 마운트 때 첫 묶음, 처음 읽는 중의 자리 표시와 `aria-busy`, "더 보기"를 누르면 `next_cursor`로 이어 읽고 새 첫 항목으로 포커스, 화면에 들어오면 스스로 읽기(IntersectionObserver 흉내), `next_cursor`가 없으면 "더 보기" 없음, 탭·팀이 바뀌면 다시 읽고 이전 요청의 늦은 응답은 버림.
   - `webapp/src/components/recognition_panel/recognition_list.tsx`를 만들고 패널의 목록 탭에 연결한다. 팀은 `getCurrentTeamId`로 받는다.
   - 커밋: `feat(webapp): list recognitions in the panel`.
-- [ ] T014 [US1] 패널 항목을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "항목").
+- [X] T014 [US1] 패널 항목을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "항목").
   - 먼저 `webapp/src/components/recognition_panel/panel_item.test.tsx`에 테스트를 쓴다: 공개 칭찬의 맥락 줄(채널 링크 `~display_name`, 이름이 비면 `rr.panel.unknown_channel`, 날짜·시각 `<time>`; 올해와 다른 해의 형식), 링크를 누르면 `post_link`의 사이트 경로로 `navigateTo`, 함께 칭찬 버튼(009 `CosignButton`)과 실패 시 `role="alert"`, 수정·취소 없음(보낸 사람 본인, 15분 안이어도).
   - `webapp/src/components/recognition_panel/panel_item.tsx`를 만들고 목록에 쓴다. 맥락 줄 스타일은 `recognition_panel.scss`(plan "화면 설계")에 둔다.
   - `webapp/i18n/{ko,en}.json`에 이 스토리의 키를 더한다.
