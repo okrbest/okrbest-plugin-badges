@@ -98,9 +98,27 @@ func (p *Plugin) loadCardViewer(r *sqlstore.Recognition, userID string) (cardVie
 	}
 	v := cardViewer{user: u, activeTeamMember: p.isActiveTeamMember(r.TeamID, userID)}
 	if r.Visibility == sqlstore.RecognitionPublic && r.ChannelID != nil && *r.ChannelID != "" {
-		v.canReadChannel = p.API.HasPermissionToChannel(userID, *r.ChannelID, model.PermissionReadChannel)
+		v.canReadChannel = p.canReadRecognitionChannel(userID, *r.ChannelID)
 	}
 	return v, nil
+}
+
+// canReadRecognitionChannel reports whether the user may read the channel of a public recognition.
+// It follows the host's rule for reading a channel: anyone with read_channel (its members), and on
+// a public channel anyone with read_public_channel in its team unless compliance mode is on. Team
+// members have that permission and guests do not (specs/010-recognition-panel research R1).
+func (p *Plugin) canReadRecognitionChannel(userID, channelID string) bool {
+	if p.API.HasPermissionToChannel(userID, channelID, model.PermissionReadChannel) {
+		return true
+	}
+	ch, appErr := p.API.GetChannel(channelID)
+	if appErr != nil || ch == nil || ch.Type != model.ChannelTypeOpen {
+		return false
+	}
+	if cfg := p.API.GetConfig(); cfg == nil || (cfg.ComplianceSettings.Enable != nil && *cfg.ComplianceSettings.Enable) {
+		return false
+	}
+	return p.API.HasPermissionToTeam(userID, ch.TeamId, model.PermissionReadPublicChannel)
 }
 
 type recognitionStateUser struct {

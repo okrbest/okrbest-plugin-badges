@@ -299,6 +299,7 @@ func TestCardViewerFromHost(t *testing.T) {
 	r := publicRecognition()
 	env.api.On("HasPermissionToChannel", rrMember, chPublic, model.PermissionReadChannel).Return(true).Maybe()
 	env.api.On("HasPermissionToChannel", rrOutsider, chPublic, model.PermissionReadChannel).Return(false).Maybe()
+	env.publicReadAccess(rrOutsider, false) // not in the team, so not even its public channels
 
 	v, err := env.p.loadCardViewer(r, rrMember)
 	require.NoError(t, err)
@@ -315,6 +316,37 @@ func TestCardViewerFromHost(t *testing.T) {
 	v, err = env.p.loadCardViewer(private, sdJunho)
 	require.NoError(t, err)
 	require.False(t, v.canReadChannel, "a thank-you message has no channel to read")
+}
+
+// canReadRecognitionChannel follows the host's channel read rule: members read any channel, team
+// members read public ones without joining unless compliance mode is on, guests read only the
+// channels they joined (specs/010-recognition-panel research R1).
+func TestCanReadRecognitionChannel(t *testing.T) {
+	tests := map[string]struct {
+		channel    string
+		member     bool
+		teamPublic bool
+		compliance bool
+		want       bool
+	}{
+		"member of a public channel":            {channel: chPublic, member: true, want: true},
+		"team member outside a public channel":  {channel: chPublic, teamPublic: true, want: true},
+		"guest outside a public channel":        {channel: chPublic},
+		"outsider under compliance mode":        {channel: chPublic, teamPublic: true, compliance: true},
+		"member under compliance mode":          {channel: chPublic, member: true, compliance: true, want: true},
+		"team member outside a private channel": {channel: chPrivate, teamPublic: true},
+		"member of a private channel":           {channel: chPrivate, member: true, want: true},
+		"channel that cannot be read":           {channel: chMissing, teamPublic: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			env := newCardEnv(t)
+			env.readAccess(tc.channel, rrOutsider, tc.member)
+			env.publicReadAccess(rrOutsider, tc.teamPublic)
+			env.complianceMode(tc.compliance)
+			require.Equal(t, tc.want, env.p.canReadRecognitionChannel(rrOutsider, tc.channel))
+		})
+	}
 }
 
 func TestRecognitionStateBody(t *testing.T) {
