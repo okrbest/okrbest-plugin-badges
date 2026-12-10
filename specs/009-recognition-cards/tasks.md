@@ -221,7 +221,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 - [X] T025 [P] 서버·웹앱 i18n 키 일치와 사용 검사를 확인한다. `server/i18n/{ko,en}.json`의 새 `badges.server.rr.*` 키와 `webapp/i18n/{ko,en}.json`의 `rr.card.*` 키가 짝을 이루는지 기존 키 일치 테스트로 확인하고, 빠진 키가 있으면 더한다. 커밋: `chore(i18n): check recognition card messages`.
 - [X] T026 취소 테스트에 배지 경우를 더한다(US2×US3). 배지를 붙인 칭찬을 취소하면 `recognition_id` 보유만 지워지고, 다른 경로로 받은 같은 배지와 그 사이 배지 화면에서 회수된 경우가 바르게 처리되며, `badge_notice` 게시물이 지워진다(`server/recognition_card_test.go`). 커밋: `test(server): cancel recognitions with badges`.
-- [ ] T027 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`를 기준선과 비교한다(새 실패 0). quickstart 1~4절의 결과를 적는다.
+- [X] T027 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`를 기준선과 비교한다(새 실패 0). quickstart 1~4절의 결과를 적는다.
 - [ ] T028 독립 코드 리뷰를 받고 중요 지적을 해결한다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan의 리뷰 중점을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [ ] T029 로컬 12.2 서버에서 quickstart 5절을 실행한다. 브라우저 두 계정으로 실시간 갱신(SC-003)·알림 수(SC-001)·"(수정됨)"(SC-002)·취소 흔적(SC-004)·감사 메시지 비공개(SC-006)·배지(SC-007)·훅(FR-023·024)·로캘(SC-008)·기존 배지 알림(SC-009)을 확인하고, 모바일(SC-010)은 확인 여부를 적는다. plan의 멈춤 조건에 걸리면 멈추고 사용자에게 알린다. 끝나면 시험 데이터를 지운다.
 - [ ] T030 web-design-guidelines로 `webapp/src/components/recognition_card/`와 `components/utils/emoji`·`badge_image`를 검토하고 결과와 미검증 항목을 verification.md에 적는다. 중요한 지적은 테스트부터 고친다.

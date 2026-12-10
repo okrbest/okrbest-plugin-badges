@@ -171,3 +171,21 @@
   - 지운 보유가 0건일 때 `CancelRecognition`이 오류를 내게 바꾸면 `TestCancelRecognitionAfterItsBadgeWasTakenBack`이 실패한다.
   - 원복 뒤 `go test ./server/...`(DB 포함) 전체 통과.
 - 제품 코드 변경 없음(테스트만).
+
+## T027 품질 게이트 (2026-12-10)
+
+테스트 DB는 T001과 같은 임시 PostgreSQL 15 컨테이너. DSN은 실행 시점 환경 변수로만 넘겼다.
+
+| 명령 | 종료 코드 | 결과 | 기준선(T001) 대비 |
+|---|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 출력 없음 | 같음 |
+| `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues | 같음(아래 수정 뒤) |
+| `make test` (DB 연결, `BADGES_TEST_REQUIRE_DB=true`) | 0 | Go `--- PASS` 292, `--- SKIP` 0, `--- FAIL` 0. jest 18 suites, 96 tests 통과 | PASS 220→292, jest 64→96, 새 실패 0 |
+| `make dist` | 0 | 배포판 생성 | 같음 |
+
+- 첫 `make check-style`은 golangci-lint misspell 6건(주석·로그의 영국식 `cancelled`·`cancelling`)으로 실패했다. 테스트 주석 2건을 포함해 Go 코드의 철자를 `canceled`·`canceling`으로 고친 뒤 전부 통과(커밋 `style(server): use US spelling of canceled`). 사용자에게 보이는 영어 문구(i18n·웹앱)는 lint 대상이 아니고 문구 변경이라 그대로 두었다.
+- quickstart 1절: `go test -race -run 'Recognition|Cosign|Ownership' ./server/sqlstore/...` 통과. 항목별 확인은 T002~T004·T014·T026의 저장소 테스트.
+- quickstart 2절: `go test -race ./server/...` 통과. 항목별 확인은 T005~T026 기록.
+- quickstart 3절: `make check-style`의 웹앱 lint·타입과 `make test`의 jest로 확인. i18n 일치는 T025.
+- quickstart 4절: 위 표.
+- quickstart 5절(로컬 서버 종단 확인)은 T029에서 한다.
