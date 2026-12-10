@@ -189,3 +189,42 @@
 - quickstart 3절: `make check-style`의 웹앱 lint·타입과 `make test`의 jest로 확인. i18n 일치는 T025.
 - quickstart 4절: 위 표.
 - quickstart 5절(로컬 서버 종단 확인)은 T029에서 한다.
+
+## T028 독립 코드 리뷰
+
+- 방법: requesting-code-review로 독립 리뷰 서브에이전트(general-purpose)에 `93dde16..59b93fe` diff, spec·plan(리뷰 중점)·research·data-model·contracts를 주었다. 리뷰어는 이 세션 기록을 받지 않았다. 판정은 "With fixes"(Critical 0, Important 2, Minor 9).
+- 리뷰가 확인한 점: SC-006(감사 메시지 내용이 상태 API·이벤트로 제3자에게 가지 않음), 취소 순서(R7)와 다른 경로 배지 보존, 삭제 훅이 호스트에서 비동기라 교착이 없음, 수정 허용 표의 범위, ID 재검사, FR-027·원본 소유 파일·배포된 마이그레이션 규칙 준수.
+- receiving-code-review로 지적마다 코드를 확인한 뒤 처리했다.
+
+| 지적 | 판단 | 처리 |
+|---|---|---|
+| I1 보내기가 칭찬 뮤텍스 밖에서 돌아, 보내는 중 취소·삭제 훅이 배지·게시물을 남길 수 있음(SC-004) | 맞음. 카드가 보인 뒤에도 배지·알림·DM을 잠금 없이 만든다 | 저장 직후 잠그고 마지막 게시물까지 쥔다. 잠금 실패 시 되돌리고 `post_failed`. RED: `TestSendRecognitionHoldsItsLock`(첫 줄이 게시물), `TestSendRecognitionWhenItCannotLock`(issue nil) |
+| I2 삭제 훅이 뮤텍스를 기다린 뒤 시각으로 15분을 판정하고, 잠금 실패 시 아무것도 하지 않음 | 맞음 | 잠그기 전 시각으로 판정. 잠금 실패 시 공개 카드면 `post_missing_at`을 채우고 오류 기록. RED: `TestHostDeletesCardJustBeforeTheWindowCloses`(칭찬이 남음), `TestHostDeletesCardWhenItCannotLock`(`post_missing_at` nil) |
+| M1 `--edit`이 지금 보는 팀으로 보낸 사람 검사를 먼저 함 | 맞음. 봇 DM의 사본에서 다른 팀을 보고 있으면 수정을 못 연다 | `--edit` 분기를 팀 검사 앞으로 옮김(수정 가능 여부는 칭찬 기준 `checkEditable`). RED: `TestEditCommandFromAnotherTeam` |
+| M2 보낸 직후 카드가 상태를 못 읽으면 다시 읽지 않음 | 맞음(게시물 생성과 `post_id` 연결 사이) | 보내기 끝에 `rr_recognition_changed` 발행. I1 테스트가 이벤트를 확인 |
+| M5 경로 ID를 검사하지 않고 뮤텍스 키를 만듦 | 맞음 | `lockRecognition`이 잘못된 ID를 숨김(404)으로 돌려줌. RED: `TestRecognitionRoutesRefuseMalformedIDs`(잠금 키 생성) |
+| M3 알림·함께 칭찬·배지 알림 DM에 `rr_recognition_id` 없음 | 맞음. 영향 작음 | 고치지 않고 research R4에 알려진 한계로 기록 |
+| M4 수정 훅이 `props` 추가를 막지 않음 | 맞음. 주인만 가능, 글 불변 | 고치지 않고 research R3에 알려진 한계로 기록 |
+| M6 취소 성공 뒤 카드 게시물이 남으면 확인 줄이 멈춤 | 맞음. 게시물 삭제 실패(FR-014)에서만 | 고치지 않음. 칭찬은 취소되었고 게시물은 기록된 오류로 남는다 |
+| M7 손님이 된 동참자가 거두지 못함 | 맞음. 드문 경우 | 고치지 않음. 기존 동참 권한 규칙(FR-006)을 그대로 따름 |
+| M8 카드에 날짜 없이 시각만 | FR-001은 "보낸 시각" | 고치지 않음. 호스트 게시물 머리줄에 날짜 구분선이 있다. T029 브라우저 확인에서 다시 본다 |
+| M9 테스트 공백 | I1·I2 테스트로 메움 | 웹앱 취소 성공 뒤 게시물 잔존 테스트는 M6과 함께 미처리 |
+
+- "Declined to judge" 목록(FR-024 관리자 삭제 취소, FR-023 시스템 관리자 수정 불가, 008 칭찬의 부분 정리, 중복 가능 배지 규칙, 퍼머링크 비멤버의 실시간 갱신, 멈춤 조건과 SC 종단 확인, T030 시각 검토)은 spec·기존 결정과 같아 그대로 둔다. 멈춤 조건과 SC 종단 확인은 T029, 시각·접근성 검토는 T030에서 한다.
+- 수정 커밋: `fix(server): lock recognitions while sending and judge card deletions by their time`.
+- 테스트 보조 변경: `setupFlow`가 잠금·게시물·이벤트 순서를 `trace`에 기록하고, 잠금 실패를 흉내 내려고 `recognitionLockWait`를 상수에서 변수로 바꿨다. 기존 `TestPublishRecognitionChanged`는 기본 이벤트 모의를 지우고 자기 모의를 쓰게 고쳤다.
+- 확인: `go test -race ./server/...`(DB 포함) 통과, golangci-lint 0 issues.
+
+## T030 web-design-guidelines 검토
+
+- 스킬: web-design-guidelines(프로젝트 사본 `.claude/skills/web-design-guidelines`, 고정 판 규칙). 대상: `webapp/src/components/recognition_card/`(card_view·cosign_button·cancel_confirm·recognition_card·register·scss), `webapp/src/components/utils/emoji.tsx`, `utils/badge_image.tsx`.
+- 고친 것(테스트부터):
+  - 카드 오류 줄(함께 칭찬 실패, 취소 실패)이 화면 낭독기에 알려지지 않았다. `role='alert'`를 붙였다. RED: `announces a failed cosign`, `says why it could not cancel`가 `[role="alert"]`를 찾지 못해 실패.
+  - 함께 칭찬·수정·취소·유지 버튼과 원본 링크에 키보드 포커스 표시가 없었다. 관리 화면과 같은 `:focus-visible` 외곽선(DESIGN.md §8)을 더했다. CSS라 jest로 확인할 수 없어 T029 브라우저에서 확인한다.
+  - 커밋: `fix(webapp): announce card errors and show keyboard focus on card controls`. jest 97 tests, tsc, eslint 통과.
+- 통과: 동작은 모두 `<button>`, 아이콘 `aria-hidden`, 함께 칭찬 `aria-pressed`, 취소는 확인 줄과 Esc, `prefers-reduced-motion` 준수와 `transition: all` 없음, 시각은 `Intl`(`formatTime`), 메시지 `overflow-wrap`, 원본은 `<a href>`.
+- 기록만 한 것:
+  - 취소 요청 중 진행 표시가 없다(중복 요청은 막음).
+  - 값 칩은 높이가 고정이라 아주 긴 이름이 넘칠 수 있다(가치 이름은 길이 제한이 있음).
+  - `badge_image.tsx`의 `<img>`에 `alt`가 없다. 원본 소유 파일의 기존 문제이고, 카드에서는 화면 낭독기용 "배지" 라벨과 배지 이름이 함께 읽힌다.
+- 미검증: 실제 화면의 포커스 표시, 밝은·어두운 테마 대비, 좁은 화면 줄바꿈은 T029 브라우저 확인에서 본다.
