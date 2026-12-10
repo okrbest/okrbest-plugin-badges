@@ -136,7 +136,7 @@ description: "010 칭찬 패널 실행 태스크"
   - 먼저 `server/recognition_panel_test.go`·`server/recognition_panel_api_test.go`에 테스트를 쓴다: `received`·`sent`가 공개 칭찬과 감사 메시지를 함께 돌려준다. 나간 비공개 채널의 칭찬은 빠진다. 감사 메시지의 제3자는 어느 탭에서도 받지 못한다. 감사 메시지의 `channel`은 `null`이다. `post_link`는 받는 사람이면 그 사람의 `private_card`, 보낸 사람이면 `sender_copy` 기록의 퍼머링크이고 기록이 없으면 빈 문자열이다.
   - RED를 본 뒤 `server/recognition_panel.go`를 고친다.
   - 커밋: `feat(server): list received and sent recognitions with thank-you messages`.
-- [ ] T016 [US2] 감사 메시지 항목과 탭 전환을 `webapp/src/components/recognition_panel/`에서 TDD로 마무리한다.
+- [X] T016 [US2] 감사 메시지 항목과 탭 전환을 `webapp/src/components/recognition_panel/`에서 TDD로 마무리한다.
   - 먼저 테스트를 쓴다: `panel_item.test.tsx`에는 감사 메시지의 "감사 메시지" 표시(`post_link`가 있으면 링크, 없으면 글)와 함께 칭찬 없음을, `recognition_list.test.tsx`에는 받은·보낸 탭이 각각 `tab=received`·`tab=sent`로 읽는 것을 더한다.
   - `panel_item.tsx`, `recognition_list.tsx`, `webapp/i18n/{ko,en}.json`을 고친다.
   - 커밋: `feat(webapp): show received and sent recognitions`.
@@ -151,7 +151,7 @@ description: "010 칭찬 패널 실행 태스크"
 
 **Independent Test**: 칭찬이 없는 팀에서 탭별 빈 화면과 "칭찬하기"를 확인하고, 응답을 실패시켜 오류 문구와 "다시 시도"를 확인한다.
 
-- [ ] T017 [US3] 빈 화면·오류·칭찬하기를 TDD로 만든다([contracts/ui.md](contracts/ui.md) "목록"의 빈 화면·오류, "머리줄").
+- [X] T017 [US3] 빈 화면·오류·칭찬하기를 TDD로 만든다([contracts/ui.md](contracts/ui.md) "목록"의 빈 화면·오류, "머리줄").
   - 먼저 `recognition_list.test.tsx`·`panel.test.tsx`에 테스트를 쓴다: 탭별 빈 화면 제목·설명·버튼(받은 칭찬은 버튼 없음), `items` 0개이면서 `next_cursor`가 있으면 빈 화면 대신 이어 읽기, 처음 읽기 실패의 이유·`role="alert"`·"다시 시도", 다음 묶음 실패 때 기존 항목 유지와 끝의 "다시 시도", 머리줄·빈 화면의 "칭찬하기"가 지금 채널에서 `/kudos`를 실행(`runCommand` 주입).
   - `recognition_list.tsx`, `panel.tsx`, `recognition_panel.scss`(빈 화면·자리 표시·더 보기, plan "화면 설계"), `webapp/i18n/{ko,en}.json`을 고친다.
   - 커밋: `feat(webapp): guide empty and failed recognition lists`.

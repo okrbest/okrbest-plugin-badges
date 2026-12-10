@@ -12,6 +12,9 @@ type Props = {
     teamId: string;
     tab: RecognitionPanelTab;
     renderItem: (item: RecognitionPanelItem) => React.ReactNode;
+
+    // onCompose opens the recognition dialog from an empty tab.
+    onCompose: () => void;
 };
 
 type Status = 'loading' | 'ready' | 'loadingMore' | 'failed' | 'moreFailed';
@@ -20,13 +23,27 @@ type ListState = {
     items: RecognitionPanelItem[];
     cursor: string;
     status: Status;
+
+    // reason is what the server said went wrong, when it said anything.
+    reason: string;
 };
 
-const firstLoad: ListState = {items: [], cursor: '', status: 'loading'};
+const firstLoad: ListState = {items: [], cursor: '', status: 'loading', reason: ''};
+
+const empty: Record<RecognitionPanelTab, {title: [string, string]; hint: [string, string]; compose: boolean}> = {
+    all: {title: ['rr.panel.empty_all', 'No recognitions yet'], hint: ['rr.panel.empty_all_hint', "Be the first to recognize a teammate's good work."], compose: true},
+    received: {title: ['rr.panel.empty_received', 'No recognitions received yet'], hint: ['rr.panel.empty_received_hint', 'Recognitions from teammates will gather here.'], compose: false},
+    sent: {title: ['rr.panel.empty_sent', 'No recognitions sent yet'], hint: ['rr.panel.empty_sent_hint', 'If a teammate helped you, send them a recognition.'], compose: true},
+};
+
+function reasonOf(err: unknown): string {
+    const message = (err as {body?: {message?: unknown}})?.body?.message;
+    return typeof message === 'string' ? message : '';
+}
 
 // RecognitionList reads a panel tab page by page (specs/010-recognition-panel/contracts/ui.md
 // "목록"). It starts again when the tab or the team changes and drops answers to older requests.
-export function RecognitionList({client, teamId, tab, renderItem}: Props) {
+export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Props) {
     const intl = useIntl();
     const [state, setState] = useState<ListState>(firstLoad);
     const generation = useRef(0);
@@ -44,26 +61,29 @@ export function RecognitionList({client, teamId, tab, renderItem}: Props) {
                 items: cursor ? [...s.items, ...page.items] : page.items,
                 cursor: page.next_cursor,
                 status: 'ready',
+                reason: '',
             }));
-        } catch {
+        } catch (err) {
             if (gen !== generation.current) {
                 return;
             }
             focusFrom.current = null;
-            setState((s) => ({...s, status: cursor ? 'moreFailed' : 'failed'}));
+            setState((s) => ({...s, status: cursor ? 'moreFailed' : 'failed', reason: reasonOf(err)}));
         }
     }, [client, teamId, tab]);
 
-    useEffect(() => {
+    const start = useCallback(() => {
         generation.current += 1;
         focusFrom.current = null;
         setState(firstLoad);
         read(generation.current);
     }, [read]);
 
+    useEffect(start, [start]);
+
     // more reads the next page; a person who pressed the button gets focus on the first new item.
     const more = useCallback((byHand: boolean) => {
-        if (state.status !== 'ready' || !state.cursor) {
+        if ((state.status !== 'ready' && state.status !== 'moreFailed') || !state.cursor) {
             return;
         }
         focusFrom.current = byHand ? state.items.length : null;
@@ -97,7 +117,16 @@ export function RecognitionList({client, teamId, tab, renderItem}: Props) {
         return () => observer.disconnect();
     }, [state.status, more]);
 
+    // Checks can filter a whole page away; an empty page with a cursor reads on at once.
+    useEffect(() => {
+        if (state.status === 'ready' && state.items.length === 0 && state.cursor) {
+            more(false);
+        }
+    }, [state, more]);
+
     const loading = state.status === 'loading';
+    const failed = state.status === 'failed' || state.status === 'moreFailed';
+    const emptyText = empty[tab];
     return (
         <div
             className='RecognitionList'
@@ -125,6 +154,45 @@ export function RecognitionList({client, teamId, tab, renderItem}: Props) {
                         </li>
                     ))}
                 </ul>
+            )}
+            {state.status === 'ready' && state.items.length === 0 && !state.cursor && (
+                <div className='RecognitionList__empty'>
+                    <span
+                        className='RecognitionList__emptyIcon'
+                        aria-hidden='true'
+                    >
+                        <i className='icon icon-star-outline'/>
+                    </span>
+                    <h3 className='RecognitionList__emptyTitle'>{intl.formatMessage({id: emptyText.title[0], defaultMessage: emptyText.title[1]})}</h3>
+                    <p className='RecognitionList__emptyHint'>{intl.formatMessage({id: emptyText.hint[0], defaultMessage: emptyText.hint[1]})}</p>
+                    {emptyText.compose && (
+                        <button
+                            type='button'
+                            className='RecognitionPanel__compose'
+                            onClick={onCompose}
+                        >
+                            <i
+                                className='icon icon-star-outline'
+                                aria-hidden='true'
+                            />
+                            {intl.formatMessage({id: 'rr.panel.compose', defaultMessage: 'Recognize'})}
+                        </button>
+                    )}
+                </div>
+            )}
+            {failed && (
+                <div className='RecognitionList__error'>
+                    <p role='alert'>
+                        {[intl.formatMessage({id: 'rr.panel.load_failed', defaultMessage: 'Recognitions could not be loaded.'}), state.reason].filter(Boolean).join(' ')}
+                    </p>
+                    <button
+                        type='button'
+                        className='RecognitionList__retry'
+                        onClick={() => (state.status === 'failed' ? start() : more(true))}
+                    >
+                        {intl.formatMessage({id: 'rr.panel.retry', defaultMessage: 'Try again'})}
+                    </button>
+                </div>
             )}
             {state.cursor && (state.status === 'ready' || state.status === 'loadingMore') && (
                 <button
