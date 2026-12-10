@@ -21,3 +21,10 @@
 | `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint v2.15.0 0 issues. golangci-lint는 Go bin 경로를 `PATH`에 더해 실행 |
 | `make test` (DB 연결, `BADGES_TEST_REQUIRE_DB=true`) | 0 | Go `--- PASS` 220(하위 테스트 포함), `--- SKIP` 0, `--- FAIL` 0. jest 12 suites, 64 tests 통과 |
 | `make dist` | 0 | 배포판 생성 |
+
+## T002 마이그레이션 `000004`
+
+- RED: `go test ./server/sqlstore/ -run RecognitionCardMigration` → 새 열이 없고(`Not equal`), `000004` 파일이 없다는 오류로 2건 실패.
+- GREEN: `000004_recognition_cards.{up,down}.sql` 추가 뒤 `go test ./server/sqlstore/` 통과.
+- 기존 `000002`·`000003` 내리기 테스트가 `000004` 객체의 의존 때문에 실패했다. 실제 내리기는 역순이므로 마이그레이션은 그대로 두고, 테스트가 나중 단계의 down을 먼저 적용하도록 `rollBackLater` 도우미를 더했다.
+- Ruling: 009 저장소 테스트는 `recognition_store_test.go`(이미 450줄) 대신 새 파일 `server/sqlstore/recognition_card_store_test.go`에 둔다 — 파일 크기와 기능 구분 — 틀려도 비용은 파일 위치뿐이다.

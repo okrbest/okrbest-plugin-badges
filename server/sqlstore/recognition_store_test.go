@@ -36,10 +36,7 @@ func TestRecognitionMigrationDownAndUp(t *testing.T) {
 	s := newTestStore(t)
 
 	// Later migrations reference rr_values, so roll them back first as morph would.
-	laterDown, err := Assets.ReadFile("migrations/000003_recognitions.down.sql")
-	require.NoError(t, err)
-	_, err = s.db.Exec(string(laterDown))
-	require.NoError(t, err)
+	rollBackLater(t, s, "000004_recognition_cards", "000003_recognitions")
 
 	down, err := Assets.ReadFile("migrations/000002_recognition_foundation.down.sql")
 	require.NoError(t, err)
@@ -56,6 +53,18 @@ func TestRecognitionMigrationDownAndUp(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.db.Get(&exists, "SELECT to_regclass('rr_values') IS NOT NULL"))
 	require.True(t, exists)
+}
+
+// rollBackLater applies the down migrations of later steps, newest first, as morph would
+// before rolling back an earlier step.
+func rollBackLater(t *testing.T, s *SQLStore, names ...string) {
+	t.Helper()
+	for _, name := range names {
+		down, err := Assets.ReadFile("migrations/" + name + ".down.sql")
+		require.NoError(t, err)
+		_, err = s.db.Exec(string(down))
+		require.NoError(t, err, name)
+	}
 }
 
 func TestTeamSettingsDefaultsWhenUnset(t *testing.T) {
@@ -331,6 +340,7 @@ func TestRecognitionSendMigrationCreatesTables(t *testing.T) {
 
 func TestRecognitionSendMigrationDownAndUp(t *testing.T) {
 	s := newTestStore(t)
+	rollBackLater(t, s, "000004_recognition_cards")
 
 	down, err := Assets.ReadFile("migrations/000003_recognitions.down.sql")
 	require.NoError(t, err)

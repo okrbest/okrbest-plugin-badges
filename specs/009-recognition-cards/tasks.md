@@ -49,7 +49,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 **Purpose**: 저장소, 판정 규칙, 카드 게시물, 상태 API, 웹앱 카드 뼈대
 
-- [ ] T002 마이그레이션 `000004`를 TDD로 만든다.
+- [X] T002 마이그레이션 `000004`를 TDD로 만든다.
   - 먼저 `server/sqlstore/recognition_store_test.go`에 테스트를 쓴다: 마이그레이션 뒤 새 열·테이블이 있고, `rr_recognition_posts.kind`에 목록 밖 값을 넣으면 CHECK가 거부하고, 같은 동참을 두 번 넣으면 PK가 거부하고, 칭찬을 지우면 동참·게시물 행이 함께 지워지고, 기존 배지 보유 조회(`GetUserOwnership` 등)가 그대로 동작한다. RED를 본다.
   - `server/sqlstore/migrations/000004_recognition_cards.up.sql`·`.down.sql`을 쓴다. 열·제약·색인은 [data-model.md](data-model.md)의 `Recognition.badge_id`, `Recognition.post_missing_at`, `Cosign.recognition_id`·`Cosign.user_id`·`Cosign.created_at`, `RecognitionPost.post_id`·`RecognitionPost.recognition_id`·`RecognitionPost.kind`·`RecognitionPost.user_id`, `Badge ownership.recognition_id`를 따른다.
   - down을 적용한 뒤 다시 up이 되는지 확인한다. `000001`~`000003`은 건드리지 않는다.
