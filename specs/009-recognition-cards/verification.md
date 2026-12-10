@@ -158,3 +158,16 @@
 - 기존 키 일치 테스트: `go test ./server/i18n/`(카탈로그 ko·en 일치) 통과, 웹앱 `recognition_admin/i18n.test.ts` 통과.
 - 추가 점검(일회성 스크립트, 저장소에 두지 않음): 서버 ko·en 차이 0, 웹앱 ko·en 차이 0, 서버 코드가 쓰는 `badges.server.*` 키 중 카탈로그에 없는 것 0, 웹앱 코드가 쓰는 `rr.*` 메시지 키 중 없는 것 0(`rr.internal`은 오류 ID라 해당 없음), `contracts/ui.md`의 `rr.card.*` 키가 모두 있고 쓰이지 않는 `rr.card.*` 키 0.
 - 빠진 키가 없어 코드 변경 없음.
+
+## T026 배지를 붙인 칭찬의 취소
+
+- 실행 순서 기록: 취소 로직(T014·T024의 `takeBackRecognition`, 저장소 `CancelRecognition`)은 처음부터 `recognition_id`와 기록 표 기준이라 배지 경우를 이미 처리했다. 그래서 새 테스트는 처음부터 통과했고 RED를 보지 못했다(T022와 같은 경우).
+- 새 테스트:
+  - `server/recognition_card_test.go`의 `TestCancelRecognitionWithBadge`: 배지 칭찬을 보낸 뒤 취소하면 구독 알림 2건(`badge_notice`)과 카드가 지워지고, 다른 경로로 받은 같은 배지 보유는 남는다. 메모리 저장소의 `CancelRecognition`도 SQL처럼 이 칭찬의 배지 지급만 지우게 맞췄다.
+  - `server/sqlstore/recognition_card_store_test.go`의 `TestCancelRecognitionAfterItsBadgeWasTakenBack`: 배지 화면에서 먼저 회수된 칭찬도 취소가 성공한다.
+  - 다른 경로로 받은 배지가 남는 저장소 경우는 기존 `TestCancelRecognitionTakesBackItsBadgesOnly`가 맡는다.
+- 변이 검사:
+  - `takeBackRecognition`이 `badge_notice`를 건너뛰게 바꾸면 `TestCancelRecognitionWithBadge`가 실패한다.
+  - 지운 보유가 0건일 때 `CancelRecognition`이 오류를 내게 바꾸면 `TestCancelRecognitionAfterItsBadgeWasTakenBack`이 실패한다.
+  - 원복 뒤 `go test ./server/...`(DB 포함) 전체 통과.
+- 제품 코드 변경 없음(테스트만).

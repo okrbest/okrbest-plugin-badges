@@ -269,3 +269,22 @@ func TestCancelRecognitionTakesBackItsBadgesOnly(t *testing.T) {
 
 	require.ErrorIs(t, s.CancelRecognition(r.ID), ErrRecognitionNotFound)
 }
+
+func TestCancelRecognitionAfterItsBadgeWasTakenBack(t *testing.T) {
+	s := newTestStore(t)
+	r := newRecognition("team1")
+	require.NoError(t, s.CreateRecognition(r, []string{"u1"}, nil))
+	row := &OwnershipRow{ID: s.NewOwnershipID(), UserID: "u1", BadgeID: "b1", GrantedBy: "sender1", GrantedAt: 5}
+	require.NoError(t, s.InsertOwnership(row))
+	_, err := s.db.Exec(`UPDATE badge_ownership SET recognition_id = $1 WHERE id = $2`, r.ID, row.ID)
+	require.NoError(t, err)
+	// Taken back on the badge screen before the sender cancels.
+	require.NoError(t, s.DeleteOwnershipEntry("b1", "u1", 5))
+
+	require.NoError(t, s.CancelRecognition(r.ID))
+	_, err = s.GetRecognition(r.ID)
+	require.ErrorIs(t, err, ErrRecognitionNotFound)
+	rows, err := s.GetUserOwnership("u1")
+	require.NoError(t, err)
+	require.Empty(t, rows)
+}

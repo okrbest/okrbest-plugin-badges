@@ -250,6 +250,13 @@ func (m *memCardStore) CancelRecognition(id string) error {
 	}
 	delete(m.recognitions, id)
 	delete(m.cosigns, id)
+	kept := m.grants[:0]
+	for _, g := range m.grants {
+		if g.recognitionID != id {
+			kept = append(kept, g)
+		}
+	}
+	m.grants = kept
 	for postID, p := range m.posts {
 		if p.RecognitionID == id {
 			delete(m.posts, postID)
@@ -492,4 +499,22 @@ func TestSyncCosignNoticesKeepsGoingWhenADMFails(t *testing.T) {
 	sora, _ := env.cosignNoticeFor(t, r, sdSora)
 	require.NotNil(t, sora, "the other recipient still hears")
 	require.Contains(t, strings.Join(env.loggedErrors(), "\n"), sdJunho)
+}
+
+func TestCancelRecognitionWithBadge(t *testing.T) {
+	env, f, req := badgeSendEnv(t)
+	require.Nil(t, env.p.sendRecognition(req))
+	r := f.store.only(t)
+	notices := f.postsIn(chSub)
+	require.Len(t, notices, 2)
+	f.cards.grants = append(f.cards.grants, recognitionGrant{"badgeopenaaaaaaaaaaaaaaaaa", sdJunho, rrAdmin, ""})
+
+	require.NoError(t, env.p.takeBackRecognition(r, ""))
+
+	for _, n := range notices {
+		require.Contains(t, *f.deleted, n.Id, "the badge notice goes with the recognition")
+	}
+	require.Contains(t, *f.deleted, f.postsIn(chPublic)[0].Id)
+	require.Equal(t, []recognitionGrant{{"badgeopenaaaaaaaaaaaaaaaaa", sdJunho, rrAdmin, ""}}, f.cards.grants,
+		"only the badges this recognition gave are taken back")
 }
