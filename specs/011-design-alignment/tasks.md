@@ -94,14 +94,14 @@ description: "011 디자인 정렬 실행 태스크"
 
 **Independent Test**: 운영 문서 UI 절과 에이전트 지침에서 참조 문서로 바로 간다. 위반을 넣으면 `make test`가 실패한다(T011에서 확인).
 
-- [ ] T009 [US4] `spec-docs/design.md`를 쓴다(research R9).
+- [X] T009 [US4] `spec-docs/design.md`를 쓴다(research R9).
   - 고정한 판(저장소 링크와 커밋)
   - 플러그인 화면별로 쓰는 값·공식 요약과 DESIGN 절
   - 덮어쓰기 층 규칙과 원본 선택자 목록(동기화 때 확인)
   - 검사 규칙 요약과 표시법, 실행 명령(`npx jest src/styles`)
   - 판 올리기 절차
   - 미검증(다크 대비)
-- [ ] T010 [US4] `spec-docs/workflow.md` "UI 작업"에 참조 문서와 검사를 더한다. `CLAUDE.md`·`AGENTS.md` "UI 작업"에도 같은 한 줄을 더한다. `node .specify/scripts/check-workflow-wiring.mjs`를 통과시킨다. 커밋: `docs(011): keep UI work on the OKR.BEST design`.
+- [X] T010 [US4] `spec-docs/workflow.md` "UI 작업"에 참조 문서와 검사를 더한다. `CLAUDE.md`·`AGENTS.md` "UI 작업"에도 같은 한 줄을 더한다. `node .specify/scripts/check-workflow-wiring.mjs`를 통과시킨다. 커밋: `docs(011): keep UI work on the OKR.BEST design`.
 
 ---
 

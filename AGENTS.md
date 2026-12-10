@@ -56,6 +56,8 @@ brainstorming의 기본 `writing-plans` 전환 대신 spec-kit으로 넘긴다. 
 
 - UI 변경도 기존 요청 분류와 spec-kit·Superpowers 흐름을 따른다.
 - 설계 정본은 OKR.BEST 디자인 시스템([okrbest/okrbest](https://github.com/okrbest/okrbest)의 `DESIGN.md`)이다.
+  플러그인에 쓰는 값, 원본 배지 화면 덮어쓰기 층, 규칙 검사는 [플러그인 디자인 참조](spec-docs/design.md)에 있다.
+  스타일을 고치면 `cd webapp && npx jest src/styles`로 규칙 위반이 없는지 확인한다(`make test`도 같은 검사를 돈다).
   기존 토큰·컴포넌트와 호스트 앱의 테마 CSS 변수를 먼저 읽는다. 새 UX 근거가 필요하면 ui-ux-pro-max의 관련 검색만 실행한다.
 - 새 화면·시각적 재설계에는 frontend-design을 읽고 현재 단계에서 설계를 정리한다.
   확정한 설계는 plan.md에서 연결하고, 구현·완료 상태는 tasks.md에서만 관리한다.
