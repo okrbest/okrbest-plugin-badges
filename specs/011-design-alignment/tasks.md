@@ -69,7 +69,7 @@ description: "011 디자인 정렬 실행 태스크"
 
 **Independent Test**: T014에서 계산값 확인. 원본 diff 0.
 
-- [ ] T007 [US1] `webapp/src/styles/okrbest_overrides.scss`에 contracts/ui.md "배지 화면" 값을 research R1의 특이도 규칙으로 쓴다.
+- [X] T007 [US1] `webapp/src/styles/okrbest_overrides.scss`에 contracts/ui.md "배지 화면" 값을 research R1의 특이도 규칙으로 쓴다.
   - 원본 오타 선택자 대신 실제 클래스 `.badge-description`, `.user-badge-description`에 적용한다.
   - `webapp/src/components/recognition_panel/register.tsx`에서 이 파일을 불러온다.
   - 스캔 테스트가 이 파일도 통과한다.

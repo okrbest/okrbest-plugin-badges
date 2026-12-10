@@ -48,3 +48,19 @@
   - 목록 행은 15/22로 바꾸고, 패딩 6에는 메뉴 행 예외 표시를 달았다.
   - 칭찬 카드와 칭찬 패널은 표시만 달았다. 값은 그대로다.
 - GREEN: `npx jest src/styles` 19/19. 웹앱 jest 전체 26 suites, 171 tests 통과.
+
+## T007 배지 화면 덮어쓰기 층
+
+- `webapp/src/styles/okrbest_overrides.scss`를 만들고 `components/recognition_panel/register.tsx`에서 불러온다. webpack `resolve.modules`에 `src`가 있어 `styles/…`로 풀린다.
+- 특이도: 루트를 겹쳐 써서 원본보다 한 단계 높다.
+  - `.AllBadgesRow.AllBadgesRow .badge-icon`(0,3,0) > 원본 `.AllBadgesRow .badge-icon`(0,2,0)
+  - `.BadgeDetails.BadgeDetails .badge-info .created-by`(0,4,0) > 원본(0,3,0)
+  - `.UserRow.UserRow .badge-user-remove a`(0,3,1) > 원본(0,2,1)
+  - `!important`는 없다.
+- 판단: 마크업을 보니 행에서 누를 수 있는 것은 배지 이미지 링크뿐이었다. 행 전체 호버는 누를 수 있는 곳을 잘못 알리므로 호버와 손가락 커서를 이미지 링크(패딩 4, 타깃 40)에 줬다. spec FR-004·US1 AC4와 contracts/ui.md를 이에 맞췄다.
+- 원본 선택자 오타(`.badge-descrition`) 대신 실제 클래스 `.badge-description`에 문단 여백 0을 적용했다.
+- 확인:
+  - `npx jest src/styles src/components/recognition_panel/register.test.tsx` 21/21 통과(덮어쓰기 파일도 스캔 대상).
+  - eslint 0.
+  - `git diff --stat master -- webapp/src/components/rhs webapp/src/components/user_popover`의 출력이 없다.
+  - 계산값은 T014 브라우저 확인에서 잰다.
