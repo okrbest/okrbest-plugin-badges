@@ -117,7 +117,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `webapp/src/components/recognition_card/cosign_button.test.tsx`에 테스트를 쓴다: `can_cosign` 참이면 `button`과 `aria-pressed`, 거짓이면 글(수 0이면 없음), 누르면 낙관적 갱신, 실패하면 되돌림과 오류 한 줄, 요청 중 두 번째 누름 무시. RED를 본다.
   - `cosign_button.tsx`를 만들고 ko·en `rr.card.cosign*` 키를 더한다.
   - 커밋: `feat(webapp): cosign from the card`.
-- [ ] T013 [US1] 카드 컨테이너와 등록을 TDD로 만든다.
+- [X] T013 [US1] 카드 컨테이너와 등록을 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_card/recognition_card.test.tsx`에 테스트를 쓴다: 읽는 중과 읽기 실패에는 게시물 `message`, 성공하면 카드, 갱신 번호가 오르면 다시 읽고 그동안 지금 카드 유지. RED를 본다.
   - `recognition_card.tsx`를 만들고 `webapp/src/index.tsx`에 `registerPostTypeComponent('custom_rr_recognition', …)`와 `registerWebSocketEventHandler`를 몇 줄 더한다.
   - 커밋: `feat(webapp): show recognition posts as live cards`.

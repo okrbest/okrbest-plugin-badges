@@ -13,6 +13,7 @@ import {openAddSubscription, openCreateBadge, openCreateType, openRemoveSubscrip
 
 import ChannelHeaderButton from 'components/channel_header_button';
 import RecognitionAdmin from 'components/recognition_admin';
+import {registerRecognitionCards} from 'components/recognition_card/register';
 import {registerRecognitionSend} from 'components/recognition_send/register';
 import RHS from 'components/rhs';
 
@@ -85,6 +86,7 @@ export default class Plugin {
         );
 
         registerRecognitionSend(registry, store, intl.formatMessage);
+        registerRecognitionCards(registry, store);
 
         registry.registerNeedsTeamRoute('/admin', RecognitionAdmin);
         registry.registerMainMenuAction(

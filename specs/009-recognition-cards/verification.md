@@ -86,3 +86,8 @@
 
 - RED: `cosign_button.test.tsx`가 `./cosign_button` 없음으로 실패.
 - GREEN: `cosign_button.tsx`. 동참할 수 있으면 `button`+`aria-pressed`(눌리면 채운 별), 아니면 글(수 0이면 없음), 감사 메시지면 없음. 누르면 바로 바꾸고 답으로 덮으며, 실패하면 되돌리고 `onError`로 한 줄을 넘긴다. 요청 중 두 번째 누름은 무시한다. 알약 28px·r14, 눌림은 틴트+링크색+채운 아이콘, 배경 전환 80ms(`prefers-reduced-motion`에서 끔). ko·en `rr.card.cosign`·`cosign_count`·`cosign_error`. jest 11건 통과, `tsc`·eslint 통과.
+
+## T013 카드 컨테이너와 등록
+
+- RED: `recognition_card.test.tsx`가 `./recognition_card` 없음으로 실패.
+- GREEN: `recognition_card.tsx`(상태 없으면 게시물 글을 호스트 `PostUtils`로, 없으면 글 그대로; 성공하면 카드; 갱신 번호가 오르면 다시 읽고 그동안 카드 유지; 늦게 온 옛 응답은 버림; 함께 칭찬 오류는 카드 아래 한 줄), `register.tsx`(`registerPostTypeComponent('custom_rr_recognition')`, `registerWebSocketEventHandler`가 `recognitionChanged`를 보냄), 선택자 `getRecognitionRefresh`, `PluginState.recognitionRefresh`. `webapp/src/index.tsx`는 import 1줄과 등록 1줄. 웹앱 jest 87건 통과, `tsc --noEmit`·`eslint --quiet` 통과(경고는 기존 `getPluginState`의 `any` 1건).

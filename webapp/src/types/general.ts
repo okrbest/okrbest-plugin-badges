@@ -7,4 +7,5 @@ export type PluginState = {
     rhsView: RHSState;
     rhsUser: string | null;
     rhsBadge: BadgeID | null;
+    recognitionRefresh: Record<string, number>;
 }

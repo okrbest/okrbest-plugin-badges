@@ -1,0 +1,111 @@
+import ActionTypes from 'action_types';
+import React, {act} from 'react';
+import {createRoot} from 'react-dom/client';
+import {IntlProvider} from 'react-intl';
+import type {AnyAction, Store} from 'redux';
+
+import type {Post} from '@mattermost/types/posts';
+import type {GlobalState} from '@mattermost/types/store';
+
+import type {PluginRegistry} from 'types/mattermost-webapp';
+import type {RecognitionCardState} from 'types/recognition';
+
+import {RecognitionCard} from './recognition_card';
+import {registerRecognitionCards} from './register';
+import {cardState} from './test_fixtures';
+
+import {messages} from '../recognition_admin/test_utils';
+
+jest.mock('mattermost-redux/client', () => ({Client4: {getOptions: (o: unknown) => o}}));
+jest.mock('../utils/emoji', () => ({__esModule: true, default: () => null}));
+
+const post = {id: 'post1', message: '@minji @junho 님을 칭찬했어요', props: {rr_recognition_id: 'rec1'}} as unknown as Post;
+
+function deferred<T>() {
+    let resolve!: (v: T) => void;
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+    return {promise, resolve, reject};
+}
+
+function mount(load: (id: string) => Promise<RecognitionCardState>) {
+    (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const show = (refresh: number) => act(() => {
+        root.render(
+            <IntlProvider
+                locale='ko'
+                messages={messages('ko')}
+            >
+                <RecognitionCard
+                    post={post}
+                    currentUserId='sora'
+                    refresh={refresh}
+                    client={{getRecognition: load, cosignRecognition: jest.fn(), uncosignRecognition: jest.fn()}}
+                />
+            </IntlProvider>,
+        );
+    });
+    show(0);
+    return {container, show, unmount: () => act(() => root.unmount())};
+}
+
+describe('recognition card container', () => {
+    test('shows the post text while loading, then the card', async () => {
+        const answer = deferred<RecognitionCardState>();
+        const load = jest.fn(() => answer.promise);
+        const ui = mount(load);
+        expect(load).toHaveBeenCalledWith('rec1');
+        expect(ui.container.querySelector('article')).toBeNull();
+        expect(ui.container.textContent).toContain('@minji @junho 님을 칭찬했어요');
+
+        await act(async () => answer.resolve(cardState()));
+        expect(ui.container.querySelector('article')).not.toBeNull();
+        ui.unmount();
+    });
+
+    test('keeps the post text when the card cannot be read', async () => {
+        const ui = mount(() => Promise.reject(new Error('404')));
+        await act(async () => {});
+        expect(ui.container.querySelector('article')).toBeNull();
+        expect(ui.container.textContent).toContain('@minji @junho 님을 칭찬했어요');
+        ui.unmount();
+    });
+
+    test('fetches again when its counter moves, keeping the card meanwhile', async () => {
+        const first = deferred<RecognitionCardState>();
+        const second = deferred<RecognitionCardState>();
+        const load = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+        const ui = mount(load);
+        await act(async () => first.resolve(cardState()));
+
+        ui.show(1);
+        expect(load).toHaveBeenCalledTimes(2);
+        expect(ui.container.querySelector('button')!.textContent).toBe('함께 칭찬 3');
+        await act(async () => second.resolve(cardState({cosign_count: 4})));
+        expect(ui.container.querySelector('button')!.textContent).toBe('함께 칭찬 4');
+        ui.unmount();
+    });
+});
+
+describe('recognition card registration', () => {
+    test('draws recognition posts and turns change events into refreshes', () => {
+        const registry = {
+            registerPostTypeComponent: jest.fn(),
+            registerWebSocketEventHandler: jest.fn(),
+        } as unknown as PluginRegistry;
+        const store = {getState: jest.fn(), dispatch: jest.fn()} as unknown as Store<GlobalState, AnyAction> & {dispatch: jest.Mock};
+
+        registerRecognitionCards(registry, store);
+
+        expect(registry.registerPostTypeComponent).toHaveBeenCalledWith('custom_rr_recognition', expect.any(Function));
+        const [event, handler] = (registry.registerWebSocketEventHandler as jest.Mock).mock.calls[0];
+        expect(event).toBe('custom_com.okrbest.badges_rr_recognition_changed');
+        handler({event, data: {recognition_id: 'rec1'}});
+        expect(store.dispatch).toHaveBeenCalledWith({type: ActionTypes.RECOGNITION_CHANGED, data: 'rec1'});
+    });
+});

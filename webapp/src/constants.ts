@@ -14,4 +14,5 @@ export const initialState: PluginState = {
     rhsView: RHS_STATE_MY,
     rhsBadge: null,
     rhsUser: null,
+    recognitionRefresh: {},
 };
