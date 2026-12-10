@@ -30,6 +30,9 @@ type ListState = {
     reason: string;
 };
 
+// Automatic reads that bring nothing stop after this many in a row; the more button goes on.
+const maxEmptyAutoReads = 3;
+
 const firstLoad: ListState = {items: [], cursor: '', status: 'loading', reason: ''};
 
 const empty: Record<RecognitionPanelTab, {title: [string, string]; hint: [string, string]; compose: boolean}> = {
@@ -53,11 +56,21 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
     const listRef = useRef<HTMLUListElement>(null);
     const moreRef = useRef<HTMLButtonElement>(null);
 
-    const read = useCallback(async (gen: number, cursor?: string) => {
+    // inFlight blocks a second read of the same page before React renders the first one.
+    const inFlight = useRef(false);
+    const emptyAutoReads = useRef(0);
+
+    const read = useCallback(async (gen: number, cursor?: string, automatic = false) => {
         try {
             const page = await client.listRecognitions(teamId, tab, cursor);
             if (gen !== generation.current) {
                 return;
+            }
+            inFlight.current = false;
+            if (page.items.length > 0) {
+                emptyAutoReads.current = 0;
+            } else if (automatic) {
+                emptyAutoReads.current += 1;
             }
             setState((s) => ({
                 items: cursor ? [...s.items, ...page.items] : page.items,
@@ -69,6 +82,7 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
             if (gen !== generation.current) {
                 return;
             }
+            inFlight.current = false;
             focusFrom.current = null;
             setState((s) => ({...s, status: cursor ? 'moreFailed' : 'failed', reason: reasonOf(err)}));
         }
@@ -77,6 +91,8 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
     const start = useCallback(() => {
         generation.current += 1;
         focusFrom.current = null;
+        inFlight.current = true;
+        emptyAutoReads.current = 0;
         setState(firstLoad);
         read(generation.current);
     }, [read]);
@@ -85,12 +101,18 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
 
     // more reads the next page; a person who pressed the button gets focus on the first new item.
     const more = useCallback((byHand: boolean) => {
-        if ((state.status !== 'ready' && state.status !== 'moreFailed') || !state.cursor) {
+        if (inFlight.current || (state.status !== 'ready' && state.status !== 'moreFailed') || !state.cursor) {
             return;
         }
+        if (byHand) {
+            emptyAutoReads.current = 0;
+        } else if (emptyAutoReads.current >= maxEmptyAutoReads) {
+            return;
+        }
+        inFlight.current = true;
         focusFrom.current = byHand ? state.items.length : null;
         setState((s) => ({...s, status: 'loadingMore'}));
-        read(generation.current, state.cursor);
+        read(generation.current, state.cursor, !byHand);
     }, [state, read]);
 
     useEffect(() => {
@@ -99,8 +121,10 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
             return;
         }
         focusFrom.current = null;
-        const first = listRef.current?.children[from];
-        first?.querySelector<HTMLElement>('a, button')?.focus();
+
+        // The first new item's first control; without one, focus stays on the more button.
+        const target = listRef.current?.children[from]?.querySelector<HTMLElement>('a, button') ?? moreRef.current;
+        target?.focus();
     }, [state]);
 
     // The more button reads on by itself once it scrolls into view.
@@ -205,7 +229,7 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
                     ref={moreRef}
                     type='button'
                     className='RecognitionList__more'
-                    disabled={state.status === 'loadingMore'}
+                    aria-disabled={state.status === 'loadingMore'}
                     onClick={() => more(true)}
                 >
                     {state.status === 'loadingMore' ? intl.formatMessage({id: 'rr.panel.loading', defaultMessage: 'Loading'}) : intl.formatMessage({id: 'rr.panel.more', defaultMessage: 'Show more'})}

@@ -72,3 +72,27 @@ quickstart:
 - 2절 서버 규칙: `make test`의 서버 부분으로 확인. 판정 표(컴플라이언스 모드·게스트 포함), 전체 탭 권한 표(T012), 받은·보낸 탭과 감사 메시지(T015), 거르기 상한(T006), 커서·탭 오류 400(T007), 이벤트 범위(T019). 009 기대 변경은 두 가지(공개 채널 비멤버 판정 T002, 취소 뒤 이벤트 T019)이고 둘 다 명세에 따른 것이다.
 - 3절 웹앱: `make check-style`(lint·check-types)와 jest로 확인. 리듀서, 등록 토글, 목록, 항목, 탭 키보드, i18n 키 일치.
 - 4절: 위 표.
+
+## T023 독립 코드 리뷰
+
+- 방식: requesting-code-review. 새 문맥의 리뷰 서브에이전트(opus)에 `e0451a5..4ac36d6` diff, spec·plan·research·contracts·tasks, 원장의 판단 기록을 주고 페이지 경계·권한 누출·성능·웹앱 경쟁 상태·접근성·이벤트 범위를 따로 보게 했다. 리뷰어는 `go test ./server/...`와 jest를 직접 실행했다.
+- 결론: Critical 없음, "With fixes". 서버의 커서·거르기·보기 판정은 누출 없이 맞다고 판단했다.
+- 효과 기준으로 다시 매긴 뒤 고친 것(각각 실패 테스트 먼저):
+  - Important: 빈 묶음 자동 이어 읽기에 한도가 없어 읽을 수 없는 칭찬이 많은 팀에서 요청이 끝없이 이어질 수 있음 → 아무것도 가져오지 못한 자동 읽기는 연속 3번에서 멈추고 "더 보기"로 넘긴다. 테스트 `stops reading empty pages by itself after three…`.
+  - Important: 같은 커서를 두 번 읽을 수 있는 경쟁(렌더 시점 상태로 막음) → 동기 `inFlight` 참조. 테스트 `reads a cursor once even when two automatic reads start together`.
+  - Minor→Important(효과: 탭을 바꿀 때마다 항목당 불필요한 재요청 최대 20개): 세션 동안 쌓인 변경 카운터 때문에 마운트 때 다시 읽음 → 목록에 들어온 뒤의 변경에만 반응. 테스트 `does not read again on mount…`.
+  - Minor→Important(효과: 키보드 사용자가 위치를 잃음): "더 보기" 뒤 포커스가 `<body>`로 떨어질 수 있음 → 새 항목에 컨트롤이 없으면 "더 보기"에 남고, 읽는 동안 `disabled` 대신 `aria-disabled`를 써 포커스를 지킨다. 테스트 `keeps focus on the more button…`, `shows loading with an ellipsis`.
+- 미룬 것(Minor): 항목당 `GetConfig`·`GetBadge`·`GetChannel` 반복 호출 캐시(T025에서 SC-005를 재고 기준을 넘으면 고친다), 동참 직후 404를 놓치는 경우(동참이 404를 받아 오류 줄을 보임), 핸들러의 커서 이중 해석.
+- 리뷰어가 판단을 미룬 항목에 대한 결정:
+  - 공개 채널 비멤버는 "전체" 탭 항목의 변경 이벤트를 받지 않는다(이벤트 범위는 카드 채널, FR-019가 범위를 넓히지 않음). 패널을 다시 열면 맞춰진다. 알려진 한계로 HANDOFF(T027)에 적는다.
+  - 취소 뒤 009 카드가 잠시 게시물 글로 돌아가는 것은 R7·T019 판단대로 둔다.
+  - 나머지(원본 메시지 링크 권한, 보관 채널, 하위 경로 설치, 팀이 없는 화면, 탭 수동 활성화, `/kudos` 연결)는 기존 결정·T025 브라우저 확인으로 둔다.
+
+## T024 web-design-guidelines 검토
+
+- 방식: 프로젝트 사본의 web-design-guidelines(`references/command.md`, 고정 커밋)로 `webapp/src/components/recognition_panel/`, `recognition_card/card_view.tsx`·`recognition_card.scss`, `utils/emoji.tsx`·`utils/badge_image.tsx`를 읽고 규칙별로 확인했다.
+- 고친 것: 불러오는 중 문구에 말줄임표(`불러오는 중…`/`Loading…`), 칭찬하기 버튼 호버 상태, 탭·칭찬하기 `touch-action: manipulation`, 불러오는 중 버튼의 포커스 유지(T023과 같은 수정).
+- 통과: 장식 아이콘 `aria-hidden`, 링크는 `<a href>`(보조 키 클릭은 브라우저 동작), `:focus-visible` 링, `prefers-reduced-motion`, `transition: all` 없음, 날짜·시각은 `Intl`, 긴 채널 이름 말줄임(`min-width: 0`), 빈 화면·오류에 다음 행동, 오류는 `role="alert"`.
+- 해당 없음·판단: 탭 상태의 URL 반영(RHS 플러그인 패널이라 호스트 URL을 쓰지 않음), 50개 넘는 목록 가상화("더 보기"로 20개씩 늘고 패널을 닫으면 버림, 지금은 두지 않음), 빈 화면 제목의 `h3`(호스트 RHS 머리가 제목을 가짐).
+- 기존 문제(010에서 바꾸지 않음): `utils/badge_image.tsx`의 `<img>`에 `alt`가 없다. 칩에서는 뒤따르는 `sr-only` "배지" 글과 이름이 뜻을 전한다. 원본 소유 공통 컴포넌트라 별도 작업으로 남긴다.
+- 브라우저 확인은 T025에서 따로 기록한다.

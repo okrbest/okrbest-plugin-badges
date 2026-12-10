@@ -39,6 +39,7 @@
         font-weight: 600;
         line-height: 28px;
         white-space: nowrap;
+        touch-action: manipulation;
         transition: background-color 80ms linear;
 
         &:hover {
@@ -65,10 +66,15 @@
         border-radius: 8px;
         background: var(--button-bg);
         color: var(--button-color);
+        touch-action: manipulation;
         font-size: 13px;
         font-weight: 600;
         white-space: nowrap;
         transition: background-color 80ms linear;
+
+        &:hover {
+            background: rgba(var(--button-bg-rgb), 0.88);
+        }
 
         // Compass icons carry their own side margins; the gap spaces the star instead.
         .icon {
@@ -155,11 +161,12 @@ a.RecognitionPanel__where:focus-visible {
         font-weight: 600;
         transition: background-color 80ms linear;
 
-        &:hover:not(:disabled) {
+        &:hover:not([aria-disabled='true']) {
             background: rgba(var(--center-channel-color-rgb), 0.08);
         }
 
-        &:disabled {
+        &[aria-disabled='true'] {
+            cursor: default;
             color: rgba(var(--center-channel-color-rgb), 0.72);
         }
 

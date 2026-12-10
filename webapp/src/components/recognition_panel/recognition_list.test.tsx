@@ -118,8 +118,8 @@ describe('recognition list', () => {
 
         act(() => ui.buttonNamed('더 보기')?.click());
         expect(client.calls[1].cursor).toBe('c1');
-        const loading = ui.buttonNamed('불러오는 중');
-        expect(loading?.disabled).toBe(true);
+        const loading = ui.buttonNamed('불러오는 중…');
+        expect(loading?.getAttribute('aria-disabled')).toBe('true');
 
         await answer(client.calls[1], page(['c', 'd']));
         expect(ui.ids()).toEqual(['a', 'b', 'c', 'd']);
@@ -262,6 +262,69 @@ describe('recognition list: removing items', () => {
         await answer(client.calls[0], page(['a', 'b', 'c']));
         act(() => removers.b());
         expect(Array.from(ui.container.querySelectorAll('li a')).map((a) => a.textContent)).toEqual(['a', 'c']);
+        ui.unmount();
+    });
+});
+
+describe('recognition list: review fixes', () => {
+    test('stops reading empty pages by itself after three and leaves the rest to the more button', async () => {
+        const client = fakeClient();
+        const ui = mountList(client);
+        await answer(client.calls[0], page([], 'c1'));
+        await answer(client.calls[1], page([], 'c2'));
+        await answer(client.calls[2], page([], 'c3'));
+        await answer(client.calls[3], page([], 'c4'));
+        expect(client.calls).toHaveLength(4);
+        act(() => scrollIntoView());
+        expect(client.calls).toHaveLength(4);
+
+        const more = ui.buttonNamed('더 보기');
+        expect(more).toBeDefined();
+        act(() => more?.click());
+        expect(client.calls[4].cursor).toBe('c4');
+        await answer(client.calls[4], page(['a']));
+        expect(ui.ids()).toEqual(['a']);
+        ui.unmount();
+    });
+
+    test('reads a cursor once even when two automatic reads start together', async () => {
+        const client = fakeClient();
+        const ui = mountList(client);
+        await answer(client.calls[0], page(['a'], 'c1'));
+        act(() => {
+            scrollIntoView();
+            scrollIntoView();
+            ui.buttonNamed('더 보기')?.click();
+        });
+        expect(client.calls).toHaveLength(2);
+        await answer(client.calls[1], page(['b']));
+        expect(ui.ids()).toEqual(['a', 'b']);
+        ui.unmount();
+    });
+
+    test('keeps focus on the more button when a page brings nothing new to focus', async () => {
+        const client = fakeClient();
+        const ui = mountList(client);
+        await answer(client.calls[0], page(['a'], 'c1'));
+        ui.buttonNamed('더 보기')?.focus();
+        act(() => ui.buttonNamed('더 보기')?.click());
+        await answer(client.calls[1], page([], 'c2'));
+        expect(document.activeElement).toBe(ui.buttonNamed('더 보기'));
+        ui.unmount();
+    });
+
+    test('shows loading with an ellipsis', async () => {
+        const client = fakeClient();
+        const ui = mountList(client);
+        await answer(client.calls[0], page(['a'], 'c1'));
+        act(() => ui.buttonNamed('더 보기')?.click());
+
+        // aria-disabled, not disabled: a disabled button drops the keyboard focus.
+        const loading = ui.buttonNamed('불러오는 중…');
+        expect(loading?.getAttribute('aria-disabled')).toBe('true');
+        expect(loading?.disabled).toBe(false);
+        act(() => loading?.click());
+        expect(client.calls).toHaveLength(2);
         ui.unmount();
     });
 });

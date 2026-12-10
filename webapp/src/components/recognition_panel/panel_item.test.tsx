@@ -195,6 +195,22 @@ describe('recognition panel item: following changes', () => {
         });
     }
 
+    test('does not read again on mount for changes from before it was listed', () => {
+        const client = liveClient();
+        mountUI(
+            <PanelItem
+                item={publicItem()}
+                currentUserId='sora'
+                client={client}
+                siteURL={siteURL}
+                navigate={jest.fn()}
+                now={now}
+                refresh={7}
+            />,
+        ).unmount();
+        expect(client.getRecognition).not.toHaveBeenCalled();
+    });
+
     test('reads the recognition again when it changes, keeping where it lives', async () => {
         const client = liveClient();
         const ui = mountLive(client);

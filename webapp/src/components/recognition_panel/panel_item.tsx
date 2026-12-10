@@ -64,6 +64,9 @@ export function PanelItem({item, currentUserId, client, siteURL, navigate, now =
     const when = useWhen(state.created_at, now);
 
     const latest = useRef(0);
+
+    // The refresh count when the item was listed: older changes are in the list's answer already.
+    const seenRefresh = useRef(refresh);
     const removeRef = useRef(onRemove);
     removeRef.current = onRemove;
 
@@ -73,9 +76,10 @@ export function PanelItem({item, currentUserId, client, siteURL, navigate, now =
 
     // Read again on each change event. Channel and post link stay from the list (FR-019).
     useEffect(() => {
-        if (!refresh) {
+        if (refresh === seenRefresh.current) {
             return;
         }
+        seenRefresh.current = refresh;
         const request = ++latest.current;
         client.getRecognition(item.id).then(
             (next) => {
