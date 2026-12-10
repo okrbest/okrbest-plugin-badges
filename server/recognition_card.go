@@ -12,6 +12,9 @@ import (
 // Recognition cards: who can see and act on a recognition, and the state a card shows
 // (specs/009-recognition-cards/contracts/api.md).
 
+// recognitionPostType is the post type the webapp renders as a recognition card (research R1).
+const recognitionPostType = "custom_rr_recognition"
+
 // recognitionEditWindow is how long after sending the sender may edit or cancel (FR-009).
 const recognitionEditWindow = int64(15 * 60 * 1000)
 

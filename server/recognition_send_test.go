@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -436,6 +437,7 @@ func (m *memSendStore) only(t *testing.T) *sqlstore.Recognition {
 // the plugin makes. Posts get IDs; a DM goes to channel "dm-<user ID>".
 type flowSetup struct {
 	store     *memSendStore
+	cards     *memCardStore
 	posts     *[]*model.Post
 	ephemeral *[]*model.Post
 	deleted   *[]string
@@ -444,8 +446,9 @@ type flowSetup struct {
 func (e *sendEnv) setupFlow(t *testing.T) *flowSetup {
 	t.Helper()
 	store := &memSendStore{memRecognitionStore: e.mem, recognitions: map[string]*sqlstore.Recognition{}}
-	e.p.store = store
-	f := &flowSetup{store: store, posts: &[]*model.Post{}, deleted: &[]string{}}
+	cards := newMemCardStore(store)
+	e.p.store = cards
+	f := &flowSetup{store: store, cards: cards, posts: &[]*model.Post{}, deleted: &[]string{}}
 	e.api.On("CreatePost", mock.Anything).Return(func(post *model.Post) *model.Post {
 		e.mu.Lock()
 		defer e.mu.Unlock()
@@ -612,6 +615,42 @@ func TestSendPublicRecognitionPartialNotify(t *testing.T) {
 	require.Len(t, f.store.recognitions, 1, "the recognition stays")
 	require.NotEmpty(t, env.loggedErrors())
 	require.Equal(t, "칭찬을 보냈어요: /dev/pl/"+f.postsIn(chPublic)[0].Id+" 일부 알림을 보내지 못했어요.", (*f.ephemeral)[0].Message)
+}
+
+func TestSendPublicRecognitionPostsACard(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.addSourcePosts()
+	env.channelAccess(chPublic2, rrMember, true, true)
+	source, _ := env.p.API.GetPost(srcPost)
+	req.sourcePost = source
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	r := f.store.only(t)
+	card := f.postsIn(chPublic)[0]
+	require.Equal(t, recognitionPostType, card.Type)
+	require.Equal(t, true, card.GetProp("from_plugin"))
+	require.Equal(t, r.ID, card.GetProp("rr_recognition_id"))
+	reply := f.postsIn(chPublic2)[0]
+	require.Equal(t, "", reply.Type, "the thread reply stays a plain post")
+	notice := f.postsIn("dm-" + sdSora)
+	require.Len(t, notice, 1, "sora is not in the channel")
+
+	require.Equal(t, map[string]*sqlstore.RecognitionPost{
+		card.Id:      {PostID: card.Id, RecognitionID: r.ID, Kind: sqlstore.RecognitionPostCard},
+		reply.Id:     {PostID: reply.Id, RecognitionID: r.ID, Kind: sqlstore.RecognitionPostReply},
+		notice[0].Id: {PostID: notice[0].Id, RecognitionID: r.ID, Kind: sqlstore.RecognitionPostNoticeDM, UserID: model.NewPointer(sdSora)},
+	}, f.cards.posts)
+}
+
+func TestSendPublicRecognitionKeepsItWhenRecordingFails(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	f.cards.failAddPost = errors.New("db down")
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Len(t, f.store.recognitions, 1, "the recognition stays")
+	require.Empty(t, f.deleted)
+	require.Contains(t, strings.Join(env.loggedErrors(), "\n"), "recognition_id")
 }
 
 func TestSendPublicRecognitionValueSwitchedOff(t *testing.T) {

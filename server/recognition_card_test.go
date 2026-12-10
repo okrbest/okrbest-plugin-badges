@@ -108,6 +108,8 @@ type memCardStore struct {
 
 	posts   map[string]*sqlstore.RecognitionPost
 	cosigns map[string]map[string]int64
+
+	failAddPost error
 }
 
 func newMemCardStore(send *memSendStore) *memCardStore {
@@ -115,6 +117,9 @@ func newMemCardStore(send *memSendStore) *memCardStore {
 }
 
 func (m *memCardStore) AddRecognitionPost(recognitionID, postID, kind, userID string) error {
+	if m.failAddPost != nil {
+		return m.failAddPost
+	}
 	p := &sqlstore.RecognitionPost{PostID: postID, RecognitionID: recognitionID, Kind: kind}
 	if userID != "" {
 		p.UserID = &userID
@@ -216,9 +221,7 @@ func newCardEnv(t *testing.T) *cardEnv {
 	t.Helper()
 	env := newSendEnv(t)
 	flow := env.setupFlow(t)
-	store := newMemCardStore(flow.store)
-	env.p.store = store
-	return &cardEnv{sendEnv: env, flow: flow, store: store}
+	return &cardEnv{sendEnv: env, flow: flow, store: flow.cards}
 }
 
 // storeRecognition saves r as it would be after sending.

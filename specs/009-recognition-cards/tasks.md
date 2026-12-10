@@ -78,7 +78,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
     - 상태 본문: 가치(사용 안 함 포함), 배지 있음·지워짐, 원본 링크, 표시 이름.
   - RED를 본 뒤 `server/recognition_card.go`에 순수 함수와 상태 본문 조립을 만든다.
   - 커밋: `feat(server): decide who can see and act on a recognition`.
-- [ ] T006 보내기 흐름을 카드 형식과 게시물 기록으로 바꾼다(TDD).
+- [X] T006 보내기 흐름을 카드 형식과 게시물 기록으로 바꾼다(TDD).
   - 먼저 `server/recognition_send_test.go`에 테스트를 더한다: 공개 게시물 `Type`이 `custom_rr_recognition`이고 `props`가 그대로이며, 카드·답글·받는 사람 알림 DM이 각각 `card`·`reply`·`notice_dm`으로 기록된다([data-model.md](data-model.md) `RecognitionPost.kind`). 기록 실패는 칭찬을 되돌리지 않고 서버 기록에 남긴다. 008의 기존 테스트는 그대로 통과한다. RED를 본다.
   - `server/recognition_send.go`를 고친다. 답글 생성이 게시물 ID를 돌려주도록 `replyInSourceThread`를 바꾼다.
   - 커밋: `feat(server): post recognitions as cards and record their posts`.
