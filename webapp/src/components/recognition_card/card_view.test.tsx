@@ -1,9 +1,10 @@
-import React from 'react';
+import React, {act} from 'react';
 
 import type {RecognitionCardState} from 'types/recognition';
 
 import {CardView} from './card_view';
 import {cardState} from './test_fixtures';
+import {mountUI} from './test_mount';
 
 import {render} from '../recognition_admin/test_utils';
 
@@ -68,5 +69,60 @@ describe('recognition card view', () => {
         expect(html).toContain('<time class="RecognitionCard__time" dateTime="2026-12-10T12:14:00.000Z"');
         expect(html).toContain('<span id="cosign"></span>');
         expect(html).toContain('<span id="actions"></span>');
+    });
+});
+
+describe('recognition card: the sender may edit and cancel for 15 minutes', () => {
+    beforeEach(() => jest.useFakeTimers({now: Date.UTC(2026, 11, 10, 12, 20)}));
+    afterEach(() => jest.useRealTimers());
+
+    const until = Date.UTC(2026, 11, 10, 12, 29);
+
+    function card(state: RecognitionCardState, reader = 'jihoon') {
+        const onEdit = jest.fn();
+        const onCancel = jest.fn(() => Promise.resolve());
+        const ui = mountUI(
+            <CardView
+                state={state}
+                currentUserId={reader}
+                onEdit={onEdit}
+                onCancel={onCancel}
+            />,
+        );
+        return {ui, onEdit, onCancel};
+    }
+
+    test('shows Edit and Cancel to the sender before the deadline only', () => {
+        const sender = card(cardState({viewer: {cosigned: false, can_cosign: false, editable_until: until}}));
+        expect(sender.ui.buttonNamed('수정')).toBeDefined();
+        expect(sender.ui.buttonNamed('취소')).toBeDefined();
+        sender.ui.unmount();
+
+        const other = card(cardState(), 'sora');
+        expect(other.ui.buttonNamed('수정')).toBeUndefined();
+        other.ui.unmount();
+    });
+
+    test('hides them when the 15 minutes end', () => {
+        const {ui} = card(cardState({viewer: {cosigned: false, can_cosign: false, editable_until: until}}));
+        act(() => {
+            jest.advanceTimersByTime(until - Date.now());
+        });
+        expect(ui.buttonNamed('수정')).toBeUndefined();
+        ui.unmount();
+    });
+
+    test('Edit runs the edit command; Cancel asks first', () => {
+        const {ui, onEdit, onCancel} = card(cardState({viewer: {cosigned: false, can_cosign: false, editable_until: until}}));
+        act(() => ui.buttonNamed('수정')!.click());
+        expect(onEdit).toHaveBeenCalledTimes(1);
+
+        act(() => ui.buttonNamed('취소')!.click());
+        expect(onCancel).not.toHaveBeenCalled();
+        expect(ui.container.textContent).toContain('이 칭찬을 취소할까요?');
+        act(() => ui.buttonNamed('그대로 두기')!.click());
+        expect(ui.container.textContent).not.toContain('이 칭찬을 취소할까요?');
+        expect(document.activeElement).toBe(ui.buttonNamed('취소')); // the focus returns to Cancel
+        ui.unmount();
     });
 });

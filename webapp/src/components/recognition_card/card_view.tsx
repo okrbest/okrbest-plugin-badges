@@ -1,8 +1,10 @@
-import React from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import type {Badge} from 'types/badges';
 import type {RecognitionCardState} from 'types/recognition';
+
+import {CancelConfirm} from './cancel_confirm';
 
 import BadgeImage from '../utils/badge_image';
 import RenderEmoji from '../utils/emoji';
@@ -17,9 +19,28 @@ type Props = {
     cosign?: React.ReactNode;
     actions?: React.ReactNode;
 
-    // below holds what replaces or follows the footer, such as the cancel confirmation or an error.
+    // below holds what follows the footer, such as an error line.
     below?: React.ReactNode;
+
+    // onEdit and onCancel are the sender's controls, shown until viewer.editable_until.
+    onEdit?: () => void;
+    onCancel?: () => Promise<void>;
 };
+
+// useBefore reports whether the time is still before deadline, and turns false when it passes.
+function useBefore(deadline: number): boolean {
+    const [before, setBefore] = useState(() => Date.now() < deadline);
+    useEffect(() => {
+        const left = deadline - Date.now();
+        setBefore(left > 0);
+        if (left <= 0) {
+            return undefined;
+        }
+        const timer = setTimeout(() => setBefore(false), left);
+        return () => clearTimeout(timer);
+    }, [deadline]);
+    return before;
+}
 
 // useHeadline says who recognized whom, for the person reading the card (contracts/ui.md).
 function useHeadline(state: RecognitionCardState, currentUserId: string): string {
@@ -38,10 +59,41 @@ function useHeadline(state: RecognitionCardState, currentUserId: string): string
 
 // CardView draws a recognition. It holds no state; the container fetches and the footer
 // controls act.
-export function CardView({state, currentUserId, cosign, actions, below}: Props) {
+export function CardView({state, currentUserId, cosign, actions, below, onEdit, onCancel}: Props) {
     const intl = useIntl();
     const headline = useHeadline(state, currentUserId);
     const hasChips = state.values.length > 0 || state.badge !== null;
+    const editable = useBefore(state.viewer.editable_until) && state.sender.id === currentUserId && Boolean(onEdit && onCancel);
+    const [confirming, setConfirming] = useState(false);
+    const cancelButton = useRef<HTMLButtonElement>(null);
+    const returnFocus = useRef(false);
+
+    useEffect(() => {
+        if (!confirming && returnFocus.current) {
+            returnFocus.current = false;
+            cancelButton.current?.focus();
+        }
+    }, [confirming]);
+
+    const senderControls = editable && (
+        <>
+            <button
+                type='button'
+                className='RecognitionCard__textButton'
+                onClick={onEdit}
+            >
+                {intl.formatMessage({id: 'rr.card.edit', defaultMessage: 'Edit'})}
+            </button>
+            <button
+                ref={cancelButton}
+                type='button'
+                className='RecognitionCard__textButton'
+                onClick={() => setConfirming(true)}
+            >
+                {intl.formatMessage({id: 'rr.card.cancel', defaultMessage: 'Cancel'})}
+            </button>
+        </>
+    );
     return (
         <article
             className='RecognitionCard'
@@ -86,18 +138,29 @@ export function CardView({state, currentUserId, cosign, actions, below}: Props) 
                     {intl.formatMessage({id: 'rr.card.source', defaultMessage: 'View original message'})}
                 </a>
             )}
-            <div className='RecognitionCard__footer'>
-                <div className='RecognitionCard__cosign'>{cosign}</div>
-                <div className='RecognitionCard__actions'>
-                    {actions}
-                    <time
-                        className='RecognitionCard__time'
-                        dateTime={new Date(state.created_at).toISOString()}
-                    >
-                        {intl.formatTime(state.created_at, {hour: '2-digit', minute: '2-digit'})}
-                    </time>
+            {editable && confirming && onCancel ? (
+                <CancelConfirm
+                    onCancel={onCancel}
+                    onKeep={() => {
+                        returnFocus.current = true;
+                        setConfirming(false);
+                    }}
+                />
+            ) : (
+                <div className='RecognitionCard__footer'>
+                    <div className='RecognitionCard__cosign'>{cosign}</div>
+                    <div className='RecognitionCard__actions'>
+                        {actions}
+                        {senderControls}
+                        <time
+                            className='RecognitionCard__time'
+                            dateTime={new Date(state.created_at).toISOString()}
+                        >
+                            {intl.formatTime(state.created_at, {hour: '2-digit', minute: '2-digit'})}
+                        </time>
+                    </div>
                 </div>
-            </div>
+            )}
             {below}
         </article>
     );

@@ -12,6 +12,7 @@ export type CardClient = {
     getRecognition(id: string): Promise<RecognitionCardState>;
     cosignRecognition(id: string): Promise<RecognitionCardState>;
     uncosignRecognition(id: string): Promise<RecognitionCardState>;
+    cancelRecognition(id: string): Promise<void>;
 };
 
 type Props = {
@@ -21,6 +22,9 @@ type Props = {
     // refresh moves when the server says the recognition changed; the card then fetches again.
     refresh: number;
     client: CardClient;
+
+    // run executes a slash command in the card's channel; Edit uses it to open the edit dialog.
+    run: (command: string) => void;
 };
 
 // PostText is what the card shows when it has no state: the post's own text, as the host
@@ -34,7 +38,7 @@ function PostText({message}: {message: string}) {
 }
 
 // RecognitionCard draws a recognition post as a live card (contracts/ui.md "상태와 표시").
-export function RecognitionCard({post, currentUserId, refresh, client}: Props) {
+export function RecognitionCard({post, currentUserId, refresh, client, run}: Props) {
     const id = String(post.props?.rr_recognition_id ?? '');
     const [state, setState] = useState<RecognitionCardState | null>(null);
     const [error, setError] = useState('');
@@ -82,6 +86,8 @@ export function RecognitionCard({post, currentUserId, refresh, client}: Props) {
                 />
             }
             below={error ? <p className='RecognitionCard__error'>{error}</p> : null}
+            onEdit={() => run(`/kudos --edit ${state.id}`)}
+            onCancel={() => client.cancelRecognition(state.id)}
         />
     );
 }
