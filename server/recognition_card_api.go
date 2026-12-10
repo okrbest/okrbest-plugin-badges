@@ -17,6 +17,7 @@ import (
 
 func (p *Plugin) initializeRecognitionCardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/recognitions/{id}", p.extractUserMiddleWare(p.getRecognitionCard, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/recognitions/{id}", p.extractUserMiddleWare(p.cancelRecognition, ResponseTypeJSON)).Methods(http.MethodDelete)
 	apiRouter.HandleFunc("/recognitions/{id}/cosign", p.extractUserMiddleWare(p.cosignRecognition, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/recognitions/{id}/cosign", p.extractUserMiddleWare(p.uncosignRecognition, ResponseTypeJSON)).Methods(http.MethodDelete)
 }
@@ -135,4 +136,69 @@ func (p *Plugin) changeCosign(w http.ResponseWriter, id, userID string, cosign b
 		p.publishRecognitionChanged(r)
 	}
 	p.writeRecognitionState(w, userID, r, viewer)
+}
+
+// senderMayChange checks that the viewer sent the recognition and that its 15 minutes are not
+// over (FR-009). It answers the request and returns false when they may not change it.
+func (p *Plugin) senderMayChange(w http.ResponseWriter, userID string, r *sqlstore.Recognition) bool {
+	if r.SenderID != userID {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrNotSender, status: http.StatusForbidden})
+		return false
+	}
+	if !withinEditWindow(r, model.GetMillis()) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrEditWindowClosed, status: http.StatusConflict})
+		return false
+	}
+	return true
+}
+
+// cancelRecognition takes a recognition back within 15 minutes: its badges, its records and
+// every post made for it (FR-010, research R7). The store goes first so the delete hook finds
+// nothing to do; a post that cannot be deleted is logged and the rest still go (FR-014).
+func (p *Plugin) cancelRecognition(w http.ResponseWriter, req *http.Request, userID string) {
+	id := mux.Vars(req)["id"]
+	unlock, err := p.lockRecognition(id)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	defer unlock()
+
+	r, _, err := p.loadVisibleRecognition(id, userID)
+	if err != nil {
+		p.writeRecognitionLoadError(w, userID, err)
+		return
+	}
+	if !p.senderMayChange(w, userID, r) {
+		return
+	}
+	posts, err := p.store.ListRecognitionPosts(r.ID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	postIDs := []string{}
+	seen := map[string]bool{}
+	for _, post := range posts {
+		postIDs = append(postIDs, post.PostID)
+		seen[post.PostID] = true
+	}
+	if card := derefString(r.PostID); card != "" && !seen[card] {
+		postIDs = append(postIDs, card) // sent before cards were recorded
+	}
+
+	if err := p.store.CancelRecognition(r.ID); err != nil {
+		if errors.Is(err, sqlstore.ErrRecognitionNotFound) {
+			p.writeRecognitionLoadError(w, userID, errRecognitionHidden)
+			return
+		}
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	for _, postID := range postIDs {
+		if err := p.mm.Post.DeletePost(postID); err != nil {
+			p.mm.Log.Error("Failed to delete a post of a cancelled recognition", "recognition_id", r.ID, "post_id", postID, "error", err.Error())
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

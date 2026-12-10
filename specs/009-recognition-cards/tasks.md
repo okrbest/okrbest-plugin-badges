@@ -132,7 +132,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 **Independent Test**: 배지를 붙인 공개 칭찬을 고치고, 다른 칭찬을 취소해 흔적이 없는지 본다(spec US2).
 
-- [ ] T014 [US2] 취소를 TDD로 만든다.
+- [X] T014 [US2] 취소를 TDD로 만든다.
   - 먼저 `server/recognition_card_test.go`·`server/recognition_card_api_test.go`에 테스트를 쓴다: `DELETE /recognitions/{id}`가 보낸 사람이 아니면 `403 rr.recognitions.not_sender`, 15분이 지나면 `409 rr.recognitions.edit_window_closed`, 성공하면 `204`. 처리 순서는 [research.md R7](research.md)대로 저장소 삭제(배지 보유 포함) 뒤 기록된 모든 게시물 삭제이고, 일부 삭제 실패는 계속하며 기록한다. 조직 칭찬 채널 멤버십은 건드리지 않는다. RED를 본다.
   - `server/recognition_card.go`·`server/recognition_card_api.go`·`server/api.go`를 고친다. 오류 키 문구를 더한다.
   - 커밋: `feat(server): cancel recognitions within 15 minutes`.

@@ -91,3 +91,8 @@
 
 - RED: `recognition_card.test.tsx`가 `./recognition_card` 없음으로 실패.
 - GREEN: `recognition_card.tsx`(상태 없으면 게시물 글을 호스트 `PostUtils`로, 없으면 글 그대로; 성공하면 카드; 갱신 번호가 오르면 다시 읽고 그동안 카드 유지; 늦게 온 옛 응답은 버림; 함께 칭찬 오류는 카드 아래 한 줄), `register.tsx`(`registerPostTypeComponent('custom_rr_recognition')`, `registerWebSocketEventHandler`가 `recognitionChanged`를 보냄), 선택자 `getRecognitionRefresh`, `PluginState.recognitionRefresh`. `webapp/src/index.tsx`는 import 1줄과 등록 1줄. 웹앱 jest 87건 통과, `tsc --noEmit`·`eslint --quiet` 통과(경고는 기존 `getPluginState`의 `any` 1건).
+
+## T014 취소
+
+- RED: `TestCancelRecognition*` 4개가 경로 없음(`404`)으로 실패.
+- GREEN: `DELETE /recognitions/{id}`. 뮤텍스 안에서 보임 → 보낸 사람(`403 rr.recognitions.not_sender`) → 15분(`409 rr.recognitions.edit_window_closed`) 순으로 검사하고, 기록된 게시물 목록(기록 없는 008 카드 게시물 포함)을 읽은 뒤 저장소 취소(배지 보유·칭찬, T003)를 먼저 하고 게시물을 하나씩 지운다. 실패한 삭제는 기록하고 계속한다. 이벤트는 보내지 않는다. 채널 멤버십 API는 부르지 않는다(목에 없어 부르면 실패). 오류 키 2개와 ko·en 문구(키 개수 검사 17). `go test ./server/...` 통과.

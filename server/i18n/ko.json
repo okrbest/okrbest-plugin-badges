@@ -854,5 +854,13 @@
     {
         "id": "badges.server.rr.cosign_not_allowed",
         "translation": "이 칭찬에는 함께 칭찬할 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.edit_window_closed",
+        "translation": "보낸 지 15분이 지나 고치거나 취소할 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.not_sender",
+        "translation": "보낸 사람만 고치거나 취소할 수 있어요."
     }
 ]
