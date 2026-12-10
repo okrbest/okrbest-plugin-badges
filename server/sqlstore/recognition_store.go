@@ -353,17 +353,21 @@ func (e *ValueNotUsableError) Is(target error) bool {
 // Recognition is a row in rr_recognitions with its recipients and values.
 // See specs/008-recognition-send/data-model.md.
 type Recognition struct {
-	ID           string   `db:"id"`
-	TeamID       string   `db:"team_id"`
-	SenderID     string   `db:"sender_id"`
-	Message      string   `db:"message"`
-	Visibility   string   `db:"visibility"`
-	ChannelID    *string  `db:"channel_id"`
-	PostID       *string  `db:"post_id"`
-	SourcePostID *string  `db:"source_post_id"`
-	CreatedAt    int64    `db:"created_at"`
-	RecipientIDs []string `db:"-"`
-	ValueIDs     []string `db:"-"`
+	ID           string  `db:"id"`
+	TeamID       string  `db:"team_id"`
+	SenderID     string  `db:"sender_id"`
+	Message      string  `db:"message"`
+	Visibility   string  `db:"visibility"`
+	ChannelID    *string `db:"channel_id"`
+	PostID       *string `db:"post_id"`
+	SourcePostID *string `db:"source_post_id"`
+	CreatedAt    int64   `db:"created_at"`
+	// BadgeID is the badge given with a public recognition (specs/009-recognition-cards).
+	BadgeID *string `db:"badge_id"`
+	// PostMissingAt is set when the card was deleted after the edit window.
+	PostMissingAt *int64   `db:"post_missing_at"`
+	RecipientIDs  []string `db:"-"`
+	ValueIDs      []string `db:"-"`
 }
 
 // CreateRecognition stores the recognition with its recipients and values in one transaction.
@@ -381,20 +385,14 @@ func (s *SQLStore) CreateRecognition(r Recognition, recipientIDs, valueIDs []str
 	}()
 
 	for _, valueID := range valueIDs {
-		var usable bool
-		err := tx.Get(&usable,
-			`SELECT active FROM rr_values WHERE id = $1 AND team_id = $2 FOR SHARE`, valueID, r.TeamID)
-		if err == sql.ErrNoRows || (err == nil && !usable) {
-			return &ValueNotUsableError{ValueID: valueID}
-		}
-		if err != nil {
-			return errors.Wrap(err, "failed to check company value")
+		if err := checkUsableValue(tx, r.TeamID, valueID); err != nil {
+			return err
 		}
 	}
 
 	if _, err := tx.NamedExec(
-		`INSERT INTO rr_recognitions (id, team_id, sender_id, message, visibility, channel_id, post_id, source_post_id, created_at)
-		 VALUES (:id, :team_id, :sender_id, :message, :visibility, :channel_id, :post_id, :source_post_id, :created_at)`,
+		`INSERT INTO rr_recognitions (id, team_id, sender_id, message, visibility, channel_id, post_id, source_post_id, created_at, badge_id)
+		 VALUES (:id, :team_id, :sender_id, :message, :visibility, :channel_id, :post_id, :source_post_id, :created_at, :badge_id)`,
 		&r); err != nil {
 		return errors.Wrap(err, "failed to insert recognition")
 	}
@@ -434,7 +432,8 @@ func (s *SQLStore) DeleteRecognition(id string) error {
 func (s *SQLStore) GetRecognition(id string) (*Recognition, error) {
 	var r Recognition
 	err := s.db.Get(&r,
-		`SELECT id, team_id, sender_id, message, visibility, channel_id, post_id, source_post_id, created_at
+		`SELECT id, team_id, sender_id, message, visibility, channel_id, post_id, source_post_id, created_at,
+		        badge_id, post_missing_at
 		 FROM rr_recognitions WHERE id = $1`, id)
 	if err == sql.ErrNoRows {
 		return nil, ErrRecognitionNotFound

@@ -54,7 +54,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - `server/sqlstore/migrations/000004_recognition_cards.up.sql`·`.down.sql`을 쓴다. 열·제약·색인은 [data-model.md](data-model.md)의 `Recognition.badge_id`, `Recognition.post_missing_at`, `Cosign.recognition_id`·`Cosign.user_id`·`Cosign.created_at`, `RecognitionPost.post_id`·`RecognitionPost.recognition_id`·`RecognitionPost.kind`·`RecognitionPost.user_id`, `Badge ownership.recognition_id`를 따른다.
   - down을 적용한 뒤 다시 up이 되는지 확인한다. `000001`~`000003`은 건드리지 않는다.
   - 커밋: `feat(sqlstore): add recognition card tables`.
-- [ ] T003 칭찬 저장소 메서드를 TDD로 만든다.
+- [X] T003 칭찬 저장소 메서드를 TDD로 만든다.
   - 먼저 `server/sqlstore/recognition_store_test.go`에 테스트를 쓴다.
     - `CreateRecognition`이 `Recognition.badge_id`([data-model.md](data-model.md))를 저장하고 `GetRecognition`이 `badge_id`·`post_missing_at`을 읽는다.
     - 게시물 기록 추가·삭제·목록, 종류·사용자로 찾기.
