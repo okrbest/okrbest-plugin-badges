@@ -101,7 +101,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 **Independent Test**: 공개 칭찬에 두 명이 차례로 동참하고, 수 변화·DM 하나·"(수정됨)" 없음을 확인한다(spec US1).
 
-- [ ] T009 [US1] 함께 칭찬 DM 동기화를 TDD로 만든다.
+- [X] T009 [US1] 함께 칭찬 DM 동기화를 TDD로 만든다.
   - 먼저 `server/recognition_card_test.go`에 테스트를 쓴다: 동참자 0→1이면 받는 사람마다 DM 생성과 `cosign_dm` 기록, 1→2이면 수정만, 2→0이면 삭제와 기록 삭제. 문구는 받는 사람의 언어로 [contracts/messages.md](contracts/messages.md)의 `cosign_one`·`cosign_many`이고 이름은 가장 최근 동참자. 비활성 받는 사람의 DM 실패는 기록하고 계속. RED를 본다.
   - `server/recognition_card.go`에 `syncCosignNotices`를, `server/recognition_send_messages.go`에 문구 조립을 더한다. ko·en 키를 더한다.
   - 커밋: `feat(server): keep one cosign notice per recipient`.

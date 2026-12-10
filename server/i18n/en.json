@@ -842,5 +842,13 @@
     {
         "id": "badges.server.rr.recognition_not_found",
         "translation": "Recognition not found."
+    },
+    {
+        "id": "badges.server.rr.dm.cosign_many",
+        "translation": "%s and %d more cosigned your recognition: %s"
+    },
+    {
+        "id": "badges.server.rr.dm.cosign_one",
+        "translation": "%s cosigned your recognition: %s"
     }
 ]
