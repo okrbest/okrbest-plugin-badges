@@ -35,3 +35,8 @@
 - GREEN: `Recognition`에 `BadgeID`·`PostMissingAt`, 새 파일 `server/sqlstore/recognition_card_store.go`에 기록·동참·수정·취소 메서드. `go test ./server/...` 통과.
 - REFACTOR: `CreateRecognition`과 `UpdateRecognitionContent`가 가치 검사(`checkUsableValue`, `FOR SHARE`)를 함께 쓴다.
 - 동참 추가는 칭찬이 없으면 `ErrRecognitionNotFound`다(취소와 겹친 동참, spec Edge Cases).
+
+## T004 칭찬 배지 부여 저장소 메서드
+
+- RED: `TestGrantRecognitionBadge`가 `GrantRecognitionBadge` 미정의로 컴파일 실패.
+- GREEN: `server/sqlstore/ownership_store.go`에 새 메서드(기존 `InsertOwnership`·어댑터 `GrantBadge`는 그대로). 첫 실행에서 테스트 도우미가 NULL을 `*string` 목록으로 읽지 못해 실패했고, 도우미를 `sql.NullString`으로 고친 뒤 통과.

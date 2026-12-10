@@ -65,7 +65,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - RED를 본 뒤 `server/sqlstore/recognition_store.go`에 메서드를 더한다([data-model.md 저장소 메서드](data-model.md#저장소-메서드새로-더함)).
   - `server/recognition_store.go`·`server/store.go`의 Store 인터페이스·어댑터에 메서드를 더한다.
   - 커밋: `feat(sqlstore): store cosigns, recognition posts and edits`.
-- [ ] T004 [P] 칭찬 배지 부여 저장소 메서드를 TDD로 만든다.
+- [X] T004 [P] 칭찬 배지 부여 저장소 메서드를 TDD로 만든다.
   - 먼저 `server/sqlstore/ownership_store_test.go`에 테스트를 쓴다: 중복 가능 배지는 매번 넣고 `Badge ownership.recognition_id`([data-model.md](data-model.md))를 채운다. 중복 불가 배지를 이미 가졌으면 넣지 않고 `false`. RED를 본다.
   - `server/sqlstore/ownership_store.go`에 새 메서드를 더하고(기존 `InsertOwnership`은 그대로) 어댑터를 더한다.
   - 커밋: `feat(sqlstore): grant badges for a recognition`.
