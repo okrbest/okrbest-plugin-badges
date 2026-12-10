@@ -158,7 +158,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 **Independent Test**: 배지를 붙인 공개 칭찬 뒤 받는 사람의 배지 목록, 구독 알림, 부여 DM 없음을 본다(spec US3).
 
-- [ ] T017 [US3] 배지 칸과 검색을 TDD로 만든다.
+- [X] T017 [US3] 배지 칸과 검색을 TDD로 만든다.
   - 먼저 `server/recognition_send_dialog_test.go`에 테스트를 쓴다: 줄 수 있는 배지가 있으면 `badge` 칸이 공개 범위 다음에 있고, 없으면 칸이 없다. 검색은 `filterGrantBadges` 결과만 이름으로 걸러 이름순 20개를 돌려주고, 게스트·팀 비멤버에게 빈 목록을 준다([contracts/command.md](contracts/command.md)). RED를 본다.
   - `server/recognition_send_dialog.go`와 `server/api.go`(검색 경로)를 고친다. ko·en 키를 더한다.
   - 커밋: `feat(server): offer a badge in the recognition dialog`.
