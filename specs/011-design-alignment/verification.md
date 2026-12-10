@@ -99,3 +99,83 @@
 - 기준선 대비 새 실패 0.
 - 일부러 실패시키기: `recognition_card.scss`에 `font-size: 11px;`을 넣고 `npx jest src/styles`를 돌렸다. `components/recognition_card/recognition_card.scss:9 font-size font-size: 11px;`로 실패했다. 되돌린 뒤 작업 트리 변경은 없다.
 - 원본 불변: `git diff --stat master -- webapp/src/components/rhs webapp/src/components/user_popover`의 출력이 없다.
+
+## T012 독립 코드 리뷰
+
+- 실행: requesting-code-review. 리뷰 서브에이전트에 `5e6fbbe..2abf84b` diff와 spec·contracts·plan을 줬다. 판정은 "고친 뒤 병합 가능"이다. Critical은 없었다.
+- 받기: receiving-code-review. 지적마다 코드와 대조해 판정했다.
+
+| 지적 | 등급 | 판정 | 처리 |
+|---|---|---|---|
+| 값 안 `//`(`url(http://…)`, `url(//…)`)를 주석으로 읽어 다음 선언을 놓침 | Important | 맞음. 재현됨 | 문자열·괄호 밖에서만 주석으로 읽는 스캐너로 바꿈 |
+| `transition-property`, `-delay`, `animation-delay`를 검사하지 않음 | Important | 맞음. 계약은 `transition*`, `animation*`을 말함 | 속성 이름을 `^(transition\|animation)(-[a-z-]+)?$`로 넓힘 |
+| 한 줄 `@include x;`·`$v: …;`, 문자열 안 `;`, 줄 주석 안 `/*`가 선언을 삼킴 | Minor | 맞음 | 같은 스캐너와 문자열을 아는 끝 찾기로 함께 고침 |
+| 다른 `var()` 대체 값 안의 `var(--okr-…)`를 보지 않음 | Minor | 맞음 | 괄호 짝을 맞춰 모든 `var()`를 꺼내 검사 |
+| 헤어라인 비교가 쉼표 뒤 공백에 민감 | Minor | 맞음 | 값의 쉼표·괄호 공백을 맞춘 뒤 비교 |
+| 테두리의 원색·이름 색을 잡지 않음 | Minor | 계약 범위 밖 | 후속 규칙 후보로 남김 |
+| 배지 이미지 링크가 40px보다 클 수 있음 | Minor | 브라우저에서 확인 | 40×40으로 측정되어 고치지 않음(T014) |
+| 더 보기 버튼 글자색이 전환 없이 바뀜 | Minor | 맞음 | 전환에 `color`를 더함. 브라우저에서 `background-color, color` 확인 |
+| 덮어쓰기 import가 관계없는 파일에 있음 | Minor | 위치는 유지 | `index.tsx`는 원본 소유 파일이라 등록만 넣는다. 대신 import가 빠지면 실패하는 테스트를 `design_scan.test.ts`에 더함 |
+| `border-radius: 8px / 4px`의 `/`를 위반으로 봄 | Minor | 맞음, 영향 없음 | DESIGN이 타원 모서리를 쓰지 않아 남김 |
+
+- RED: 새 규칙 테스트 6개가 기대한 이유로 실패했다(`Tests: 6 failed, 17 passed, 23 total`). import 보호 테스트는 import를 지운 상태에서 실패했고, 되돌린 뒤 통과했다.
+- GREEN: `npx jest src/styles` 26 passed. eslint·tsc 통과.
+- 게이트(수정 뒤):
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues(`~/go/bin`을 PATH에 넣어 실행) |
+| `make test`(DB 있음) | 0 | Go 패키지 통과, jest 26 suites, 178 tests |
+| `make dist` | 0 | 번들 생성 |
+
+## T013 web-design-guidelines 검토
+
+- 스킬: 프로젝트 사본 `.claude/skills/web-design-guidelines`(고정 판 `references/command.md`).
+- 범위: `webapp/src/styles/okrbest_overrides.scss`, 바뀐 `recognition_admin.scss`·`recognition_card.scss`·`recognition_panel.scss`, 덮어쓰는 원본 배지 컴포넌트(`components/rhs/`, `components/user_popover/badge_list.tsx`).
+
+```text
+## webapp/src/styles/okrbest_overrides.scss
+
+okrbest_overrides.scss:124 - flex 글 칸이 긴 낱말을 줄바꿈하지 않음 → overflow-wrap: anywhere (고침)
+okrbest_overrides.scss:42,183 - 배경·색 전환(80ms). transform/opacity는 아니지만 DESIGN 5의 호버 규칙이고 움직임 줄이기 때 끔 → 유지
+✓ transition: all 없음, prefers-reduced-motion 있음, 팝오버 버튼 :focus-visible 있음, 색은 모두 테마 변수
+
+## 원본 배지 컴포넌트 (스타일 밖, FR-014로 손대지 않음)
+
+all_badges_row.tsx, user_badge_row.tsx - href 없는 <a>는 키보드로 닿지 않음 → 알려진 한계
+all_badges_row.tsx - 이미지 alt 없음 → 알려진 한계
+user_badge_row.tsx, user_row.tsx - 배지 제거가 확인 없이 바로 실행됨 → 원본 동작, 범위 밖
+all_badges.tsx 등 - 제목이 <b> → 알려진 한계
+
+## recognition_admin.scss, recognition_card.scss, recognition_panel.scss
+
+✓ pass (이번 변경: 목록 마감·행 값·표시 주석)
+```
+
+- 고친 항목의 RED→GREEN은 브라우저로 확인했다. 배지 이름을 띄어쓰기 없는 200자로 바꿨을 때, 고치기 전 배포에서는 글자 폭 1800px이 칸 폭 289px을 넘었고(FAIL), 고친 뒤 배포에서는 289/289였다(PASS).
+
+## T014 브라우저 확인(quickstart 5)
+
+- 환경: 로컬 12.2 서버. 리뷰 수정을 반영해 `make deploy`로 다시 배포한 빌드다. Playwright(headless Chromium, 1280×900, 밝은 테마)로 계산값을 읽었다. 시험 팀·사용자 3명·배지 유형·배지 8개(설명 두 문단 1개 포함)를 만들고 받는 사람에게 8개를 모두 줬다.
+
+| 확인 | 결과 | 측정값 |
+|---|---|---|
+| 배지 목록 글자 크기(SC-002) | PASS | 38개 글, 12px 미만 0, 6단 밖 0 |
+| 배지 행 | PASS | 패딩 8 12, 테두리 1px 0.12, 모서리 6, 간격 8, gap 12 |
+| 화면 제목 | PASS | 15/22/700 |
+| 이름·부가 정보 | PASS | 15/22/700, 12/16 색 0.72 |
+| 두 문단 설명 | PASS | 문단 여백 0 |
+| 이미지 링크 호버 | PASS | 손가락 커서, 배경 투명 → 0.08, 행 배경은 그대로 |
+| 이미지 링크 크기 | PASS | 40×40(이모지 32 + 패딩 4) |
+| 배지 상세 글자 크기·머리 | PASS | 12개 글 모두 단계 안. gap 12, 패딩 0, 아래 16 |
+| 받은 사람 행 | PASS | 목록 행 마감, 사유 12px 기울임 없음 |
+| 한 사람의 배지 글자 크기 | PASS | 50개 글, 12px 미만 0 |
+| 팝오버 글자 크기 | PASS | 12px 미만 0 |
+| 팝오버 더 보기 버튼(SC-004) | PASS | 24×24, 모서리 8, 왼쪽 8, 전환 `background-color, color`, 호버 배경 0.08 |
+| 배지 부여 버튼·제목 | PASS | 13/18/600 gap 4, 제목 12/600 |
+| 칭찬 관리 채널 목록 | PASS | 테두리 0, 헤어라인 0.13 + 그림자, 행 15/22 |
+| 긴 배지 이름 | PASS | 띄어쓰기 없는 200자가 칸 안에서 줄바꿈 |
+
+- 카드·패널 계산값 불변: 두 파일의 diff는 줄 끝 표시 주석뿐이다(`git diff master -- webapp/src/components/recognition_card webapp/src/components/recognition_panel/*.scss`에서 선언 값 변경 없음). 브라우저로 따로 재지는 않았다.
+- 미검증: 어두운 테마. 색은 모두 테마 변수라 따라갈 것으로 보지만 화면으로 보지는 않았다. 이미지 URL 배지(이모지가 아닌 배지)의 링크 크기도 재지 않았다.
+- 정리: 배지 유형을 삭제 대화상자로 지워 배지 8개가 0개가 된 것을 확인했다. 시험 팀과 사용자 3명을 영구 삭제하고 조회되지 않음을 확인했다. 계정 정보가 든 임시 파일도 지웠다.

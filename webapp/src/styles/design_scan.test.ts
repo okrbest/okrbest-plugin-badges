@@ -35,6 +35,12 @@ describe('plugin stylesheets', () => {
         expect(missing).toEqual([]);
     });
 
+    // Jest stubs stylesheets, so only the source shows that the left-out screens still get their finish.
+    test('the override layer is loaded by the plugin bundle', () => {
+        const register = fs.readFileSync(path.join(SRC, 'components/recognition_panel/register.tsx'), 'utf8');
+        expect(register).toMatch(/^import 'styles\/okrbest_overrides\.scss';$/m);
+    });
+
     test('keep to the design rules', () => {
         const files = stylesheets(SRC).
             map((full) => path.relative(SRC, full).split(path.sep).join('/')).

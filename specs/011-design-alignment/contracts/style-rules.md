@@ -96,6 +96,14 @@ type Violation = {file: string; line: number; rule: RuleName; text: string};
 - 시간 값은 80ms, 160ms, `var(--okr-anim-fast …)`, `var(--okr-anim-base …)`만 쓴다.
 - `transition: none`은 통과한다.
 - 속성 이름 `all`은 위반이다.
+- `transition`·`animation`과 그 세부 속성(`-property`, `-duration`, `-delay`, `-timing-function` 등)을 모두 본다.
+
+### 읽기
+
+- `//` 주석은 문자열과 괄호 밖에서만 주석이다. `url(//cdn/…)`과 `url(http://…)`은 값이다.
+- 문자열 안의 `;`는 선언을 끝내지 않는다. 한 줄에 쓴 `@include x;`, `$v: …;` 뒤의 선언도 읽는다.
+- 다른 `var()`의 대체 값 안에 든 `var(--okr-…)`도 `token-fallback`이 본다.
+- 헤어라인과 대체 값은 쉼표 뒤 공백을 맞춘 뒤 비교한다.
 
 ## 검사 대상
 
