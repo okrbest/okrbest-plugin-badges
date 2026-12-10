@@ -14,10 +14,46 @@ import (
 
 // Tests for the recognition card API (specs/009-recognition-cards/contracts/api.md).
 
-// readAccess sets whether userID may read channelID.
+// readAccess sets whether userID has the read_channel permission on channelID, as a member
+// does. Without it the user may still read a public channel through the team (publicReadAccess).
 func (e *cardEnv) readAccess(channelID, userID string, canRead bool) {
 	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "HasPermissionToChannel", userID, channelID, model.PermissionReadChannel)
 	e.api.On("HasPermissionToChannel", userID, channelID, model.PermissionReadChannel).Return(canRead).Maybe()
+	e.api.On("HasPermissionToTeam", userID, rrTeam, model.PermissionReadPublicChannel).Return(false).Maybe()
+}
+
+// publicReadAccess sets whether userID may read the public channels of rrTeam without joining
+// them: true for team members, false for guests.
+func (e *cardEnv) publicReadAccess(userID string, canRead bool) {
+	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "HasPermissionToTeam", userID, rrTeam, model.PermissionReadPublicChannel)
+	e.api.On("HasPermissionToTeam", userID, rrTeam, model.PermissionReadPublicChannel).Return(canRead).Maybe()
+}
+
+// complianceMode turns the host's compliance mode on or off.
+func (e *cardEnv) complianceMode(on bool) {
+	e.api.ExpectedCalls = removeCallsWith(e.api.ExpectedCalls, "GetConfig")
+	e.api.On("GetConfig").Return(&model.Config{
+		LocalizationSettings: model.LocalizationSettings{DefaultServerLocale: model.NewPointer("ko")},
+		ComplianceSettings:   model.ComplianceSettings{Enable: model.NewPointer(on)},
+	}).Maybe()
+}
+
+// A team member who has not joined a public channel can still read it, so they see its
+// recognitions and may cosign them (009 FR-005·FR-006, specs/010-recognition-panel FR-001·FR-002).
+func TestPublicChannelOutsiderSeesAndCosigns(t *testing.T) {
+	env := newCardEnv(t)
+	r := env.freshRecognition()
+	outsider := env.addTeamUser("outsider2aaaaaaaaaaaaaaaaa", "minsu", "ko", nil)
+	env.readAccess(chPublic, outsider.Id, false)
+	env.publicReadAccess(outsider.Id, true)
+
+	rec := env.do(http.MethodGet, "/recognitions/"+r.ID, outsider.Id, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, true, decodeJSON(t, rec)["viewer"].(map[string]any)["can_cosign"])
+
+	rec = env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", outsider.Id, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.EqualValues(t, 1, decodeJSON(t, rec)["cosign_count"])
 }
 
 // freshRecognition is a public recognition sent a minute ago in chPublic.
