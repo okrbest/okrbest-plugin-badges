@@ -210,6 +210,9 @@ func (p *Plugin) takeBackRecognition(r *sqlstore.Recognition, goneID string) err
 	if err := p.store.CancelRecognition(r.ID); err != nil {
 		return err
 	}
+	// The host's deletions remove the posts; open panels list the recognition apart from them
+	// (specs/010-recognition-panel research R7).
+	p.publishRecognitionChanged(r)
 	for _, postID := range postIDs {
 		if err := p.mm.Post.DeletePost(postID); err != nil {
 			p.mm.Log.Error("Failed to delete a post of a canceled recognition", "recognition_id", r.ID, "post_id", postID, "error", err.Error())

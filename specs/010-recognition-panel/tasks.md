@@ -181,7 +181,7 @@ description: "010 칭찬 패널 실행 태스크"
 
 **Independent Test**: 두 브라우저로 같은 채널 멤버 두 명이 패널을 연다. 한 명이 동참하고 보낸 사람이 다른 칭찬을 고치고 또 다른 칭찬을 취소한다. 다른 사람의 패널에서 수와 내용이 바뀌고 취소한 항목이 빠지는지 본다.
 
-- [ ] T019 [US5] 취소와 "게시물 없음" 뒤 변경 이벤트를 TDD로 보낸다([contracts/api.md](contracts/api.md) "웹소켓 이벤트", research R7).
+- [X] T019 [US5] 취소와 "게시물 없음" 뒤 변경 이벤트를 TDD로 보낸다([contracts/api.md](contracts/api.md) "웹소켓 이벤트", research R7).
   - 먼저 `server/recognition_card_api_test.go`·`server/recognition_card_hooks_test.go`에 테스트를 쓴다: 카드 "취소", 15분 안 기본 삭제, 15분 뒤 기본 삭제(잠금 얻음·못 얻음 두 경로) 뒤에 `rr_recognition_changed`가 009와 같은 범위(공개는 카드 채널, 감사 메시지는 보낸 사람·받는 사람)로 한 번 간다. 감사 메시지 사본 등 다른 게시물 삭제는 이벤트를 보내지 않는다.
   - RED를 본 뒤 `server/recognition_card_api.go`(`takeBackRecognition`)와 `server/recognition_card_hooks.go`(두 숨김 경로)를 고친다.
   - 커밋: `feat(server): tell open views when a recognition is canceled or hidden`.

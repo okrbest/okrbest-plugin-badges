@@ -163,6 +163,9 @@ type cardActions struct {
 	locks  []string
 	events []map[string]any
 	edited *[]string
+
+	// scopes holds where each event went: a channel ID, or "user:" and a user ID.
+	scopes []string
 }
 
 func (e *cardEnv) watchActions() *cardActions {
@@ -176,6 +179,12 @@ func (e *cardEnv) watchActions() *cardActions {
 	}).Return(true, nil).Maybe()
 	e.api.On("PublishWebSocketEvent", recognitionChangedEvent, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
 		a.events = append(a.events, args.Get(1).(map[string]any))
+		b := args.Get(2).(*model.WebsocketBroadcast)
+		if b.UserId != "" {
+			a.scopes = append(a.scopes, "user:"+b.UserId)
+		} else {
+			a.scopes = append(a.scopes, b.ChannelId)
+		}
 	}).Return().Maybe()
 	return a
 }
@@ -293,7 +302,23 @@ func TestCancelRecognition(t *testing.T) {
 	require.ElementsMatch(t, ids, *env.flow.deleted)
 	require.Empty(t, env.store.recognitions)
 	require.Equal(t, []string{"mutex_rr_recognition_" + r.ID}, acts.locks)
-	require.Empty(t, acts.events, "the host's post deletion removes the card")
+	// The channel card goes with its post, but an open panel lists it apart from the post, so
+	// it hears of the cancel (specs/010-recognition-panel research R7).
+	require.Equal(t, []map[string]any{{"recognition_id": r.ID}}, acts.events)
+	require.Equal(t, []string{chPublic}, acts.scopes)
+}
+
+// Canceling a thank-you message tells its sender and recipients only (research R7).
+func TestCancelThankYouMessageTellsThoseInvolved(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := privateRecognition()
+	r.CreatedAt = model.GetMillis() - 60_000
+	env.storeRecognition(r)
+
+	require.Equal(t, http.StatusNoContent, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil).Code)
+	require.Len(t, acts.events, 3)
+	require.Equal(t, []string{"user:" + rrMember, "user:" + sdJunho, "user:" + sdSora}, acts.scopes)
 }
 
 func TestCancelRecognitionWithoutRecordedCard(t *testing.T) {

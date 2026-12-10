@@ -94,11 +94,12 @@ func TestHostDeletesCardWithinFifteenMinutes(t *testing.T) {
 	require.Empty(t, env.store.recognitions, "deleting the card cancels it (FR-024)")
 	require.ElementsMatch(t, []string{"replypost", "noticepost", "cosignpost"}, *env.flow.deleted, "the card is gone already")
 	require.Equal(t, []string{"mutex_rr_recognition_" + r.ID}, acts.locks)
+	require.Equal(t, []string{chPublic}, acts.scopes, "open panels drop it")
 }
 
 func TestHostDeletesCardLater(t *testing.T) {
 	env := newCardEnv(t)
-	env.watchActions()
+	acts := env.watchActions()
 	r := publicRecognition()
 	r.CreatedAt = model.GetMillis() - recognitionEditWindow
 	env.storeRecognition(r)
@@ -110,6 +111,8 @@ func TestHostDeletesCardLater(t *testing.T) {
 	require.Len(t, env.store.recognitions, 1, "kept, with its badges")
 	require.Empty(t, *env.flow.deleted, "other posts stay")
 	require.False(t, recognitionVisible(r))
+	require.Equal(t, []map[string]any{{"recognition_id": r.ID}}, acts.events, "open panels drop it")
+	require.Equal(t, []string{chPublic}, acts.scopes)
 }
 
 func TestHostDeletesOtherRecognitionPosts(t *testing.T) {
@@ -128,6 +131,7 @@ func TestHostDeletesOtherRecognitionPosts(t *testing.T) {
 	require.Nil(t, r.PostMissingAt)
 	require.Len(t, env.store.recognitions, 1)
 	require.Len(t, acts.locks, 1)
+	require.Empty(t, acts.events, "the recognition itself did not change")
 }
 
 func TestHostDeletionsToIgnore(t *testing.T) {
@@ -161,6 +165,7 @@ func TestHostDeletesCardJustBeforeTheWindowCloses(t *testing.T) {
 
 func TestHostDeletesCardWhenItCannotLock(t *testing.T) {
 	env := newCardEnv(t)
+	acts := env.watchActions()
 	env.failLocks(t)
 	r := env.freshRecognition()
 
@@ -169,4 +174,5 @@ func TestHostDeletesCardWhenItCannotLock(t *testing.T) {
 	require.NotNil(t, r.PostMissingAt, "the card is gone, so the recognition is at least hidden")
 	require.Len(t, env.store.recognitions, 1)
 	require.NotEmpty(t, env.loggedErrors())
+	require.Equal(t, []string{chPublic}, acts.scopes, "open panels drop it")
 }
