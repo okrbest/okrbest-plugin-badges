@@ -39,7 +39,7 @@ description: "011 디자인 정렬 실행 태스크"
   - 위반의 줄 번호
   - `design_rules.ts`가 없어서 실패하는 RED를 본다.
 - [X] T003 `webapp/src/styles/design_rules.ts`에 `checkScss(source, file)`를 구현해 T002를 통과시킨다(GREEN). eslint와 tsc를 통과시킨다. 커밋: `test(webapp): check styles against the design rules`.
-- [ ] T004 `webapp/src/styles/design_scan.test.ts`에 `webapp/src` 아래 모든 `.scss`를 읽어 위반 0을 기대하는 테스트를 쓴다.
+- [X] T004 `webapp/src/styles/design_scan.test.ts`에 `webapp/src` 아래 모든 `.scss`를 읽어 위반 0을 기대하는 테스트를 쓴다.
   - 제외 목록 7개 파일(research R4)이 모두 있는지 확인한다.
   - 실패 메시지는 `파일:줄 규칙 선언` 목록이다.
   - 지금 칭찬 화면 위반으로 실패하는 RED를 보고, 위반 목록을 verification.md에 적는다.
@@ -52,8 +52,8 @@ description: "011 디자인 정렬 실행 태스크"
 
 **Independent Test**: T004의 스캔 테스트 통과. 카드·패널 계산값 불변(T014에서 확인).
 
-- [ ] T005 [P] [US3] `webapp/src/components/recognition_card/recognition_card.scss`와 `webapp/src/components/recognition_panel/recognition_panel.scss`에서 스캔이 보고한 허용 값에 쓰임새 표시(`// icon`, `// pill`, `// grid-exception`)를 단다. 값은 바꾸지 않는다. 표시로 설명할 수 없는 위반이 나오면 멈추고 그 값을 기준 값으로 고친 뒤 research에 적는다.
-- [ ] T006 [US3] `webapp/src/components/recognition_admin/recognition_admin.scss`를 고친다.
+- [X] T005 [P] [US3] `webapp/src/components/recognition_card/recognition_card.scss`와 `webapp/src/components/recognition_panel/recognition_panel.scss`에서 스캔이 보고한 허용 값에 쓰임새 표시(`// icon`, `// pill`, `// grid-exception`)를 단다. 값은 바꾸지 않는다. 표시로 설명할 수 없는 위반이 나오면 멈추고 그 값을 기준 값으로 고친 뒤 research에 적는다.
+- [X] T006 [US3] `webapp/src/components/recognition_admin/recognition_admin.scss`를 고친다.
   - 채널 고르기 목록: 테두리 → 중형 마감(contracts/ui.md "칭찬 관리").
   - 목록 행 글자 14 → 15/22.
   - 남은 허용 값에 표시를 단다.

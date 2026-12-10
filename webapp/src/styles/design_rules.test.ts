@@ -64,6 +64,8 @@ describe('checkScss', () => {
         expect(rulesOf(block('    line-height: 18px;'))).toEqual([]);
         expect(rulesOf(block('    line-height: 1.4;'))).toEqual([]);
         expect(rulesOf(block('    line-height: 10px;'))).toEqual(['line-height']);
+        expect(rulesOf(block('    line-height: 24px;'))).toEqual([]);
+        expect(rulesOf(block('    line-height: 26px;'))).toEqual(['line-height']);
         expect(rulesOf(block('    line-height: 24px; // icon'))).toEqual([]);
     });
 
@@ -84,6 +86,8 @@ describe('checkScss', () => {
         expect(rulesOf(block('    padding: 0 10px;'))).toEqual(['spacing']);
         expect(rulesOf(block('    padding: 0 10px; // grid-exception'))).toEqual([]);
         expect(rulesOf(block('    padding: 5px; // grid-exception'))).toEqual(['spacing']);
+        expect(rulesOf(block('    padding: 6px 16px; // grid-exception: menu row (DESIGN.md 6.6)'))).toEqual([]);
+        expect(rulesOf(block('    padding: 6px 16px; // not a grid-exception'))).toEqual(['spacing']);
         expect(rulesOf(block('    margin: 0 auto;'))).toEqual([]);
         expect(rulesOf(block('    gap: var(--okr-space-2, 8px);'))).toEqual([]);
     });
