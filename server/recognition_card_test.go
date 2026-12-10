@@ -1,10 +1,13 @@
 package main
 
 import (
+	"net/http"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
@@ -322,4 +325,117 @@ func TestRecognitionStateBody(t *testing.T) {
 	require.Nil(t, state.Badge)
 	require.Zero(t, state.CosignCount)
 	require.False(t, state.Viewer.CanCosign)
+}
+
+// trackPostEdits lets the plugin read and edit the posts it made: GetPost finds them and
+// UpdatePost changes them in place. It returns the IDs of edited posts, in order.
+func (e *cardEnv) trackPostEdits() *[]string {
+	edited := &[]string{}
+	find := func(id string) *model.Post {
+		for _, p := range *e.flow.posts {
+			if p.Id == id {
+				return p
+			}
+		}
+		return nil
+	}
+	e.api.On("GetPost", mock.Anything).Return(func(id string) *model.Post {
+		if p := find(id); p != nil {
+			return p.Clone()
+		}
+		return nil
+	}, func(id string) *model.AppError {
+		if find(id) == nil {
+			return model.NewAppError("GetPost", "app.post.get.app_error", nil, "", http.StatusNotFound)
+		}
+		return nil
+	}).Maybe()
+	e.api.On("UpdatePost", mock.Anything).Return(func(post *model.Post) *model.Post {
+		if p := find(post.Id); p != nil {
+			p.Message = post.Message
+		}
+		*edited = append(*edited, post.Id)
+		return post.Clone()
+	}, nil).Maybe()
+	return edited
+}
+
+// cosignNoticeFor returns the cosign notice of a recipient and its record, or nils.
+func (e *cardEnv) cosignNoticeFor(t *testing.T, r *sqlstore.Recognition, userID string) (*model.Post, *sqlstore.RecognitionPost) {
+	t.Helper()
+	rec, err := e.store.FindRecognitionPost(r.ID, sqlstore.RecognitionPostCosignDM, userID)
+	require.NoError(t, err)
+	if rec == nil {
+		return nil, nil
+	}
+	for _, p := range *e.flow.posts {
+		if p.Id == rec.PostID {
+			return p, rec
+		}
+	}
+	t.Fatalf("recorded cosign notice %s was never posted", rec.PostID)
+	return nil, nil
+}
+
+func TestSyncCosignNotices(t *testing.T) {
+	env := newCardEnv(t)
+	edited := env.trackPostEdits()
+	r := env.storeRecognition(publicRecognition())
+	link := "/dev/pl/cardpost"
+	admin := env.p.displayName(env.user(t, rrAdmin))
+	outsider := env.addTeamUser("cosigner2aaaaaaaaaaaaaaaaa", "jihoon", "ko", nil)
+
+	// 0 → 1: one notice per recipient, in the recipient's language.
+	_, err := env.store.AddCosign(r.ID, rrAdmin, 10)
+	require.NoError(t, err)
+	env.p.syncCosignNotices(r)
+	junho, _ := env.cosignNoticeFor(t, r, sdJunho)
+	sora, _ := env.cosignNoticeFor(t, r, sdSora)
+	require.NotNil(t, junho)
+	require.NotNil(t, sora)
+	require.Equal(t, "dm-"+sdJunho, junho.ChannelId)
+	require.Equal(t, admin+"님이 함께 칭찬했어요: "+link, junho.Message)
+	require.Equal(t, admin+" cosigned your recognition: "+link, sora.Message)
+	require.Empty(t, *edited)
+
+	// 1 → 2: the same notices are edited and name the latest cosigner.
+	_, err = env.store.AddCosign(r.ID, outsider.Id, 20)
+	require.NoError(t, err)
+	posted := len(*env.flow.posts)
+	env.p.syncCosignNotices(r)
+	require.Len(t, *env.flow.posts, posted, "no new notice")
+	require.ElementsMatch(t, []string{junho.Id, sora.Id}, *edited)
+	latest := env.p.displayName(outsider)
+	require.Equal(t, latest+"님 외 1명이 함께 칭찬했어요: "+link, junho.Message)
+	require.Equal(t, latest+" and 1 more cosigned your recognition: "+link, sora.Message)
+
+	// 2 → 0: the notices and their records go.
+	_, err = env.store.RemoveCosign(r.ID, rrAdmin)
+	require.NoError(t, err)
+	_, err = env.store.RemoveCosign(r.ID, outsider.Id)
+	require.NoError(t, err)
+	env.p.syncCosignNotices(r)
+	require.ElementsMatch(t, []string{junho.Id, sora.Id}, *env.flow.deleted)
+	gone, rec := env.cosignNoticeFor(t, r, sdJunho)
+	require.Nil(t, gone)
+	require.Nil(t, rec)
+}
+
+func TestSyncCosignNoticesKeepsGoingWhenADMFails(t *testing.T) {
+	env := newCardEnv(t)
+	env.trackPostEdits()
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetDirectChannel")
+	env.api.On("GetDirectChannel", "bot", sdJunho).Return(nil, model.NewAppError("GetDirectChannel", "x", nil, "", http.StatusInternalServerError))
+	env.api.On("GetDirectChannel", "bot", sdSora).Return(&model.Channel{Id: "dm-" + sdSora}, nil)
+	r := env.storeRecognition(publicRecognition())
+	_, err := env.store.AddCosign(r.ID, rrAdmin, 10)
+	require.NoError(t, err)
+
+	env.p.syncCosignNotices(r)
+
+	junho, _ := env.cosignNoticeFor(t, r, sdJunho)
+	require.Nil(t, junho)
+	sora, _ := env.cosignNoticeFor(t, r, sdSora)
+	require.NotNil(t, sora, "the other recipient still hears")
+	require.Contains(t, strings.Join(env.loggedErrors(), "\n"), sdJunho)
 }

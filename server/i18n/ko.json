@@ -842,5 +842,13 @@
     {
         "id": "badges.server.rr.recognition_not_found",
         "translation": "칭찬을 찾을 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.dm.cosign_many",
+        "translation": "%s님 외 %d명이 함께 칭찬했어요: %s"
+    },
+    {
+        "id": "badges.server.rr.dm.cosign_one",
+        "translation": "%s님이 함께 칭찬했어요: %s"
     }
 ]

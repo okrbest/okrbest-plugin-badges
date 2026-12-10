@@ -63,3 +63,9 @@
 
 - RED: `webapp/src/client/api.test.ts`·`webapp/src/reducers/index.test.ts` 8건이 메서드·액션 미정의(`is not a function`)로 실패.
 - GREEN: 카드 상태 형식(`RecognitionCardState`)과 오류 ID 4개, 클라이언트 `getRecognition`·`cosignRecognition`·`uncosignRecognition`·`cancelRecognition`(`204`는 본문 없이 끝남, ID는 이스케이프), 액션 `recognitionChanged`, 리듀서 `recognitionRefresh`(칭찬별 갱신 번호), 레지스트리 형식 `registerWebSocketEventHandler`. jest 8건 통과, `tsc --noEmit`·eslint 통과.
+
+## T009 함께 칭찬 DM 동기화
+
+- RED: `TestSyncCosignNotices`·`TestSyncCosignNoticesKeepsGoingWhenADMFails`가 `syncCosignNotices` 미정의로 컴파일 실패.
+- GREEN: `syncCosignNotices`(받는 사람마다 `cosign_dm` 하나를 만들고, 고치고, 동참자가 0이면 지움; 고칠 게시물이 사라졌으면 새로 만들어 기록을 바꿈), `cosignNotice` 문구, ko·en `badges.server.rr.dm.cosign_one`·`cosign_many`. `go test ./server/...` 통과.
+- 디버깅: 첫 실행이 멈췄다. 테스트 목의 `UpdatePost`가 받은 포인터를 그대로 돌려줘 pluginapi의 `ShallowCopy`가 같은 게시물의 잠금을 두 번 잡았다. 목이 복사본을 돌려주도록 고쳤다(제품 코드 문제 아님).

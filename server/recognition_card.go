@@ -251,3 +251,81 @@ func (p *Plugin) publishRecognitionChanged(r *sqlstore.Recognition) {
 		p.API.PublishWebSocketEvent(recognitionChangedEvent, data, &model.WebsocketBroadcast{UserId: userID})
 	}
 }
+
+// syncCosignNotices makes each recipient's cosign notice match the cosigners in the store: one
+// bot DM per recipient, made at the first cosign, edited after, deleted when no one is left
+// (FR-007, research R6). Failures are logged; the next sync repairs them.
+func (p *Plugin) syncCosignNotices(r *sqlstore.Recognition) {
+	summary, err := p.store.GetCosignSummary(r.ID)
+	if err != nil {
+		p.mm.Log.Error("Failed to count cosigns", "recognition_id", r.ID, "error", err.Error())
+		return
+	}
+	latestName := ""
+	if summary.Count > 0 {
+		latestName = p.stateUser(summary.LatestUserID).DisplayName
+	}
+	cardLink := p.permalink(r.TeamID, derefString(r.PostID))
+	for _, userID := range r.RecipientIDs {
+		rec, err := p.store.FindRecognitionPost(r.ID, sqlstore.RecognitionPostCosignDM, userID)
+		if err != nil {
+			p.mm.Log.Error("Failed to find a cosign notice", "recognition_id", r.ID, "user_id", userID, "error", err.Error())
+			continue
+		}
+		if summary.Count == 0 {
+			if rec != nil {
+				p.removeRecognitionPost(r.ID, rec.PostID)
+			}
+			continue
+		}
+		u, err := p.mm.User.Get(userID)
+		if err != nil {
+			p.mm.Log.Warn("Failed to get a recipient for a cosign notice", "recognition_id", r.ID, "user_id", userID, "error", err.Error())
+			continue
+		}
+		text := cosignNotice(p.tForUser(u), latestName, summary.Count-1, cardLink)
+		if rec != nil && p.editPostMessage(rec.PostID, text) {
+			continue
+		}
+		dm := &model.Post{Message: text}
+		if err := p.mm.Post.DM(p.BotUserID, userID, dm); err != nil {
+			p.mm.Log.Error("Failed to send a cosign notice", "recognition_id", r.ID, "user_id", userID, "error", err.Error())
+			continue
+		}
+		if rec != nil {
+			// The old notice was gone; the new one takes its place.
+			p.forgetRecognitionPost(r.ID, rec.PostID)
+		}
+		p.recordRecognitionPost(r.ID, dm.Id, sqlstore.RecognitionPostCosignDM, userID)
+	}
+}
+
+// editPostMessage replaces the message of a post the plugin made. It reports false when the
+// post is gone or cannot be changed.
+func (p *Plugin) editPostMessage(postID, message string) bool {
+	post, err := p.mm.Post.GetPost(postID)
+	if err != nil {
+		return false
+	}
+	post.Message = message
+	if err := p.mm.Post.UpdatePost(post); err != nil {
+		p.mm.Log.Error("Failed to edit a post", "post_id", postID, "error", err.Error())
+		return false
+	}
+	return true
+}
+
+// removeRecognitionPost deletes a post made for a recognition and its record.
+func (p *Plugin) removeRecognitionPost(recognitionID, postID string) {
+	if err := p.mm.Post.DeletePost(postID); err != nil {
+		p.mm.Log.Error("Failed to delete a post of a recognition", "recognition_id", recognitionID, "post_id", postID, "error", err.Error())
+		return
+	}
+	p.forgetRecognitionPost(recognitionID, postID)
+}
+
+func (p *Plugin) forgetRecognitionPost(recognitionID, postID string) {
+	if err := p.store.DeleteRecognitionPost(postID); err != nil {
+		p.mm.Log.Error("Failed to forget a post of a recognition", "recognition_id", recognitionID, "post_id", postID, "error", err.Error())
+	}
+}

@@ -65,6 +65,15 @@ func publicRecipientDM(tr i18n.Func, senderName, postLink, message string, restr
 	return strings.Join(lines, "\n")
 }
 
+// cosignNotice tells a recipient who cosigned their recognition, naming the latest cosigner
+// (contracts/messages.md). others is the number of the other cosigners.
+func cosignNotice(tr i18n.Func, latestName string, others int, cardLink string) string {
+	if others == 0 {
+		return tr("badges.server.rr.dm.cosign_one", latestName, cardLink)
+	}
+	return tr("badges.server.rr.dm.cosign_many", latestName, others, cardLink)
+}
+
 // publicConfirmation tells the sender where the recognition was posted.
 func publicConfirmation(tr i18n.Func, postLink string, partialNotify bool) string {
 	text := tr("badges.server.rr.send.done_public", postLink)
