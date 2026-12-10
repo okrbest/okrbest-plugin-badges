@@ -14,9 +14,10 @@
     background: var(--center-channel-bg);
     color: var(--center-channel-color);
 
+    // The star stays on the first line when the headline wraps.
     &__headline {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 4px;
         font-size: 15px;
         line-height: 22px;
@@ -24,6 +25,7 @@
 
         .icon {
             font-size: 16px;
+            line-height: 22px;
             margin: 0;
         }
     }
