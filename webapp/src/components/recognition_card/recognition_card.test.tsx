@@ -93,6 +93,18 @@ describe('recognition card container', () => {
     });
 });
 
+describe('thank-you cards', () => {
+    test('have no cosign, for the recipient or the sender copy', async () => {
+        const thanks = cardState({visibility: 'private', channel_id: '', post_id: '', cosign_count: 2, viewer: {cosigned: false, can_cosign: false, editable_until: 0}});
+        const ui = mount(() => Promise.resolve(thanks));
+        await act(async () => {});
+        expect(ui.container.querySelector('article')!.getAttribute('aria-label')).toBe('지훈님이 감사 메시지를 보냈어요');
+        expect(ui.container.textContent).not.toContain('함께 칭찬');
+        expect(ui.container.querySelector('.RecognitionCard__cosignButton')).toBeNull();
+        ui.unmount();
+    });
+});
+
 describe('recognition card: sender controls', () => {
     test('Edit runs the edit command in the card channel; Cancel calls the server', async () => {
         const run = jest.fn();
