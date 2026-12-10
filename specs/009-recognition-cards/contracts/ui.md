@@ -41,7 +41,7 @@
 
 ## 문구 키 (`webapp/i18n/{ko,en}.json`, `rr.card.*`)
 
-`rr.card.headline_public`, `rr.card.headline_private_received`, `rr.card.headline_private_sent`, `rr.card.source`, `rr.card.cosign`, `rr.card.cosign_count`, `rr.card.cosign_error`, `rr.card.edit`, `rr.card.cancel`, `rr.card.cancel_confirm`, `rr.card.cancel_do`, `rr.card.cancel_keep`, `rr.card.cancel_closed`, `rr.card.cancel_error`, `rr.card.badge_label`(스크린 리더용 "배지").
+`rr.card.headline_public`, `rr.card.headline_private_received`, `rr.card.headline_private_sent`, `rr.card.source`, `rr.card.cosign`, `rr.card.cosign_count`, `rr.card.cosign_error`, `rr.card.edit`, `rr.card.cancel`, `rr.card.cancel_confirm`, `rr.card.cancel_do`, `rr.card.cancel_keep`, `rr.card.cancel_closed`, `rr.card.cancel_error`, `rr.card.badge_label`(스크린 리더용 "배지"), `rr.card.name`(이름 뒤 호칭: ko "{name}님", en "{name}").
 
 ## 접근성
 

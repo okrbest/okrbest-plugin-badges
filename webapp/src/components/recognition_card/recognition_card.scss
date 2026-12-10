@@ -1,0 +1,91 @@
+// Recognition card. Values follow OKR.BEST DESIGN.md through the host theme variables; the
+// design and its review are in specs/009-recognition-cards/plan.md "화면 설계".
+// No shadow: a card in the message list is not a floating surface.
+
+.RecognitionCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 100%;
+    margin: 4px 0;
+    padding: 12px 16px;
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    border-radius: 8px;
+    background: var(--center-channel-bg);
+    color: var(--center-channel-color);
+
+    &__headline {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 15px;
+        line-height: 22px;
+        font-weight: 700;
+
+        .icon {
+            font-size: 16px;
+            margin: 0;
+        }
+    }
+
+    // The sender's words carry the card: the one accent is the rule beside them.
+    &__message {
+        margin: 0;
+        padding-left: 12px;
+        border-left: 2px solid rgba(var(--button-bg-rgb), 0.48);
+        font-size: 15px;
+        line-height: 22px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 12px;
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 600;
+    }
+
+    &__source {
+        align-self: flex-start;
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--link-color);
+    }
+
+    &__footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 28px;
+    }
+
+    &__actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    &__time {
+        font-size: 12px;
+        line-height: 16px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+}

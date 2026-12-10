@@ -116,5 +116,11 @@
     "rr.admin.back": "Back to channels",
     "rr.send.post_menu": "Recognize",
     "rr.send.profile_button": "Recognize",
-    "rr.send.profile_button_label": "Recognize {name}"
+    "rr.send.profile_button_label": "Recognize {name}",
+    "rr.card.badge_label": "Badge",
+    "rr.card.headline_private_received": "{sender} sent you a thank-you message",
+    "rr.card.headline_private_sent": "You sent {recipients} a thank-you message",
+    "rr.card.headline_public": "{sender} recognized {recipients}",
+    "rr.card.name": "{name}",
+    "rr.card.source": "View original message"
 }

@@ -1,0 +1,72 @@
+import React from 'react';
+
+import type {RecognitionCardState} from 'types/recognition';
+
+import {CardView} from './card_view';
+import {cardState} from './test_fixtures';
+
+import {render} from '../recognition_admin/test_utils';
+
+jest.mock('../utils/emoji', () => ({
+    __esModule: true,
+    default: ({emojiName}: {emojiName: string}) => <span data-emoji={emojiName}/>,
+}));
+
+// view renders the card as reader sees it.
+function view(state: RecognitionCardState = cardState(), reader = 'sora', locale = 'ko') {
+    return render(
+        <CardView
+            state={state}
+            currentUserId={reader}
+        />,
+        locale,
+    );
+}
+
+describe('recognition card view', () => {
+    test('is an article named by its headline', () => {
+        const html = view();
+        expect(html).toMatch(/^<article class="RecognitionCard" aria-label="지훈님이 민지님, 준호님을 칭찬했어요">/);
+        expect(html).toContain('<i class="icon icon-star-outline" aria-hidden="true"></i>');
+        expect(view(cardState(), 'sora', 'en')).toContain('aria-label="지훈 recognized 민지, 준호"');
+    });
+
+    test('names a thank-you message for who is reading it', () => {
+        const thanks = cardState({visibility: 'private', channel_id: '', post_id: ''});
+        expect(view(thanks, 'minji')).toContain('aria-label="지훈님이 감사 메시지를 보냈어요"');
+        expect(view(thanks, 'jihoon')).toContain('aria-label="민지님, 준호님에게 감사 메시지를 보냈어요"');
+    });
+
+    test('shows the message as written: line breaks kept, no markdown, no links', () => {
+        const html = view();
+        expect(html).toContain('<p class="RecognitionCard__message">배포 장애를 밤새 막아 줘서 고마워요\n롤백까지 **마무리** 해 줬어요 https://example.com</p>');
+        expect(html).not.toContain('<strong>');
+        expect(html).not.toContain('href="https://example.com"');
+    });
+
+    test('shows values and the badge as chips, or no chip row', () => {
+        const html = view();
+        expect(html).toContain('<span data-emoji="fire"></span>주도성');
+        expect(html).toContain('<span data-emoji="rescue"></span><span class="sr-only">배지</span>위기 해결사');
+        expect(view(cardState({values: [], badge: null}))).not.toContain('RecognitionCard__chips');
+    });
+
+    test('links the recognized message when there is one', () => {
+        expect(view()).toContain('<a class="RecognitionCard__source" href="http://localhost/dev/pl/src1">원본 메시지 보기</a>');
+        expect(view(cardState({source_post_link: ''}))).not.toContain('RecognitionCard__source');
+    });
+
+    test('shows when it was sent and what the footer holds', () => {
+        const html = render(
+            <CardView
+                state={cardState()}
+                currentUserId='sora'
+                cosign={<span id='cosign'/>}
+                actions={<span id='actions'/>}
+            />,
+        );
+        expect(html).toContain('<time class="RecognitionCard__time" dateTime="2026-12-10T12:14:00.000Z"');
+        expect(html).toContain('<span id="cosign"></span>');
+        expect(html).toContain('<span id="actions"></span>');
+    });
+});

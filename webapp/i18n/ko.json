@@ -116,5 +116,11 @@
     "rr.admin.back": "채널로 돌아가기",
     "rr.send.post_menu": "칭찬하기",
     "rr.send.profile_button": "칭찬하기",
-    "rr.send.profile_button_label": "{name}님 칭찬하기"
+    "rr.send.profile_button_label": "{name}님 칭찬하기",
+    "rr.card.badge_label": "배지",
+    "rr.card.headline_private_received": "{sender}이 감사 메시지를 보냈어요",
+    "rr.card.headline_private_sent": "{recipients}에게 감사 메시지를 보냈어요",
+    "rr.card.headline_public": "{sender}이 {recipients}을 칭찬했어요",
+    "rr.card.name": "{name}님",
+    "rr.card.source": "원본 메시지 보기"
 }
