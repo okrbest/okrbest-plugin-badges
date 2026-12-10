@@ -136,7 +136,7 @@ func TestHostDeletionsToIgnore(t *testing.T) {
 	env.p.MessageHasBeenDeleted(nil, &model.Post{Id: "plain"})
 	require.Empty(t, acts.locks, "not a recognition post")
 
-	env.p.MessageHasBeenDeleted(nil, cardPost("x")) // the recognition was cancelled first
+	env.p.MessageHasBeenDeleted(nil, cardPost("x")) // the recognition was canceled first
 	require.Empty(t, *env.flow.deleted)
 	require.Empty(t, env.loggedErrors())
 }

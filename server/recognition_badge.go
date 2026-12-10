@@ -43,7 +43,7 @@ func badgeImageMarkdown(b *badgesmodel.Badge) string {
 }
 
 // notifyRecognitionBadge posts the badge plugin's channel notice in every channel subscribed to
-// the badge's type and records each post so cancelling removes it. Unlike notifyGrant it sends
+// the badge's type and records each post so canceling removes it. Unlike notifyGrant it sends
 // the recipient no DM: the recognition card is the news (FR-019).
 func (p *Plugin) notifyRecognitionBadge(r *sqlstore.Recognition, badge *badgesmodel.Badge, granter, granted *model.User) {
 	subs, err := p.store.GetTypeSubscriptions(badge.Type)

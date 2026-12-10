@@ -132,7 +132,7 @@ func (s *SQLStore) GetBadgeCountByUser(userID string, startMs, endMs int64) (int
 }
 
 // GrantRecognitionBadge gives a badge with a recognition and records the recognition, so that
-// cancelling it takes the badge back (specs/009-recognition-cards). Like the adapter's
+// canceling it takes the badge back (specs/009-recognition-cards). Like the adapter's
 // GrantBadge it skips a badge given once that the user already has, and reports false then.
 func (s *SQLStore) GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, at int64) (bool, error) {
 	badge, err := s.GetBadge(badgeID)

@@ -20,7 +20,7 @@ const (
 	RecognitionPostBadgeNotice = "badge_notice"
 )
 
-// RecognitionPost is a post a recognition made, so that cancelling it can take the post away.
+// RecognitionPost is a post a recognition made, so that canceling it can take the post away.
 type RecognitionPost struct {
 	PostID        string  `db:"post_id"`
 	RecognitionID string  `db:"recognition_id"`
