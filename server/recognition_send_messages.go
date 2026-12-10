@@ -128,6 +128,11 @@ func (p *Plugin) permalink(teamID, postID string) string {
 	if team, appErr := p.API.GetTeam(teamID); appErr == nil && team != nil {
 		teamName = team.Name
 	}
+	return p.permalinkInTeam(teamName, postID)
+}
+
+// permalinkInTeam returns the link to a post in the team named teamName.
+func (p *Plugin) permalinkInTeam(teamName, postID string) string {
 	siteURL := ""
 	if cfg := p.API.GetConfig(); cfg != nil && cfg.ServiceSettings.SiteURL != nil {
 		siteURL = strings.TrimRight(*cfg.ServiceSettings.SiteURL, "/")

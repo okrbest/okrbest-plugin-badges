@@ -173,9 +173,55 @@ func (p *Plugin) stateUser(userID string) recognitionStateUser {
 	return recognitionStateUser{ID: u.Id, Username: u.Username, DisplayName: p.displayName(u)}
 }
 
+// stateLookups remembers what building several states in one request reads again and again:
+// people, a team's values and team names (specs/010-recognition-panel research R6).
+type stateLookups struct {
+	users     map[string]recognitionStateUser
+	values    map[string][]*sqlstore.CompanyValue
+	teamNames map[string]string
+}
+
+func newStateLookups() *stateLookups {
+	return &stateLookups{users: map[string]recognitionStateUser{}, values: map[string][]*sqlstore.CompanyValue{}, teamNames: map[string]string{}}
+}
+
+func (p *Plugin) lookupUser(l *stateLookups, userID string) recognitionStateUser {
+	if u, ok := l.users[userID]; ok {
+		return u
+	}
+	u := p.stateUser(userID)
+	l.users[userID] = u
+	return u
+}
+
+func (p *Plugin) lookupValues(l *stateLookups, teamID string) ([]*sqlstore.CompanyValue, error) {
+	if all, ok := l.values[teamID]; ok {
+		return all, nil
+	}
+	all, err := p.store.ListCompanyValues(teamID, true)
+	if err != nil {
+		return nil, err
+	}
+	l.values[teamID] = all
+	return all, nil
+}
+
+// lookupPermalink is permalink with the team's name remembered.
+func (p *Plugin) lookupPermalink(l *stateLookups, teamID, postID string) string {
+	name, ok := l.teamNames[teamID]
+	if !ok {
+		name = teamID
+		if team, appErr := p.API.GetTeam(teamID); appErr == nil && team != nil {
+			name = team.Name
+		}
+		l.teamNames[teamID] = name
+	}
+	return p.permalinkInTeam(name, postID)
+}
+
 // stateValues returns the values attached to the recognition in the team's order, including
 // values switched off since (008 FR-020).
-func (p *Plugin) stateValues(r *sqlstore.Recognition) ([]recognitionStateValue, error) {
+func (p *Plugin) stateValues(r *sqlstore.Recognition, l *stateLookups) ([]recognitionStateValue, error) {
 	out := []recognitionStateValue{}
 	if len(r.ValueIDs) == 0 {
 		return out, nil
@@ -184,7 +230,7 @@ func (p *Plugin) stateValues(r *sqlstore.Recognition) ([]recognitionStateValue, 
 	for _, id := range r.ValueIDs {
 		attached[id] = true
 	}
-	all, err := p.store.ListCompanyValues(r.TeamID, true)
+	all, err := p.lookupValues(l, r.TeamID)
 	if err != nil {
 		return nil, err
 	}
@@ -221,21 +267,26 @@ func derefString(s *string) string {
 // recognitionState builds what the viewer's card shows. The caller has checked that the viewer
 // may see the recognition.
 func (p *Plugin) recognitionState(r *sqlstore.Recognition, v cardViewer, now int64) (*recognitionStateResponse, error) {
-	values, err := p.stateValues(r)
+	return p.recognitionStateWith(r, v, now, newStateLookups())
+}
+
+// recognitionStateWith is recognitionState reading through l.
+func (p *Plugin) recognitionStateWith(r *sqlstore.Recognition, v cardViewer, now int64, l *stateLookups) (*recognitionStateResponse, error) {
+	values, err := p.stateValues(r, l)
 	if err != nil {
 		return nil, err
 	}
 	state := &recognitionStateResponse{
 		ID: r.ID, Visibility: r.Visibility, TeamID: r.TeamID,
 		ChannelID: derefString(r.ChannelID), PostID: derefString(r.PostID),
-		Sender: p.stateUser(r.SenderID), Recipients: []recognitionStateUser{},
+		Sender: p.lookupUser(l, r.SenderID), Recipients: []recognitionStateUser{},
 		Message: r.Message, Values: values, CreatedAt: r.CreatedAt,
 	}
 	for _, id := range r.RecipientIDs {
-		state.Recipients = append(state.Recipients, p.stateUser(id))
+		state.Recipients = append(state.Recipients, p.lookupUser(l, id))
 	}
 	if r.SourcePostID != nil && *r.SourcePostID != "" {
-		state.SourcePostLink = p.permalink(r.TeamID, *r.SourcePostID)
+		state.SourcePostLink = p.lookupPermalink(l, r.TeamID, *r.SourcePostID)
 	}
 	if r.Visibility == sqlstore.RecognitionPublic {
 		state.Badge = p.stateBadge(r)
