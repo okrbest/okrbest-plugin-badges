@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/mock"
@@ -445,6 +446,10 @@ type flowSetup struct {
 	posts     *[]*model.Post
 	ephemeral *[]*model.Post
 	deleted   *[]string
+
+	// trace lists, in order, locks taken ("lock <key>") and released ("unlock <key>"), posts
+	// made ("post <channel>") and change events ("event channel:<id>" or "event user:<id>").
+	trace *[]string
 }
 
 func (e *sendEnv) setupFlow(t *testing.T) *flowSetup {
@@ -452,15 +457,35 @@ func (e *sendEnv) setupFlow(t *testing.T) *flowSetup {
 	store := &memSendStore{memRecognitionStore: e.mem, recognitions: map[string]*sqlstore.Recognition{}}
 	cards := newMemCardStore(store)
 	e.p.store = cards
-	f := &flowSetup{store: store, cards: cards, posts: &[]*model.Post{}, deleted: &[]string{}}
+	f := &flowSetup{store: store, cards: cards, posts: &[]*model.Post{}, deleted: &[]string{}, trace: &[]string{}}
 	e.api.On("CreatePost", mock.Anything).Return(func(post *model.Post) *model.Post {
 		e.mu.Lock()
 		defer e.mu.Unlock()
 		created := post.Clone()
 		created.Id = model.NewId()
 		*f.posts = append(*f.posts, created)
+		*f.trace = append(*f.trace, "post "+created.ChannelId)
 		return created
 	}, nil).Maybe()
+	e.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Run(func(a mock.Arguments) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		if value, _ := a.Get(1).([]byte); len(value) > 0 {
+			*f.trace = append(*f.trace, "lock "+a.String(0))
+		} else {
+			*f.trace = append(*f.trace, "unlock "+a.String(0))
+		}
+	}).Return(true, nil).Maybe()
+	e.api.On("PublishWebSocketEvent", recognitionChangedEvent, mock.Anything, mock.Anything).Run(func(a mock.Arguments) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		b := a.Get(2).(*model.WebsocketBroadcast)
+		if b.ChannelId != "" {
+			*f.trace = append(*f.trace, "event channel:"+b.ChannelId)
+		} else {
+			*f.trace = append(*f.trace, "event user:"+b.UserId)
+		}
+	}).Return().Maybe()
 	e.api.On("DeletePost", mock.Anything).Run(func(a mock.Arguments) {
 		*f.deleted = append(*f.deleted, a.String(0))
 	}).Return(nil).Maybe()
@@ -828,4 +853,66 @@ func TestSendPrivateRecognitionAsCards(t *testing.T) {
 	}, f.cards.posts)
 	require.Empty(t, f.postsIn(chPublic))
 	require.Equal(t, "2명에게 감사 메시지를 보냈어요.", (*f.ephemeral)[0].Message, "the 008 confirmation stays")
+}
+
+// failLocks makes every lock attempt fail quickly.
+func (e *sendEnv) failLocks(t *testing.T) {
+	t.Helper()
+	wait := recognitionLockWait
+	recognitionLockWait = 50 * time.Millisecond
+	t.Cleanup(func() { recognitionLockWait = wait })
+	e.api.ExpectedCalls = removeCalls(e.api.ExpectedCalls, "KVSetWithOptions")
+	e.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Return(false, nil)
+}
+
+// A recognition is locked from before its card appears until the last post is made, so a cancel,
+// an edit or the delete hook cannot run in the middle of sending (SC-004).
+func TestSendRecognitionHoldsItsLock(t *testing.T) {
+	for name, private := range map[string]bool{"public": false, "private": true} {
+		t.Run(name, func(t *testing.T) {
+			env, f, req := badgeSendEnv(t)
+			if private {
+				req.private, req.badge = true, nil
+			}
+
+			require.Nil(t, env.p.sendRecognition(req))
+
+			r := f.store.only(t)
+			key := "mutex_rr_recognition_" + r.ID
+			trace := *f.trace
+			require.Equal(t, "lock "+key, trace[0], trace)
+			require.Equal(t, "unlock "+key, trace[len(trace)-1], trace)
+			posts := 0
+			for _, step := range trace {
+				if strings.HasPrefix(step, "post ") {
+					posts++
+				}
+			}
+			require.Equal(t, len(*f.posts), posts, "every post is made inside the lock")
+
+			events := []string{}
+			for _, step := range trace {
+				if strings.HasPrefix(step, "event ") {
+					events = append(events, step)
+				}
+			}
+			if private {
+				require.Equal(t, []string{"event user:" + rrMember, "event user:" + sdJunho, "event user:" + sdSora}, events)
+			} else {
+				require.Equal(t, []string{"event channel:" + *r.ChannelID}, events, "cards fetched before the post was linked fetch again")
+			}
+		})
+	}
+}
+
+func TestSendRecognitionWhenItCannotLock(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.failLocks(t)
+
+	issue := env.p.sendRecognition(req)
+
+	require.NotNil(t, issue)
+	require.Equal(t, "badges.server.rr.send.post_failed", issue.key)
+	require.Empty(t, f.store.recognitions, "nothing is left behind")
+	require.Empty(t, *f.posts)
 }

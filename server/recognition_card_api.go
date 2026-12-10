@@ -23,10 +23,14 @@ func (p *Plugin) initializeRecognitionCardAPI(apiRouter *mux.Router) {
 }
 
 // recognitionLockWait bounds how long a request waits for another change to the same recognition.
-const recognitionLockWait = 15 * time.Second
+var recognitionLockWait = 15 * time.Second
 
-// lockRecognition serializes changes to one recognition across the cluster (research R5).
+// lockRecognition serializes changes to one recognition across the cluster (research R5). An ID
+// that cannot name a recognition is not one the viewer can see, and makes no lock key.
 func (p *Plugin) lockRecognition(id string) (unlock func(), err error) {
+	if !model.IsValidId(id) {
+		return nil, errRecognitionHidden
+	}
 	mutex, err := cluster.NewMutex(p.API, "rr_recognition_"+id)
 	if err != nil {
 		return nil, err
@@ -103,7 +107,7 @@ func (p *Plugin) uncosignRecognition(w http.ResponseWriter, req *http.Request, u
 func (p *Plugin) changeCosign(w http.ResponseWriter, id, userID string, cosign bool) {
 	unlock, err := p.lockRecognition(id)
 	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
+		p.writeRecognitionLoadError(w, userID, err)
 		return
 	}
 	defer unlock()
@@ -159,7 +163,7 @@ func (p *Plugin) cancelRecognition(w http.ResponseWriter, req *http.Request, use
 	id := mux.Vars(req)["id"]
 	unlock, err := p.lockRecognition(id)
 	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
+		p.writeRecognitionLoadError(w, userID, err)
 		return
 	}
 	defer unlock()

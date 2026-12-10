@@ -236,3 +236,20 @@ func TestThankYouMessageIsHiddenFromOthers(t *testing.T) {
 	requireRecognitionError(t, env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", sdJunho, nil), http.StatusForbidden, "rr.recognitions.cosign_not_allowed", "")
 	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, sdJunho, nil), http.StatusForbidden, "rr.recognitions.not_sender", "")
 }
+
+// The card's Edit button runs the command in whatever team the sender is looking at, such as
+// one where recognitions are off; the edit depends only on the recognition.
+func TestEditCommandFromAnotherTeam(t *testing.T) {
+	f := newEditFixture(t)
+	opened := f.env.captureDialogs()
+	posts := f.env.captureEphemeral()
+
+	resp, appErr := f.env.p.ExecuteCommand(nil, &model.CommandArgs{
+		UserId: rrMember, TeamId: "otherteamaaaaaaaaaaaaaaaaa", ChannelId: "dm-" + rrMember,
+		Command: "/kudos --edit " + f.r.ID, TriggerId: "trigger1",
+	})
+	require.Nil(t, appErr)
+	require.NotNil(t, resp)
+	require.Empty(t, *posts)
+	require.Len(t, *opened, 1)
+}

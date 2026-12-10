@@ -100,6 +100,7 @@ func TestPublishRecognitionChanged(t *testing.T) {
 		broadcast *model.WebsocketBroadcast
 	}
 	var events []sent
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "PublishWebSocketEvent")
 	env.api.On("PublishWebSocketEvent", recognitionChangedEvent, mock.Anything, mock.Anything).Run(func(a mock.Arguments) {
 		events = append(events, sent{a.Get(1).(map[string]any), a.Get(2).(*model.WebsocketBroadcast)})
 	}).Return()
@@ -130,6 +131,8 @@ type cardActions struct {
 
 func (e *cardEnv) watchActions() *cardActions {
 	a := &cardActions{edited: e.trackPostEdits()}
+	e.api.ExpectedCalls = removeCalls(e.api.ExpectedCalls, "KVSetWithOptions")
+	e.api.ExpectedCalls = removeCalls(e.api.ExpectedCalls, "PublishWebSocketEvent")
 	e.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
 		if args.Get(1) != nil && len(args.Get(1).([]byte)) > 0 {
 			a.locks = append(a.locks, args.String(0))
@@ -300,4 +303,16 @@ func TestCancelRecognitionRefused(t *testing.T) {
 	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrOutsider, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
 	require.Len(t, env.store.recognitions, 2, "nothing was canceled")
 	require.Empty(t, *env.flow.deleted)
+}
+
+func TestRecognitionRoutesRefuseMalformedIDs(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	bad := strings.Repeat("x", 300)
+	for _, method := range []string{http.MethodPost, http.MethodDelete} {
+		requireRecognitionError(t, env.do(method, "/recognitions/"+bad+"/cosign", rrMember, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+	}
+	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+bad, rrMember, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+	requireRecognitionError(t, env.do(http.MethodGet, "/recognitions/"+bad, rrMember, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+	require.Empty(t, acts.locks, "no lock key is made from a malformed ID")
 }
