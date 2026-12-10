@@ -46,3 +46,26 @@ describe('recognition card client', () => {
         expect(fetchMock).toHaveBeenCalledWith(`${base}/recognitions/a%2Fb`, expect.anything());
     });
 });
+
+describe('recognition panel client', () => {
+    const page = {items: [], next_cursor: ''};
+
+    test('listRecognitions asks for the first page of a tab', async () => {
+        const fetchMock = respond(200, page);
+        await expect(new Client().listRecognitions('team1', 'received')).resolves.toEqual(page);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/recognitions?team_id=team1&tab=received`, expect.objectContaining({method: 'get'}));
+    });
+
+    test('listRecognitions passes the cursor, escaped', async () => {
+        const fetchMock = respond(200, page);
+        await new Client().listRecognitions('team1', 'all', '1000_a b');
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/recognitions?team_id=team1&tab=all&cursor=1000_a%20b`, expect.anything());
+    });
+
+    test('listRecognitions turns an error answer into RecognitionApiError', async () => {
+        respond(403, {id: 'rr.forbidden', message: '', status_code: 403});
+        const err = await new Client().listRecognitions('team1', 'sent').catch((e) => e);
+        expect(err).toBeInstanceOf(RecognitionApiError);
+        expect(err.body.id).toBe('rr.forbidden');
+    });
+});
