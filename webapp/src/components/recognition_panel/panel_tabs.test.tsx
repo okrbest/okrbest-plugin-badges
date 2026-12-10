@@ -1,0 +1,72 @@
+import React, {act} from 'react';
+
+import type {PanelTab} from 'types/general';
+
+import {PanelTabs} from './panel_tabs';
+
+import {mountUI} from '../recognition_card/test_mount';
+
+function mountTabs(tab: PanelTab = 'all') {
+    const onSelect = jest.fn();
+    const ui = mountUI(
+        <PanelTabs
+            tab={tab}
+            onSelect={onSelect}
+        />,
+    );
+    const tabs = () => Array.from(ui.container.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    return {...ui, onSelect, tabs};
+}
+
+function press(el: Element, key: string) {
+    act(() => {
+        el.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
+    });
+}
+
+describe('recognition panel tabs', () => {
+    test('are four tabs in order, in a named tab list', () => {
+        const {container, tabs, unmount} = mountTabs();
+        const list = container.querySelector('[role="tablist"]');
+        expect(list?.getAttribute('aria-label')).toBe('칭찬 보기');
+        expect(tabs().map((t) => t.textContent)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '배지']);
+        unmount();
+    });
+
+    test('mark the selected tab, and only it takes Tab focus', () => {
+        const {tabs, unmount} = mountTabs('sent');
+        expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true', 'false']);
+        expect(tabs().map((t) => t.tabIndex)).toEqual([-1, -1, 0, -1]);
+        expect(tabs()[2].getAttribute('aria-controls')).toBe('rr-panel-tabpanel');
+        expect(tabs()[2].id).toBe('rr-panel-tab-sent');
+        unmount();
+    });
+
+    test('arrows move focus around the tabs, Home and End to the ends', () => {
+        const {tabs, unmount} = mountTabs('all');
+        tabs()[0].focus();
+        press(tabs()[0], 'ArrowRight');
+        expect(document.activeElement).toBe(tabs()[1]);
+        press(tabs()[1], 'ArrowLeft');
+        press(tabs()[0], 'ArrowLeft');
+        expect(document.activeElement).toBe(tabs()[3]);
+        press(tabs()[3], 'ArrowRight');
+        expect(document.activeElement).toBe(tabs()[0]);
+        press(tabs()[0], 'End');
+        expect(document.activeElement).toBe(tabs()[3]);
+        press(tabs()[3], 'Home');
+        expect(document.activeElement).toBe(tabs()[0]);
+        unmount();
+    });
+
+    test('clicking another tab selects it; the selected tab does nothing', () => {
+        const {tabs, onSelect, unmount} = mountTabs('all');
+        act(() => tabs()[0].click());
+        expect(onSelect).not.toHaveBeenCalled();
+        act(() => tabs()[3].click());
+        expect(onSelect).toHaveBeenCalledWith('badges');
+        act(() => tabs()[1].click());
+        expect(onSelect).toHaveBeenLastCalledWith('received');
+        unmount();
+    });
+});

@@ -1,25 +1,21 @@
 
-import React from 'react';
 import {createIntl, createIntlCache} from 'react-intl';
 import type {Store, AnyAction} from 'redux';
 
 import type {GlobalState} from '@mattermost/types/store';
 
-import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
-import {openAddSubscription, openCreateBadge, openCreateType, openRemoveSubscription, setRHSView, setShowRHSAction} from 'actions/actions';
+import {openAddSubscription, openCreateBadge, openCreateType, openRemoveSubscription} from 'actions/actions';
 
-import ChannelHeaderButton from 'components/channel_header_button';
 import RecognitionAdmin from 'components/recognition_admin';
 import {registerRecognitionCards} from 'components/recognition_card/register';
+import {registerRecognitionPanel} from 'components/recognition_panel/register';
 import {registerRecognitionSend} from 'components/recognition_send/register';
-import RHS from 'components/rhs';
 
 // eslint-disable-next-line import/no-unresolved
 import BadgeList from './components/user_popover/';
-import {RHS_STATE_ALL} from './constants';
 import {getMessages} from './i18n';
 import manifest from './manifest';
 import Reducer from './reducers';
@@ -42,33 +38,8 @@ export default class Plugin {
 
         registry.registerPopoverUserAttributesComponent(BadgeList);
 
-        const {showRHSPlugin, toggleRHSPlugin} = registry.registerRightHandSidebarComponent(
-            RHS,
-            intl.formatMessage({id: 'SidebarRight.title', defaultMessage: 'My Badges'}),
-        );
-        store.dispatch(setShowRHSAction(() => store.dispatch(showRHSPlugin)));
-
-        const toggleRHS = () => {
-            store.dispatch(setRHSView(RHS_STATE_ALL));
-            store.dispatch(toggleRHSPlugin);
-        };
-
-        registry.registerChannelHeaderButtonAction(
-            <ChannelHeaderButton/>,
-            toggleRHS,
-            intl.formatMessage({id: 'Plugin.channelHeader.badges', defaultMessage: 'Badges'}),
-            intl.formatMessage({id: 'Plugin.channelHeader.tooltip', defaultMessage: 'Open your badges'}),
-        );
-
-        if (registry.registerAppBarComponent) {
-            const siteUrl = getConfig(store.getState())?.SiteURL || '';
-            const iconURL = `${siteUrl}/plugins/${manifest.id}/public/app-bar-icon.png`;
-            registry.registerAppBarComponent(
-                iconURL,
-                toggleRHS,
-                intl.formatMessage({id: 'Plugin.appBar.tooltip', defaultMessage: 'Open your badges'}),
-            );
-        }
+        // The recognition panel is the one right-hand sidebar; its badges tab is the original screen.
+        registerRecognitionPanel(registry, store, intl.formatMessage);
 
         registry.registerMainMenuAction(
             intl.formatMessage({id: 'Menu.createBadge', defaultMessage: 'Create badge'}),
