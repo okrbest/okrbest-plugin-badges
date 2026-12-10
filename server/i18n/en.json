@@ -918,5 +918,13 @@
     {
         "id": "badges.server.rr.send.badge_private",
         "translation": "A badge can only go with a recognition posted in a channel."
+    },
+    {
+        "id": "badges.server.rr.dm.private_copy",
+        "translation": "You sent %s a thank-you message (only its recipients can see it)"
+    },
+    {
+        "id": "badges.server.rr.name",
+        "translation": "%s"
     }
 ]

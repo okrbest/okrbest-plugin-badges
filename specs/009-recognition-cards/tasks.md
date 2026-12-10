@@ -181,7 +181,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 **Independent Test**: 두 명에게 감사 메시지를 보내고 사본에서 고치고 다른 감사 메시지를 취소한다. 제3자는 상태를 읽지 못한다(spec US4).
 
-- [ ] T020 [US4] 감사 카드와 사본을 TDD로 만든다.
+- [X] T020 [US4] 감사 카드와 사본을 TDD로 만든다.
   - 먼저 `server/recognition_send_test.go`에 테스트를 쓴다: 받는 사람마다 `custom_rr_recognition` DM(받는 사람의 언어, `private_card` 기록)과 보낸 사람 사본(보낸 사람의 언어, 받는 사람 표시 이름, `@` 없음, `sender_copy` 기록)이 생긴다. 008의 확인 임시 메시지는 그대로다. 채널 게시물·스레드 답글은 여전히 없다. RED를 본다.
   - `server/recognition_send.go`·`server/recognition_send_messages.go`를 고친다. ko·en `badges.server.rr.dm.private_copy` 키를 더한다.
   - 커밋: `feat(server): deliver thank-you messages as cards with a sender copy`.

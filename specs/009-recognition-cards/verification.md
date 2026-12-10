@@ -124,3 +124,9 @@
 - RED: `TestSendRecognitionWithBadge`·`...SkipsOwners`·`TestSendRecognitionKeepsItWhenTheBadgeFails`가 카드에 배지 줄 없음·부여 0건으로 실패.
 - GREEN: `server/recognition_badge.go`. 카드 게시·연결·기록 뒤 받는 사람마다 `GrantRecognitionBadge`(T004)로 주고, 중복 불가 보유자는 건너뛴다. 준 사람마다 구독 채널에 기존 `badges.server.notify.channel.*` 첨부 게시물을 만들고 `badge_notice`로 기록한다. 받는 사람 배지 DM은 없다. 부여 실패는 기록하고 칭찬·확인 메시지는 그대로다. 카드 `message` 끝에 `🏅 배지: …` 줄. `notifyGrant`·`GrantBadge`는 바꾸지 않았다(기존 테스트 통과). `go test ./server/...` 통과.
 - 테스트 도우미: `giveBadges`가 구독 0개를 기본으로 둔다(T018 테스트가 부여 경로까지 가게 되어 필요).
+
+## T020 감사 카드와 사본
+
+- RED: `TestSendPrivateRecognitionAsCards`가 카드 형식·사본 없음으로 실패. 008 `TestSendPrivateRecognition`의 "DM 2개뿐" 단언도 실패.
+- GREEN: 받는 사람 DM을 `custom_rr_recognition` 카드(받는 사람 언어, `private_card` 기록)로 보내고, 보낸 사람 봇 DM에 사본(보낸 사람 언어, 받는 사람 표시 이름에 `님`, `@` 없음, `sender_copy` 기록)을 보낸다. 008 확인 임시 메시지는 그대로이고 채널 게시물·답글은 없다. ko·en `badges.server.rr.dm.private_copy`·`badges.server.rr.name`. `go test ./server/...` 통과.
+- 008 테스트 조정(명세 변경 반영): `TestSendPrivateRecognition`의 게시물 수 2 → 3(사본, FR-021). `TestSendPrivateRecognitionPartialNotify`는 DM 채널 목을 받는 사람별로 다시 두므로 보낸 사람 DM 채널을 더했다. 단언 내용은 그대로다.

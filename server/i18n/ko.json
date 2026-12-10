@@ -918,5 +918,13 @@
     {
         "id": "badges.server.rr.send.badge_private",
         "translation": "배지는 채널에 공개하는 칭찬에만 붙일 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.dm.private_copy",
+        "translation": "%s에게 감사 메시지를 보냈어요(받는 사람에게만 보여요)"
+    },
+    {
+        "id": "badges.server.rr.name",
+        "translation": "%s님"
     }
 ]

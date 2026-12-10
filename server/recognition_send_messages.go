@@ -96,6 +96,23 @@ func privateRecipientDM(tr i18n.Func, senderName, message string, values []*sqls
 	return strings.Join(lines, "\n")
 }
 
+// privateSenderCopy is the sender's copy of a thank-you message, in the sender's language. It
+// names the recipients by display name without @, so it notifies no one (contracts/messages.md).
+func privateSenderCopy(tr i18n.Func, recipientNames []string, message string, values []*sqlstore.CompanyValue, sourceLink string) string {
+	named := make([]string, 0, len(recipientNames))
+	for _, name := range recipientNames {
+		named = append(named, tr("badges.server.rr.name", name))
+	}
+	lines := []string{tr("badges.server.rr.dm.private_copy", strings.Join(named, ", ")), quote(message)}
+	if len(values) > 0 {
+		lines = append(lines, valuesLine(values))
+	}
+	if sourceLink != "" {
+		lines = append(lines, tr("badges.server.rr.post.source", sourceLink))
+	}
+	return strings.Join(lines, "\n")
+}
+
 // privateConfirmation tells the sender how many people got the thank-you message.
 func privateConfirmation(tr i18n.Func, count int, partialNotify bool) string {
 	text := tr("badges.server.rr.send.done_private", count)
