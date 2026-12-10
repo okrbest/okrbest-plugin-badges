@@ -46,6 +46,7 @@ const (
 	rrErrInternal          = "rr.internal"
 
 	rrErrRecognitionNotFound = "rr.recognitions.not_found"
+	rrErrCosignNotAllowed    = "rr.recognitions.cosign_not_allowed"
 )
 
 // recognitionErrorKeys maps each API error ID to its server message key.
@@ -65,6 +66,7 @@ var recognitionErrorKeys = map[string]string{
 	rrErrInternal:          "badges.server.rr.internal",
 
 	rrErrRecognitionNotFound: "badges.server.rr.recognition_not_found",
+	rrErrCosignNotAllowed:    "badges.server.rr.cosign_not_allowed",
 }
 
 // recognitionError is an expected failure of a recognition API request.

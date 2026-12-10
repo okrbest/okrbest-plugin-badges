@@ -69,3 +69,8 @@
 - RED: `TestSyncCosignNotices`·`TestSyncCosignNoticesKeepsGoingWhenADMFails`가 `syncCosignNotices` 미정의로 컴파일 실패.
 - GREEN: `syncCosignNotices`(받는 사람마다 `cosign_dm` 하나를 만들고, 고치고, 동참자가 0이면 지움; 고칠 게시물이 사라졌으면 새로 만들어 기록을 바꿈), `cosignNotice` 문구, ko·en `badges.server.rr.dm.cosign_one`·`cosign_many`. `go test ./server/...` 통과.
 - 디버깅: 첫 실행이 멈췄다. 테스트 목의 `UpdatePost`가 받은 포인터를 그대로 돌려줘 pluginapi의 `ShallowCopy`가 같은 게시물의 잠금을 두 번 잡았다. 목이 복사본을 돌려주도록 고쳤다(제품 코드 문제 아님).
+
+## T010 함께 칭찬·거두기 API
+
+- RED: `TestCosignRecognition`·`TestCosignFromOutsideTheChannel`·`TestCosignRefused`·`TestCosignAfterCancel`이 경로 없음(`404`)으로 실패.
+- GREEN: `POST`·`DELETE /recognitions/{id}/cosign`. 칭찬별 `cluster.Mutex`(`rr_recognition_<id>`, 최대 15초 대기) 안에서 보임·권한을 다시 읽고 저장한다. 바뀌었을 때만 DM 동기화와 이벤트 1회. 카드 게시물은 고치지 않는다. 동참 저장이 `ErrRecognitionNotFound`면 `404`. 오류 키 `rr.recognitions.cosign_not_allowed`와 ko·en 문구(키 개수 검사 15). `go test ./server/...` 통과.

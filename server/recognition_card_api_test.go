@@ -118,3 +118,105 @@ func TestPublishRecognitionChanged(t *testing.T) {
 	}
 	require.Equal(t, []string{rrMember, sdJunho, sdSora}, users, "the sender and each recipient")
 }
+
+// cardActions records what a card request did around the store: locks taken, events sent and
+// posts edited.
+type cardActions struct {
+	locks  []string
+	events []map[string]any
+	edited *[]string
+}
+
+func (e *cardEnv) watchActions() *cardActions {
+	a := &cardActions{edited: e.trackPostEdits()}
+	e.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+		if args.Get(1) != nil && len(args.Get(1).([]byte)) > 0 {
+			a.locks = append(a.locks, args.String(0))
+		}
+	}).Return(true, nil).Maybe()
+	e.api.On("PublishWebSocketEvent", recognitionChangedEvent, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+		a.events = append(a.events, args.Get(1).(map[string]any))
+	}).Return().Maybe()
+	return a
+}
+
+func TestCosignRecognition(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := env.freshRecognition()
+	env.readAccess(chPublic, rrAdmin, true)
+
+	rec := env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", rrAdmin, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body := decodeJSON(t, rec)
+	require.EqualValues(t, 1, body["cosign_count"])
+	require.Equal(t, true, body["viewer"].(map[string]any)["cosigned"])
+	require.Equal(t, []string{"mutex_rr_recognition_" + r.ID}, acts.locks, "one lock per recognition")
+	require.Len(t, acts.events, 1)
+	require.Equal(t, map[string]any{"recognition_id": r.ID}, acts.events[0])
+	junho, _ := env.cosignNoticeFor(t, r, sdJunho)
+	require.NotNil(t, junho, "each recipient hears")
+
+	// Cosigning again changes nothing.
+	rec = env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", rrAdmin, nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.EqualValues(t, 1, decodeJSON(t, rec)["cosign_count"])
+	require.Len(t, acts.events, 1, "no event without a change")
+
+	// Withdrawing removes the cosign and the notices; doing it again changes nothing.
+	rec = env.do(http.MethodDelete, "/recognitions/"+r.ID+"/cosign", rrAdmin, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body = decodeJSON(t, rec)
+	require.EqualValues(t, 0, body["cosign_count"])
+	require.Equal(t, false, body["viewer"].(map[string]any)["cosigned"])
+	require.Len(t, acts.events, 2)
+	gone, _ := env.cosignNoticeFor(t, r, sdJunho)
+	require.Nil(t, gone)
+	rec = env.do(http.MethodDelete, "/recognitions/"+r.ID+"/cosign", rrAdmin, nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Len(t, acts.events, 2)
+
+	require.NotContains(t, *acts.edited, "cardpost", "cosigning never edits the card (FR-008)")
+}
+
+func TestCosignFromOutsideTheChannel(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := env.freshRecognition()
+	jihoon := env.addTeamUser("jihoonaaaaaaaaaaaaaaaaaaaa", "jihoon", "ko", nil)
+	env.readAccess(chPublic, jihoon.Id, true) // a team member may read a public channel without joining it
+
+	rec := env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", jihoon.Id, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
+func TestCosignRefused(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := env.freshRecognition()
+	env.readAccess(chPublic, rrMember, true)
+	env.readAccess(chPublic, sdJunho, true)
+	env.readAccess(chPublic, rrOutsider, false)
+	private := privateRecognition()
+	private.ID = "privateaaaaaaaaaaaaaaaaaaa"
+	env.storeRecognition(private)
+
+	for _, method := range []string{http.MethodPost, http.MethodDelete} {
+		requireRecognitionError(t, env.do(method, "/recognitions/"+r.ID+"/cosign", rrMember, nil), http.StatusForbidden, "rr.recognitions.cosign_not_allowed", "")
+		requireRecognitionError(t, env.do(method, "/recognitions/"+r.ID+"/cosign", sdJunho, nil), http.StatusForbidden, "rr.recognitions.cosign_not_allowed", "")
+		requireRecognitionError(t, env.do(method, "/recognitions/"+private.ID+"/cosign", sdJunho, nil), http.StatusForbidden, "rr.recognitions.cosign_not_allowed", "")
+		requireRecognitionError(t, env.do(method, "/recognitions/"+r.ID+"/cosign", rrOutsider, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+		requireRecognitionError(t, env.do(method, "/recognitions/absentaaaaaaaaaaaaaaaaaaaa/cosign", rrMember, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+	}
+}
+
+func TestCosignAfterCancel(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := env.freshRecognition()
+	env.readAccess(chPublic, rrAdmin, true)
+	env.store.failAddCosign = sqlstore.ErrRecognitionNotFound // cancelled on another node meanwhile
+
+	requireRecognitionError(t, env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", rrAdmin, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+	require.Empty(t, acts.events)
+}

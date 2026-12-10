@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
@@ -14,6 +17,25 @@ import (
 
 func (p *Plugin) initializeRecognitionCardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/recognitions/{id}", p.extractUserMiddleWare(p.getRecognitionCard, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/recognitions/{id}/cosign", p.extractUserMiddleWare(p.cosignRecognition, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/recognitions/{id}/cosign", p.extractUserMiddleWare(p.uncosignRecognition, ResponseTypeJSON)).Methods(http.MethodDelete)
+}
+
+// recognitionLockWait bounds how long a request waits for another change to the same recognition.
+const recognitionLockWait = 15 * time.Second
+
+// lockRecognition serializes changes to one recognition across the cluster (research R5).
+func (p *Plugin) lockRecognition(id string) (unlock func(), err error) {
+	mutex, err := cluster.NewMutex(p.API, "rr_recognition_"+id)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), recognitionLockWait)
+	defer cancel()
+	if err := mutex.LockWithContext(ctx); err != nil {
+		return nil, err
+	}
+	return mutex.Unlock, nil
 }
 
 var errRecognitionHidden = errors.New("recognition hidden from the viewer")
@@ -62,6 +84,55 @@ func (p *Plugin) getRecognitionCard(w http.ResponseWriter, req *http.Request, us
 	if err != nil {
 		p.writeRecognitionLoadError(w, userID, err)
 		return
+	}
+	p.writeRecognitionState(w, userID, r, viewer)
+}
+
+func (p *Plugin) cosignRecognition(w http.ResponseWriter, req *http.Request, userID string) {
+	p.changeCosign(w, mux.Vars(req)["id"], userID, true)
+}
+
+func (p *Plugin) uncosignRecognition(w http.ResponseWriter, req *http.Request, userID string) {
+	p.changeCosign(w, mux.Vars(req)["id"], userID, false)
+}
+
+// changeCosign adds or withdraws the user's cosign. Asking for the state it already has changes
+// nothing. A change updates the recipients' notices and tells open cards; the card post itself
+// is never edited (FR-008).
+func (p *Plugin) changeCosign(w http.ResponseWriter, id, userID string, cosign bool) {
+	unlock, err := p.lockRecognition(id)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	defer unlock()
+
+	r, viewer, err := p.loadVisibleRecognition(id, userID)
+	if err != nil {
+		p.writeRecognitionLoadError(w, userID, err)
+		return
+	}
+	if !canCosignRecognition(r, viewer) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrCosignNotAllowed, status: http.StatusForbidden})
+		return
+	}
+	var changed bool
+	if cosign {
+		changed, err = p.store.AddCosign(r.ID, userID, model.GetMillis())
+	} else {
+		changed, err = p.store.RemoveCosign(r.ID, userID)
+	}
+	if errors.Is(err, sqlstore.ErrRecognitionNotFound) {
+		p.writeRecognitionLoadError(w, userID, errRecognitionHidden)
+		return
+	}
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	if changed {
+		p.syncCosignNotices(r)
+		p.publishRecognitionChanged(r)
 	}
 	p.writeRecognitionState(w, userID, r, viewer)
 }

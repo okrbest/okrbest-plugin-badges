@@ -112,7 +112,8 @@ type memCardStore struct {
 	posts   map[string]*sqlstore.RecognitionPost
 	cosigns map[string]map[string]int64
 
-	failAddPost error
+	failAddPost   error
+	failAddCosign error
 }
 
 func newMemCardStore(send *memSendStore) *memCardStore {
@@ -166,6 +167,9 @@ func (m *memCardStore) GetRecognitionPost(postID string) (*sqlstore.RecognitionP
 }
 
 func (m *memCardStore) AddCosign(recognitionID, userID string, at int64) (bool, error) {
+	if m.failAddCosign != nil {
+		return false, m.failAddCosign
+	}
 	if _, ok := m.recognitions[recognitionID]; !ok {
 		return false, sqlstore.ErrRecognitionNotFound
 	}
