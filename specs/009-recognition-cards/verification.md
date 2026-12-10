@@ -141,3 +141,9 @@
 - 실행 순서 기록: 받은 감사·보낸 사람 사본 머리줄과 `rr.card.headline_private_*` 키는 T011에서, 감사 카드의 함께 칭찬 숨김은 T012에서 이미 테스트와 함께 만들었다. 그래서 이 태스크의 새 테스트는 처음부터 통과했고 RED를 보지 못했다.
 - 대신 변이 검사로 테스트가 회귀를 잡는지 확인했다: `cosign_button.tsx`의 감사 메시지 분기를 지우면 새 테스트(`thank-you cards › have no cosign…`)가 실패한다. 처음 쓴 테스트는 동참 수 0이라 이 분기 없이도 통과했으므로 동참 수를 2로 바꿔 분기를 직접 겨누게 했다. 원복 뒤 웹앱 카드 테스트 24건 통과.
 - 코드 변경 없음(테스트만).
+
+## T023 수정 허용 표와 `MessageWillBeUpdated`
+
+- RED: `server/recognition_card_hooks_test.go`가 `MessageWillBeUpdated` 미정의로 컴파일 실패.
+- GREEN: `server/recognition_card_hooks.go`의 수정 허용 표(게시물 ID → 바꿀 글, 프로세스 메모리)와 `recognitionMessageWillBeUpdated`. 카드 형식이 아닌 게시물, 글·형식·`rr_recognition_id`가 그대로인 수정(고정 등), 허용 표의 글과 같은 수정만 통과하고 나머지는 서버 기본 언어 `badges.server.rr.post.edit_refused`로 거절한다. `editPostMessage`가 `UpdatePost` 직전에 표에 넣고 끝나면 뺀다(T015·T021의 카드 수정, T009의 DM 수정이 모두 이 길). `server/plugin.go`에는 위임 메서드와 import 1줄. `go test ./server/...` 통과.
+- 문서 정합: research.md R3의 "거절 이유는 수정한 사람의 언어"를 contracts/command.md·tasks.md와 같은 "서버 기본 언어"로 고쳤다(훅이 수정한 사람을 알 수 없음).

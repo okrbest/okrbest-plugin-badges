@@ -204,7 +204,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 **Independent Test**: 카드 기본 수정 거절, 15분 안·뒤 기본 삭제 결과를 본다(spec US5).
 
-- [ ] T023 [US5] 수정 허용 표와 `MessageWillBeUpdated`를 TDD로 만든다.
+- [X] T023 [US5] 수정 허용 표와 `MessageWillBeUpdated`를 TDD로 만든다.
   - 먼저 `server/recognition_card_hooks_test.go`에 테스트를 쓴다: 카드 형식이 아닌 게시물은 통과, `message`·형식·`rr_recognition_id`가 같으면 통과(고정), 허용 표에 있는 `message`면 통과, 그 밖에는 거절(`badges.server.rr.post.edit_refused`, 서버 기본 언어). 플러그인의 카드 수정(T015·T021)이 표에 넣고 끝나면 빼는지도 확인한다([research.md R3](research.md)). RED를 본다.
   - `server/recognition_card_hooks.go`를 만들고 `server/plugin.go`에 훅 메서드를 위임하는 몇 줄을 더한다. 카드 수정 코드가 허용 표를 쓰도록 고친다. ko·en 키를 더한다.
   - 커밋: `feat(server): refuse host edits of recognition cards`.

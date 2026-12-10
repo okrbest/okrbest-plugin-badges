@@ -308,6 +308,8 @@ func (p *Plugin) editPostMessage(postID, message string) bool {
 		return false
 	}
 	post.Message = message
+	allowCardEdit(postID, message)
+	defer forgetCardEdit(postID)
 	if err := p.mm.Post.UpdatePost(post); err != nil {
 		p.mm.Log.Error("Failed to edit a post", "post_id", postID, "error", err.Error())
 		return false

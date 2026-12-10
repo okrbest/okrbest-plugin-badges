@@ -926,5 +926,9 @@
     {
         "id": "badges.server.rr.name",
         "translation": "%s"
+    },
+    {
+        "id": "badges.server.rr.post.edit_refused",
+        "translation": "A recognition card can only be changed with Edit on the card."
     }
 ]

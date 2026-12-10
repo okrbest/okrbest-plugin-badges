@@ -20,7 +20,7 @@
 - **Decision**: 플러그인은 메모리의 "수정 허용 표"(게시물 ID → 바꿀 `message`)를 둔다. 카드 게시물을 고치기 직전에 표에 넣고 `UpdatePost`가 끝나면 뺀다. 훅은 `custom_rr_recognition` 게시물에 대해 다음만 통과시킨다.
   - `message`·형식·`rr_recognition_id`가 그대로인 수정(고정 등 호스트 동작)
   - `message`가 허용 표의 값과 같은 수정
-  - 나머지는 거절하고 거절 이유는 수정한 사람의 언어로 돌려준다.
+  - 나머지는 거절하고 거절 이유는 서버 기본 언어로 돌려준다(훅에서는 수정한 사람을 알 수 없다. contracts/command.md와 같다).
 - **Rationale**: 플러그인 API 호출과 훅은 같은 서버 프로세스에서 동기로 돈다(`PluginAPI.UpdatePost` → `app.UpdatePost` → 훅). 그래서 메모리 표로 충분하다. 저장소 상태로 기대 글을 다시 만들어 비교하는 방법은 DB 조회와 언어별 렌더링이 훅에 들어와 무겁다.
 - **Alternatives**: 게시물 `props`에 수정 토큰 넣기 — 사용자가 같은 `props`를 보낼 수 있어 기각.
 
