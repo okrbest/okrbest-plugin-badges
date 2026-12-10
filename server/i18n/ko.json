@@ -906,5 +906,17 @@
     {
         "id": "badges.server.rr.dialog.badge_placeholder",
         "translation": "배지 이름으로 찾기"
+    },
+    {
+        "id": "badges.server.rr.send.badge_not_allowed",
+        "translation": "이 배지는 줄 수 없어요. 다른 배지를 골라 주세요."
+    },
+    {
+        "id": "badges.server.rr.send.badge_not_found",
+        "translation": "배지를 찾을 수 없어요. 다른 배지를 골라 주세요."
+    },
+    {
+        "id": "badges.server.rr.send.badge_private",
+        "translation": "배지는 채널에 공개하는 칭찬에만 붙일 수 있어요."
     }
 ]

@@ -113,3 +113,8 @@
 - RED: 새 테스트 3개가 `dialogPathRecognitionBadges` 미정의로 컴파일 실패.
 - GREEN: 보낸 사람이 줄 수 있는 배지(`filterGrantBadges`)가 있을 때만 공개 범위 다음에 `badge` 칸(동적 select, 선택, 하나). 검색 `/dialog/recognition/badges`는 이름에 질의가 들어간 배지를 이름순 20개까지 `:emoji: 이름`으로 돌려주고, 게스트·팀 비멤버에게는 빈 목록. 경로는 `server/api.go`에 1줄. ko·en 키 3개. `go test ./server/...` 통과.
 - 테스트 도우미: `newSendEnv`의 가짜 저장소가 기본으로 배지·종류 0개를 돌려준다(008 다이얼로그 테스트는 그대로 통과).
+
+## T018 배지 제출 검사
+
+- RED: `TestRecognitionDialogSubmitChecksBadge`가 오류 없음(`nil`)으로 실패.
+- GREEN: `checkRecognitionBadge`(감사 메시지 → `badge_private`, 없음·지워짐 → `badge_not_found`, 줄 수 없음 → `badge_not_allowed`, 모두 `badge` 칸). 다른 칸 오류와 함께 모아 보인다. 통과하면 `sendRequest.badge`로 넘겨 `rr_recognitions.badge_id`에 저장한다. 배지 없는 제출과 한 줄 명령은 그대로다(008 테스트 통과). ko·en 키 3개. `go test ./server/...` 통과.

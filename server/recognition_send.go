@@ -7,6 +7,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
@@ -270,6 +271,8 @@ type sendRequest struct {
 	destination string
 	// sourcePost is the message being recognized, if any.
 	sourcePost *model.Post
+	// badge is given to every recipient of a public recognition, if any (009 FR-018).
+	badge *badgesmodel.Badge
 }
 
 func (req *sendRequest) recipientIDs() []string {
@@ -296,6 +299,9 @@ func (p *Plugin) storeRecognition(req *sendRequest, visibility string) (*sqlstor
 	}
 	if req.sourcePost != nil {
 		r.SourcePostID = model.NewPointer(req.sourcePost.Id)
+	}
+	if req.badge != nil {
+		r.BadgeID = model.NewPointer(string(req.badge.ID))
 	}
 	err := p.store.CreateRecognition(r, req.recipientIDs(), req.valueIDs())
 	var notUsable *sqlstore.ValueNotUsableError
