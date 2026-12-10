@@ -37,7 +37,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree를 준비하고 기준선을 잰 뒤 verification.md를 시작한다.
+- [X] T001 worktree를 준비하고 기준선을 잰 뒤 verification.md를 시작한다.
   - 메인 체크아웃을 `master`로 돌리고 `.worktrees/009-recognition-cards`에 `009-recognition-cards`를 체크아웃한다. `.specify/feature.json`을 다시 만든다.
   - `cd webapp && npm ci --ignore-scripts --legacy-peer-deps`, PostgreSQL 15 테스트 컨테이너를 띄운다.
   - 기준선: `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`의 종료 코드와 요약을 `specs/009-recognition-cards/verification.md`에 적는다.
