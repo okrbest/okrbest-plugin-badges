@@ -113,7 +113,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `webapp/src/components/recognition_card/card_view.test.tsx`에 테스트를 쓴다: 공개 머리줄, 메시지(줄바꿈 유지, 마크다운 해석 안 함), 칩 줄 유무, 원본 줄 유무, 시각, `article`과 `aria-label`([contracts/ui.md](contracts/ui.md)). RED를 본다.
   - `card_view.tsx`와 `recognition_card.scss`를 만든다. 값은 plan.md "화면 설계"의 토큰만 쓴다. 가치 이모지·배지 이미지는 `components/utils/emoji`·`badge_image`를 쓴다.
   - 커밋: `feat(webapp): render recognition cards`.
-- [ ] T012 [US1] 함께 칭찬 버튼을 TDD로 만든다.
+- [X] T012 [US1] 함께 칭찬 버튼을 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_card/cosign_button.test.tsx`에 테스트를 쓴다: `can_cosign` 참이면 `button`과 `aria-pressed`, 거짓이면 글(수 0이면 없음), 누르면 낙관적 갱신, 실패하면 되돌림과 오류 한 줄, 요청 중 두 번째 누름 무시. RED를 본다.
   - `cosign_button.tsx`를 만들고 ko·en `rr.card.cosign*` 키를 더한다.
   - 커밋: `feat(webapp): cosign from the card`.

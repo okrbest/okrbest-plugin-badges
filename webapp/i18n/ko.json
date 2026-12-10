@@ -122,5 +122,8 @@
     "rr.card.headline_private_sent": "{recipients}에게 감사 메시지를 보냈어요",
     "rr.card.headline_public": "{sender}이 {recipients}을 칭찬했어요",
     "rr.card.name": "{name}님",
-    "rr.card.source": "원본 메시지 보기"
+    "rr.card.source": "원본 메시지 보기",
+    "rr.card.cosign": "함께 칭찬",
+    "rr.card.cosign_count": "함께 칭찬 {count}",
+    "rr.card.cosign_error": "함께 칭찬을 반영하지 못했어요. 잠시 뒤 다시 눌러 주세요."
 }

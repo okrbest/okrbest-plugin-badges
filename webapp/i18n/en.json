@@ -122,5 +122,8 @@
     "rr.card.headline_private_sent": "You sent {recipients} a thank-you message",
     "rr.card.headline_public": "{sender} recognized {recipients}",
     "rr.card.name": "{name}",
-    "rr.card.source": "View original message"
+    "rr.card.source": "View original message",
+    "rr.card.cosign": "Cosign",
+    "rr.card.cosign_count": "Cosign {count}",
+    "rr.card.cosign_error": "Your cosign did not go through. Try again in a moment."
 }
