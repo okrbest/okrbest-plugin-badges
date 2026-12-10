@@ -225,7 +225,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
 - [X] T028 독립 코드 리뷰를 받고 중요 지적을 해결한다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan의 리뷰 중점을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [X] T029 로컬 12.2 서버에서 quickstart 5절을 실행한다. 브라우저 두 계정으로 실시간 갱신(SC-003)·알림 수(SC-001)·"(수정됨)"(SC-002)·취소 흔적(SC-004)·감사 메시지 비공개(SC-006)·배지(SC-007)·훅(FR-023·024)·로캘(SC-008)·기존 배지 알림(SC-009)을 확인하고, 모바일(SC-010)은 확인 여부를 적는다. plan의 멈춤 조건에 걸리면 멈추고 사용자에게 알린다. 끝나면 시험 데이터를 지운다.
 - [X] T030 web-design-guidelines로 `webapp/src/components/recognition_card/`와 `components/utils/emoji`·`badge_image`를 검토하고 결과와 미검증 항목을 verification.md에 적는다. 중요한 지적은 테스트부터 고친다.
-- [ ] T031 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 남은 일을 tasks.md에 돌린다. SC-001~SC-010별 결과를 verification.md에 대응시킨다.
+- [X] T031 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 남은 일을 tasks.md에 돌린다. SC-001~SC-010별 결과를 verification.md에 대응시킨다.
 - [ ] T032 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(009 상태, 010으로 넘기는 사항: 상태 API·카드 재사용, `post_missing_at` 숨김, `badge_ownership.recognition_id`의 원본 동기화 위험), `spec-docs/recognition/03-roadmap.md`. 커밋: `docs(009): record recognition cards`.
 - [ ] T033 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고, 병합 뒤 시험 데이터 정리와 worktree 정리를 한다.
 
