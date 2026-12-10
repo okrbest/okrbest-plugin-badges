@@ -15,6 +15,10 @@ import (
 // recognitionPostType is the post type the webapp renders as a recognition card (research R1).
 const recognitionPostType = "custom_rr_recognition"
 
+// recognitionChangedEvent tells cards to fetch a recognition again. Its data carries only the
+// recognition ID (contracts/api.md).
+const recognitionChangedEvent = "rr_recognition_changed"
+
 // recognitionEditWindow is how long after sending the sender may edit or cancel (FR-009).
 const recognitionEditWindow = int64(15 * 60 * 1000)
 
@@ -231,4 +235,19 @@ func (p *Plugin) recognitionState(r *sqlstore.Recognition, v cardViewer, now int
 	}
 	state.Viewer.EditableUntil = editableUntil(r, v, now)
 	return state, nil
+}
+
+// publishRecognitionChanged tells everyone who may see the recognition that it changed: the
+// card's channel for a public recognition, the sender and each recipient for a thank-you message.
+func (p *Plugin) publishRecognitionChanged(r *sqlstore.Recognition) {
+	data := map[string]any{"recognition_id": r.ID}
+	if r.Visibility == sqlstore.RecognitionPublic {
+		if r.ChannelID != nil && *r.ChannelID != "" {
+			p.API.PublishWebSocketEvent(recognitionChangedEvent, data, &model.WebsocketBroadcast{ChannelId: *r.ChannelID})
+		}
+		return
+	}
+	for _, userID := range append([]string{r.SenderID}, r.RecipientIDs...) {
+		p.API.PublishWebSocketEvent(recognitionChangedEvent, data, &model.WebsocketBroadcast{UserId: userID})
+	}
 }

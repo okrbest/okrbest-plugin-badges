@@ -52,3 +52,9 @@
 - RED: `TestSendPublicRecognitionPostsACard`가 `recognitionPostType` 미정의로 컴파일 실패. 상수만 둔 뒤에는 `Type` 불일치(`""`)와 기록 실패 로그 없음으로 실패.
 - GREEN: 공개 게시물 `Type`을 `custom_rr_recognition`으로 하고 카드·답글·받는 사람 알림 DM을 `card`·`reply`·`notice_dm`으로 기록한다. `replyInSourceThread`는 답글 ID를 돌려준다. 기록 실패는 서버 기록만 남기고 칭찬을 지우지 않는다. 008 테스트 포함 `go test ./server/...` 통과.
 - 테스트 도우미: `setupFlow`가 기록·동참을 갖춘 `memCardStore`를 쓰고, 로그 목은 키·값 4쌍까지 받는다.
+
+## T007 상태 API와 웹소켓 이벤트
+
+- RED: `server/recognition_card_api_test.go`가 `recognitionChangedEvent` 미정의로 컴파일 실패. 이벤트 함수만 둔 뒤 `GET /recognitions/{id}`가 경로 없음(`404`, 빈 본문)으로 실패.
+- GREEN: `server/recognition_card_api.go`(`loadVisibleRecognition`이 모든 숨김 사유를 같은 `404 rr.recognitions.not_found`로 답함), `publishRecognitionChanged`(공개는 채널, 감사는 보낸 사람·받는 사람마다), `server/api.go` 경로 등록, ko·en 문구. `go vet ./server/...`·`go test ./server/...` 통과.
+- 오류 키 개수 검사(`TestRecognitionErrorIDsAllTranslate`)를 13에서 14로 올렸다.

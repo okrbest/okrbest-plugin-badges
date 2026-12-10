@@ -838,5 +838,9 @@
     {
         "id": "badges.server.rr.value_not_found",
         "translation": "가치를 찾을 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.recognition_not_found",
+        "translation": "칭찬을 찾을 수 없어요."
     }
 ]

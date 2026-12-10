@@ -82,7 +82,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `server/recognition_send_test.go`에 테스트를 더한다: 공개 게시물 `Type`이 `custom_rr_recognition`이고 `props`가 그대로이며, 카드·답글·받는 사람 알림 DM이 각각 `card`·`reply`·`notice_dm`으로 기록된다([data-model.md](data-model.md) `RecognitionPost.kind`). 기록 실패는 칭찬을 되돌리지 않고 서버 기록에 남긴다. 008의 기존 테스트는 그대로 통과한다. RED를 본다.
   - `server/recognition_send.go`를 고친다. 답글 생성이 게시물 ID를 돌려주도록 `replyInSourceThread`를 바꾼다.
   - 커밋: `feat(server): post recognitions as cards and record their posts`.
-- [ ] T007 상태 API와 웹소켓 이벤트를 TDD로 만든다.
+- [X] T007 상태 API와 웹소켓 이벤트를 TDD로 만든다.
   - 먼저 `server/recognition_card_api_test.go`에 테스트를 쓴다: `GET /api/v1/recognitions/{id}`의 `200` 본문과 `404` 경우 전부([contracts/api.md](contracts/api.md)), 다른 사용자 헤더로 같은 ID를 읽으면 `viewer`가 달라짐. 이벤트 발행 함수가 공개는 채널 브로드캐스트, 감사는 사용자별로 `rr_recognition_changed`를 보내고 데이터에 `recognition_id`만 있음. RED를 본다.
   - `server/recognition_card_api.go`(핸들러), `server/recognition_card.go`(이벤트 발행), `server/api.go`(경로 등록 몇 줄)를 쓴다. 오류 키 `rr.recognitions.not_found`의 ko·en 문구를 더한다.
   - 커밋: `feat(server): serve recognition card state`.
