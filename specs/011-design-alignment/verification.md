@@ -64,3 +64,13 @@
   - eslint 0.
   - `git diff --stat master -- webapp/src/components/rhs webapp/src/components/user_popover`의 출력이 없다.
   - 계산값은 T014 브라우저 확인에서 잰다.
+
+## T008 팝오버 배지 목록
+
+- 덮어쓰기 층에 `#badgePlugin#badgePlugin …`(3,0,0)을 더했다. 원본 `#badgePlugin #showMoreButton`(2,0,0)보다 높다.
+- 원본 호버가 `rgba(var(--center-channel-color), …)`(트리플이 아닌 변수)를 써서 색이 계산되지 않던 결함을 `-rgb` 트리플로 바로잡았다. 실제 호버 변화는 T014에서 잰다.
+- 그 밖에 바꾼 값:
+  - "배지 주기" 버튼: 줄 높이 10 → 18, 글자 12 → 13/600, inline-flex에 간격 4. 원본의 `gap: 6px`은 flex가 아니어서 적용되지 않았다.
+  - "더 보기" 버튼: 24×24, 모서리 8, 왼쪽 여백 8, 글리프 16.
+  - 두 버튼에 키보드 포커스 링을 더했다.
+- 확인: `npx jest src/styles` 19/19 통과, 원본 diff 0줄.

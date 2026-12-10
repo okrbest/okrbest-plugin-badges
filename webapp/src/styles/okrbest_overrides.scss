@@ -153,3 +153,67 @@
         line-height: 16px;
     }
 }
+
+// Profile popover badge list (DESIGN.md 6.6 profile popover, 3.3 targets, 7 icons).
+#badgePlugin#badgePlugin {
+    > div > b {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+    }
+
+    // The original hover read --center-channel-color without its rgb triple, so it never showed.
+    #showMoreButton {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        margin-left: var(--okr-space-2, 8px);
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-m, 8px);
+        background: var(--center-channel-bg);
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 16px; // icon
+        line-height: 16px; // icon
+        transition: background-color var(--okr-anim-fast, 80ms) linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            color: rgba(var(--center-channel-color-rgb), 0.8);
+        }
+    }
+
+    #grantBadgeButton {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--okr-space-1, 4px);
+        margin-top: var(--okr-space-1, 4px);
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--button-bg);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+
+        .fa-plus-circle {
+            margin-right: 0;
+            font-size: 14px; // icon
+        }
+    }
+
+    #showMoreButton:focus-visible,
+    #grantBadgeButton:focus-visible {
+        outline: 2px solid var(--button-bg);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #showMoreButton {
+            transition: none;
+        }
+    }
+}
