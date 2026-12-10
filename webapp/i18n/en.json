@@ -142,7 +142,7 @@
     "rr.panel.tab_badges": "Badges",
     "rr.panel.compose": "Recognize",
     "rr.panel.more": "Show more",
-    "rr.panel.loading": "Loading",
+    "rr.panel.loading": "Loading…",
     "rr.panel.load_failed": "Recognitions could not be loaded.",
     "rr.panel.retry": "Try again",
     "rr.panel.empty_all": "No recognitions yet",
