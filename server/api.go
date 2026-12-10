@@ -76,6 +76,7 @@ func (p *Plugin) initializeAPI() {
 	dialogRouter.HandleFunc(DialogPathDeleteSubscription, p.extractUserMiddleWare(p.dialogDeleteSubscription, ResponseTypeDialog)).Methods(http.MethodPost)
 	dialogRouter.HandleFunc(DialogPathUngrant, p.extractUserMiddleWare(p.dialogUngrant, ResponseTypeDialog)).Methods(http.MethodPost)
 	dialogRouter.HandleFunc(dialogPathRecognitionSend, p.extractUserMiddleWare(p.dialogRecognitionSend, ResponseTypeDialog)).Methods(http.MethodPost)
+	dialogRouter.HandleFunc(dialogPathRecognitionEdit, p.extractUserMiddleWare(p.dialogRecognitionEdit, ResponseTypeDialog)).Methods(http.MethodPost)
 	dialogRouter.HandleFunc(dialogPathRecognitionRecipients, p.extractUserMiddleWare(p.dialogRecognitionRecipients, ResponseTypeJSON)).Methods(http.MethodPost)
 
 	p.router.PathPrefix("/").HandlerFunc(p.defaultHandler)

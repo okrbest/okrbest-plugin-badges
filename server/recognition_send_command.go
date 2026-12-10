@@ -67,6 +67,10 @@ func (p *Plugin) executeRecognitionCommand(args *model.CommandArgs, text string)
 		p.postCommandResponse(args, p.userT(args.UserId)(issue.key, issue.args...))
 		return &model.CommandResponse{}
 	}
+	if fields := strings.Fields(text); len(fields) > 0 && fields[0] == editFlag {
+		p.openEditDialog(args, sender, fields[1:])
+		return &model.CommandResponse{}
+	}
 	values, err := p.store.ListCompanyValues(args.TeamId, false)
 	if err != nil {
 		p.mm.Log.Warn("Failed to list company values for a recognition command", "team_id", args.TeamId, "error", err.Error())

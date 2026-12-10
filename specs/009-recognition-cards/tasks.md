@@ -136,7 +136,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `server/recognition_card_test.go`·`server/recognition_card_api_test.go`에 테스트를 쓴다: `DELETE /recognitions/{id}`가 보낸 사람이 아니면 `403 rr.recognitions.not_sender`, 15분이 지나면 `409 rr.recognitions.edit_window_closed`, 성공하면 `204`. 처리 순서는 [research.md R7](research.md)대로 저장소 삭제(배지 보유 포함) 뒤 기록된 모든 게시물 삭제이고, 일부 삭제 실패는 계속하며 기록한다. 조직 칭찬 채널 멤버십은 건드리지 않는다. RED를 본다.
   - `server/recognition_card.go`·`server/recognition_card_api.go`·`server/api.go`를 고친다. 오류 키 문구를 더한다.
   - 커밋: `feat(server): cancel recognitions within 15 minutes`.
-- [ ] T015 [US2] 수정 명령과 다이얼로그를 TDD로 만든다.
+- [X] T015 [US2] 수정 명령과 다이얼로그를 TDD로 만든다.
   - 먼저 `server/recognition_card_dialog_test.go`와 `server/recognition_send_command_test.go`에 테스트를 쓴다.
     - `/kudos --edit <id>`·`/칭찬 --edit <id>`: `--edit`는 첫 인자로만, ID 없음·형식 오류 안내, 보이지 않음·보낸 사람 아님·15분 지남 안내([contracts/command.md](contracts/command.md)).
     - 다이얼로그 정의: `rr_edit`, 메시지 기본값, 가치 선택지(사용 중 + 이미 붙은 것)와 기본값, 가치가 없으면 칸 없음, 안내의 기한 시각은 보낸 사람의 시간대.
