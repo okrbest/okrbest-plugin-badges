@@ -926,5 +926,9 @@
     {
         "id": "badges.server.rr.name",
         "translation": "%s님"
+    },
+    {
+        "id": "badges.server.rr.post.edit_refused",
+        "translation": "칭찬 카드는 카드의 \"수정\"으로만 고칠 수 있어요."
     }
 ]
