@@ -1,0 +1,155 @@
+// OKR.BEST finish for the original Badges screens (spec-docs/design.md "덮어쓰기 층").
+// The original files under components/rhs/ and components/user_popover/ stay as upstream ships
+// them; these rules restate their values. Each root is doubled (.A.A, #a#a) so it outranks the
+// original selector whatever order the stylesheets load in, without !important (DESIGN.md 10.2).
+// Values: specs/011-design-alignment/contracts/ui.md.
+
+// Screen: badge list, badge details, a person's badges.
+.AllBadges.AllBadges,
+.UserBadges.UserBadges,
+.BadgeDetails.BadgeDetails {
+    padding: var(--okr-space-4, 16px);
+
+    // The screen titles are a bare <div><b>; rows sit deeper, so they are not matched.
+    > div > b {
+        display: block;
+        margin-bottom: var(--okr-space-3, 12px);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 22px;
+    }
+}
+
+// Rows: a list row with the default border (DESIGN.md 2.5, --okr-radius-ms).
+.AllBadgesRow.AllBadgesRow,
+.UserBadgesRow.UserBadgesRow,
+.UserRow.UserRow {
+    margin-bottom: var(--okr-space-2, 8px);
+    padding: var(--okr-space-2, 8px) var(--okr-space-3, 12px);
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    border-radius: var(--okr-radius-ms, 6px);
+    font-size: 13px;
+    line-height: 20px;
+
+    // Only the badge image opens the badge; it gets the hover, not the whole row.
+    .badge-icon,
+    .user-badge-icon {
+        display: inline-flex;
+        flex: none;
+        padding: var(--okr-space-1, 4px);
+        border-radius: var(--radius-m, 8px);
+        cursor: pointer;
+        transition: background-color var(--okr-anim-fast, 80ms) linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+
+    .badge-name,
+    .user-badge-name,
+    .badge-user-username {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 22px;
+    }
+
+    // The original selector misspells this class (.badge-descrition), so its margin never applied.
+    .badge-description,
+    .user-badge-description {
+        font-size: 13px;
+        line-height: 20px;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    // Supporting facts: the micro step, never below 12px for Korean (DESIGN.md 4.4).
+    .badge-type,
+    .granted-by,
+    .user-badge-type,
+    .user-badge-granted-by,
+    .user-badge-granted-at,
+    .badge-user-granted-by,
+    .badge-user-granted-at,
+    .badge-user-reason {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 16px;
+    }
+
+    .user-badge-set-status,
+    .user-badge-remove,
+    .badge-user-remove {
+        margin-top: var(--okr-space-1, 4px);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 20px;
+
+        a {
+            cursor: pointer;
+        }
+    }
+
+    .user-badge-set-status a,
+    .badge-user-username a {
+        color: var(--link-color);
+        cursor: pointer;
+    }
+
+    // Removing says so in words; the color only supports it.
+    .user-badge-remove a,
+    .badge-user-remove a {
+        color: var(--error-text);
+    }
+}
+
+.AllBadgesRow.AllBadgesRow,
+.UserBadgesRow.UserBadgesRow {
+    display: flex;
+    align-items: center;
+    gap: var(--okr-space-3, 12px);
+
+    > div {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.BadgeDetails.BadgeDetails .badge-info {
+    gap: var(--okr-space-3, 12px);
+    margin-bottom: var(--okr-space-4, 16px);
+    padding: 0;
+    font-size: 13px;
+    line-height: 20px;
+
+    .badge-icon {
+        display: inline-flex;
+        flex: none;
+        padding: 0;
+    }
+
+    .badge-name {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 22px;
+    }
+
+    .badge-description p {
+        margin: 0;
+    }
+
+    .badge-type,
+    .created-by {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+}

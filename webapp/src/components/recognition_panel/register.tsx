@@ -15,6 +15,9 @@ import ChannelHeaderButton from '../channel_header_button';
 
 import RecognitionPanel from './index';
 
+// OKR.BEST finish for the original badge screens shown in the badges tab and the profile popover.
+import 'styles/okrbest_overrides.scss';
+
 type FormatMessage = (descriptor: {id: string; defaultMessage?: string}) => string;
 
 // registerRecognitionPanel makes the recognition panel the plugin's one right-hand sidebar and

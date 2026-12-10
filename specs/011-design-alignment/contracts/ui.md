@@ -8,9 +8,10 @@
 |---|---|
 | `.AllBadges`, `.UserBadges`, `.BadgeDetails` | 패딩 16 |
 | 위 화면의 `> div > b`(제목) | block, 15/22, 700, 아래 여백 12 |
-| `.AllBadgesRow`, `.UserBadgesRow` | flex, 가운데 정렬, gap 12, 패딩 8 12, 아래 여백 8, 테두리 1px 0.12, 모서리 6. 호버 배경 0.08을 80ms linear로 바꾸고, 움직임 줄이기 때는 전환하지 않음 |
+| `.AllBadgesRow`, `.UserBadgesRow` | flex, 가운데 정렬, gap 12, 패딩 8 12, 아래 여백 8, 테두리 1px 0.12, 모서리 6. 글 묶음은 남은 폭을 채우고 줄어들 수 있음 |
 | `.UserRow` | 패딩 8 12, 아래 여백 8, 테두리 1px 0.12, 모서리 6 |
-| `.badge-icon`, `.user-badge-icon` | 패딩 0, inline-flex |
+| 행의 `.badge-icon`, `.user-badge-icon`(누를 수 있는 이미지 링크) | inline-flex, 패딩 4(이미지 32 → 타깃 40), 모서리 8, 손가락 커서. 호버 배경 0.08을 80ms linear로 바꾸고, 움직임 줄이기 때는 전환하지 않음 |
+| `.BadgeDetails .badge-icon` | inline-flex, 패딩 0(누를 수 없음) |
 | `.BadgeDetails .badge-info` | flex, gap 12, 패딩 0, 아래 여백 16 |
 | `.badge-name`, `.user-badge-name`, `.badge-user-username` | 15/22, 700 |
 | `.badge-description`, `.user-badge-description` | 13/20. 안의 `p`는 여백 0 |
