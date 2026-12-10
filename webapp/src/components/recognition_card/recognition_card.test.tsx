@@ -31,7 +31,7 @@ function deferred<T>() {
     return {promise, resolve, reject};
 }
 
-function mount(load: (id: string) => Promise<RecognitionCardState>) {
+function mount(load: (id: string) => Promise<RecognitionCardState>, run = jest.fn(), cancel = jest.fn(() => Promise.resolve())) {
     (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
     const container = document.createElement('div');
     const root = createRoot(container);
@@ -45,7 +45,8 @@ function mount(load: (id: string) => Promise<RecognitionCardState>) {
                     post={post}
                     currentUserId='sora'
                     refresh={refresh}
-                    client={{getRecognition: load, cosignRecognition: jest.fn(), uncosignRecognition: jest.fn()}}
+                    run={run}
+                    client={{getRecognition: load, cosignRecognition: jest.fn(), uncosignRecognition: jest.fn(), cancelRecognition: cancel}}
                 />
             </IntlProvider>,
         );
@@ -88,6 +89,24 @@ describe('recognition card container', () => {
         expect(ui.container.querySelector('button')!.textContent).toBe('함께 칭찬 3');
         await act(async () => second.resolve(cardState({cosign_count: 4})));
         expect(ui.container.querySelector('button')!.textContent).toBe('함께 칭찬 4');
+        ui.unmount();
+    });
+});
+
+describe('recognition card: sender controls', () => {
+    test('Edit runs the edit command in the card channel; Cancel calls the server', async () => {
+        const run = jest.fn();
+        const cancel = jest.fn(() => Promise.resolve());
+        const editable = cardState({sender: {id: 'sora', username: 'sora', display_name: '소라'}, viewer: {cosigned: false, can_cosign: false, editable_until: Date.now() + 60_000}});
+        const ui = mount(() => Promise.resolve(editable), run, cancel);
+        await act(async () => {});
+        const named = (text: string) => Array.from(ui.container.querySelectorAll('button')).find((b) => b.textContent === text)!;
+
+        act(() => named('수정').click());
+        expect(run).toHaveBeenCalledWith('/kudos --edit rec1');
+        act(() => named('취소').click());
+        await act(async () => named('칭찬 취소').click());
+        expect(cancel).toHaveBeenCalledWith('rec1');
         ui.unmount();
     });
 });

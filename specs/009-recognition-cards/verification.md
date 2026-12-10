@@ -102,3 +102,8 @@
 - RED: `server/recognition_card_dialog_test.go`가 `recognitionEditState` 등 미정의로 컴파일 실패.
 - GREEN: `server/recognition_card_dialog.go`. `/kudos --edit <id>`(첫 인자일 때만, `recognition_send_command.go`에 분기 4줄)는 ID 없음·형식 오류에 `edit.usage`, 보이지 않음·보낸 사람 아님·15분 지남에 각 안내. 다이얼로그 `rr_edit`는 메시지 기본값, 가치 선택지(사용 중 + 이미 붙은 사용 안 함), 안내의 기한은 보낸 사람 시간대(`15:04`). 제출은 뮤텍스 안에서 모두 다시 검사하고 저장 뒤 카드 게시물 `message`를 다시 만들어(배지 줄 `badges.server.rr.post.badge` 포함) 고치고 이벤트 1회. 알림 DM·답글은 고치지 않는다. 제출 경로는 `server/api.go`에 1줄. ko·en 키 8개. `go test ./server/...` 통과.
 - 테스트 바로잡기: "`--edit`가 첫 인자가 아님" 사례는 긴 ID를 메시지로 읽어 실제로 보내 버려 목에 없는 호출이 났다. 짧은 인자로 바꿔 입력 오류 경로를 확인한다.
+
+## T016 카드의 수정·취소 버튼과 확인 줄
+
+- RED: `cancel_confirm.test.tsx`가 `./cancel_confirm` 없음으로 실패하고, `card_view.test.tsx`의 보낸 사람 조작 2건과 `recognition_card.test.tsx`의 연결 1건이 실패.
+- GREEN: `cancel_confirm.tsx`(포커스는 "그대로 두기", Esc는 닫기, 요청 중 두 번째 누름 무시, `409`는 "15분이 지나…", 그 밖은 일반 오류 문구). `card_view.tsx`는 보낸 사람이고 `editable_until` 전일 때만 "수정"·"취소"를 보이고 기한에 타이머로 숨기며, 확인 줄이 아래줄을 대신하고 닫으면 포커스가 "취소"로 돌아간다. 컨테이너의 "수정"은 카드 채널에서 `/kudos --edit <id>`를 실행하고 "취소"는 `cancelRecognition`을 부른다. 위험 동작은 글자로 말하고 색은 보조다. ko·en `rr.card.edit`·`cancel*` 7개. 웹앱 jest 95건, `tsc --noEmit`·`eslint --quiet` 통과.

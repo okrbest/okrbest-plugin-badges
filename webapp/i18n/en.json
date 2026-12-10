@@ -125,5 +125,12 @@
     "rr.card.source": "View original message",
     "rr.card.cosign": "Cosign",
     "rr.card.cosign_count": "Cosign {count}",
-    "rr.card.cosign_error": "Your cosign did not go through. Try again in a moment."
+    "rr.card.cosign_error": "Your cosign did not go through. Try again in a moment.",
+    "rr.card.cancel": "Cancel",
+    "rr.card.cancel_closed": "It has been more than 15 minutes, so it can no longer be cancelled.",
+    "rr.card.cancel_confirm": "Cancel this recognition? The card, its notices and badges will all go.",
+    "rr.card.cancel_do": "Cancel recognition",
+    "rr.card.cancel_error": "The recognition was not cancelled. Try again in a moment.",
+    "rr.card.cancel_keep": "Keep it",
+    "rr.card.edit": "Edit"
 }

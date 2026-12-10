@@ -140,3 +140,40 @@
     line-height: 20px;
     color: rgb(var(--semantic-color-danger, 210, 75, 78));
 }
+
+// Edit, Cancel, Keep: quiet text buttons, 28px tall so they are easy to hit.
+.RecognitionCard__textButton {
+    height: 28px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+        color: var(--center-channel-color);
+    }
+}
+
+// The destructive action says what it does in words; the color only supports it.
+.RecognitionCard__danger,
+.RecognitionCard__danger:hover {
+    color: rgb(var(--semantic-color-danger, 210, 75, 78));
+}
+
+.RecognitionCard__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.RecognitionCard__confirmText {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+}

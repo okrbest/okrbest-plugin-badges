@@ -1,6 +1,6 @@
 import Client from 'client/api';
 import React from 'react';
-import {useSelector} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 import type {AnyAction, Store} from 'redux';
 
 import type {Post} from '@mattermost/types/posts';
@@ -17,6 +17,7 @@ import {RecognitionCard} from './recognition_card';
 
 import {id as pluginId} from '../../manifest';
 import IntlProviderWrapper from '../intl_provider_wrapper';
+import {runCommand} from '../recognition_send/commands';
 
 export const recognitionPostType = 'custom_rr_recognition';
 export const recognitionChangedEvent = `custom_${pluginId}_rr_recognition_changed`;
@@ -26,6 +27,7 @@ const client = new Client();
 function ConnectedRecognitionCard({post}: {post: Post}) {
     const currentUserId = useSelector(getCurrentUserId);
     const refresh = useSelector((state: GlobalState) => getRecognitionRefresh(state, String(post.props?.rr_recognition_id ?? '')));
+    const dispatch = useDispatch();
     return (
         <IntlProviderWrapper>
             <RecognitionCard
@@ -33,6 +35,7 @@ function ConnectedRecognitionCard({post}: {post: Post}) {
                 currentUserId={currentUserId}
                 refresh={refresh}
                 client={client}
+                run={(command) => dispatch(runCommand(command, post.channel_id) as unknown as AnyAction)}
             />
         </IntlProviderWrapper>
     );

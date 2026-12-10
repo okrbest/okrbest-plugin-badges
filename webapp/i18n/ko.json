@@ -125,5 +125,12 @@
     "rr.card.source": "원본 메시지 보기",
     "rr.card.cosign": "함께 칭찬",
     "rr.card.cosign_count": "함께 칭찬 {count}",
-    "rr.card.cosign_error": "함께 칭찬을 반영하지 못했어요. 잠시 뒤 다시 눌러 주세요."
+    "rr.card.cosign_error": "함께 칭찬을 반영하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
+    "rr.card.cancel": "취소",
+    "rr.card.cancel_closed": "15분이 지나 취소할 수 없어요.",
+    "rr.card.cancel_confirm": "이 칭찬을 취소할까요? 카드와 알림, 배지가 모두 사라져요.",
+    "rr.card.cancel_do": "칭찬 취소",
+    "rr.card.cancel_error": "칭찬을 취소하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "rr.card.cancel_keep": "그대로 두기",
+    "rr.card.edit": "수정"
 }

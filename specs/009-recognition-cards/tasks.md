@@ -143,7 +143,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
     - 제출: 모든 검사 재실행, 메시지·가치 오류는 칸별, 이미 붙은 사용 안 함 가치 허용, 저장 뒤 카드 게시물 `message`를 다시 만들어 고치고(배지 줄 포함) 이벤트 1회, 알림 DM·답글은 고치지 않음.
   - RED를 본 뒤 `server/recognition_card_dialog.go`, `server/recognition_send_command.go`(분기), `server/api.go`(제출 경로)를 쓴다. ko·en 키를 더한다.
   - 커밋: `feat(server): edit recognitions within 15 minutes`.
-- [ ] T016 [US2] 카드의 수정·취소 버튼과 확인 줄을 TDD로 만든다.
+- [X] T016 [US2] 카드의 수정·취소 버튼과 확인 줄을 TDD로 만든다.
   - 먼저 `webapp/src/components/recognition_card/cancel_confirm.test.tsx`와 `card_view.test.tsx`에 테스트를 쓴다: `editable_until` 전 보낸 사람에게만 "수정"·"취소", 타이머로 숨김, "수정"은 `runCommand('/kudos --edit <id>')`, 확인 줄의 포커스가 "그대로 두기", Esc 닫기, "칭찬 취소" 실패 시 이유 표시(`409` 문구 구분). RED를 본다.
   - `cancel_confirm.tsx`를 만들고 `card_view.tsx`를 고친다. ko·en `rr.card.edit`·`rr.card.cancel*` 키를 더한다.
   - 커밋: `feat(webapp): edit and cancel from the card`.
