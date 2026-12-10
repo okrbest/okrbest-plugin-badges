@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -219,4 +220,84 @@ func TestCosignAfterCancel(t *testing.T) {
 
 	requireRecognitionError(t, env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", rrAdmin, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
 	require.Empty(t, acts.events)
+}
+
+// recordPosts gives r a card post and the posts that sending and cosigning made.
+func (e *cardEnv) recordPosts(t *testing.T, r *sqlstore.Recognition) []string {
+	t.Helper()
+	posts := []struct{ id, kind, user string }{
+		{"cardpost", sqlstore.RecognitionPostCard, ""},
+		{"replypost", sqlstore.RecognitionPostReply, ""},
+		{"noticepost", sqlstore.RecognitionPostNoticeDM, sdSora},
+		{"cosignpost", sqlstore.RecognitionPostCosignDM, sdJunho},
+	}
+	ids := []string{}
+	for _, p := range posts {
+		require.NoError(t, e.store.AddRecognitionPost(r.ID, p.id, p.kind, p.user))
+		ids = append(ids, p.id)
+	}
+	return ids
+}
+
+func TestCancelRecognition(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := env.freshRecognition()
+	env.readAccess(chPublic, rrMember, true)
+	ids := env.recordPosts(t, r)
+	deletedAtCancel := -1
+	env.store.onCancel = func(string) { deletedAtCancel = len(*env.flow.deleted) }
+
+	rec := env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil)
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	require.Equal(t, 0, deletedAtCancel, "the store goes first, so the delete hook finds nothing (R7)")
+	require.ElementsMatch(t, ids, *env.flow.deleted)
+	require.Empty(t, env.store.recognitions)
+	require.Equal(t, []string{"mutex_rr_recognition_" + r.ID}, acts.locks)
+	require.Empty(t, acts.events, "the host's post deletion removes the card")
+}
+
+func TestCancelRecognitionWithoutRecordedCard(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := env.freshRecognition() // sent by 008: the card post has no record
+	env.readAccess(chPublic, rrMember, true)
+
+	require.Equal(t, http.StatusNoContent, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil).Code)
+	require.Equal(t, []string{"cardpost"}, *env.flow.deleted)
+}
+
+func TestCancelRecognitionKeepsGoingWhenAPostStays(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := env.freshRecognition()
+	env.readAccess(chPublic, rrMember, true)
+	env.recordPosts(t, r)
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "DeletePost")
+	env.api.On("DeletePost", "replypost").Return(model.NewAppError("DeletePost", "x", nil, "", http.StatusInternalServerError))
+	env.api.On("DeletePost", mock.Anything).Run(func(a mock.Arguments) {
+		*env.flow.deleted = append(*env.flow.deleted, a.String(0))
+	}).Return(nil)
+
+	require.Equal(t, http.StatusNoContent, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil).Code)
+	require.ElementsMatch(t, []string{"cardpost", "noticepost", "cosignpost"}, *env.flow.deleted)
+	require.Contains(t, strings.Join(env.loggedErrors(), "\n"), "replypost")
+}
+
+func TestCancelRecognitionRefused(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := env.freshRecognition()
+	env.readAccess(chPublic, rrMember, true)
+	env.readAccess(chPublic, rrAdmin, true)
+	env.readAccess(chPublic, rrOutsider, false)
+	late := publicRecognition()
+	late.ID, late.CreatedAt = "lateaaaaaaaaaaaaaaaaaaaaaa", model.GetMillis()-recognitionEditWindow
+	env.storeRecognition(late)
+
+	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrAdmin, nil), http.StatusForbidden, "rr.recognitions.not_sender", "")
+	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+late.ID, rrMember, nil), http.StatusConflict, "rr.recognitions.edit_window_closed", "")
+	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrOutsider, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+	require.Len(t, env.store.recognitions, 2, "nothing was cancelled")
+	require.Empty(t, *env.flow.deleted)
 }

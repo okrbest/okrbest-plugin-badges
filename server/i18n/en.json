@@ -854,5 +854,13 @@
     {
         "id": "badges.server.rr.cosign_not_allowed",
         "translation": "You can't cosign this recognition."
+    },
+    {
+        "id": "badges.server.rr.edit_window_closed",
+        "translation": "More than 15 minutes have passed since sending, so it can no longer be edited or cancelled."
+    },
+    {
+        "id": "badges.server.rr.not_sender",
+        "translation": "Only the sender can edit or cancel it."
     }
 ]

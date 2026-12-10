@@ -114,6 +114,9 @@ type memCardStore struct {
 
 	failAddPost   error
 	failAddCosign error
+
+	// onCancel runs when CancelRecognition is called, before it changes anything.
+	onCancel func(id string)
 }
 
 func newMemCardStore(send *memSendStore) *memCardStore {
@@ -206,6 +209,23 @@ func (m *memCardStore) GetCosignSummary(recognitionID string) (*sqlstore.CosignS
 		}
 	}
 	return s, nil
+}
+
+func (m *memCardStore) CancelRecognition(id string) error {
+	if m.onCancel != nil {
+		m.onCancel(id)
+	}
+	if _, ok := m.recognitions[id]; !ok {
+		return sqlstore.ErrRecognitionNotFound
+	}
+	delete(m.recognitions, id)
+	delete(m.cosigns, id)
+	for postID, p := range m.posts {
+		if p.RecognitionID == id {
+			delete(m.posts, postID)
+		}
+	}
+	return nil
 }
 
 func (m *memCardStore) MarkRecognitionPostMissing(id string, at int64) error {
