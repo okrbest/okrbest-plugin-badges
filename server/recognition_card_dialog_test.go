@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -175,4 +176,63 @@ func TestEditDialogSubmitChecksAgain(t *testing.T) {
 	require.Equal(t, "배포 장애를 밤새 막아 줘서 고마워요", f.r.Message, "nothing was saved")
 	require.Empty(t, *acts.edited)
 	require.Empty(t, acts.events)
+}
+
+// privateFixture is a thank-you message rrMember sent a minute ago to junho (ko) and sora (en),
+// with its two cards and the sender's copy.
+func privateFixture(t *testing.T) (*cardEnv, *sqlstore.Recognition, map[string]*model.Post) {
+	t.Helper()
+	env := newCardEnv(t)
+	r := privateRecognition()
+	r.ID, r.CreatedAt = "privateaaaaaaaaaaaaaaaaaaa", model.GetMillis()-60_000
+	env.storeRecognition(r)
+	cards := map[string]*model.Post{}
+	for _, c := range []struct{ id, kind, user string }{
+		{"junhocard", sqlstore.RecognitionPostPrivateCard, sdJunho},
+		{"soracard", sqlstore.RecognitionPostPrivateCard, sdSora},
+		{"sendercopy", sqlstore.RecognitionPostSenderCopy, rrMember},
+	} {
+		post := &model.Post{Id: c.id, ChannelId: "dm-" + c.user, UserId: "bot", Type: recognitionPostType, Message: "before"}
+		*env.flow.posts = append(*env.flow.posts, post)
+		require.NoError(t, env.store.AddRecognitionPost(r.ID, c.id, c.kind, c.user))
+		cards[c.user] = post
+	}
+	return env, r, cards
+}
+
+func TestEditThankYouMessage(t *testing.T) {
+	env, r, cards := privateFixture(t)
+	acts := env.watchActions()
+
+	resp := submitResponse(t, env.postDialog(t, dialogPathRecognitionEdit, rrMember, model.SubmitDialogRequest{
+		CallbackId: recognitionEditCallbackID, State: editState(r.ID), UserId: rrMember,
+		Submission: map[string]any{"message": "롤백까지 마무리해 줘서 고마워요"},
+	}))
+	require.Empty(t, resp.Error)
+	require.Empty(t, resp.Errors)
+
+	require.ElementsMatch(t, []string{"junhocard", "soracard", "sendercopy"}, *acts.edited)
+	require.Equal(t, "member 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 롤백까지 마무리해 줘서 고마워요", cards[sdJunho].Message, "junho reads Korean")
+	require.Equal(t, "member sent you a thank-you message (only its recipients can see it)\n> 롤백까지 마무리해 줘서 고마워요", cards[sdSora].Message, "sora reads English")
+	require.Equal(t, "junho님, sora님에게 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 롤백까지 마무리해 줘서 고마워요", cards[rrMember].Message)
+
+	require.Len(t, acts.events, 3, "one per person: the sender and each recipient (TestPublishRecognitionChanged)")
+}
+
+func TestCancelThankYouMessage(t *testing.T) {
+	env, r, _ := privateFixture(t)
+	env.watchActions()
+
+	require.Equal(t, http.StatusNoContent, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil).Code)
+	require.ElementsMatch(t, []string{"junhocard", "soracard", "sendercopy"}, *env.flow.deleted)
+	require.Empty(t, env.store.recognitions)
+}
+
+func TestThankYouMessageIsHiddenFromOthers(t *testing.T) {
+	env, r, _ := privateFixture(t)
+	env.watchActions()
+
+	requireRecognitionError(t, env.do(http.MethodGet, "/recognitions/"+r.ID, rrAdmin, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
+	requireRecognitionError(t, env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", sdJunho, nil), http.StatusForbidden, "rr.recognitions.cosign_not_allowed", "")
+	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, sdJunho, nil), http.StatusForbidden, "rr.recognitions.not_sender", "")
 }

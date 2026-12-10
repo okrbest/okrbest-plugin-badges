@@ -185,7 +185,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `server/recognition_send_test.go`에 테스트를 쓴다: 받는 사람마다 `custom_rr_recognition` DM(받는 사람의 언어, `private_card` 기록)과 보낸 사람 사본(보낸 사람의 언어, 받는 사람 표시 이름, `@` 없음, `sender_copy` 기록)이 생긴다. 008의 확인 임시 메시지는 그대로다. 채널 게시물·스레드 답글은 여전히 없다. RED를 본다.
   - `server/recognition_send.go`·`server/recognition_send_messages.go`를 고친다. ko·en `badges.server.rr.dm.private_copy` 키를 더한다.
   - 커밋: `feat(server): deliver thank-you messages as cards with a sender copy`.
-- [ ] T021 [US4] 감사 메시지의 수정·취소·이벤트를 TDD로 확장한다.
+- [X] T021 [US4] 감사 메시지의 수정·취소·이벤트를 TDD로 확장한다.
   - 먼저 테스트를 더한다: 수정하면 받는 사람마다의 카드와 사본 `message`를 각자의 언어로 다시 만든다. 취소하면 세 카드가 모두 지워진다. 이벤트는 보낸 사람과 받는 사람마다 사용자 브로드캐스트로 간다. 제3자 `GET`은 `404`. 함께 칭찬 API는 `403`. RED를 본다.
   - `server/recognition_card.go`·`server/recognition_card_dialog.go`를 고친다.
   - 커밋: `feat(server): edit and cancel thank-you messages`.

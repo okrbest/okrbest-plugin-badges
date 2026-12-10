@@ -249,20 +249,85 @@ func (p *Plugin) dialogRecognitionEdit(w http.ResponseWriter, req *http.Request,
 	if saved, err := p.store.GetRecognition(r.ID); err == nil {
 		r = saved
 	}
-	p.refreshCardPost(r)
+	p.refreshRecognitionPosts(r)
 	p.publishRecognitionChanged(r)
 	dialogOK(w)
 }
 
-// refreshCardPost rebuilds the text of a public recognition's card post, which mobile apps and
-// notifications show (contracts/messages.md). Notices and thread replies keep their text.
-func (p *Plugin) refreshCardPost(r *sqlstore.Recognition) {
-	if r.Visibility != sqlstore.RecognitionPublic || derefString(r.PostID) == "" {
+// refreshRecognitionPosts rebuilds the text of the posts that show an edited recognition, which
+// mobile apps and notifications show (contracts/messages.md): the card post of a public
+// recognition, or each thank-you card and the sender's copy, in its reader's language.
+// Notices and thread replies keep their text.
+func (p *Plugin) refreshRecognitionPosts(r *sqlstore.Recognition) {
+	if r.Visibility == sqlstore.RecognitionPublic {
+		if id := derefString(r.PostID); id != "" && !p.editPostMessage(id, p.cardPostMessage(r)) {
+			p.mm.Log.Error("Failed to update the card post of an edited recognition", "recognition_id", r.ID, "post_id", id)
+		}
 		return
 	}
-	if !p.editPostMessage(*r.PostID, p.cardPostMessage(r)) {
-		p.mm.Log.Error("Failed to update the card post of an edited recognition", "recognition_id", r.ID, "post_id", *r.PostID)
+	posts, err := p.store.ListRecognitionPosts(r.ID)
+	if err != nil {
+		p.mm.Log.Error("Failed to list the posts of an edited recognition", "recognition_id", r.ID, "error", err.Error())
+		return
 	}
+	values, sourceLink := p.recognitionValues(r), p.sourceLink(r)
+	sender, err := p.mm.User.Get(r.SenderID)
+	if err != nil {
+		p.mm.Log.Error("Failed to get the sender of an edited recognition", "recognition_id", r.ID, "error", err.Error())
+		return
+	}
+	for _, post := range posts {
+		reader, err := p.mm.User.Get(derefString(post.UserID))
+		if err != nil {
+			continue
+		}
+		var text string
+		switch post.Kind {
+		case sqlstore.RecognitionPostPrivateCard:
+			text = privateRecipientDM(p.tForUser(reader), p.displayName(sender), r.Message, values, sourceLink)
+		case sqlstore.RecognitionPostSenderCopy:
+			names := []string{}
+			for _, id := range r.RecipientIDs {
+				if u, err := p.mm.User.Get(id); err == nil {
+					names = append(names, p.displayName(u))
+				}
+			}
+			text = privateSenderCopy(p.tForUser(reader), names, r.Message, values, sourceLink)
+		default:
+			continue
+		}
+		if !p.editPostMessage(post.PostID, text) {
+			p.mm.Log.Error("Failed to update a thank-you card", "recognition_id", r.ID, "post_id", post.PostID)
+		}
+	}
+}
+
+// recognitionValues returns the values attached to the recognition, in the order they were chosen.
+func (p *Plugin) recognitionValues(r *sqlstore.Recognition) []*sqlstore.CompanyValue {
+	values := []*sqlstore.CompanyValue{}
+	all, err := p.store.ListCompanyValues(r.TeamID, true)
+	if err != nil {
+		p.mm.Log.Warn("Failed to list company values", "team_id", r.TeamID, "error", err.Error())
+		return values
+	}
+	byID := map[string]*sqlstore.CompanyValue{}
+	for _, v := range all {
+		byID[v.ID] = v
+	}
+	for _, id := range r.ValueIDs {
+		if v, ok := byID[id]; ok {
+			values = append(values, v)
+		}
+	}
+	return values
+}
+
+// sourceLink is the permalink of the recognized message, or "" when there is none.
+func (p *Plugin) sourceLink(r *sqlstore.Recognition) string {
+	if id := derefString(r.SourcePostID); id != "" {
+		return p.permalink(r.TeamID, id)
+	}
+	return ""
 }
 
 // cardPostMessage is the text of a public recognition's card post, in the server language.
@@ -273,23 +338,7 @@ func (p *Plugin) cardPostMessage(r *sqlstore.Recognition) string {
 			usernames = append(usernames, u.Username)
 		}
 	}
-	values := []*sqlstore.CompanyValue{}
-	if all, err := p.store.ListCompanyValues(r.TeamID, true); err == nil {
-		byID := map[string]*sqlstore.CompanyValue{}
-		for _, v := range all {
-			byID[v.ID] = v
-		}
-		for _, id := range r.ValueIDs {
-			if v, ok := byID[id]; ok {
-				values = append(values, v)
-			}
-		}
-	}
-	sourceLink := ""
-	if id := derefString(r.SourcePostID); id != "" {
-		sourceLink = p.permalink(r.TeamID, id)
-	}
-	text := publicPostMessage(p.serverT(), usernames, r.Message, values, sourceLink)
+	text := publicPostMessage(p.serverT(), usernames, r.Message, p.recognitionValues(r), p.sourceLink(r))
 	if badge := p.stateBadge(r); badge != nil {
 		text += "\n" + p.serverT()("badges.server.rr.post.badge", badgeText(badge))
 	}
