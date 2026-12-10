@@ -135,3 +135,9 @@
 
 - RED: `TestEditThankYouMessage`가 고친 게시물 없음으로 실패. 취소(`TestCancelThankYouMessage`)와 숨김·권한(`TestThankYouMessageIsHiddenFromOthers`)은 T007·T010·T014 구현으로 이미 통과했다(기록된 게시물을 모두 지우는 취소, 사용자별 이벤트, 보임 판정).
 - GREEN: `refreshRecognitionPosts`가 공개 칭찬은 카드 게시물을, 감사 메시지는 받는 사람 카드마다(그 사람 언어)와 보낸 사람 사본(보낸 사람 언어)을 다시 만든다. 가치·원본 링크 조립을 `recognitionValues`·`sourceLink`로 묶었다. 이벤트는 3건(보낸 사람·받는 사람마다). `go test ./server/...` 통과.
+
+## T022 감사 카드 표시
+
+- 실행 순서 기록: 받은 감사·보낸 사람 사본 머리줄과 `rr.card.headline_private_*` 키는 T011에서, 감사 카드의 함께 칭찬 숨김은 T012에서 이미 테스트와 함께 만들었다. 그래서 이 태스크의 새 테스트는 처음부터 통과했고 RED를 보지 못했다.
+- 대신 변이 검사로 테스트가 회귀를 잡는지 확인했다: `cosign_button.tsx`의 감사 메시지 분기를 지우면 새 테스트(`thank-you cards › have no cosign…`)가 실패한다. 처음 쓴 테스트는 동참 수 0이라 이 분기 없이도 통과했으므로 동참 수를 2로 바꿔 분기를 직접 겨누게 했다. 원복 뒤 웹앱 카드 테스트 24건 통과.
+- 코드 변경 없음(테스트만).

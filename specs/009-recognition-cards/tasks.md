@@ -189,7 +189,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 테스트를 더한다: 수정하면 받는 사람마다의 카드와 사본 `message`를 각자의 언어로 다시 만든다. 취소하면 세 카드가 모두 지워진다. 이벤트는 보낸 사람과 받는 사람마다 사용자 브로드캐스트로 간다. 제3자 `GET`은 `404`. 함께 칭찬 API는 `403`. RED를 본다.
   - `server/recognition_card.go`·`server/recognition_card_dialog.go`를 고친다.
   - 커밋: `feat(server): edit and cancel thank-you messages`.
-- [ ] T022 [P] [US4] 감사 카드 표시를 TDD로 확장한다.
+- [X] T022 [P] [US4] 감사 카드 표시를 TDD로 확장한다.
   - 먼저 `card_view.test.tsx`에 테스트를 더한다: 받은 감사 머리줄, 보낸 사람 사본 머리줄(보는 사람이 보낸 사람), 함께 칭찬 줄 없음. RED를 본다.
   - `card_view.tsx`를 고치고 ko·en `rr.card.headline_private_*` 키를 더한다.
   - 커밋: `feat(webapp): show thank-you cards`.
