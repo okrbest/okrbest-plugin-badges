@@ -144,3 +144,8 @@ quickstart:
 | SC-009 언어 | 통과 | i18n 키 일치 테스트(T021), T025 영어 계정 |
 | SC-010 키보드 | 통과(밝은 테마) | `panel_tabs.test.tsx`, `recognition_list.test.tsx` 포커스 테스트, T025 키보드. 어두운 테마 대비는 미검증 |
 | SC-011 기존 자동 검사 | 통과 | 위 최신 품질 게이트 |
+
+## T028 브랜치 마무리
+
+- finishing-a-development-branch: 사용자가 "push하고 PR"을 골랐다. `010-recognition-panel`을 push하고 master 대상 PR #13을 만들었다. 기준 master `e0451a5`, 그 위 선형 커밋.
+- 남은 일: 사용자 승인 뒤 rebase merge, 그 뒤 테스트 컨테이너 `badges-test-pg-010`와 worktree 정리. 끝나면 T028을 완료로 표시한다.
