@@ -303,7 +303,8 @@ func (p *Plugin) storeRecognition(req *sendRequest, visibility string) (*sqlstor
 	if req.badge != nil {
 		r.BadgeID = model.NewPointer(string(req.badge.ID))
 	}
-	err := p.store.CreateRecognition(r, req.recipientIDs(), req.valueIDs())
+	r.RecipientIDs = req.recipientIDs()
+	err := p.store.CreateRecognition(r, r.RecipientIDs, req.valueIDs())
 	var notUsable *sqlstore.ValueNotUsableError
 	if errors.As(err, &notUsable) {
 		// A value was switched off after the sender chose it.
@@ -337,6 +338,19 @@ func (p *Plugin) undoRecognition(recognitionID, postID string) {
 	}
 }
 
+// lockNewRecognition holds a just-stored recognition until its posts are made, so a cancel, an
+// edit or the delete hook waits for the sending to finish (SC-004). When the lock cannot be had
+// the recognition is undone.
+func (p *Plugin) lockNewRecognition(r *sqlstore.Recognition) (func(), *sendIssue) {
+	unlock, err := p.lockRecognition(r.ID)
+	if err != nil {
+		p.mm.Log.Error("Failed to lock a new recognition", "recognition_id", r.ID, "error", err.Error())
+		p.undoRecognition(r.ID, "")
+		return nil, &sendIssue{key: "badges.server.rr.send.post_failed"}
+	}
+	return unlock, nil
+}
+
 // sendRecognition stores a checked recognition and delivers it. On success it confirms to the
 // sender; on failure it returns the issue for the caller to show and leaves nothing behind.
 func (p *Plugin) sendRecognition(req sendRequest) *sendIssue {
@@ -363,6 +377,11 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 	if issue != nil {
 		return issue
 	}
+	unlock, issue := p.lockNewRecognition(r)
+	if issue != nil {
+		return issue
+	}
+	defer unlock()
 
 	usernames := make([]string, 0, len(req.recipients))
 	for _, u := range req.recipients {
@@ -395,6 +414,7 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 		return &sendIssue{key: "badges.server.rr.send.post_failed"}
 	}
 
+	r.ChannelID, r.PostID = model.NewPointer(dest.channel.Id), model.NewPointer(post.Id)
 	p.recordRecognitionPost(r.ID, post.Id, sqlstore.RecognitionPostCard, "")
 	p.grantRecognitionBadge(r, req)
 
@@ -419,6 +439,8 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 		p.recordRecognitionPost(r.ID, dm.Id, sqlstore.RecognitionPostNoticeDM, u.Id)
 	}
 
+	// A card that fetched its state before the post was linked found nothing; it fetches again.
+	p.publishRecognitionChanged(r)
 	p.confirmToSender(req, publicConfirmation(p.tForUser(req.sender), postLink, partial))
 	return nil
 }
@@ -476,6 +498,11 @@ func (p *Plugin) sendPrivateRecognition(req *sendRequest) *sendIssue {
 	if issue != nil {
 		return issue
 	}
+	unlock, issue := p.lockNewRecognition(r)
+	if issue != nil {
+		return issue
+	}
+	defer unlock()
 	sourceLink := ""
 	if req.sourcePost != nil {
 		sourceLink = p.permalink(req.teamID, req.sourcePost.Id)
@@ -492,6 +519,7 @@ func (p *Plugin) sendPrivateRecognition(req *sendRequest) *sendIssue {
 		p.recordRecognitionPost(r.ID, dm.Id, sqlstore.RecognitionPostPrivateCard, u.Id)
 	}
 	p.sendSenderCopy(r, req.sender, req.recipients, req.values, sourceLink)
+	p.publishRecognitionChanged(r)
 	p.confirmToSender(req, privateConfirmation(p.tForUser(req.sender), len(req.recipients), partial))
 	return nil
 }

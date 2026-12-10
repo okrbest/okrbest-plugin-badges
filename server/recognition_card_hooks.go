@@ -64,9 +64,12 @@ func (p *Plugin) recognitionMessageHasBeenDeleted(post *model.Post) {
 	if id == "" {
 		return
 	}
+	// The 15 minutes are judged when the post was deleted, not after waiting for the lock.
+	deletedAt := model.GetMillis()
 	unlock, err := p.lockRecognition(id)
 	if err != nil {
 		p.mm.Log.Error("Failed to lock a recognition after its post was deleted", "recognition_id", id, "post_id", post.Id, "error", err.Error())
+		p.hideRecognitionOfDeletedCard(id, post.Id, deletedAt)
 		return
 	}
 	defer unlock()
@@ -84,16 +87,28 @@ func (p *Plugin) recognitionMessageHasBeenDeleted(post *model.Post) {
 		p.forgetRecognitionPost(r.ID, post.Id)
 		return
 	}
-	now := model.GetMillis()
-	if withinEditWindow(r, now) {
+	if withinEditWindow(r, deletedAt) {
 		if err := p.takeBackRecognition(r, post.Id); err != nil && !errors.Is(err, sqlstore.ErrRecognitionNotFound) {
 			p.mm.Log.Error("Failed to cancel a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
 		}
 		return
 	}
-	if err := p.store.MarkRecognitionPostMissing(r.ID, now); err != nil {
+	if err := p.store.MarkRecognitionPostMissing(r.ID, deletedAt); err != nil {
 		p.mm.Log.Error("Failed to hide a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
 		return
 	}
 	p.forgetRecognitionPost(r.ID, post.Id)
+}
+
+// hideRecognitionOfDeletedCard is what the delete hook can still do without the lock: when the
+// deleted post was a public card, the recognition no longer shows. Canceling needs the lock, so
+// a card deleted within 15 minutes is only hidden here; the failure is logged.
+func (p *Plugin) hideRecognitionOfDeletedCard(id, postID string, deletedAt int64) {
+	r, err := p.store.GetRecognition(id)
+	if err != nil || r.Visibility != sqlstore.RecognitionPublic || derefString(r.PostID) != postID {
+		return
+	}
+	if err := p.store.MarkRecognitionPostMissing(r.ID, deletedAt); err != nil && !errors.Is(err, sqlstore.ErrRecognitionNotFound) {
+		p.mm.Log.Error("Failed to hide a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
+	}
 }

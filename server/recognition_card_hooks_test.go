@@ -2,6 +2,7 @@ package main
 
 import (
 	"testing"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/mock"
@@ -139,4 +140,33 @@ func TestHostDeletionsToIgnore(t *testing.T) {
 	env.p.MessageHasBeenDeleted(nil, cardPost("x")) // the recognition was canceled first
 	require.Empty(t, *env.flow.deleted)
 	require.Empty(t, env.loggedErrors())
+}
+
+// The 15 minutes are judged at the moment of deletion, not after waiting for the lock.
+func TestHostDeletesCardJustBeforeTheWindowCloses(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := publicRecognition()
+	r.CreatedAt = model.GetMillis() - recognitionEditWindow + 300
+	env.storeRecognition(r)
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "KVSetWithOptions")
+	env.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Run(func(mock.Arguments) {
+		time.Sleep(400 * time.Millisecond) // another change holds the recognition meanwhile
+	}).Return(true, nil)
+
+	env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+
+	require.Empty(t, env.store.recognitions, "deleted within 15 minutes, so canceled")
+}
+
+func TestHostDeletesCardWhenItCannotLock(t *testing.T) {
+	env := newCardEnv(t)
+	env.failLocks(t)
+	r := env.freshRecognition()
+
+	env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+
+	require.NotNil(t, r.PostMissingAt, "the card is gone, so the recognition is at least hidden")
+	require.Len(t, env.store.recognitions, 1)
+	require.NotEmpty(t, env.loggedErrors())
 }

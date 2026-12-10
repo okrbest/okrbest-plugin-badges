@@ -59,16 +59,24 @@ func recognitionCommandText(command string) (string, bool) {
 	return "", false
 }
 
-// executeRecognitionCommand handles /칭찬 and /kudos. Only people who may send recognitions in
-// the team get further than the first check (FR-006, FR-017).
+// executeRecognitionCommand handles /칭찬 and /kudos. Apart from --edit, only people who may send
+// recognitions in the team get further than the first check (FR-006, FR-017).
 func (p *Plugin) executeRecognitionCommand(args *model.CommandArgs, text string) *model.CommandResponse {
+	// The card's Edit button runs --edit in whatever team the sender is looking at. Whether the
+	// edit is allowed depends only on the recognition, which openEditDialog checks.
+	if fields := strings.Fields(text); len(fields) > 0 && fields[0] == editFlag {
+		sender, err := p.mm.User.Get(args.UserId)
+		if err != nil {
+			p.mm.Log.Error("Failed to load the user editing a recognition", "user_id", args.UserId, "error", err.Error())
+			p.postCommandResponse(args, p.userT(args.UserId)("badges.server.error.unknown"))
+			return &model.CommandResponse{}
+		}
+		p.openEditDialog(args, sender, fields[1:])
+		return &model.CommandResponse{}
+	}
 	sender, issue := p.checkSender(args.TeamId, args.UserId)
 	if issue != nil {
 		p.postCommandResponse(args, p.userT(args.UserId)(issue.key, issue.args...))
-		return &model.CommandResponse{}
-	}
-	if fields := strings.Fields(text); len(fields) > 0 && fields[0] == editFlag {
-		p.openEditDialog(args, sender, fields[1:])
 		return &model.CommandResponse{}
 	}
 	values, err := p.store.ListCompanyValues(args.TeamId, false)
