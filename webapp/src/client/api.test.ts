@@ -1,0 +1,48 @@
+import Client, {RecognitionApiError} from './api';
+
+jest.mock('mattermost-redux/client', () => ({Client4: {getOptions: (options: unknown) => options}}));
+
+const base = '/plugins/com.okrbest.badges/api/v1';
+
+function respond(status: number, body?: unknown) {
+    const fetchMock = jest.fn().mockResolvedValue({
+        ok: status >= 200 && status < 300,
+        status,
+        json: () => (body === undefined ? Promise.reject(new SyntaxError('no body')) : Promise.resolve(body)),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    return fetchMock;
+}
+
+describe('recognition card client', () => {
+    const state = {id: 'rec1', cosign_count: 1};
+
+    test.each([
+        ['getRecognition', 'get', `${base}/recognitions/rec1`],
+        ['cosignRecognition', 'post', `${base}/recognitions/rec1/cosign`],
+        ['uncosignRecognition', 'delete', `${base}/recognitions/rec1/cosign`],
+    ] as const)('%s calls %s %s and returns the state', async (method, httpMethod, url) => {
+        const fetchMock = respond(200, state);
+        await expect(new Client()[method]('rec1')).resolves.toEqual(state);
+        expect(fetchMock).toHaveBeenCalledWith(url, expect.objectContaining({method: httpMethod}));
+    });
+
+    test('cancelRecognition calls DELETE and accepts an empty answer', async () => {
+        const fetchMock = respond(204);
+        await expect(new Client().cancelRecognition('rec1')).resolves.toBeUndefined();
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/recognitions/rec1`, expect.objectContaining({method: 'delete'}));
+    });
+
+    test('an error answer becomes RecognitionApiError', async () => {
+        respond(404, {id: 'rr.recognitions.not_found', message: '칭찬을 찾을 수 없어요.', status_code: 404});
+        const err = await new Client().getRecognition('rec1').catch((e) => e);
+        expect(err).toBeInstanceOf(RecognitionApiError);
+        expect(err.body.id).toBe('rr.recognitions.not_found');
+    });
+
+    test('the ID is escaped', async () => {
+        const fetchMock = respond(200, state);
+        await new Client().getRecognition('a/b');
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/recognitions/a%2Fb`, expect.anything());
+    });
+});

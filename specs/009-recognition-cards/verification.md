@@ -58,3 +58,8 @@
 - RED: `server/recognition_card_api_test.go`가 `recognitionChangedEvent` 미정의로 컴파일 실패. 이벤트 함수만 둔 뒤 `GET /recognitions/{id}`가 경로 없음(`404`, 빈 본문)으로 실패.
 - GREEN: `server/recognition_card_api.go`(`loadVisibleRecognition`이 모든 숨김 사유를 같은 `404 rr.recognitions.not_found`로 답함), `publishRecognitionChanged`(공개는 채널, 감사는 보낸 사람·받는 사람마다), `server/api.go` 경로 등록, ko·en 문구. `go vet ./server/...`·`go test ./server/...` 통과.
 - 오류 키 개수 검사(`TestRecognitionErrorIDsAllTranslate`)를 13에서 14로 올렸다.
+
+## T008 웹앱 클라이언트·형식·갱신 리듀서
+
+- RED: `webapp/src/client/api.test.ts`·`webapp/src/reducers/index.test.ts` 8건이 메서드·액션 미정의(`is not a function`)로 실패.
+- GREEN: 카드 상태 형식(`RecognitionCardState`)과 오류 ID 4개, 클라이언트 `getRecognition`·`cosignRecognition`·`uncosignRecognition`·`cancelRecognition`(`204`는 본문 없이 끝남, ID는 이스케이프), 액션 `recognitionChanged`, 리듀서 `recognitionRefresh`(칭찬별 갱신 번호), 레지스트리 형식 `registerWebSocketEventHandler`. jest 8건 통과, `tsc --noEmit`·eslint 통과.

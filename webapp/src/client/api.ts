@@ -13,6 +13,7 @@ import type {
     CompanyValueList,
     CompanyValuePatch,
     NewCompanyValue,
+    RecognitionCardState,
     RecognitionErrorBody,
     SaveTeamRecognitionSettings,
     TeamRecognitionSettings,
@@ -97,6 +98,26 @@ export default class Client {
         return this.doJSON('put', `${this.url}/values/order?team_id=${encodeURIComponent(teamID)}`, {ids});
     }
 
+    getRecognition(id: string): Promise<RecognitionCardState> {
+        return this.doJSON('get', this.recognitionURL(id));
+    }
+
+    cosignRecognition(id: string): Promise<RecognitionCardState> {
+        return this.doJSON('post', `${this.recognitionURL(id)}/cosign`);
+    }
+
+    uncosignRecognition(id: string): Promise<RecognitionCardState> {
+        return this.doJSON('delete', `${this.recognitionURL(id)}/cosign`);
+    }
+
+    async cancelRecognition(id: string): Promise<void> {
+        await this.doJSON<void>('delete', this.recognitionURL(id));
+    }
+
+    private recognitionURL(id: string) {
+        return `${this.url}/recognitions/${encodeURIComponent(id)}`;
+    }
+
     private doJSON = async <T>(method: string, url: string, body?: unknown): Promise<T> => {
         const headers: {[x: string]: string} = {'X-Timezone-Offset': String(new Date().getTimezoneOffset())};
         const options: {method: string; headers: {[x: string]: string}; body?: string} = {method, headers};
@@ -106,6 +127,9 @@ export default class Client {
         }
 
         const response = await fetch(url, Client4.getOptions(options));
+        if (response.status === 204) {
+            return undefined as T;
+        }
         if (response.ok) {
             return response.json() as Promise<T>;
         }

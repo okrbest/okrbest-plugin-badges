@@ -69,6 +69,10 @@ export type RecognitionErrorID =
     | 'rr.values.active_limit'
     | 'rr.values.total_limit'
     | 'rr.values.order_mismatch'
+    | 'rr.recognitions.not_found'
+    | 'rr.recognitions.cosign_not_allowed'
+    | 'rr.recognitions.not_sender'
+    | 'rr.recognitions.edit_window_closed'
     | 'rr.internal';
 
 export type RecognitionErrorBody = {
@@ -77,4 +81,46 @@ export type RecognitionErrorBody = {
     status_code: number;
     field?: string;
     existing_value?: Pick<CompanyValue, 'id' | 'name' | 'active'>;
+};
+
+// RecognitionCardUser is a person on a recognition card (specs/009-recognition-cards/contracts/api.md).
+export type RecognitionCardUser = {
+    id: string;
+    username: string;
+    display_name: string;
+};
+
+export type RecognitionCardValue = {
+    id: string;
+    name: string;
+    emoji: string;
+};
+
+export type RecognitionCardBadge = {
+    id: string;
+    name: string;
+    image: string;
+    image_type: string;
+};
+
+// RecognitionCardState is a recognition as the viewer's card shows it.
+export type RecognitionCardState = {
+    id: string;
+    visibility: 'public' | 'private';
+    team_id: string;
+    channel_id: string;
+    post_id: string;
+    sender: RecognitionCardUser;
+    recipients: RecognitionCardUser[];
+    message: string;
+    values: RecognitionCardValue[];
+    badge: RecognitionCardBadge | null;
+    source_post_link: string;
+    created_at: number;
+    cosign_count: number;
+    viewer: {
+        cosigned: boolean;
+        can_cosign: boolean;
+        editable_until: number;
+    };
 };
