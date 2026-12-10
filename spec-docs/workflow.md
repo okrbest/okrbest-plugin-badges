@@ -166,6 +166,8 @@ make dist          # 서버·웹앱 빌드와 배포판 생성
 웹앱 UI는 OKR.BEST 디자인 시스템([okrbest/okrbest](https://github.com/okrbest/okrbest)의 `DESIGN.md`)을 설계 정본으로 삼는다.
 `plan.md`에서 `DESIGN.md`의 해당 절(테마 CSS 변수, 레이아웃 토큰, 타이포그래피, 컴포넌트 문법, 접근성)을 참조하고 같은 토큰을 복사하지 않는다.
 플러그인 화면은 호스트 앱 안에서 렌더링되므로 Mattermost 테마 CSS 변수와 호스트의 기존 컴포넌트 표현을 먼저 확인한다.
+플러그인에 적용하는 기준 판, 쓰는 값, 원본 배지 화면 덮어쓰기 층, 규칙 검사와 표시법은 [플러그인 디자인 참조](design.md)에 있다.
+스타일 규칙 검사(`webapp/src/styles/design_scan.test.ts`)는 `make test`에서 돈다. 위반이 있으면 실패하므로 표시(`// icon`, `// pill`, `// grid-exception`)나 기준 값으로 고친다.
 
 | 스킬 | 역할 | 설치 범위 |
 |---|---|---|

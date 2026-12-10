@@ -74,3 +74,15 @@
   - "더 보기" 버튼: 24×24, 모서리 8, 왼쪽 여백 8, 글리프 16.
   - 두 버튼에 키보드 포커스 링을 더했다.
 - 확인: `npx jest src/styles` 19/19 통과, 원본 diff 0줄.
+
+## T009~T010 기준을 지키는 문서
+
+- `spec-docs/design.md`를 새로 썼다. 담은 내용:
+  - 기준 판(GitHub 링크와 커밋 `9aa6b4e280`)과 작업 순서
+  - 쓰는 값 표와 DESIGN 절
+  - 플러그인 화면별 공식
+  - 덮어쓰기 층 규칙과 동기화 때 확인할 선택자 목록
+  - 규칙 검사 표와 표시법
+  - 판 올리기 절차와 알려진 한계
+- `spec-docs/workflow.md` "UI 작업"과 `CLAUDE.md`·`AGENTS.md` "UI 작업"에서 참조 문서와 검사 명령을 가리킨다. 두 지침 파일의 UI 절은 같은 내용을 유지한다.
+- `node .specify/scripts/check-workflow-wiring.mjs` → `Workflow wiring OK`.
