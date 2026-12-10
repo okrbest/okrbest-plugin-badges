@@ -1,4 +1,8 @@
-import {recognitionChanged} from 'actions/actions';
+import {recognitionChanged, selectPanelTab, setRHSView} from 'actions/actions';
+import {getPanelTab} from 'selectors';
+
+import {PANEL_TAB_ALL, PANEL_TAB_BADGES, PANEL_TAB_RECEIVED, PANEL_TAB_SENT, RHS_STATE_ALL, RHS_STATE_DETAIL} from '../constants';
+import {id as pluginId} from '../manifest';
 
 import reducer from './index';
 
@@ -18,5 +22,42 @@ describe('recognition refresh counters', () => {
         const before = reducer(undefined, {type: '@@INIT'});
         const after = reducer(before, recognitionChanged({event: 'x', data: {}}));
         expect(after.recognitionRefresh).toBe(before.recognitionRefresh);
+    });
+});
+
+describe('recognition panel tab', () => {
+    test('starts on the all tab', () => {
+        expect(reducer(undefined, {type: '@@INIT'}).panelTab).toBe(PANEL_TAB_ALL);
+    });
+
+    test('follows the selected tab', () => {
+        let state = reducer(undefined, {type: '@@INIT'});
+        state = reducer(state, selectPanelTab(PANEL_TAB_SENT));
+        expect(state.panelTab).toBe(PANEL_TAB_SENT);
+        state = reducer(state, selectPanelTab(PANEL_TAB_RECEIVED));
+        expect(state.panelTab).toBe(PANEL_TAB_RECEIVED);
+    });
+
+    test('moves to the badges tab whenever the badge view changes', () => {
+        let state = reducer(undefined, {type: '@@INIT'});
+        state = reducer(state, setRHSView(RHS_STATE_DETAIL));
+        expect(state.panelTab).toBe(PANEL_TAB_BADGES);
+        expect(state.rhsView).toBe(RHS_STATE_DETAIL);
+
+        state = reducer(state, selectPanelTab(PANEL_TAB_ALL));
+        state = reducer(state, setRHSView(RHS_STATE_ALL));
+        expect(state.panelTab).toBe(PANEL_TAB_BADGES);
+    });
+
+    test('selecting a tab leaves the refresh counters alone', () => {
+        const before = reducer(undefined, {type: '@@INIT'});
+        const after = reducer(before, selectPanelTab(PANEL_TAB_SENT));
+        expect(after.recognitionRefresh).toBe(before.recognitionRefresh);
+    });
+
+    test('the selector reads the tab, and all before the plugin state exists', () => {
+        expect(getPanelTab({} as never)).toBe(PANEL_TAB_ALL);
+        const state = reducer(undefined, selectPanelTab(PANEL_TAB_RECEIVED));
+        expect(getPanelTab({[`plugins-${pluginId}`]: state} as never)).toBe(PANEL_TAB_RECEIVED);
     });
 });

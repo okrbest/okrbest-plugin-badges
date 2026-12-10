@@ -9,4 +9,5 @@ export default {
     RECEIVED_RHS_USER: pluginId + '_received_rhs_user',
     RECEIVED_RHS_BADGE: pluginId + '_received_rhs_badge',
     RECOGNITION_CHANGED: pluginId + '_recognition_changed',
+    PANEL_TAB_SELECTED: pluginId + '_panel_tab_selected',
 };
