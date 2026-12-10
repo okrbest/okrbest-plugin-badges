@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 	"strings"
@@ -276,6 +277,11 @@ func (p *Plugin) dialogRecognitionSend(w http.ResponseWriter, r *http.Request, u
 	}
 	values, more := p.checkValues(state.TeamID, submissionList(req.Submission, sendFieldValues))
 	issues = append(issues, more...)
+	private := submissionText(req.Submission, dialogFieldVisibility) == sqlstore.RecognitionPrivate
+	badge, badgeIssue := p.checkRecognitionBadge(sender, strings.TrimSpace(submissionText(req.Submission, dialogFieldBadge)), private)
+	if badgeIssue != nil {
+		issues = append(issues, *badgeIssue)
+	}
 	if len(issues) > 0 {
 		writeSendIssues(w, tr, issues)
 		return
@@ -287,7 +293,8 @@ func (p *Plugin) dialogRecognitionSend(w http.ResponseWriter, r *http.Request, u
 		recipients:    recipients,
 		message:       message,
 		values:        values,
-		private:       submissionText(req.Submission, dialogFieldVisibility) == sqlstore.RecognitionPrivate,
+		private:       private,
+		badge:         badge,
 		hereChannelID: hereChannelID,
 		destination:   submissionText(req.Submission, dialogFieldDestination),
 		sourcePost:    source,
@@ -415,4 +422,28 @@ func (p *Plugin) dialogRecognitionBadges(w http.ResponseWriter, r *http.Request,
 		}
 		items = append(items, model.DialogSelectOption{Text: badgeOptionText(b), Value: string(b.ID)})
 	}
+}
+
+// checkRecognitionBadge checks the badge chosen in the dialog, if any: it exists, the sender may
+// give it, and the recognition is public (contracts/command.md).
+func (p *Plugin) checkRecognitionBadge(sender *model.User, badgeID string, private bool) (*badgesmodel.Badge, *sendIssue) {
+	if badgeID == "" {
+		return nil, nil
+	}
+	if private {
+		return nil, &sendIssue{field: dialogFieldBadge, key: "badges.server.rr.send.badge_private"}
+	}
+	badge, err := p.store.GetBadge(badgesmodel.BadgeID(badgeID))
+	if errors.Is(err, sqlstore.ErrBadgeNotFound) {
+		return nil, &sendIssue{field: dialogFieldBadge, key: "badges.server.rr.send.badge_not_found"}
+	}
+	if err != nil {
+		p.mm.Log.Error("Failed to get the badge of a recognition", "badge_id", badgeID, "error", err.Error())
+		return nil, &sendIssue{key: "badges.server.rr.send.post_failed"}
+	}
+	badgeType, err := p.store.GetType(badge.Type)
+	if err != nil || !canGrantBadge(sender, p.badgeAdminUserID, badge, badgeType) {
+		return nil, &sendIssue{field: dialogFieldBadge, key: "badges.server.rr.send.badge_not_allowed"}
+	}
+	return badge, nil
 }

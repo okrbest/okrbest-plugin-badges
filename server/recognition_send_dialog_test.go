@@ -442,13 +442,26 @@ func TestRecognitionDialogCancelDoesNothing(t *testing.T) {
 
 // giveBadges sets up badges: everyone may grant the "open" type, nobody the "closed" one.
 func (e *sendEnv) giveBadges(badges ...*badgesmodel.Badge) {
-	e.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) {
-		return badgesmodel.BadgeTypeList{
-			{ID: "open", CanGrant: badgesmodel.PermissionScheme{Everyone: true}},
-			{ID: "closed"},
-		}, nil
+	types := badgesmodel.BadgeTypeList{
+		{ID: "open", CanGrant: badgesmodel.PermissionScheme{Everyone: true}},
+		{ID: "closed"},
 	}
+	e.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) { return types, nil }
 	e.store.getRawBadges = func() ([]*badgesmodel.Badge, error) { return badges, nil }
+	e.store.getType = func(id badgesmodel.BadgeType) (*badgesmodel.BadgeTypeDefinition, error) {
+		if t := types.GetType(id); t != nil {
+			return t, nil
+		}
+		return nil, sqlstore.ErrTypeNotFound
+	}
+	e.store.getBadge = func(id badgesmodel.BadgeID) (*badgesmodel.Badge, error) {
+		for _, b := range badges {
+			if b.ID == id {
+				return b, nil
+			}
+		}
+		return nil, sqlstore.ErrBadgeNotFound
+	}
 }
 
 func TestRecognitionDialogBadgeField(t *testing.T) {
@@ -509,4 +522,33 @@ func TestRecognitionBadgeLookupLimitsResults(t *testing.T) {
 	items := lookupItems(t, env.postDialog(t, dialogPathRecognitionBadges, rrMember, model.SubmitDialogRequest{State: lookupState(rrTeam)}))
 	require.Len(t, items, 20)
 	require.Equal(t, "badge 00", items[0].Text)
+}
+
+func TestRecognitionDialogSubmitChecksBadge(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.giveBadges(
+		&badgesmodel.Badge{ID: "badgeopenaaaaaaaaaaaaaaaaa", Name: "위기 해결사", Type: "open"},
+		&badgesmodel.Badge{ID: "badgeclosedaaaaaaaaaaaaaaa", Name: "닫힌 배지", Type: "closed"},
+	)
+	ko := env.p.i18n.For("ko")
+	submit := func(visibility, badge string) model.SubmitDialogResponse {
+		return env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+			"recipients": []any{"junho"}, "message": req.message, "visibility": visibility, "badge": badge,
+		})
+	}
+
+	cases := map[string]struct{ visibility, badge, key string }{
+		"deleted":     {"public", "badgegoneaaaaaaaaaaaaaaaaa", "badges.server.rr.send.badge_not_found"},
+		"not allowed": {"public", "badgeclosedaaaaaaaaaaaaaaa", "badges.server.rr.send.badge_not_allowed"},
+		"private":     {"private", "badgeopenaaaaaaaaaaaaaaaaa", "badges.server.rr.send.badge_private"},
+	}
+	for name, c := range cases {
+		resp := submit(c.visibility, c.badge)
+		require.Equal(t, map[string]string{"badge": ko(c.key)}, resp.Errors, name)
+	}
+	require.Empty(t, f.store.recognitions, "nothing was sent")
+
+	require.Empty(t, submit("public", "badgeopenaaaaaaaaaaaaaaaaa").Errors)
+	r := f.store.only(t)
+	require.Equal(t, "badgeopenaaaaaaaaaaaaaaaaa", *r.BadgeID)
 }

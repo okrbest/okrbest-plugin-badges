@@ -906,5 +906,17 @@
     {
         "id": "badges.server.rr.dialog.badge_placeholder",
         "translation": "Search badges by name"
+    },
+    {
+        "id": "badges.server.rr.send.badge_not_allowed",
+        "translation": "You can't give this badge. Choose another one."
+    },
+    {
+        "id": "badges.server.rr.send.badge_not_found",
+        "translation": "Badge not found. Choose another one."
+    },
+    {
+        "id": "badges.server.rr.send.badge_private",
+        "translation": "A badge can only go with a recognition posted in a channel."
     }
 ]
