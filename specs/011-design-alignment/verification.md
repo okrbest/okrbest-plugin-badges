@@ -179,3 +179,18 @@ all_badges.tsx 등 - 제목이 <b> → 알려진 한계
 - 카드·패널 계산값 불변: 두 파일의 diff는 줄 끝 표시 주석뿐이다(`git diff master -- webapp/src/components/recognition_card webapp/src/components/recognition_panel/*.scss`에서 선언 값 변경 없음). 브라우저로 따로 재지는 않았다.
 - 미검증: 어두운 테마. 색은 모두 테마 변수라 따라갈 것으로 보지만 화면으로 보지는 않았다. 이미지 URL 배지(이모지가 아닌 배지)의 링크 크기도 재지 않았다.
 - 정리: 배지 유형을 삭제 대화상자로 지워 배지 8개가 0개가 된 것을 확인했다. 시험 팀과 사용자 3명을 영구 삭제하고 조회되지 않음을 확인했다. 계정 정보가 든 임시 파일도 지웠다.
+
+## T015 수렴 확인(speckit-converge)
+
+- 결과: **converged**. spec·plan·tasks와 현재 코드 사이에 남은 일이 없어 tasks.md에 수렴 단계를 더하지 않았다. extensions.yml에 converge 훅은 없다.
+- 확인 범위: FR-001~FR-014, SC-001~SC-006, US1~US4 수용 시나리오 16개, plan의 덮어쓰기 층·검사 위치 결정, constitution 원칙.
+- 계약 밖 추가 1건(`overflow-wrap: anywhere`)은 T013 지적으로 넣었고 `contracts/ui.md`에 적었다. FR-014(마크업·동작 불변)와 어긋나지 않는다.
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 규칙 위반 0 | 충족 | `design_scan.test.ts` 통과(T012 게이트) |
+| SC-002 12px 미만 0, 6단 안 | 충족 | 배지 목록 38, 상세 12, 사람별 50, 팝오버 2개 글 모두 단계 안(T014) |
+| SC-003 규칙마다 실패로 잡힘 | 충족 | `design_rules.test.ts`가 14개 규칙 각각의 위반을 잡음. 리뷰 뒤 놓치던 형태 6가지도 테스트로 추가 |
+| SC-004 더 보기 호버 배경 변화 | 충족 | `rgb(255, 255, 255)` → `rgba(29, 28, 29, 0.08)`(T014) |
+| SC-005 기존 검사 새 실패 0, 원본 diff 0 | 충족 | check-style·test·dist 0. `git diff --stat master -- webapp/src/components/rhs webapp/src/components/user_popover server` 출력 없음 |
+| SC-006 문서에서 한 단계 | 충족 | `spec-docs/workflow.md`, `CLAUDE.md`, `AGENTS.md`의 UI 절이 `spec-docs/design.md`와 `npx jest src/styles`를 가리킴 |
