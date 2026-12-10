@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import type {RecognitionCardState, RecognitionPanelItem} from 'types/recognition';
@@ -8,6 +8,7 @@ import {CosignButton} from '../recognition_card/cosign_button';
 
 // ItemClient is what an item needs from the server (client/api.ts).
 export type ItemClient = {
+    getRecognition(id: string): Promise<RecognitionCardState>;
     cosignRecognition(id: string): Promise<RecognitionCardState>;
     uncosignRecognition(id: string): Promise<RecognitionCardState>;
 };
@@ -23,7 +24,16 @@ type Props = {
 
     // now decides whether the date needs its year; tests pin it.
     now?: Date;
+
+    // refresh moves when the server says the recognition changed; the item then reads it again,
+    // and onRemove takes it out of the list when it is gone (canceled or hidden).
+    refresh?: number;
+    onRemove?: () => void;
 };
+
+function isNotFound(err: unknown): boolean {
+    return (err as {body?: {status_code?: unknown}})?.body?.status_code === 404;
+}
 
 // sitePath is a permalink's path inside the app.
 export function sitePath(link: string, siteURL: string): string {
@@ -47,15 +57,39 @@ function useWhen(createdAt: number, now: Date): string {
 
 // PanelItem is one recognition in the panel: where it lives and when above the card, cosign
 // below, and no sender controls (contracts/ui.md "항목").
-export function PanelItem({item, currentUserId, client, siteURL, navigate, now = new Date()}: Props) {
+export function PanelItem({item, currentUserId, client, siteURL, navigate, now = new Date(), refresh = 0, onRemove}: Props) {
     const intl = useIntl();
     const [state, setState] = useState<RecognitionCardState>(item);
     const [error, setError] = useState('');
     const when = useWhen(state.created_at, now);
 
+    const latest = useRef(0);
+    const removeRef = useRef(onRemove);
+    removeRef.current = onRemove;
+
     useEffect(() => {
         setState(item);
     }, [item]);
+
+    // Read again on each change event. Channel and post link stay from the list (FR-019).
+    useEffect(() => {
+        if (!refresh) {
+            return;
+        }
+        const request = ++latest.current;
+        client.getRecognition(item.id).then(
+            (next) => {
+                if (request === latest.current) {
+                    setState(next);
+                }
+            },
+            (err) => {
+                if (request === latest.current && isNotFound(err)) {
+                    removeRef.current?.();
+                }
+            },
+        );
+    }, [refresh, item.id, client]);
 
     let where: string;
     if (item.channel) {
@@ -96,6 +130,7 @@ export function PanelItem({item, currentUserId, client, siteURL, navigate, now =
     );
 
     const toggle = (id: string, cosign: boolean) => {
+        latest.current++; // an answer to an older read must not undo this change
         setError('');
         return cosign ? client.cosignRecognition(id) : client.uncosignRecognition(id);
     };

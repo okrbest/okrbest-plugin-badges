@@ -185,7 +185,7 @@ description: "010 칭찬 패널 실행 태스크"
   - 먼저 `server/recognition_card_api_test.go`·`server/recognition_card_hooks_test.go`에 테스트를 쓴다: 카드 "취소", 15분 안 기본 삭제, 15분 뒤 기본 삭제(잠금 얻음·못 얻음 두 경로) 뒤에 `rr_recognition_changed`가 009와 같은 범위(공개는 카드 채널, 감사 메시지는 보낸 사람·받는 사람)로 한 번 간다. 감사 메시지 사본 등 다른 게시물 삭제는 이벤트를 보내지 않는다.
   - RED를 본 뒤 `server/recognition_card_api.go`(`takeBackRecognition`)와 `server/recognition_card_hooks.go`(두 숨김 경로)를 고친다.
   - 커밋: `feat(server): tell open views when a recognition is canceled or hidden`.
-- [ ] T020 [US5] 항목이 변경 이벤트를 따라가게 TDD로 만든다([contracts/ui.md](contracts/ui.md) "항목", research R9).
+- [X] T020 [US5] 항목이 변경 이벤트를 따라가게 TDD로 만든다([contracts/ui.md](contracts/ui.md) "항목", research R9).
   - 먼저 `panel_item.test.tsx`·`recognition_list.test.tsx`에 테스트를 쓴다: `refresh`가 바뀌면 `getRecognition`을 다시 부르고 `channel`·`post_link`를 유지한 채 바꾼다. `404`면 목록에서 빠진다. 다른 오류는 그대로 둔다. 다시 읽는 사이 동참으로 생긴 상태를 늦은 응답이 덮지 않는다.
   - `panel_item.tsx`(`getRecognitionRefresh` 연결)와 `recognition_list.tsx`(항목 빼기)를 고친다.
   - 커밋: `feat(webapp): keep open panel items current`.

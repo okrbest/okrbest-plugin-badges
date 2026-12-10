@@ -11,7 +11,9 @@ type Props = {
     client: ListClient;
     teamId: string;
     tab: RecognitionPanelTab;
-    renderItem: (item: RecognitionPanelItem) => React.ReactNode;
+
+    // renderItem draws an item; remove takes it out of the list (it was canceled or hidden).
+    renderItem: (item: RecognitionPanelItem, remove: () => void) => React.ReactNode;
 
     // onCompose opens the recognition dialog from an empty tab.
     onCompose: () => void;
@@ -124,6 +126,10 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
         }
     }, [state, more]);
 
+    const remove = useCallback((id: string) => {
+        setState((s) => ({...s, items: s.items.filter((i) => i.id !== id)}));
+    }, []);
+
     const loading = state.status === 'loading';
     const failed = state.status === 'failed' || state.status === 'moreFailed';
     const emptyText = empty[tab];
@@ -150,7 +156,7 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
                             key={i.id}
                             className='RecognitionList__item'
                         >
-                            {renderItem(i)}
+                            {renderItem(i, () => remove(i.id))}
                         </li>
                     ))}
                 </ul>
