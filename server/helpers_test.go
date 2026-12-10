@@ -103,11 +103,11 @@ func newFlowEnv(t *testing.T, serverLocale string) *flowEnv {
 	return env
 }
 
-// allowLogs accepts log calls with up to three key/value pairs and records each
+// allowLogs accepts log calls with up to four key/value pairs and records each
 // error message with its key/value pairs, joined by spaces.
 func (e *flowEnv) allowLogs() {
 	for _, level := range []string{"LogDebug", "LogInfo", "LogWarn", "LogError"} {
-		for n := 1; n <= 7; n += 2 {
+		for n := 1; n <= 9; n += 2 {
 			args := make([]any, n)
 			for i := range args {
 				args[i] = mock.Anything

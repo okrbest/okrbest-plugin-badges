@@ -370,6 +370,7 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 		UserId:    req.sender.Id,
 		ChannelId: dest.channel.Id,
 		Message:   publicPostMessage(p.serverT(), usernames, req.message, req.values, sourceLink),
+		Type:      recognitionPostType,
 	}
 	post.AddProp("from_plugin", true)
 	post.AddProp("rr_recognition_id", r.ID)
@@ -384,9 +385,13 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 		return &sendIssue{key: "badges.server.rr.send.post_failed"}
 	}
 
+	p.recordRecognitionPost(r.ID, post.Id, sqlstore.RecognitionPostCard, "")
+
 	postLink := p.permalink(req.teamID, post.Id)
 	if req.sourcePost != nil {
-		p.replyInSourceThread(req, r.ID, postLink, dest.channel.Id)
+		if replyID := p.replyInSourceThread(req, r.ID, postLink, dest.channel.Id); replyID != "" {
+			p.recordRecognitionPost(r.ID, replyID, sqlstore.RecognitionPostReply, "")
+		}
 	}
 	senderName := p.displayName(req.sender)
 	partial := false
@@ -398,7 +403,9 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 		if err := p.mm.Post.DM(p.BotUserID, u.Id, dm); err != nil {
 			p.mm.Log.Error("Failed to notify recognition recipient", "recognition_id", r.ID, "user_id", u.Id, "error", err.Error())
 			partial = true
+			continue
 		}
+		p.recordRecognitionPost(r.ID, dm.Id, sqlstore.RecognitionPostNoticeDM, u.Id)
 	}
 
 	p.confirmToSender(req, publicConfirmation(p.tForUser(req.sender), postLink, partial))
@@ -409,14 +416,14 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 // It names the recipients without mentioning them, so it notifies no one twice (FR-013, SC-002).
 // There is no reply where it would notify again or where the sender cannot post: in the channel
 // that has the recognition, in a direct or group message, or in a channel the sender cannot
-// write in.
-func (p *Plugin) replyInSourceThread(req *sendRequest, recognitionID, postLink, recognitionChannelID string) {
+// write in. It returns the reply's ID, or "" when there is none.
+func (p *Plugin) replyInSourceThread(req *sendRequest, recognitionID, postLink, recognitionChannelID string) string {
 	if req.sourcePost.ChannelId == recognitionChannelID {
-		return
+		return ""
 	}
 	channel := p.writableChannel(req.teamID, req.sender.Id, req.sourcePost.ChannelId)
 	if channel == nil || channel.Type == model.ChannelTypeDirect || channel.Type == model.ChannelTypeGroup {
-		return
+		return ""
 	}
 	names := make([]string, 0, len(req.recipients))
 	for _, u := range req.recipients {
@@ -437,6 +444,17 @@ func (p *Plugin) replyInSourceThread(req *sendRequest, recognitionID, postLink, 
 	if err := p.mm.Post.CreatePost(reply); err != nil {
 		p.mm.Log.Error("Failed to reply in the thread of the recognized message",
 			"recognition_id", recognitionID, "post_id", req.sourcePost.Id, "error", err.Error())
+		return ""
+	}
+	return reply.Id
+}
+
+// recordRecognitionPost remembers a post made for a recognition so later changes can find it
+// (data-model.md RecognitionPost). A failure keeps the recognition: the post is out already.
+func (p *Plugin) recordRecognitionPost(recognitionID, postID, kind, userID string) {
+	if err := p.store.AddRecognitionPost(recognitionID, postID, kind, userID); err != nil {
+		p.mm.Log.Error("Failed to record a post of a recognition",
+			"recognition_id", recognitionID, "post_id", postID, "kind", kind, "error", err.Error())
 	}
 }
 
