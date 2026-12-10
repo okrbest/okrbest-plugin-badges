@@ -117,6 +117,27 @@ type memCardStore struct {
 
 	// onCancel runs when CancelRecognition is called, before it changes anything.
 	onCancel func(id string)
+
+	// grants are the recognition badges given; owned users already hold a badge that cannot be
+	// given twice; failGrant fails the grant for one user.
+	grants    []recognitionGrant
+	owned     map[string]bool
+	failGrant map[string]error
+}
+
+type recognitionGrant struct {
+	badgeID, userID, grantedBy, recognitionID string
+}
+
+func (m *memCardStore) GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, _ int64) (bool, error) {
+	if err := m.failGrant[userID]; err != nil {
+		return false, err
+	}
+	if m.owned[userID] {
+		return false, nil
+	}
+	m.grants = append(m.grants, recognitionGrant{string(badgeID), userID, grantedBy, recognitionID})
+	return true, nil
 }
 
 func newMemCardStore(send *memSendStore) *memCardStore {

@@ -118,3 +118,9 @@
 
 - RED: `TestRecognitionDialogSubmitChecksBadge`가 오류 없음(`nil`)으로 실패.
 - GREEN: `checkRecognitionBadge`(감사 메시지 → `badge_private`, 없음·지워짐 → `badge_not_found`, 줄 수 없음 → `badge_not_allowed`, 모두 `badge` 칸). 다른 칸 오류와 함께 모아 보인다. 통과하면 `sendRequest.badge`로 넘겨 `rr_recognitions.badge_id`에 저장한다. 배지 없는 제출과 한 줄 명령은 그대로다(008 테스트 통과). ko·en 키 3개. `go test ./server/...` 통과.
+
+## T019 칭찬 배지 부여와 구독 알림
+
+- RED: `TestSendRecognitionWithBadge`·`...SkipsOwners`·`TestSendRecognitionKeepsItWhenTheBadgeFails`가 카드에 배지 줄 없음·부여 0건으로 실패.
+- GREEN: `server/recognition_badge.go`. 카드 게시·연결·기록 뒤 받는 사람마다 `GrantRecognitionBadge`(T004)로 주고, 중복 불가 보유자는 건너뛴다. 준 사람마다 구독 채널에 기존 `badges.server.notify.channel.*` 첨부 게시물을 만들고 `badge_notice`로 기록한다. 받는 사람 배지 DM은 없다. 부여 실패는 기록하고 칭찬·확인 메시지는 그대로다. 카드 `message` 끝에 `🏅 배지: …` 줄. `notifyGrant`·`GrantBadge`는 바꾸지 않았다(기존 테스트 통과). `go test ./server/...` 통과.
+- 테스트 도우미: `giveBadges`가 구독 0개를 기본으로 둔다(T018 테스트가 부여 경로까지 가게 되어 필요).

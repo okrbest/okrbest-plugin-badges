@@ -372,10 +372,14 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 	if req.sourcePost != nil {
 		sourceLink = p.permalink(req.teamID, req.sourcePost.Id)
 	}
+	message := publicPostMessage(p.serverT(), usernames, req.message, req.values, sourceLink)
+	if req.badge != nil {
+		message += "\n" + p.badgeLine(req.badge)
+	}
 	post := &model.Post{
 		UserId:    req.sender.Id,
 		ChannelId: dest.channel.Id,
-		Message:   publicPostMessage(p.serverT(), usernames, req.message, req.values, sourceLink),
+		Message:   message,
 		Type:      recognitionPostType,
 	}
 	post.AddProp("from_plugin", true)
@@ -392,6 +396,7 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 	}
 
 	p.recordRecognitionPost(r.ID, post.Id, sqlstore.RecognitionPostCard, "")
+	p.grantRecognitionBadge(r, req)
 
 	postLink := p.permalink(req.teamID, post.Id)
 	if req.sourcePost != nil {

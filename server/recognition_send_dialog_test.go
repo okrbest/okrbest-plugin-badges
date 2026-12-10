@@ -448,6 +448,7 @@ func (e *sendEnv) giveBadges(badges ...*badgesmodel.Badge) {
 	}
 	e.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) { return types, nil }
 	e.store.getRawBadges = func() ([]*badgesmodel.Badge, error) { return badges, nil }
+	e.store.getTypeSubscriptions = func(badgesmodel.BadgeType) ([]string, error) { return nil, nil }
 	e.store.getType = func(id badgesmodel.BadgeType) (*badgesmodel.BadgeTypeDefinition, error) {
 		if t := types.GetType(id); t != nil {
 			return t, nil

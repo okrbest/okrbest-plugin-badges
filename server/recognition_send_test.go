@@ -736,3 +736,65 @@ func TestRecognitionDialogSubmitPrivate(t *testing.T) {
 	require.Empty(t, f.postsIn(chPublic))
 	require.Len(t, f.postsIn("dm-"+sdJunho), 1)
 }
+
+// badgeSendEnv: publicSendEnv with the badge 위기 해결사, whose type posts to chSub.
+func badgeSendEnv(t *testing.T) (*sendEnv, *flowSetup, sendRequest) {
+	t.Helper()
+	env, f, req := publicSendEnv(t)
+	badge := &badgesmodel.Badge{ID: "badgeopenaaaaaaaaaaaaaaaaa", Name: "위기 해결사", Image: "rescue", ImageType: badgesmodel.ImageTypeEmoji, Type: "open"}
+	env.giveBadges(badge)
+	env.store.getTypeSubscriptions = func(id badgesmodel.BadgeType) ([]string, error) {
+		require.Equal(t, badgesmodel.BadgeType("open"), id)
+		return []string{chSub}, nil
+	}
+	req.badge = badge
+	return env, f, req
+}
+
+const chSub = "chsubaaaaaaaaaaaaaaaaaaaaa"
+
+func TestSendRecognitionWithBadge(t *testing.T) {
+	env, f, req := badgeSendEnv(t)
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	r := f.store.only(t)
+	card := f.postsIn(chPublic)[0]
+	require.True(t, strings.HasSuffix(card.Message, "\n🏅 배지: :rescue: 위기 해결사"), card.Message)
+	require.Equal(t, []recognitionGrant{
+		{"badgeopenaaaaaaaaaaaaaaaaa", sdJunho, rrMember, r.ID},
+		{"badgeopenaaaaaaaaaaaaaaaaa", sdSora, rrMember, r.ID},
+	}, f.cards.grants)
+
+	notices := f.postsIn(chSub)
+	require.Len(t, notices, 2, "one subscription post per recipient")
+	require.Equal(t, "bot", notices[0].UserId)
+	attachments := notices[0].Attachments()
+	require.Len(t, attachments, 1)
+	require.Contains(t, attachments[0].Text, "@junho")
+	for _, n := range notices {
+		require.Equal(t, sqlstore.RecognitionPostBadgeNotice, f.cards.posts[n.Id].Kind)
+	}
+	require.Empty(t, f.postsIn("dm-"+sdJunho), "no badge DM: the card is the news (FR-019)")
+	require.Len(t, f.postsIn("dm-"+sdSora), 1, "only the notice that she was recognized")
+}
+
+func TestSendRecognitionWithBadgeSkipsOwners(t *testing.T) {
+	env, f, req := badgeSendEnv(t)
+	f.cards.owned = map[string]bool{sdJunho: true}
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Len(t, f.cards.grants, 1)
+	require.Len(t, f.postsIn(chSub), 1)
+}
+
+func TestSendRecognitionKeepsItWhenTheBadgeFails(t *testing.T) {
+	env, f, req := badgeSendEnv(t)
+	f.cards.failGrant = map[string]error{sdSora: errors.New("db down")}
+
+	require.Nil(t, env.p.sendRecognition(req))
+	require.Len(t, f.store.recognitions, 1, "the recognition stays")
+	require.Len(t, f.cards.grants, 1, "junho still gets it")
+	require.Contains(t, strings.Join(env.loggedErrors(), "\n"), sdSora)
+	require.Len(t, *f.ephemeral, 1, "the sender is told it was sent")
+}
