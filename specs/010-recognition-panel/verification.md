@@ -19,3 +19,11 @@
 | `make check-style` | 0 | 웹앱 lint·타입 통과, golangci-lint 0 issues. Go bin 경로 없이 실행하면 golangci-lint를 찾지 못해 2로 끝난다(환경 문제) |
 | `make test`(DB 있음) | 0 | `server`·`server/i18n`·`server/sqlstore` ok. jest 18 suites, 97 tests 통과 |
 | `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` |
+
+## T002~T004 009 공개 채널 보기 판정 (FR-001~004)
+
+- RED: `TestCanReadRecognitionChannel`(판정 표 8건)과 `TestPublicChannelOutsiderSeesAndCosigns`를 쓰고, 지금 동작(`read_channel`만)을 옮긴 `canReadRecognitionChannel`로 실행했다. `go test -race -run 'TestCanReadRecognitionChannel|TestPublicChannelOutsiderSeesAndCosigns' ./server/` → 실패 2건: 상태 API `expected: 200, actual: 404`, 표의 "team member outside a public channel" `expected: true, actual: false`. 009 결함 그대로다.
+- GREEN: 호스트 `HasPermissionToReadChannel` 규칙으로 구현(`read_channel` → 공개 채널이고 컴플라이언스가 꺼졌으면 팀 `read_public_channel`). 같은 명령 통과, `go test -race ./server/...` 통과, golangci-lint 0 issues. 커밋 `4630072`.
+- 기존 테스트: 기대를 바꾼 009 테스트는 없다. 009 테스트의 `rrOutsider`는 다른 팀 사람이라 404가 여전히 맞다. `TestCardViewerFromHost`에는 그 사람의 팀 공개 채널 권한이 거짓이라는 mock만 더했다. 테스트 헬퍼 `readAccess`는 팀 공개 채널 권한을 거짓으로 기본 설정한다.
+- 범위 밖으로 둔 것: 008 메시지 메뉴의 원본 메시지 읽기 검사(`recognition_send.go`의 `read_channel`)는 칭찬을 보는 판정이 아니라 보내는 사람의 원본 접근 검사이므로 바꾸지 않았다(FR-026).
+- T004: `specs/009-recognition-cards/verification.md` T029의 상태 API 행 아래에 정정 행을 더했다(원래 행 유지). 커밋 `284a0aa`.

@@ -49,16 +49,16 @@ description: "010 칭찬 패널 실행 태스크"
 
 **Purpose**: 009 판정 수정, 목록 저장소·조립·API, 웹앱 탭 상태·클라이언트·카드 변형·패널 뼈대
 
-- [ ] T002 009 공개 채널 보기 판정의 회귀 테스트를 쓰고 RED를 본다([contracts/api.md](contracts/api.md) "보기 판정 변경", research R1).
+- [X] T002 009 공개 채널 보기 판정의 회귀 테스트를 쓰고 RED를 본다([contracts/api.md](contracts/api.md) "보기 판정 변경", research R1).
   - `server/recognition_card_test.go`에 판정 표 테스트를 더한다: 채널 멤버(`read_channel` 참) 통과, 공개 채널 비멤버 팀 멤버(`read_channel` 거짓, `read_public_channel` 참) 통과, 게스트 비멤버(둘 다 거짓) 거부, 컴플라이언스 모드의 공개 채널 비멤버 거부, 비공개 채널 비멤버 거부, 채널 조회 실패 거부.
   - `server/recognition_card_api_test.go`에 공개 채널 비멤버 팀 멤버의 `GET /recognitions/{id}` `200`과 `POST /recognitions/{id}/cosign` `200`을 더한다.
   - 기존 헬퍼(`recognition_card_api_test.go`의 읽기 권한 설정, `recognition_card_test.go`의 `rrOutsider` 설정)가 `GetChannel`·`HasPermissionToTeam`·`GetConfig`를 함께 흉내 내게 한다.
   - `go test -race -run 'Recognition' ./server/` 결과의 실패 목록을 verification.md에 적는다. 이 태스크는 커밋하지 않고 T003과 함께 커밋한다.
-- [ ] T003 `server/recognition_card.go`에 `canReadRecognitionChannel(userID, channelID)`를 만들어 T002를 통과시킨다.
+- [X] T003 `server/recognition_card.go`에 `canReadRecognitionChannel(userID, channelID)`를 만들어 T002를 통과시킨다.
   - `server/recognition_card.go`: `read_channel` → (공개 채널이고 `ComplianceSettings.Enable`이 거짓이면) 채널 팀의 `read_public_channel` 순서로 판정한다. `loadCardViewer`가 이 함수를 쓴다. 채널·설정을 읽지 못하면 거짓이다.
   - 009 테스트 중 공개 채널 비멤버를 `404`로 기대한 것은 새 기대로 바꾸고 무엇을 바꿨는지 verification.md에 적는다(SC-011).
   - `go test -race ./server/...` 통과. 커밋: `fix(server): let team members read recognitions of public channels they have not joined`.
-- [ ] T004 [P] 009 검증 기록을 정정한다(research R2). `specs/009-recognition-cards/verification.md`의 T029 A10 행에 정정 주석을 단다: 기대가 009 spec(엣지 케이스, FR-005·FR-006)과 어긋났고, T003 커밋에서 고쳤으며, 새 결과는 `specs/010-recognition-panel/verification.md`에 있다. 원래 행은 지우지 않는다. 커밋: `docs(009): correct the expected result for public channel outsiders`.
+- [X] T004 [P] 009 검증 기록을 정정한다(research R2). `specs/009-recognition-cards/verification.md`의 T029 A10 행에 정정 주석을 단다: 기대가 009 spec(엣지 케이스, FR-005·FR-006)과 어긋났고, T003 커밋에서 고쳤으며, 새 결과는 `specs/010-recognition-panel/verification.md`에 있다. 원래 행은 지우지 않는다. 커밋: `docs(009): correct the expected result for public channel outsiders`.
 - [ ] T005 저장소 `ListRecognitionPage`를 TDD로 만든다([data-model.md](data-model.md) "목록 조회").
   - 먼저 `server/sqlstore/recognition_page_store_test.go`에 실제 PostgreSQL 테스트를 쓴다.
     - `RecognitionPageFilter.Tab`의 세 값별 대상, 다른 값은 오류다.
