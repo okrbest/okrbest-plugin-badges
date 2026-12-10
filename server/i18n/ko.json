@@ -850,5 +850,9 @@
     {
         "id": "badges.server.rr.dm.cosign_one",
         "translation": "%s님이 함께 칭찬했어요: %s"
+    },
+    {
+        "id": "badges.server.rr.cosign_not_allowed",
+        "translation": "이 칭찬에는 함께 칭찬할 수 없어요."
     }
 ]
