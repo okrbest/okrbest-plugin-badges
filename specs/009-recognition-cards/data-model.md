@@ -41,7 +41,7 @@
 | `reply` | 원본 스레드 답글 | NULL |
 | `notice_dm` | 공개 칭찬의 받는 사람 알림 DM(채널 비멤버) | 받는 사람 |
 | `cosign_dm` | 함께 칭찬 DM | 받는 사람 |
-| `private_card` | 감사 메시지 카드 DM | 받는 사람 |
+| `private_card` | 감사 카드 DM | 받는 사람 |
 | `sender_copy` | 감사 메시지 보낸 사람 사본 | 보낸 사람 |
 | `badge_notice` | 배지 구독 채널 알림 | NULL |
 

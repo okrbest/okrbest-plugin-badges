@@ -106,7 +106,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - `server/recognition_card.go`에 `syncCosignNotices`를, `server/recognition_send_messages.go`에 문구 조립을 더한다. ko·en 키를 더한다.
   - 커밋: `feat(server): keep one cosign notice per recipient`.
 - [ ] T010 [US1] 함께 칭찬·거두기 API를 TDD로 만든다.
-  - 먼저 `server/recognition_card_api_test.go`에 테스트를 쓴다: `POST`·`DELETE /recognitions/{id}/cosign`의 `200` 본문, 이미 동참·동참 안 함의 멱등, `can_cosign` 거짓의 `403 rr.recognitions.cosign_not_allowed`, 보이지 않는 칭찬의 `404`, 칭찬별 뮤텍스 사용, 저장 뒤 DM 동기화와 이벤트 1회. 동참 사이 취소로 칭찬이 사라지면 `404`. RED를 본다.
+  - 먼저 `server/recognition_card_api_test.go`에 테스트를 쓴다: `POST`·`DELETE /recognitions/{id}/cosign`의 `200` 본문, 이미 동참·동참 안 함의 멱등, `can_cosign` 거짓의 `403 rr.recognitions.cosign_not_allowed`, 보이지 않는 칭찬의 `404`, 칭찬별 뮤텍스 사용, 저장 뒤 DM 동기화와 이벤트 1회. 동참·거두기는 카드 게시물의 `UpdatePost`를 부르지 않는다(FR-008, SC-002). 공개 채널 비멤버인 팀 멤버는 동참할 수 있고 비공개 채널을 읽을 수 없는 사람은 `404`다(FR-006). 동참 사이 취소로 칭찬이 사라지면 `404`. RED를 본다.
   - `server/recognition_card_api.go`, `server/recognition_card.go`, `server/api.go`를 고친다. 오류 키 문구를 더한다.
   - 커밋: `feat(server): let members cosign recognitions`.
 - [ ] T011 [P] [US1] 카드 표시 컴포넌트를 TDD로 만든다.
