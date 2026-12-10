@@ -15,6 +15,8 @@ import type {
     NewCompanyValue,
     RecognitionCardState,
     RecognitionErrorBody,
+    RecognitionPage,
+    RecognitionPanelTab,
     SaveTeamRecognitionSettings,
     TeamRecognitionSettings,
 } from 'types/recognition';
@@ -112,6 +114,14 @@ export default class Client {
 
     async cancelRecognition(id: string): Promise<void> {
         await this.doJSON<void>('delete', this.recognitionURL(id));
+    }
+
+    listRecognitions(teamID: string, tab: RecognitionPanelTab, cursor?: string): Promise<RecognitionPage> {
+        let url = `${this.url}/recognitions?team_id=${encodeURIComponent(teamID)}&tab=${encodeURIComponent(tab)}`;
+        if (cursor) {
+            url += `&cursor=${encodeURIComponent(cursor)}`;
+        }
+        return this.doJSON('get', url);
     }
 
     private recognitionURL(id: string) {

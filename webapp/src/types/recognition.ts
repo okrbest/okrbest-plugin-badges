@@ -124,3 +124,19 @@ export type RecognitionCardState = {
         editable_until: number;
     };
 };
+
+// RecognitionPanelTab is a list tab of the recognition panel; the badges tab has no list.
+export type RecognitionPanelTab = 'all' | 'received' | 'sent';
+
+// RecognitionPanelItem is one recognition in the panel: its card state, its channel (null for a
+// thank-you message) and the post it lives in for the viewer ('' when there is none).
+export type RecognitionPanelItem = RecognitionCardState & {
+    channel: {id: string; name: string; display_name: string} | null;
+    post_link: string;
+};
+
+// RecognitionPage is one page of a panel tab; next_cursor is '' at the end.
+export type RecognitionPage = {
+    items: RecognitionPanelItem[];
+    next_cursor: string;
+};
