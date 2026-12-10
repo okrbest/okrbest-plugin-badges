@@ -86,7 +86,7 @@ description: "009 칭찬 카드 상호작용 실행 태스크"
   - 먼저 `server/recognition_card_api_test.go`에 테스트를 쓴다: `GET /api/v1/recognitions/{id}`의 `200` 본문과 `404` 경우 전부([contracts/api.md](contracts/api.md)), 다른 사용자 헤더로 같은 ID를 읽으면 `viewer`가 달라짐. 이벤트 발행 함수가 공개는 채널 브로드캐스트, 감사는 사용자별로 `rr_recognition_changed`를 보내고 데이터에 `recognition_id`만 있음. RED를 본다.
   - `server/recognition_card_api.go`(핸들러), `server/recognition_card.go`(이벤트 발행), `server/api.go`(경로 등록 몇 줄)를 쓴다. 오류 키 `rr.recognitions.not_found`의 ko·en 문구를 더한다.
   - 커밋: `feat(server): serve recognition card state`.
-- [ ] T008 [P] 웹앱 클라이언트·형식·갱신 리듀서를 TDD로 만든다.
+- [X] T008 [P] 웹앱 클라이언트·형식·갱신 리듀서를 TDD로 만든다.
   - 먼저 테스트를 쓴다: `webapp/src/client/api.ts`의 `getRecognition`·`cosignRecognition`·`uncosignRecognition`·`cancelRecognition`이 경로·메서드를 맞게 부르고 오류를 `RecognitionApiError`로 던진다. 리듀서가 `custom_com.okrbest.badges_rr_recognition_changed` 처리 액션마다 그 칭찬의 갱신 번호를 올린다. RED를 본다.
   - `webapp/src/types/recognition.ts`에 카드 상태 형식, `webapp/src/client/api.ts`에 메서드, `webapp/src/reducers/`에 갱신 번호, `webapp/src/types/mattermost-webapp/index.d.ts`에 `registerWebSocketEventHandler`를 더한다.
   - 커밋: `feat(webapp): add recognition card client and refresh state`.

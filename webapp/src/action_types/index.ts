@@ -8,4 +8,5 @@ export default {
     RECEIVED_RHS_VIEW: pluginId + '_received_rhs_view',
     RECEIVED_RHS_USER: pluginId + '_received_rhs_user',
     RECEIVED_RHS_BADGE: pluginId + '_received_rhs_badge',
+    RECOGNITION_CHANGED: pluginId + '_recognition_changed',
 };

@@ -40,9 +40,24 @@ function rhsBadge(state = null, action: AnyAction) {
     }
 }
 
+// recognitionRefresh counts change events per recognition; a card fetches its state again
+// when its counter moves.
+function recognitionRefresh(state: Record<string, number> = {}, action: AnyAction) {
+    switch (action.type) {
+    case ActionTypes.RECOGNITION_CHANGED:
+        if (!action.data) {
+            return state;
+        }
+        return {...state, [action.data]: (state[action.data] ?? 0) + 1};
+    default:
+        return state;
+    }
+}
+
 export default combineReducers({
     showRHS,
     rhsView,
     rhsUser,
     rhsBadge,
+    recognitionRefresh,
 });

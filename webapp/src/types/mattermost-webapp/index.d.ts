@@ -15,6 +15,7 @@ export interface PluginRegistry {
     registerAppBarComponent(iconURL: string, action: (channel: Channel, member: ChannelMembership) => void, tooltipText: React.ReactNode);
     registerPostDropdownMenuAction(text: React.ReactNode, action: (postId: string) => void, filter?: (postId: string) => boolean);
     registerPopoverUserActionsComponent(component: React.ElementType);
+    registerWebSocketEventHandler(event: string, handler: (msg: {event: string; data: Record<string, unknown>}) => void);
 
     // Add more if needed from https://developers.mattermost.com/extend/plugins/webapp/reference
 }

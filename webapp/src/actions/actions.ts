@@ -21,6 +21,15 @@ export function setShowRHSAction(showRHSPluginAction: () => void) {
     };
 }
 
+// recognitionChanged turns the rr_recognition_changed websocket event into an action that asks
+// the cards of that recognition to fetch it again.
+export function recognitionChanged(msg: {event?: string; data?: {recognition_id?: unknown}}) {
+    return {
+        type: ActionTypes.RECOGNITION_CHANGED,
+        data: typeof msg.data?.recognition_id === 'string' ? msg.data.recognition_id : '',
+    };
+}
+
 export function setRHSUser(userID: string | null) {
     return {
         type: ActionTypes.RECEIVED_RHS_USER,
