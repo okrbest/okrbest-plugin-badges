@@ -25,6 +25,11 @@ type Props = {
     // onEdit and onCancel are the sender's controls, shown until viewer.editable_until.
     onEdit?: () => void;
     onCancel?: () => Promise<void>;
+
+    // variant 'item' draws the card as a row of the recognition panel: no frame, and the time
+    // moves to the context line, which sits above the headline.
+    variant?: 'card' | 'item';
+    context?: React.ReactNode;
 };
 
 // useBefore reports whether the time is still before deadline, and turns false when it passes.
@@ -59,7 +64,7 @@ function useHeadline(state: RecognitionCardState, currentUserId: string): string
 
 // CardView draws a recognition. It holds no state; the container fetches and the footer
 // controls act.
-export function CardView({state, currentUserId, cosign, actions, below, onEdit, onCancel}: Props) {
+export function CardView({state, currentUserId, cosign, actions, below, onEdit, onCancel, variant = 'card', context}: Props) {
     const intl = useIntl();
     const headline = useHeadline(state, currentUserId);
     const hasChips = state.values.length > 0 || state.badge !== null;
@@ -96,9 +101,10 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
     );
     return (
         <article
-            className='RecognitionCard'
+            className={variant === 'item' ? 'RecognitionCard RecognitionCard--item' : 'RecognitionCard'}
             aria-label={headline}
         >
+            {context && <div className='RecognitionCard__context'>{context}</div>}
             <div className='RecognitionCard__headline'>
                 <i
                     className='icon icon-star-outline'
@@ -152,12 +158,14 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
                     <div className='RecognitionCard__actions'>
                         {actions}
                         {senderControls}
-                        <time
-                            className='RecognitionCard__time'
-                            dateTime={new Date(state.created_at).toISOString()}
-                        >
-                            {intl.formatTime(state.created_at, {hour: '2-digit', minute: '2-digit'})}
-                        </time>
+                        {variant !== 'item' && (
+                            <time
+                                className='RecognitionCard__time'
+                                dateTime={new Date(state.created_at).toISOString()}
+                            >
+                                {intl.formatTime(state.created_at, {hour: '2-digit', minute: '2-digit'})}
+                            </time>
+                        )}
                     </div>
                 </div>
             )}
