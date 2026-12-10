@@ -107,7 +107,7 @@ description: "011 디자인 정렬 실행 태스크"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T011 품질 게이트를 실행하고 verification.md에 적는다.
+- [X] T011 품질 게이트를 실행하고 verification.md에 적는다.
   - `go vet`, `make check-style`, `make test`(DB 있음), `make dist`를 기준선과 비교한다(새 실패 0).
   - quickstart 2절의 일부러 실패시키기(실패 확인 뒤 되돌림)와 3절 원본 diff를 적는다.
 - [ ] T012 독립 코드 리뷰를 받는다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan 리뷰 중점을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
