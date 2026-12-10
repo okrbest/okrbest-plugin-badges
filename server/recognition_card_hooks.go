@@ -58,7 +58,7 @@ func (p *Plugin) recognitionMessageWillBeUpdated(newPost, oldPost *model.Post) (
 // recognitionMessageHasBeenDeleted follows the host's deletion of a recognition post (R4).
 // Deleting a public card within 15 minutes cancels the recognition; later it only hides it.
 // Any other post of a recognition only leaves its record. A recognition that is gone already,
-// as when the plugin deletes the posts of a cancelled one, needs nothing.
+// as when the plugin deletes the posts of a canceled one, needs nothing.
 func (p *Plugin) recognitionMessageHasBeenDeleted(post *model.Post) {
 	id, _ := post.GetProp("rr_recognition_id").(string)
 	if id == "" {

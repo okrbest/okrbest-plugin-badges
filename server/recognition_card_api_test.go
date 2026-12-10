@@ -216,7 +216,7 @@ func TestCosignAfterCancel(t *testing.T) {
 	acts := env.watchActions()
 	r := env.freshRecognition()
 	env.readAccess(chPublic, rrAdmin, true)
-	env.store.failAddCosign = sqlstore.ErrRecognitionNotFound // cancelled on another node meanwhile
+	env.store.failAddCosign = sqlstore.ErrRecognitionNotFound // canceled on another node meanwhile
 
 	requireRecognitionError(t, env.do(http.MethodPost, "/recognitions/"+r.ID+"/cosign", rrAdmin, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
 	require.Empty(t, acts.events)
@@ -298,6 +298,6 @@ func TestCancelRecognitionRefused(t *testing.T) {
 	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrAdmin, nil), http.StatusForbidden, "rr.recognitions.not_sender", "")
 	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+late.ID, rrMember, nil), http.StatusConflict, "rr.recognitions.edit_window_closed", "")
 	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrOutsider, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
-	require.Len(t, env.store.recognitions, 2, "nothing was cancelled")
+	require.Len(t, env.store.recognitions, 2, "nothing was canceled")
 	require.Empty(t, *env.flow.deleted)
 }

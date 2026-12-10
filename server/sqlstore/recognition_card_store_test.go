@@ -196,7 +196,7 @@ func TestCosigns(t *testing.T) {
 	require.Equal(t, "c1", summary.LatestUserID)
 
 	_, err = s.AddCosign(model.NewId(), "c1", 1)
-	require.ErrorIs(t, err, ErrRecognitionNotFound, "a cancelled recognition takes no cosigns")
+	require.ErrorIs(t, err, ErrRecognitionNotFound, "a canceled recognition takes no cosigns")
 }
 
 func TestUpdateRecognitionContent(t *testing.T) {
