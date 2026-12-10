@@ -199,4 +199,4 @@ all_badges.tsx 등 - 제목이 <b> → 알려진 한계
 
 - finishing-a-development-branch. 마지막 트리에서 `make check-style`, `make test`, `make dist`를 다시 돌려 모두 0으로 끝났다.
 - 사용자 승인(2026-12-10)으로 `011-design-alignment`를 push하고 PR #14를 열었다(base `master`, rebase merge 예정).
-- 남은 일: 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
+- 사용자 승인(2026-12-10)으로 PR #14를 rebase merge하고, 병합 뒤 worktree·로컬 브랜치·테스트 DB 컨테이너를 정리한다.
