@@ -145,7 +145,7 @@ describe('settings form: leader roles', () => {
         const html = form({leader: leader()});
         expect(html).toMatch(/표준 시간대.*<fieldset class="RecognitionAdmin__field" aria-describedby="rr-settings-leader-help"><legend class="RecognitionAdmin__label">리더 직책<\/legend>/);
         expect(html).toContain('이 직책을 가진 사람을 자기 부서의 리더로 봐요. 칭찬의 상향·하향 구분에 쓰여요.');
-        expect(html).toContain('<label class="RecognitionAdmin__check"><input type="checkbox" value="part"/>파트장</label>');
+        expect(html).toContain('<label class="RecognitionAdmin__check"><input id="rr-settings-leader-first" type="checkbox" value="part"/>파트장</label>');
         expect(html).toContain('<label class="RecognitionAdmin__check"><input type="checkbox" checked="" value="lead"/>팀장</label>');
         expect(html.indexOf('리더 직책')).toBeLessThan(html.indexOf('type="submit"'));
     });
@@ -230,6 +230,25 @@ describe('settings tab: leader roles', () => {
             ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
         });
         expect(ui.container.querySelector('#rr-settings-leader-error')?.textContent).toContain('고를 수 없는 직책이 있어요.');
+        ui.unmount();
+    });
+
+    // The error text is not live; moving focus to the list is what reads it out, as for the other fields.
+    test('a refused role moves focus to the list, which reads the error', async () => {
+        const frame = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+            cb(0);
+            return 0;
+        });
+        const save = jest.fn().mockRejectedValue(new RecognitionApiError({id: 'rr.leader_duty.invalid', message: '고를 수 없는 직책이 있어요.', status_code: 400, field: 'leader_duty_ids'}));
+        const ui = mountTab(save);
+        act(() => ui.box('lead')?.click());
+        await act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        expect(document.activeElement).toBe(ui.box('part'));
+        expect(ui.box('part')?.getAttribute('aria-describedby')).toBe('rr-settings-leader-error');
+        expect(ui.box('part')?.getAttribute('aria-invalid')).toBe('true');
+        frame.mockRestore();
         ui.unmount();
     });
 
