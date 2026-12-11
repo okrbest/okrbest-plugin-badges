@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -287,4 +288,46 @@ func TestUnitScope(t *testing.T) {
 		nil, nil,
 	)
 	require.ElementsMatch(t, []string{"a", "b"}, cyclic.scope("m"), "a cycle ends")
+}
+
+// Tests for GET /org/me (specs/012-org-adapter/contracts/api.md).
+func TestOrgMeAPI(t *testing.T) {
+	env := newRecognitionEnv(t)
+	path := "/org/me?team_id=" + rrTeam
+	org := memOrg{
+		available: true,
+		profiles:  []sqlstore.OrgProfile{{UserID: rrMember, UnitID: "dev"}},
+		units:     []sqlstore.OrgUnit{{ID: "dev", Name: "개발팀", Type: "department"}},
+	}
+
+	requireRecognitionError(t, env.do(http.MethodGet, "/org/me?team_id=team", rrMember, nil), http.StatusBadRequest, "rr.request.invalid", "")
+	requireRecognitionError(t, env.do(http.MethodGet, path, rrOutsider, nil), http.StatusForbidden, "rr.forbidden", "")
+
+	rec := env.do(http.MethodGet, path, rrMember, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.JSONEq(t, `{"available": false, "unit": null}`, rec.Body.String(), "no org data")
+
+	env.mem.org = org
+	rec = env.do(http.MethodGet, path, rrMember, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.JSONEq(t, `{"available": true, "unit": {"id": "dev", "name": "개발팀", "type": "department"}}`, rec.Body.String())
+
+	rec = env.do(http.MethodGet, path, rrAdmin, nil)
+	require.JSONEq(t, `{"available": true, "unit": null}`, rec.Body.String(), "no profile")
+
+	env.mem.org.profiles = []sqlstore.OrgProfile{{UserID: rrMember, UnitID: "gone"}}
+	rec = env.do(http.MethodGet, path, rrMember, nil)
+	require.JSONEq(t, `{"available": true, "unit": null}`, rec.Body.String(), "an inactive unit is no unit")
+	env.mem.org = org
+
+	t.Setenv(orgFeatureFlagEnv, "false")
+	rec = env.do(http.MethodGet, path, rrMember, nil)
+	require.JSONEq(t, `{"available": false, "unit": null}`, rec.Body.String(), "org turned off")
+	t.Setenv(orgFeatureFlagEnv, "true")
+
+	env.allowLogs()
+	failing := org
+	failing.readErr = errors.New("connection lost")
+	env.mem.org = failing
+	require.Equal(t, http.StatusInternalServerError, env.do(http.MethodGet, path, rrMember, nil).Code)
 }
