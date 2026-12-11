@@ -357,7 +357,9 @@ func TestPeriodicNotificationAddsTheFooterInThePersonsLanguage(t *testing.T) {
 	ko := env.dmsTo(sdJunho)
 	require.Len(t, ko, 1)
 	require.Equal(t, "hello junho k\n\n"+env.p.i18n.For("ko")("badges.server.rr.notify.footer"), ko[0].Message)
-	require.Contains(t, ko[0].Message, "계정 설정")
+	// The host shows plugin settings in "설정" (Settings); "계정 설정" is the profile window.
+	require.Contains(t, ko[0].Message, "설정 > 칭찬")
+	require.NotContains(t, ko[0].Message, "계정 설정")
 	require.Equal(t, "dm-"+sdJunho, ko[0].ChannelId)
 	require.Equal(t, "bot", ko[0].UserId)
 

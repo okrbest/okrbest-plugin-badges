@@ -83,7 +83,7 @@ func (p *Plugin) sendPeriodicNotification(n PeriodicNotification) (NotificationR
 
 | 키 | ko | en |
 |---|---|---|
-| `badges.server.rr.notify.footer` | 이 알림은 계정 설정 > 칭찬에서 끌 수 있어요. | You can turn off this notification in Settings > Recognition. |
+| `badges.server.rr.notify.footer` | 이 알림은 설정 > 칭찬에서 끌 수 있어요. | You can turn off this notification in Settings > Recognition. |
 
 ## 개인 설정 읽기
 
