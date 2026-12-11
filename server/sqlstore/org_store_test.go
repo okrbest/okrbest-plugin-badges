@@ -65,6 +65,141 @@ func TestOrgAdapterMigrationCreatesLeaderDutiesAndIndexes(t *testing.T) {
 	}
 }
 
+// createCoreOrgTables makes the columns of the host org tables the plugin reads (research R1, R7).
+// They live in the test schema, which is dropped with the test. Without kind, the tables match a host
+// before its migration 000153.
+func createCoreOrgTables(t *testing.T, s *SQLStore, withKind bool) {
+	t.Helper()
+	kindColumn, dutyColumn := "", ""
+	if withKind {
+		kindColumn = ", Kind varchar(32) NOT NULL DEFAULT 'position'"
+		dutyColumn = ", PrimaryDutyID varchar(26) NOT NULL DEFAULT ''"
+	}
+	for _, stmt := range []string{
+		`CREATE TABLE OrgUnits (ID varchar(26) PRIMARY KEY, TeamID varchar(26) NOT NULL, Code varchar(64) NOT NULL DEFAULT '',
+			Name varchar(128) NOT NULL, Type varchar(32) NOT NULL, ParentID varchar(26) NOT NULL DEFAULT '',
+			Active boolean NOT NULL DEFAULT true)`,
+		`CREATE TABLE PositionDefinitions (ID varchar(26) PRIMARY KEY, TeamID varchar(26) NOT NULL, Code varchar(64) NOT NULL DEFAULT '',
+			Name varchar(128) NOT NULL, Rank int NOT NULL DEFAULT 0, Active boolean NOT NULL DEFAULT true` + kindColumn + `)`,
+		`CREATE TABLE UserOrgProfiles (TeamID varchar(26) NOT NULL, UserID varchar(26) NOT NULL,
+			PrimaryPositionID varchar(26) NOT NULL DEFAULT '', PrimaryOrgUnitID varchar(26) NOT NULL DEFAULT '',
+			EffectiveFrom bigint NOT NULL DEFAULT 0, EffectiveTo bigint NOT NULL DEFAULT 0` + dutyColumn + `,
+			PRIMARY KEY (TeamID, UserID))`,
+	} {
+		_, err := s.db.Exec(stmt)
+		require.NoError(t, err)
+	}
+}
+
+func addOrgUnit(t *testing.T, s *SQLStore, id, teamID, name, unitType, parentID string, active bool) {
+	t.Helper()
+	_, err := s.db.Exec(`INSERT INTO orgunits (id, teamid, name, type, parentid, active) VALUES ($1, $2, $3, $4, $5, $6)`,
+		id, teamID, name, unitType, parentID, active)
+	require.NoError(t, err)
+}
+
+func addPosition(t *testing.T, s *SQLStore, id, teamID, name string, rank int, kind string, active bool) {
+	t.Helper()
+	_, err := s.db.Exec(`INSERT INTO positiondefinitions (id, teamid, name, rank, kind, active) VALUES ($1, $2, $3, $4, $5, $6)`,
+		id, teamID, name, rank, kind, active)
+	require.NoError(t, err)
+}
+
+func addProfile(t *testing.T, s *SQLStore, teamID, userID, unitID, positionID, dutyID string, effectiveTo int64) {
+	t.Helper()
+	_, err := s.db.Exec(
+		`INSERT INTO userorgprofiles (teamid, userid, primaryorgunitid, primarypositionid, primarydutyid, effectiveto)
+		 VALUES ($1, $2, $3, $4, $5, $6)`,
+		teamID, userID, unitID, positionID, dutyID, effectiveTo)
+	require.NoError(t, err)
+}
+
+func TestOrgReadsWithoutCoreTables(t *testing.T) {
+	s := newTestStore(t)
+
+	_, err := s.OrgProfiles("t1", []string{"u1"})
+	require.ErrorIs(t, err, ErrOrgUnavailable)
+	_, err = s.OrgUnits("t1")
+	require.ErrorIs(t, err, ErrOrgUnavailable)
+	_, err = s.OrgPositions("t1")
+	require.ErrorIs(t, err, ErrOrgUnavailable)
+}
+
+func TestOrgReadsWithoutKindColumn(t *testing.T) {
+	s := newTestStore(t)
+	createCoreOrgTables(t, s, false)
+
+	_, err := s.OrgProfiles("t1", []string{"u1"})
+	require.ErrorIs(t, err, ErrOrgUnavailable, "a host before 000153 has no duties")
+	_, err = s.OrgPositions("t1")
+	require.ErrorIs(t, err, ErrOrgUnavailable)
+}
+
+func TestOrgUnitsAndPositionsAreTheTeamsActiveOnes(t *testing.T) {
+	s := newTestStore(t)
+	createCoreOrgTables(t, s, true)
+
+	addOrgUnit(t, s, "div", "t1", "본부", "division", "", true)
+	addOrgUnit(t, s, "dev", "t1", "개발팀", "team", "div", true)
+	addOrgUnit(t, s, "old", "t1", "옛 팀", "team", "div", false)
+	addOrgUnit(t, s, "other", "t2", "다른 팀", "team", "", true)
+	addPosition(t, s, "p1", "t1", "부장", 1, "position", true)
+	addPosition(t, s, "d1", "t1", "팀장", 0, "duty", true)
+	addPosition(t, s, "p9", "t1", "옛 직급", 9, "position", false)
+	addPosition(t, s, "px", "t2", "다른 팀 직급", 2, "position", true)
+
+	units, err := s.OrgUnits("t1")
+	require.NoError(t, err)
+	require.ElementsMatch(t, []OrgUnit{
+		{ID: "div", Name: "본부", Type: "division"},
+		{ID: "dev", Name: "개발팀", Type: "team", ParentID: "div"},
+	}, units)
+
+	positions, err := s.OrgPositions("t1")
+	require.NoError(t, err)
+	require.ElementsMatch(t, []OrgPosition{
+		{ID: "p1", Name: "부장", Rank: 1, Kind: "position"},
+		{ID: "d1", Name: "팀장", Rank: 0, Kind: "duty"},
+	}, positions)
+}
+
+func TestOrgProfilesKeepOnlyValidEntries(t *testing.T) {
+	s := newTestStore(t)
+	createCoreOrgTables(t, s, true)
+	now := model.GetMillis()
+
+	addOrgUnit(t, s, "dev", "t1", "개발팀", "team", "", true)
+	addOrgUnit(t, s, "old", "t1", "옛 팀", "team", "", false)
+	addOrgUnit(t, s, "other", "t2", "다른 팀", "team", "", true)
+	addPosition(t, s, "p1", "t1", "부장", 1, "position", true)
+	addPosition(t, s, "p9", "t1", "옛 직급", 9, "position", false)
+	addPosition(t, s, "px", "t2", "다른 팀 직급", 2, "position", true)
+	addPosition(t, s, "d1", "t1", "팀장", 0, "duty", true)
+
+	addProfile(t, s, "t1", "full", "dev", "p1", "d1", 0)
+	addProfile(t, s, "t1", "future", "dev", "p1", "", now+60_000)
+	addProfile(t, s, "t1", "ended", "dev", "p1", "d1", now-60_000)
+	addProfile(t, s, "t1", "inactive", "old", "p9", "", 0)
+	addProfile(t, s, "t1", "foreign", "other", "px", "", 0)
+	addProfile(t, s, "t1", "swapped", "dev", "d1", "p1", 0)
+	addProfile(t, s, "t2", "full", "other", "px", "", 0)
+	addProfile(t, s, "t1", "unasked", "dev", "p1", "", 0)
+
+	profiles, err := s.OrgProfiles("t1", []string{"full", "future", "ended", "inactive", "foreign", "swapped", "missing"})
+	require.NoError(t, err)
+	require.ElementsMatch(t, []OrgProfile{
+		{UserID: "full", UnitID: "dev", PositionID: "p1", DutyID: "d1"},
+		{UserID: "future", UnitID: "dev", PositionID: "p1"},
+		{UserID: "inactive"},
+		{UserID: "foreign"},
+		{UserID: "swapped", UnitID: "dev"},
+	}, profiles, "ended profiles drop out; inactive, other-team and wrong-kind ids read as empty")
+
+	none, err := s.OrgProfiles("t1", nil)
+	require.NoError(t, err)
+	require.Empty(t, none)
+}
+
 func TestOrgAdapterMigrationDownAndUp(t *testing.T) {
 	s := newTestStore(t)
 
