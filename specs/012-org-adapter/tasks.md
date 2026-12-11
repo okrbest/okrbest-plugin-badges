@@ -44,7 +44,7 @@ description: "012 조직 어댑터 실행 태스크"
 
 **Purpose**: 스키마, 코어 표 읽기, 분류의 바탕
 
-- [ ] T002 마이그레이션 `server/sqlstore/migrations/000005_org_adapter.{up,down}.sql`을 TDD로 만든다([data-model.md](data-model.md) "새 마이그레이션"). 테스트는 `server/sqlstore/org_store_test.go`에 둔다: 네 열의 기본값과 CHECK, `rr_leader_duties` PK, 색인 두 개, down→up 왕복. 기존 행은 `unknown`·NULL이다.
+- [X] T002 마이그레이션 `server/sqlstore/migrations/000005_org_adapter.{up,down}.sql`을 TDD로 만든다([data-model.md](data-model.md) "새 마이그레이션"). 테스트는 `server/sqlstore/org_store_test.go`에 둔다: 네 열의 기본값과 CHECK, `rr_leader_duties` PK, 색인 두 개, down→up 왕복. 기존 행은 `unknown`·NULL이다.
 - [ ] T003 코어 표 읽기를 `server/sqlstore/org_store.go`에 TDD로 만든다(research R1·R3·R7).
   - 테스트 도우미가 코어 표(`orgunits`, `positiondefinitions`, `userorgprofiles`)를 만들고 지운다.
   - 메서드: `OrgProfiles(teamID, userIDs)`, `OrgUnits(teamID)`, `OrgPositions(teamID)`
