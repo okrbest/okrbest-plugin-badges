@@ -1,0 +1,151 @@
+package main
+
+import (
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+)
+
+// orgUnitTypeDivision is the unit type whose scope covers the units below it.
+const orgUnitTypeDivision = "division"
+
+// orgSnapshot is the team's org data read for one request: the profiles of the members involved,
+// the active units, the ranks of active positions and the leader duties (research R4, R5).
+// A nil snapshot means no org data.
+type orgSnapshot struct {
+	profiles      map[string]sqlstore.OrgProfile
+	units         map[string]sqlstore.OrgUnit
+	children      map[string][]string
+	ranks         map[string]int
+	distinctRanks int
+	leaderDuties  map[string]bool
+}
+
+func newOrgSnapshot(profiles []sqlstore.OrgProfile, units []sqlstore.OrgUnit, positions []sqlstore.OrgPosition, leaderDutyIDs []string) *orgSnapshot {
+	org := &orgSnapshot{
+		profiles:     make(map[string]sqlstore.OrgProfile, len(profiles)),
+		units:        make(map[string]sqlstore.OrgUnit, len(units)),
+		children:     map[string][]string{},
+		ranks:        map[string]int{},
+		leaderDuties: make(map[string]bool, len(leaderDutyIDs)),
+	}
+	for _, p := range profiles {
+		org.profiles[p.UserID] = p
+	}
+	for _, u := range units {
+		org.units[u.ID] = u
+		if u.ParentID != "" {
+			org.children[u.ParentID] = append(org.children[u.ParentID], u.ID)
+		}
+	}
+	seenRanks := map[int]bool{}
+	for _, p := range positions {
+		if p.Kind != sqlstore.OrgKindPosition {
+			continue
+		}
+		org.ranks[p.ID] = p.Rank
+		seenRanks[p.Rank] = true
+	}
+	org.distinctRanks = len(seenRanks)
+	for _, id := range leaderDutyIDs {
+		org.leaderDuties[id] = true
+	}
+	return org
+}
+
+// unitOf returns the member's active unit, or "".
+func (o *orgSnapshot) unitOf(userID string) string {
+	if o == nil {
+		return ""
+	}
+	unitID := o.profiles[userID].UnitID
+	if _, ok := o.units[unitID]; !ok {
+		return ""
+	}
+	return unitID
+}
+
+// scope returns the units the member's view covers: a division and every unit below it, or the
+// member's own unit. It is empty when the member has no active unit.
+func (o *orgSnapshot) scope(userID string) []string {
+	unitID := o.unitOf(userID)
+	if unitID == "" {
+		return []string{}
+	}
+	if o.units[unitID].Type != orgUnitTypeDivision {
+		return []string{unitID}
+	}
+	visited := map[string]bool{unitID: true}
+	result := []string{unitID}
+	for queue := []string{unitID}; len(queue) > 0; queue = queue[1:] {
+		for _, child := range o.children[queue[0]] {
+			if !visited[child] {
+				visited[child] = true
+				result = append(result, child)
+				queue = append(queue, child)
+			}
+		}
+	}
+	return result
+}
+
+// leads reports whether the leader's scope covers the member's unit.
+func (o *orgSnapshot) leads(leaderID, memberID string) bool {
+	if !o.leaderDuties[o.profiles[leaderID].DutyID] {
+		return false
+	}
+	memberUnit := o.unitOf(memberID)
+	if memberUnit == "" {
+		return false
+	}
+	for _, unitID := range o.scope(leaderID) {
+		if unitID == memberUnit {
+			return true
+		}
+	}
+	return false
+}
+
+// classify returns the recipient's record for a recognition from the sender (spec FR-009, FR-010).
+func (o *orgSnapshot) classify(senderID, recipientID string) sqlstore.RecipientOrg {
+	rec := sqlstore.RecipientOrg{Relation: sqlstore.RelationUnknown}
+	if o == nil {
+		return rec
+	}
+	senderUnit, recipientUnit := o.unitOf(senderID), o.unitOf(recipientID)
+	if senderUnit != "" {
+		rec.SenderUnitID = &senderUnit
+	}
+	if recipientUnit != "" {
+		rec.RecipientUnitID = &recipientUnit
+	}
+	if senderUnit != "" && recipientUnit != "" {
+		same := senderUnit == recipientUnit
+		rec.SameUnit = &same
+	}
+	rec.Relation = o.relation(senderID, recipientID)
+	return rec
+}
+
+func (o *orgSnapshot) relation(senderID, recipientID string) string {
+	senderLeads, recipientLeads := o.leads(senderID, recipientID), o.leads(recipientID, senderID)
+	switch {
+	case senderLeads && !recipientLeads:
+		return sqlstore.RelationDown
+	case recipientLeads && !senderLeads:
+		return sqlstore.RelationUp
+	}
+	if o.distinctRanks < 2 {
+		return sqlstore.RelationUnknown
+	}
+	senderRank, senderOK := o.ranks[o.profiles[senderID].PositionID]
+	recipientRank, recipientOK := o.ranks[o.profiles[recipientID].PositionID]
+	switch {
+	case !senderOK || !recipientOK:
+		return sqlstore.RelationUnknown
+	case recipientRank < senderRank:
+		return sqlstore.RelationUp
+	case recipientRank > senderRank:
+		return sqlstore.RelationDown
+	default:
+		return sqlstore.RelationPeer
+	}
+}
