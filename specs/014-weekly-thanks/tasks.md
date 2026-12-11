@@ -134,7 +134,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 - [X] T016 web-design-guidelines로 설정 탭 변경 파일과 문구, 게시물·DM 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [X] T017 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-001, SC-005, SC-007). 시험 데이터는 끝나면 지운다.
 - [X] T018 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
-- [ ] T019 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(014 상태, 013 넘김 사항의 일정 형식 갱신, 015로 넘기는 사항), `spec-docs/recognition/03-roadmap.md`(014 완료).
+- [X] T019 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(014 상태, 013 넘김 사항의 일정 형식 갱신, 015로 넘기는 사항), `spec-docs/recognition/03-roadmap.md`(014 완료).
 - [ ] T020 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree를 정리한다.
 
 ---
