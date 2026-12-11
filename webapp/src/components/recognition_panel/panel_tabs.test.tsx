@@ -6,11 +6,12 @@ import {PanelTabs} from './panel_tabs';
 
 import {mountUI} from '../recognition_card/test_mount';
 
-function mountTabs(tab: PanelTab = 'all') {
+function mountTabs(tab: PanelTab = 'all', showDepartment = false) {
     const onSelect = jest.fn();
     const ui = mountUI(
         <PanelTabs
             tab={tab}
+            showDepartment={showDepartment}
             onSelect={onSelect}
         />,
     );
@@ -30,6 +31,18 @@ describe('recognition panel tabs', () => {
         const list = container.querySelector('[role="tablist"]');
         expect(list?.getAttribute('aria-label')).toBe('칭찬 보기');
         expect(tabs().map((t) => t.textContent)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '배지']);
+        unmount();
+    });
+
+    test('show my team second when the viewer has a unit', () => {
+        const {tabs, onSelect, unmount} = mountTabs('all', true);
+        expect(tabs().map((t) => t.textContent)).toEqual(['전체', '우리 부서', '받은 칭찬', '보낸 칭찬', '배지']);
+        expect(tabs()[1].id).toBe('rr-panel-tab-department');
+        tabs()[0].focus();
+        press(tabs()[0], 'End');
+        expect(document.activeElement).toBe(tabs()[4]);
+        act(() => tabs()[1].click());
+        expect(onSelect).toHaveBeenCalledWith('department');
         unmount();
     });
 

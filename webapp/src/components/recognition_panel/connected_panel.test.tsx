@@ -16,10 +16,12 @@ jest.mock('../rhs', () => ({__esModule: true, default: () => <p id='badge-screen
 
 // mountUI already provides the Korean messages.
 jest.mock('../intl_provider_wrapper', () => ({__esModule: true, default: ({children}: {children: unknown}) => children}));
+const mockGetOrgMe = jest.fn();
 jest.mock('client/api', () => ({
     __esModule: true,
     default: class {
         listRecognitions = () => Promise.resolve({items: [], next_cursor: ''});
+        getOrgMe = (teamId: string) => mockGetOrgMe(teamId);
     },
 }));
 jest.mock('mattermost-redux/client', () => ({Client4: {executeCommand: jest.fn()}}));
@@ -27,13 +29,24 @@ jest.mock('mattermost-redux/client', () => ({Client4: {executeCommand: jest.fn()
 const entities = {
     users: {currentUserId: 'me', profiles: {me: {id: 'me', locale: 'ko'}}},
     teams: {currentTeamId: 'team1'},
-    general: {config: {SiteURL: 'http://site'}},
+    general: {config: {SiteURL: 'http://site'} as Record<string, string>},
 };
 
-function mountPanel() {
+const noUnit = {available: true, unit: null};
+const devUnit = {available: true, unit: {id: 'dev', name: '개발팀', type: 'department'}};
+
+beforeEach(() => {
+    mockGetOrgMe.mockReset();
+    mockGetOrgMe.mockResolvedValue(noUnit);
+});
+
+function mountPanel(config: Record<string, string> = {SiteURL: 'http://site'}) {
+    const initial = {...entities, general: {config}};
     const store = createStore(combineReducers({
         [`plugins-${pluginId}`]: Reducer,
-        entities: (s = entities) => s,
+        entities: (s = initial, action: {type: string; teamId?: string}) => (
+            action.type === 'TEST_SWITCH_TEAM' ? {...s, teams: {currentTeamId: action.teamId as string}} : s
+        ),
     }));
     const ui = mountUI(
         <Provider store={store}>
@@ -82,6 +95,58 @@ describe('recognition panel badges tab', () => {
         expect(state.rhsView).toBe(RHS_STATE_ALL);
         expect(state.panelTab).toBe('badges');
         expect(ui.badgeScreen()).not.toBeNull();
+        ui.unmount();
+    });
+});
+
+describe('recognition panel department tab', () => {
+    const tabNames = (ui: ReturnType<typeof mountPanel>) => Array.from(ui.container.querySelectorAll('[role="tab"]')).map((t) => t.textContent);
+
+    test('shows my team when the viewer has a unit in the current team', async () => {
+        mockGetOrgMe.mockResolvedValue(devUnit);
+        const ui = mountPanel();
+        expect(tabNames(ui)).not.toContain('우리 부서');
+        await act(async () => undefined);
+        expect(mockGetOrgMe).toHaveBeenCalledWith('team1');
+        expect(tabNames(ui)).toEqual(['전체', '우리 부서', '받은 칭찬', '보낸 칭찬', '배지']);
+        ui.unmount();
+    });
+
+    test.each([
+        ['the viewer has no unit', {SiteURL: 'http://site'}, noUnit],
+        ['there is no org data', {SiteURL: 'http://site'}, {available: false, unit: null}],
+        ['the host turned org management off', {SiteURL: 'http://site', FeatureFlagEnableOrgRoleManagement: 'false'}, devUnit],
+    ])('hides my team when %s', async (_, config, me) => {
+        mockGetOrgMe.mockResolvedValue(me);
+        const ui = mountPanel(config);
+        await act(async () => undefined);
+        expect(tabNames(ui)).not.toContain('우리 부서');
+        ui.unmount();
+    });
+
+    test('a failed lookup hides my team', async () => {
+        mockGetOrgMe.mockRejectedValue(new Error('offline'));
+        const ui = mountPanel();
+        await act(async () => undefined);
+        expect(tabNames(ui)).not.toContain('우리 부서');
+        ui.unmount();
+    });
+
+    test('moving to a team without a unit leaves my team for all', async () => {
+        mockGetOrgMe.mockImplementation((teamId: string) => Promise.resolve(teamId === 'team1' ? devUnit : noUnit));
+        const ui = mountPanel();
+        await act(async () => undefined);
+        act(() => ui.buttonNamed('우리 부서')?.click());
+        await act(async () => undefined);
+        expect(ui.selected()).toBe('우리 부서');
+
+        act(() => {
+            ui.store.dispatch({type: 'TEST_SWITCH_TEAM', teamId: 'team2'});
+        });
+        await act(async () => undefined);
+        expect(mockGetOrgMe).toHaveBeenLastCalledWith('team2');
+        expect(tabNames(ui)).not.toContain('우리 부서');
+        expect(ui.selected()).toBe('전체');
         ui.unmount();
     });
 });
