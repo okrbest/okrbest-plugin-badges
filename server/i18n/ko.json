@@ -728,6 +728,10 @@
         "translation": "요청을 처리하지 못했어요. 잠시 뒤 다시 시도하세요."
     },
     {
+        "id": "badges.server.rr.leader_duty_invalid",
+        "translation": "고를 수 없는 직책이 있어요. 목록을 새로 고친 뒤 다시 고르세요."
+    },
+    {
         "id": "badges.server.rr.name_length",
         "translation": "이름은 1~30자로 쓰세요."
     },

@@ -112,7 +112,7 @@ description: "012 조직 어댑터 실행 태스크"
 
 **Independent Test**: 직책 셋 중 둘을 저장하고 다시 열어 확인한 뒤, 리더→팀원 칭찬의 관계가 `down`인지 본다.
 
-- [ ] T015 [US3] 설정 API에 리더 직책을 TDD로 더한다(`server/recognition_api.go`, [contracts/api.md](contracts/api.md) "GET/PUT /settings", research R9).
+- [X] T015 [US3] 설정 API에 리더 직책을 TDD로 더한다(`server/recognition_api.go`, [contracts/api.md](contracts/api.md) "GET/PUT /settings", research R9).
   - 응답의 `leader_duty_ids`(활성만), `org.available`, `org.duties`
   - PUT의 선택 필드: 빠지면 유지, 빈 배열은 해제
   - 검사: 다른 팀·비활성·직책 아닌 정의·조직 없음이면 400 `rr.leader_duty.invalid`

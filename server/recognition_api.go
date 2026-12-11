@@ -51,11 +51,79 @@ type recognitionSettingsResponse struct {
 	UpdatedBy          string                      `json:"updated_by"`
 	UpdatedAt          int64                       `json:"updated_at"`
 	CanManage          bool                        `json:"can_manage"`
+	// LeaderDutyIDs and Org are the leader duty setting (specs/012-org-adapter/contracts/api.md).
+	LeaderDutyIDs []string              `json:"leader_duty_ids"`
+	Org           recognitionOrgDuties `json:"org"`
+}
+
+type recognitionOrgDuty struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type recognitionOrgDuties struct {
+	Available bool                 `json:"available"`
+	Duties    []recognitionOrgDuty `json:"duties"`
 }
 
 type recognitionSettingsRequest struct {
 	RecognitionChannelID *string `json:"recognition_channel_id"`
 	Timezone             string  `json:"timezone"`
+	// LeaderDutyIDs replaces the leader duties; nil keeps them (research R9).
+	LeaderDutyIDs *[]string `json:"leader_duty_ids"`
+}
+
+// teamDuties returns the team's active duties by name, and whether org data exists.
+func (p *Plugin) teamDuties(teamID string) (recognitionOrgDuties, error) {
+	out := recognitionOrgDuties{Duties: []recognitionOrgDuty{}}
+	if orgFlagOff() {
+		return out, nil
+	}
+	positions, err := p.store.OrgPositions(teamID)
+	if err != nil {
+		return out, orgUnavailableIsNil(err)
+	}
+	out.Available = true
+	for _, pos := range positions {
+		if pos.Kind == sqlstore.OrgKindDuty {
+			out.Duties = append(out.Duties, recognitionOrgDuty{ID: pos.ID, Name: pos.Name})
+		}
+	}
+	return out, nil
+}
+
+// withLeaderDuties adds the leader duty setting to a settings body: the saved duties that are
+// still active duties of the team.
+func (p *Plugin) withLeaderDuties(body recognitionSettingsResponse, duties recognitionOrgDuties) (recognitionSettingsResponse, error) {
+	body.Org = duties
+	body.LeaderDutyIDs = []string{}
+	saved, err := p.store.LeaderDutyIDs(body.TeamID)
+	if err != nil {
+		return body, err
+	}
+	for _, id := range saved {
+		for _, d := range duties.Duties {
+			if d.ID == id {
+				body.LeaderDutyIDs = append(body.LeaderDutyIDs, id)
+				break
+			}
+		}
+	}
+	return body, nil
+}
+
+// validLeaderDuties reports whether every id is an active duty of the team.
+func validLeaderDuties(ids []string, duties recognitionOrgDuties) bool {
+	for _, id := range ids {
+		found := false
+		for _, d := range duties.Duties {
+			found = found || d.ID == id
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
 
 // describeRecognitionChannel looks the channel up and says whether the team can use it
@@ -132,7 +200,17 @@ func (p *Plugin) getRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
-	writeRecognitionJSON(w, http.StatusOK, p.recognitionSettingsBody(settings, access.admin))
+	duties, err := p.teamDuties(teamID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	body, err := p.withLeaderDuties(p.recognitionSettingsBody(settings, access.admin), duties)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, body)
 }
 
 func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, userID string) {
@@ -174,6 +252,16 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		channelID = &id
 	}
 
+	duties, err := p.teamDuties(teamID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	if req.LeaderDutyIDs != nil && !validLeaderDuties(*req.LeaderDutyIDs, duties) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrLeaderDutyInvalid, status: http.StatusBadRequest, field: "leader_duty_ids"})
+		return
+	}
+
 	next := &sqlstore.TeamRecognitionSettings{
 		TeamID:               teamID,
 		RecognitionChannelID: channelID,
@@ -181,11 +269,16 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		UpdatedBy:            userID,
 		UpdatedAt:            model.GetMillis(),
 	}
-	if err := p.store.SaveTeamRecognitionSettings(next); err != nil {
+	if err := p.store.SaveTeamRecognitionSettingsWithLeaders(next, req.LeaderDutyIDs); err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
-	writeRecognitionJSON(w, http.StatusOK, p.recognitionSettingsBody(next, true))
+	body, err := p.withLeaderDuties(p.recognitionSettingsBody(next, true), duties)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, body)
 }
 
 // Field limits of a company value (data-model.md, rr_values).
