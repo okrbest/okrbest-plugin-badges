@@ -386,3 +386,84 @@ func TestPeriodicNotificationFailureLeavesNoRecord(t *testing.T) {
 }
 
 var errBuildFailed = errors.New("build failed")
+
+func (e *gateEnv) setTimezone(team, name string) {
+	e.mem.settings[team] = sqlstore.TeamRecognitionSettings{TeamID: team, Timezone: name}
+}
+
+func TestPeriodicNotificationCapsTheDay(t *testing.T) {
+	env := newGateEnv(t)
+	env.setPref(rrMember, "off_kind", "off")
+
+	got, err := env.send(rrTeam, rrMember, "off_kind", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSkippedOff, got)
+	for _, kind := range []string{"a", "b"} {
+		got, err = env.send(rrTeam, rrMember, kind, "p1")
+		require.NoError(t, err)
+		require.Equal(t, NotificationSent, got, kind)
+	}
+	got, err = env.send(rrTeam, rrMember, "a", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationDuplicate, got, "a duplicate is not counted")
+
+	got, err = env.send(rrTeam, rrMember, "c", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSkippedCap, got, "SC-002")
+	require.Equal(t, "skipped_cap", env.notes.status(rrTeam, rrMember, "c", "p1"))
+	require.Len(t, env.dmsTo(rrMember), 2)
+
+	// 2026-12-07 09:00 UTC is 18:00 in Seoul; the next Seoul day starts at 15:00 UTC.
+	env.setClock(time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC))
+	got, err = env.send(rrTeam, rrMember, "d", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got, "the next day in the team's time zone starts over")
+
+	got, err = env.send(rrTeam, rrMember, "c", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationDuplicate, got, "a capped notification is not sent later (FR-007)")
+}
+
+func TestPeriodicNotificationCapCountsEveryTeam(t *testing.T) {
+	env := newGateEnv(t)
+	env.setTimezone(rrTeam, "Asia/Seoul")
+	env.setTimezone(rrOtherTeamID, "America/New_York")
+
+	// 14:59 UTC is 23:59 in Seoul and 09:59 in New York, both on 2026-12-07.
+	env.setClock(time.Date(2026, 12, 7, 14, 59, 0, 0, time.UTC))
+	for _, kind := range []string{"a", "b"} {
+		got, err := env.send(rrTeam, ntNadia, kind, "p1")
+		require.NoError(t, err)
+		require.Equal(t, NotificationSent, got)
+	}
+
+	env.setClock(time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC))
+	got, err := env.send(rrOtherTeamID, ntNadia, "c", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSkippedCap, got, "New York's day still holds both Seoul notifications")
+
+	got, err = env.send(rrTeam, ntNadia, "c", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got, "Seoul's new day has started")
+	require.Len(t, env.dmsTo(ntNadia), 3)
+}
+
+func TestPeriodicNotificationTeamTimeZone(t *testing.T) {
+	env := newGateEnv(t)
+
+	// No saved time zone: Asia/Seoul. 2026-12-07 15:00 UTC is already 12-08 in Seoul.
+	env.setClock(time.Date(2026, 12, 7, 14, 0, 0, 0, time.UTC))
+	for _, kind := range []string{"a", "b"} {
+		_, err := env.send(rrTeam, rrMember, kind, "p1")
+		require.NoError(t, err)
+	}
+	env.setClock(time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC))
+	got, err := env.send(rrTeam, rrMember, "c", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got)
+
+	env.setTimezone(rrTeam, "Mars/Olympus")
+	_, err = env.send(rrTeam, sdJunho, "a", "p1")
+	require.Error(t, err)
+	require.Empty(t, env.dmsTo(sdJunho))
+}
