@@ -50,6 +50,21 @@ func (p *Plugin) readOrgSnapshot(teamID string, userIDs []string) (*orgSnapshot,
 	return newOrgSnapshot(profiles, units, positions, leaderDutyIDs), nil
 }
 
+// recipientOrgRecords classifies every recipient against the sender. A failed org read is logged
+// and leaves every recipient unknown: the recognition is still sent (spec FR-012).
+func (p *Plugin) recipientOrgRecords(teamID, senderID string, recipientIDs []string) map[string]sqlstore.RecipientOrg {
+	org, err := p.readOrgSnapshot(teamID, append([]string{senderID}, recipientIDs...))
+	if err != nil {
+		p.mm.Log.Error("Failed to read org data for a recognition", "team_id", teamID, "error", err.Error())
+		org = nil
+	}
+	records := make(map[string]sqlstore.RecipientOrg, len(recipientIDs))
+	for _, id := range recipientIDs {
+		records[id] = org.classify(senderID, id)
+	}
+	return records
+}
+
 // orgUnavailableIsNil drops ErrOrgUnavailable, which leaves no org data, and keeps other errors.
 func orgUnavailableIsNil(err error) error {
 	if errors.Is(err, sqlstore.ErrOrgUnavailable) {
