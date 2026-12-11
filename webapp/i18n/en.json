@@ -141,6 +141,8 @@
     "rr.notify.settings.name": "Recognition",
     "rr.notify.settings.off": "Off",
     "rr.notify.settings.on": "On",
+    "rr.notify.weekly_summary.help": "Get last week's recognition as a DM on Monday morning.",
+    "rr.notify.weekly_summary.title": "Weekly summary",
     "rr.panel.open": "Open the recognition panel",
     "rr.panel.tabs_label": "Recognition views",
     "rr.panel.tab_all": "All",
