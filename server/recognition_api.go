@@ -52,7 +52,7 @@ type recognitionSettingsResponse struct {
 	UpdatedAt          int64                       `json:"updated_at"`
 	CanManage          bool                        `json:"can_manage"`
 	// LeaderDutyIDs and Org are the leader duty setting (specs/012-org-adapter/contracts/api.md).
-	LeaderDutyIDs []string              `json:"leader_duty_ids"`
+	LeaderDutyIDs []string             `json:"leader_duty_ids"`
 	Org           recognitionOrgDuties `json:"org"`
 }
 
