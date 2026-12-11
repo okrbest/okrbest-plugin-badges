@@ -122,14 +122,14 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 
 **Goal**: 기존 칭찬 흐름과 설정 저장이 바뀌지 않는다.
 
-- [ ] T012 [US4] 기존 동작을 테스트로 확인한다(FR-019): 기존 설정 탭 저장(채널·시간대·리더)이 새 필드 없이도 같은 결과, 감사 타임 게시 실패 중에도 칭찬 보내기 성공, 013 관문·실행기 테스트 그대로 통과. 모자란 곳이 있으면 고친다.
+- [X] T012 [US4] 기존 동작을 테스트로 확인한다(FR-019): 기존 설정 탭 저장(채널·시간대·리더)이 새 필드 없이도 같은 결과, 감사 타임 게시 실패 중에도 칭찬 보내기 성공, 013 관문·실행기 테스트 그대로 통과. 모자란 곳이 있으면 고친다.
 
 ---
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T013 [P] 웹앱 i18n 키 일치와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
-- [ ] T014 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `cd webapp && npx jest src/styles`. 기준선 대비 새 실패 0
+- [X] T013 [P] 웹앱 i18n 키 일치와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
+- [X] T014 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `cd webapp && npx jest src/styles`. 기준선 대비 새 실패 0
 - [ ] T015 독립 코드 리뷰를 받고 중요 지적을 해결한다. Review Focus: 단계 구간 경계와 그날 기한, 함께 칭찬 시각, 설정 PUT의 값 유지, 개인 요약의 부분 실패, 일정 계약 변경이 013 동작을 바꾸지 않는지. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [ ] T016 web-design-guidelines로 설정 탭 변경 파일과 문구, 게시물·DM 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [ ] T017 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-001, SC-005, SC-007). 시험 데이터는 끝나면 지운다.
