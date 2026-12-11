@@ -69,9 +69,9 @@ description: "013 알림 기반 실행 태스크"
   - 비활성·봇·게스트·팀 멤버 아님 → `ineligible`, 기록 없음(FR-002)
   - `off` → `skipped_off`, DM 0건(SC-001). 값 없음·알 수 없는 값 → 보냄. 다시 켠 뒤 다음 회차 → 보냄
   - 설정 읽기 실패 → 오류, 기록 없음(FR-003)
-  - 보낸 DM 끝에 받는 사람 언어의 `rr.notify.footer`(FR-008)
+  - 보낸 DM 끝에 받는 사람 언어의 `badges.server.rr.notify.footer`(FR-008)
   - `Build` 오류·DM 실패 → 기록 없음, 오류(FR-006)
-  - 서버 문구 `rr.notify.footer`를 `server/i18n/{ko,en}.json`에 더한다
+  - 서버 문구 `badges.server.rr.notify.footer`를 `server/i18n/{ko,en}.json`에 더한다
 - [ ] T007 [P] [US1] 웹앱 설정 칸 등록을 TDD로 만든다([contracts/ui.md](contracts/ui.md)).
   - `webapp/src/notifications/kinds.ts`(빈 목록과 형식), `webapp/src/notifications/register.ts`, 테스트 `webapp/src/notifications/register.test.ts`
   - 빈 목록이면 부르지 않음(FR-015), 호스트 함수 없으면 부르지 않음, 시험용 종류의 등록 인자(이름 `notify_<kind>`, 기본 `on`, 선택지 둘, 아이콘)

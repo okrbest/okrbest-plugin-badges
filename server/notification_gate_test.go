@@ -387,6 +387,68 @@ func TestPeriodicNotificationFailureLeavesNoRecord(t *testing.T) {
 
 var errBuildFailed = errors.New("build failed")
 
+func TestPeriodicNotificationIsSentOncePerPeriod(t *testing.T) {
+	env := newGateEnv(t)
+
+	got, err := env.send(rrTeam, sdJunho, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got)
+	got, err = env.send(rrTeam, sdJunho, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationDuplicate, got, "SC-003")
+	require.Len(t, env.dmsTo(sdJunho), 1)
+
+	got, err = env.send(rrOtherTeamID, ntNadia, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got)
+	got, err = env.send(rrTeam, ntNadia, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got, "each team sends its own period")
+}
+
+func TestPeriodicNotificationOverlappingCallsSendOnce(t *testing.T) {
+	env := newGateEnv(t)
+
+	results := make(chan NotificationResult, 6)
+	var wg sync.WaitGroup
+	for i := 0; i < 6; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			got, err := env.send(rrTeam, sdSora, "k", "p1")
+			require.NoError(t, err)
+			results <- got
+		}()
+	}
+	wg.Wait()
+	close(results)
+	counts := map[NotificationResult]int{}
+	for r := range results {
+		counts[r]++
+	}
+	require.Equal(t, map[NotificationResult]int{NotificationSent: 1, NotificationDuplicate: 5}, counts)
+	require.Len(t, env.dmsTo(sdSora), 1)
+}
+
+func TestPeriodicNotificationRetriesAfterAFailedMessage(t *testing.T) {
+	env := newGateEnv(t)
+
+	env.dmFail[sdJunho] = true
+	_, err := env.send(rrTeam, sdJunho, "k", "p1")
+	require.Error(t, err)
+
+	env.mu.Lock()
+	env.dmFail[sdJunho] = false
+	env.mu.Unlock()
+	got, err := env.send(rrTeam, sdJunho, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got)
+	got, err = env.send(rrTeam, sdJunho, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationDuplicate, got)
+	require.Len(t, env.dmsTo(sdJunho), 1)
+}
+
 func (e *gateEnv) setTimezone(team, name string) {
 	e.mem.settings[team] = sqlstore.TeamRecognitionSettings{TeamID: team, Timezone: name}
 }

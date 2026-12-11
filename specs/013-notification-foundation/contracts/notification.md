@@ -79,11 +79,11 @@ func (p *Plugin) sendPeriodicNotification(n PeriodicNotification) (NotificationR
 
 ## DM 끝 안내(FR-008)
 
-`Build`가 만든 `post.Message` 끝에 빈 줄 하나와 받는 사람 언어의 `rr.notify.footer` 한 줄을 붙인다.
+`Build`가 만든 `post.Message` 끝에 빈 줄 하나와 받는 사람 언어의 `badges.server.rr.notify.footer` 한 줄을 붙인다(서버 카탈로그의 키 접두사를 따른다).
 
 | 키 | ko | en |
 |---|---|---|
-| `rr.notify.footer` | 이 알림은 계정 설정 > 칭찬에서 끌 수 있습니다. | You can turn off this notification in Settings > Recognition. |
+| `badges.server.rr.notify.footer` | 이 알림은 계정 설정 > 칭찬에서 끌 수 있어요. | You can turn off this notification in Settings > Recognition. |
 
 ## 개인 설정 읽기
 
