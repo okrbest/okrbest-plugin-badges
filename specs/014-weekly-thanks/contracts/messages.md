@@ -33,13 +33,13 @@
 |---|---|---|
 | `badges.server.rr.summary.title`(수) | 지난주 받은 칭찬 %[1]d건이에요. | Recognitions you received last week: %[1]d |
 | `badges.server.rr.summary.values`(가치 목록) | 많이 받은 가치: %[1]s | Values you were recognized for: %[1]s |
-| `badges.server.rr.summary.item`(보낸 사람, 본문) | - @%[1]s: %[2]s | - @%[1]s: %[2]s |
-| `badges.server.rr.summary.item_with_others`(보낸 사람, 함께한 수, 본문) | - @%[1]s 외 %[2]d명: %[3]s | - @%[1]s and %[2]d more: %[3]s |
+| `badges.server.rr.summary.item`(보낸 사람 이름, 본문) | - %[1]s: %[2]s | - %[1]s: %[2]s |
+| `badges.server.rr.summary.item_with_others`(보낸 사람 이름, 함께한 수, 본문) | - %[1]s 외 %[2]d명: %[3]s | - %[1]s and %[2]d more: %[3]s |
 | `badges.server.rr.summary.more`(남은 수) | 그 밖에 %[1]d건은 칭찬 패널에서 볼 수 있어요. | See %[1]d more in the recognition panel. |
 | `badges.server.rr.summary.all` | 모든 칭찬은 칭찬 패널에서 볼 수 있어요. | See them all in the recognition panel. |
 | `badges.server.rr.summary.unknown_sender` | 알 수 없는 사람 | someone |
 
 - 최근 5건까지 보인다. 6건 이상이면 `more`, 5건 이하면 `all`을 붙인다.
 - 본문은 첫 줄을 80자(룬)에서 자르고 `…`을 붙인다.
-- 보낸 사람 계정을 읽을 수 없으면 `@` 없이 `unknown_sender` 문구를 쓴다.
+- 보낸 사람 이름은 `@username`이다. 계정을 읽을 수 없으면 `@` 없이 `unknown_sender` 문구를 쓴다. 그래서 항목 키는 `@`를 붙이지 않고 이름 전체를 받는다.
 - 가치가 없으면 가치 줄을 뺀다.

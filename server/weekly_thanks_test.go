@@ -18,6 +18,13 @@ type memWeeklyStore struct {
 	stats    sqlstore.ThanksTimeStats
 	statsErr error
 	ranges   [][2]int64
+
+	// Personal weekly summary fakes (weekly_summary_test.go).
+	recipients      []string
+	recipientRanges [][2]int64
+	recipientTeams  []string
+	summaries       map[string]*sqlstore.WeeklySummary
+	summaryErr      map[string]error
 }
 
 func (m *memWeeklyStore) ThanksTimeStats(_ string, from, to int64) (*sqlstore.ThanksTimeStats, error) {
@@ -47,6 +54,14 @@ func (s weeklyStoreMix) ThanksTimeStats(teamID string, from, to int64) (*sqlstor
 	return s.weekly.ThanksTimeStats(teamID, from, to)
 }
 
+func (s weeklyStoreMix) WeeklySummaryRecipients(teamID string, from, to int64) ([]string, error) {
+	return s.weekly.WeeklySummaryRecipients(teamID, from, to)
+}
+
+func (s weeklyStoreMix) WeeklySummaryFor(teamID, userID string, from, to int64, limit int) (*sqlstore.WeeklySummary, error) {
+	return s.weekly.WeeklySummaryFor(teamID, userID, from, to, limit)
+}
+
 type thanksEnv struct {
 	*gateEnv
 	weekly *memWeeklyStore
@@ -58,7 +73,10 @@ type thanksEnv struct {
 func newThanksEnv(t *testing.T) *thanksEnv {
 	t.Helper()
 	env := newRunnerEnv(t)
-	weekly := &memWeeklyStore{stats: sqlstore.ThanksTimeStats{TopValues: []string{}}}
+	weekly := &memWeeklyStore{
+		stats:     sqlstore.ThanksTimeStats{TopValues: []string{}},
+		summaries: map[string]*sqlstore.WeeklySummary{}, summaryErr: map[string]error{},
+	}
 	env.p.store = weeklyStoreMix{notificationStoreMix{memRecognitionStore: env.mem, memNotificationStore: env.notes}, weekly}
 	seoul, err := time.LoadLocation("Asia/Seoul")
 	require.NoError(t, err)

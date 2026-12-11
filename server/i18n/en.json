@@ -836,6 +836,34 @@
         "translation": "Choose up to %d company values."
     },
     {
+        "id": "badges.server.rr.summary.all",
+        "translation": "See them all in the recognition panel."
+    },
+    {
+        "id": "badges.server.rr.summary.item",
+        "translation": "- %[1]s: %[2]s"
+    },
+    {
+        "id": "badges.server.rr.summary.item_with_others",
+        "translation": "- %[1]s and %[2]d more: %[3]s"
+    },
+    {
+        "id": "badges.server.rr.summary.more",
+        "translation": "See %[1]d more in the recognition panel."
+    },
+    {
+        "id": "badges.server.rr.summary.title",
+        "translation": "Recognitions you received last week: %[1]d"
+    },
+    {
+        "id": "badges.server.rr.summary.unknown_sender",
+        "translation": "someone"
+    },
+    {
+        "id": "badges.server.rr.summary.values",
+        "translation": "Values you were recognized for: %[1]s"
+    },
+    {
         "id": "badges.server.rr.thanks.close",
         "translation": "This week in recognition: %[1]d recognitions, %[2]d people taking part"
     },
