@@ -26,9 +26,11 @@ function usedKeys(): string[] {
     return [...found].sort();
 }
 
-// The recognition panel's keys (specs/010-recognition-panel/contracts/ui.md "문구 키").
+// The recognition panel's keys (specs/010-recognition-panel/contracts/ui.md "문구 키", and the my
+// team tab of specs/012-org-adapter/contracts/ui.md).
 const panelKeys = ['title', 'open', 'tabs_label', 'tab_all', 'tab_received', 'tab_sent', 'tab_badges', 'compose', 'more', 'loading', 'load_failed', 'retry',
-    'empty_all', 'empty_all_hint', 'empty_received', 'empty_received_hint', 'empty_sent', 'empty_sent_hint', 'thank_you', 'unknown_channel', 'list_label'].
+    'empty_all', 'empty_all_hint', 'empty_received', 'empty_received_hint', 'empty_sent', 'empty_sent_hint', 'thank_you', 'unknown_channel', 'list_label',
+    'tab_department', 'empty_department_title', 'empty_department_body'].
     map((k) => `rr.panel.${k}`).sort();
 
 // Any 'rr.panel.*' literal in the panel's code, wherever it is written.

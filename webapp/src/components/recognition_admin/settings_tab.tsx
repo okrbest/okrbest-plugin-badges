@@ -5,7 +5,7 @@ import {FormattedDate, FormattedMessage, FormattedTime, useIntl} from 'react-int
 
 import {Client4} from 'mattermost-redux/client';
 
-import type {RecognitionChannel, TeamRecognitionSettings} from 'types/recognition';
+import type {OrgDuty, RecognitionChannel, TeamRecognitionSettings} from 'types/recognition';
 
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
@@ -21,6 +21,19 @@ export type ChannelChoice = {
 type FieldErrors = {
     channel?: string;
     timezone?: string;
+    leader?: string;
+};
+
+// LeaderField is the leader roles field (specs/012-org-adapter/contracts/ui.md "리더 직책").
+export type LeaderField = {
+
+    // available is false when the host has no org data.
+    available: boolean;
+    duties: OrgDuty[];
+
+    // chosen lists the chosen role IDs.
+    chosen: string[];
+    onToggle: (id: string) => void;
 };
 
 const DEFAULT_TIMEZONE = 'Asia/Seoul';
@@ -110,6 +123,9 @@ type FormProps = {
     fieldErrors: FieldErrors;
     lastChanged: {by: string; at: number} | null;
     onSave: () => void;
+
+    // leader is the leader roles field; without it the field is not shown.
+    leader?: LeaderField;
 };
 
 const ids = {
@@ -119,6 +135,44 @@ const ids = {
     timezone: 'rr-settings-timezone',
     timezoneHelp: 'rr-settings-timezone-help',
     timezoneError: 'rr-settings-timezone-error',
+    leaderHelp: 'rr-settings-leader-help',
+    leaderError: 'rr-settings-leader-error',
+};
+
+const leaderUnavailable = (
+    <p className='RecognitionAdmin__note'>
+        <FormattedMessage
+            id='rr.settings.leader.unavailable'
+            defaultMessage='Your organization has no roles yet. Add roles in OKR.BEST organization settings to choose them here.'
+        />
+    </p>
+);
+
+const leaderLabel = (
+    <FormattedMessage
+        id='rr.settings.leader.label'
+        defaultMessage='Leader roles'
+    />
+);
+
+// LeaderRoles lists the chosen roles for a member, who cannot change them.
+const LeaderRoles = ({leader}: {leader: LeaderField}) => {
+    const names = leader.duties.filter((d) => leader.chosen.includes(d.id)).map((d) => d.name);
+    return (
+        <div className='RecognitionAdmin__field'>
+            <p className='RecognitionAdmin__label'>{leaderLabel}</p>
+            {leader.available && leader.duties.length > 0 ? (
+                <p className='RecognitionAdmin__value'>
+                    {names.length > 0 ? names.join(', ') : (
+                        <FormattedMessage
+                            id='rr.settings.leader.none'
+                            defaultMessage='No roles chosen'
+                        />
+                    )}
+                </p>
+            ) : leaderUnavailable}
+        </div>
+    );
 };
 
 // focusLater moves focus to a field after the error under it has rendered.
@@ -165,12 +219,15 @@ export const SettingsForm = (props: FormProps) => {
 
     if (!props.canManage) {
         return (
-            <p className='RecognitionAdmin__notice'>
-                <FormattedMessage
-                    id='rr.settings.admin_only'
-                    defaultMessage='Only team admins can change the recognition settings.'
-                />
-            </p>
+            <>
+                <p className='RecognitionAdmin__notice'>
+                    <FormattedMessage
+                        id='rr.settings.admin_only'
+                        defaultMessage='Only team admins can change the recognition settings.'
+                    />
+                </p>
+                {props.leader && <LeaderRoles leader={props.leader}/>}
+            </>
         );
     }
 
@@ -182,6 +239,8 @@ export const SettingsForm = (props: FormProps) => {
     const channelError = props.fieldErrors.channel;
     const channelDescribedBy = [ids.channelHelp, (invalidReason || channelError) && ids.channelError].filter(Boolean).join(' ');
     const timezoneDescribedBy = [ids.timezoneHelp, props.fieldErrors.timezone && ids.timezoneError].filter(Boolean).join(' ');
+    const leaderDescribedBy = [ids.leaderHelp, props.fieldErrors.leader && ids.leaderError].filter(Boolean).join(' ');
+    const leader = props.leader;
     const cannotSave = !props.dirty || props.saveState === 'saving';
 
     let status: React.ReactNode = null;
@@ -299,6 +358,46 @@ export const SettingsForm = (props: FormProps) => {
                 {props.fieldErrors.timezone && <FieldError id={ids.timezoneError}>{props.fieldErrors.timezone}</FieldError>}
             </div>
 
+            {leader && leader.available && leader.duties.length > 0 && (
+                <fieldset
+                    className='RecognitionAdmin__field'
+                    aria-describedby={leaderDescribedBy}
+                >
+                    <legend className='RecognitionAdmin__label'>{leaderLabel}</legend>
+                    <p
+                        id={ids.leaderHelp}
+                        className='RecognitionAdmin__help'
+                    >
+                        <FormattedMessage
+                            id='rr.settings.leader.help'
+                            defaultMessage='People with these roles lead their own department. Used to tell upward and downward recognition apart.'
+                        />
+                    </p>
+                    <ul className='RecognitionAdmin__checks'>
+                        {leader.duties.map((d) => (
+                            <li key={d.id}>
+                                <label className='RecognitionAdmin__check'>
+                                    <input
+                                        type='checkbox'
+                                        value={d.id}
+                                        checked={leader.chosen.includes(d.id)}
+                                        onChange={() => leader.onToggle(d.id)}
+                                    />
+                                    {d.name}
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                    {props.fieldErrors.leader && <FieldError id={ids.leaderError}>{props.fieldErrors.leader}</FieldError>}
+                </fieldset>
+            )}
+            {leader && !(leader.available && leader.duties.length > 0) && (
+                <div className='RecognitionAdmin__field'>
+                    <p className='RecognitionAdmin__label'>{leaderLabel}</p>
+                    {leaderUnavailable}
+                </div>
+            )}
+
             {props.lastChanged && (
                 <p className='RecognitionAdmin__caption'>
                     <FormattedMessage
@@ -354,8 +453,13 @@ export const SettingsForm = (props: FormProps) => {
 type TabProps = {
     client: Client;
     settings: TeamRecognitionSettings;
+
+    // orgEnabled is false when the host turned org management off; the leader roles hide.
+    orgEnabled: boolean;
     onSaved: (settings: TeamRecognitionSettings) => void;
 };
+
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 function displayName(user: {username: string; nickname?: string; first_name?: string; last_name?: string}): string {
     const full = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim();
@@ -370,9 +474,13 @@ function channelChoice(channel: RecognitionChannel | null): ChannelChoice | null
 }
 
 // SettingsTab loads channel and user names and saves the team's recognition settings.
-const SettingsTab = ({client, settings, onSaved}: TabProps) => {
+const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const [channel, setChannel] = useState<ChannelChoice | null>(() => channelChoice(settings.recognition_channel));
     const [timezone, setTimezone] = useState(settings.timezone);
+    const [leaders, setLeaders] = useState<string[]>(() => settings.leader_duty_ids ?? []);
+    const org = settings.org ?? {available: false, duties: []};
+    const showLeaders = orgEnabled;
+    const editLeaders = showLeaders && org.available && org.duties.length > 0;
     const [channelOptions, setChannelOptions] = useState<ComboboxOption[]>([]);
     const [saveState, setSaveState] = useState<SaveState>('idle');
     const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -396,7 +504,8 @@ const SettingsTab = ({client, settings, onSaved}: TabProps) => {
         };
     }, [settings.updated_by]);
 
-    const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone;
+    const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
+        (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? []));
 
     const edited = () => {
         setSaveState('idle');
@@ -429,9 +538,11 @@ const SettingsTab = ({client, settings, onSaved}: TabProps) => {
             const next = await client.saveTeamRecognitionSettings(settings.team_id, {
                 recognition_channel_id: channel?.id ?? null,
                 timezone,
+                ...(editLeaders ? {leader_duty_ids: leaders} : {}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
+            setLeaders(next.leader_duty_ids ?? []);
             setSaveState('saved');
             onSaved(next);
         } catch (err) {
@@ -443,6 +554,9 @@ const SettingsTab = ({client, settings, onSaved}: TabProps) => {
                 setFieldErrors({timezone: err.body.message});
                 setSaveState('idle');
                 focusLater(ids.timezone);
+            } else if (err instanceof RecognitionApiError && err.body.field === 'leader_duty_ids') {
+                setFieldErrors({leader: err.body.message});
+                setSaveState('idle');
             } else {
                 setSaveState('error');
             }
@@ -471,6 +585,15 @@ const SettingsTab = ({client, settings, onSaved}: TabProps) => {
             fieldErrors={fieldErrors}
             lastChanged={settings.updated_at && changedBy ? {by: changedBy, at: settings.updated_at} : null}
             onSave={onSave}
+            leader={showLeaders ? {
+                available: org.available,
+                duties: org.duties,
+                chosen: leaders,
+                onToggle: (id) => {
+                    setLeaders((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
+                    edited();
+                },
+            } : undefined}
         />
     );
 };
