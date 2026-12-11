@@ -740,6 +740,10 @@
         "translation": "같은 이름의 가치가 있어요."
     },
     {
+        "id": "badges.server.rr.notify.footer",
+        "translation": "이 알림은 계정 설정 > 칭찬에서 끌 수 있어요."
+    },
+    {
         "id": "badges.server.rr.order_mismatch",
         "translation": "다른 사람이 가치 목록을 바꿨어요. 목록을 새로 불러왔어요."
     },

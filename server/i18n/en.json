@@ -740,6 +740,10 @@
         "translation": "A value with this name already exists."
     },
     {
+        "id": "badges.server.rr.notify.footer",
+        "translation": "You can turn off this notification in Settings > Recognition."
+    },
+    {
         "id": "badges.server.rr.order_mismatch",
         "translation": "Someone else changed the values. The list has been reloaded."
     },
