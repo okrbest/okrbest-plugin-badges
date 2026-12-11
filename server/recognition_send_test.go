@@ -955,6 +955,43 @@ func TestSendRecordsEachRecipientsOrg(t *testing.T) {
 	}
 }
 
+// Every way of sending reaches storeRecognition, so each one records the relation (US1 AC8).
+func TestEverySendPathRecordsTheRelation(t *testing.T) {
+	down := sqlstore.RelationDown
+
+	t.Run("one-line command", func(t *testing.T) {
+		env, f, req := publicSendEnv(t)
+		env.mem.org = sendOrg()
+		env.runRecognitionCommand(t, rrMember, "/칭찬 @junho "+req.message)
+		require.Equal(t, down, f.store.only(t).RecipientOrg[sdJunho].Relation)
+	})
+
+	t.Run("dialog", func(t *testing.T) {
+		env, f, req := publicSendEnv(t)
+		env.mem.org = sendOrg()
+		resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+			"recipients": []any{"junho"}, "message": req.message, "visibility": "public",
+		})
+		require.Empty(t, resp.Errors)
+		require.Equal(t, down, f.store.only(t).RecipientOrg[sdJunho].Relation)
+	})
+
+	t.Run("message menu", func(t *testing.T) {
+		env, f, req := publicSendEnv(t)
+		env.mem.org = sendOrg()
+		env.addSourcePosts()
+		env.channelAccess(chPublic2, rrMember, true, true)
+		env.channelAccess(chPublic2, sdJunho, true, true)
+		resp := env.submit(t, rrMember, sourceState(chPublic2, srcReply), map[string]any{
+			"recipients": []any{"junho"}, "message": req.message, "visibility": "private",
+		})
+		require.Empty(t, resp.Errors)
+		r := f.store.only(t)
+		require.Equal(t, srcReply, *r.SourcePostID)
+		require.Equal(t, down, r.RecipientOrg[sdJunho].Relation)
+	})
+}
+
 func TestSendWithoutOrgDataRecordsUnknown(t *testing.T) {
 	env, f, req := publicSendEnv(t)
 
