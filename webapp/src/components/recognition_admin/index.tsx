@@ -3,6 +3,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useSelector} from 'react-redux';
 import {replaceSearch} from 'utils/history';
 
+import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 
 import type {TeamRecognitionSettings} from 'types/recognition';
@@ -23,6 +24,10 @@ const client = new Client();
 const RecognitionAdminScreen = () => {
     const team = useSelector(getCurrentTeam);
     const teamID = team?.id ?? '';
+
+    // The host's org management flag; "false" hides the leader roles (research R2).
+    const config = useSelector(getConfig) as Record<string, string | undefined> | undefined;
+    const orgEnabled = config?.FeatureFlagEnableOrgRoleManagement !== 'false';
     const [tab, setTab] = useState<AdminTab>(() => readTab(window.location.search));
     const [status, setStatus] = useState<AdminStatus>('loading');
     const [settings, setSettings] = useState<TeamRecognitionSettings | null>(null);
@@ -73,6 +78,7 @@ const RecognitionAdminScreen = () => {
                     key={settings.team_id}
                     client={client}
                     settings={settings}
+                    orgEnabled={orgEnabled}
                     onSaved={setSettings}
                 />
             )}

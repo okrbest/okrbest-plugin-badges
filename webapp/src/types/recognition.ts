@@ -18,11 +18,25 @@ export type TeamRecognitionSettings = {
     updated_by: string;
     updated_at: number;
     can_manage: boolean;
+
+    // leader_duty_ids and org are the leader roles (specs/012-org-adapter/contracts/api.md).
+    leader_duty_ids: string[];
+    org: OrgDuties;
+};
+
+export type OrgDuty = {id: string; name: string};
+
+export type OrgDuties = {
+    available: boolean;
+    duties: OrgDuty[];
 };
 
 export type SaveTeamRecognitionSettings = {
     recognition_channel_id: string | null;
     timezone: string;
+
+    // leader_duty_ids replaces the leader roles; left out, the saved ones stay.
+    leader_duty_ids?: string[];
 };
 
 export type CompanyValue = {

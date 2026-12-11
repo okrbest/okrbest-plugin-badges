@@ -118,7 +118,7 @@ description: "012 조직 어댑터 실행 태스크"
   - 검사: 다른 팀·비활성·직책 아닌 정의·조직 없음이면 400 `rr.leader_duty.invalid`
   - 구성원은 403(기존과 같음)
   - 서버 문구 `rr.leader_duty.invalid`를 `server/i18n/{ko,en}.json`에 더한다
-- [ ] T016 [US3] 설정 탭의 리더 직책 칸을 TDD로 만든다(`webapp/src/components/recognition_admin/settings_tab.tsx`, [contracts/ui.md](contracts/ui.md) "리더 직책").
+- [X] T016 [US3] 설정 탭의 리더 직책 칸을 TDD로 만든다(`webapp/src/components/recognition_admin/settings_tab.tsx`, [contracts/ui.md](contracts/ui.md) "리더 직책").
   - 관리자: 체크박스 목록 저장
   - 구성원: 읽기 글
   - 조직 없음·직책 없음: 안내

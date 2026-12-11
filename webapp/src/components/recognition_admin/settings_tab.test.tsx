@@ -1,7 +1,12 @@
-import React from 'react';
+import {RecognitionApiError} from 'client/api';
+import React, {act} from 'react';
 
-import {SettingsForm, filterChannels, matchTimezones, timezoneLabel, timezoneOptions} from './settings_tab';
+import SettingsTab, {SettingsForm, filterChannels, matchTimezones, timezoneLabel, timezoneOptions} from './settings_tab';
 import {render} from './test_utils';
+
+import {mountUI} from '../recognition_card/test_mount';
+
+jest.mock('mattermost-redux/client', () => ({Client4: {getUser: jest.fn(), autocompleteChannels: jest.fn()}}));
 
 type FormProps = React.ComponentProps<typeof SettingsForm>;
 
@@ -123,6 +128,116 @@ describe('settings form', () => {
         const html = form({}, 'en');
         expect(html).toContain('Recognition channel');
         expect(html).toContain('Time zone');
+    });
+});
+
+describe('settings form: leader roles', () => {
+    const duties = [{id: 'part', name: '파트장'}, {id: 'lead', name: '팀장'}];
+    const leader = (more: Partial<NonNullable<FormProps['leader']>> = {}) => ({
+        available: true,
+        duties,
+        chosen: ['lead'],
+        onToggle: jest.fn(),
+        ...more,
+    });
+
+    test('an admin chooses roles from a checkbox list in a fieldset after the time zone', () => {
+        const html = form({leader: leader()});
+        expect(html).toMatch(/표준 시간대.*<fieldset class="RecognitionAdmin__field" aria-describedby="rr-settings-leader-help"><legend class="RecognitionAdmin__label">리더 직책<\/legend>/);
+        expect(html).toContain('이 직책을 가진 사람을 자기 부서의 리더로 봐요. 칭찬의 상향·하향 구분에 쓰여요.');
+        expect(html).toContain('<label class="RecognitionAdmin__check"><input type="checkbox" value="part"/>파트장</label>');
+        expect(html).toContain('<label class="RecognitionAdmin__check"><input type="checkbox" checked="" value="lead"/>팀장</label>');
+        expect(html.indexOf('리더 직책')).toBeLessThan(html.indexOf('type="submit"'));
+    });
+
+    test('a member reads the chosen roles', () => {
+        expect(form({canManage: false, leader: leader({chosen: ['part', 'lead']})})).toContain('<p class="RecognitionAdmin__value">파트장, 팀장</p>');
+        const html = form({canManage: false, leader: leader({chosen: []})});
+        expect(html).toContain('리더 직책');
+        expect(html).toContain('지정한 직책이 없어요');
+        expect(html).toContain('팀 관리자만 칭찬 설정을 바꿀 수 있어요.');
+        expect(html).not.toContain('type="checkbox"');
+    });
+
+    test('explains where roles come from when there are none', () => {
+        for (const more of [{available: false, duties: []}, {duties: []}]) {
+            const html = form({leader: leader(more)});
+            expect(html).toContain('조직 정보에 직책이 없어요. OKR.BEST 조직 관리에서 직책을 만들면 여기서 고를 수 있어요.');
+            expect(html).not.toContain('type="checkbox"');
+        }
+    });
+
+    test('shows nothing without the leader prop, as when org management is off', () => {
+        expect(form()).not.toContain('리더 직책');
+    });
+
+    test('shows the server error under the list', () => {
+        const html = form({dirty: true, leader: leader(), fieldErrors: {leader: '고를 수 없는 직책이 있어요.'}});
+        expect(html).toContain('aria-describedby="rr-settings-leader-help rr-settings-leader-error"');
+        expect(html).toMatch(/id="rr-settings-leader-error"[^>]*>.*고를 수 없는 직책이 있어요\./);
+    });
+
+    test('renders in English', () => {
+        const html = form({leader: leader({duties: []})}, 'en');
+        expect(html).toContain('Leader roles');
+        expect(html).toContain('Your organization has no roles yet.');
+    });
+});
+
+describe('settings tab: leader roles', () => {
+    const settings = {
+        team_id: 'team1',
+        recognition_channel: null,
+        timezone: 'Asia/Seoul',
+        updated_by: '',
+        updated_at: 0,
+        can_manage: true,
+        leader_duty_ids: ['lead'],
+        org: {available: true, duties: [{id: 'part', name: '파트장'}, {id: 'lead', name: '팀장'}]},
+    };
+
+    function mountTab(saveTeamRecognitionSettings: jest.Mock, orgEnabled = true) {
+        const client = {saveTeamRecognitionSettings} as unknown as React.ComponentProps<typeof SettingsTab>['client'];
+        const ui = mountUI(
+            <SettingsTab
+                client={client}
+                settings={settings}
+                orgEnabled={orgEnabled}
+                onSaved={jest.fn()}
+            />,
+        );
+        const box = (value: string) => ui.container.querySelector<HTMLInputElement>(`input[type="checkbox"][value="${value}"]`);
+        return {...ui, box};
+    }
+
+    test('a checked role makes the form dirty and is saved with the settings', async () => {
+        const save = jest.fn().mockResolvedValue({...settings, leader_duty_ids: ['lead', 'part']});
+        const ui = mountTab(save);
+        act(() => ui.box('part')?.click());
+        expect(ui.box('part')?.checked).toBe(true);
+        await act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', leader_duty_ids: ['lead', 'part']});
+        ui.unmount();
+    });
+
+    test('a refused role shows the server message under the list', async () => {
+        const save = jest.fn().mockRejectedValue(new RecognitionApiError({id: 'rr.leader_duty.invalid', message: '고를 수 없는 직책이 있어요.', status_code: 400, field: 'leader_duty_ids'}));
+        const ui = mountTab(save);
+        act(() => ui.box('lead')?.click());
+        await act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        expect(ui.container.querySelector('#rr-settings-leader-error')?.textContent).toContain('고를 수 없는 직책이 있어요.');
+        ui.unmount();
+    });
+
+    test('leaves the roles out when org management is off', async () => {
+        const save = jest.fn().mockResolvedValue(settings);
+        const ui = mountTab(save, false);
+        expect(ui.box('lead')).toBeNull();
+        ui.unmount();
     });
 });
 
