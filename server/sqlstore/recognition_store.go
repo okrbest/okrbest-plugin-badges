@@ -372,6 +372,9 @@ type Recognition struct {
 	PostMissingAt *int64   `db:"post_missing_at"`
 	RecipientIDs  []string `db:"-"`
 	ValueIDs      []string `db:"-"`
+	// RecipientOrg holds each recipient's org record for CreateRecognition. A recipient
+	// without one is stored as unknown (specs/012-org-adapter/data-model.md).
+	RecipientOrg map[string]RecipientOrg `db:"-"`
 }
 
 // CreateRecognition stores the recognition with its recipients and values in one transaction.
@@ -401,7 +404,14 @@ func (s *SQLStore) CreateRecognition(r Recognition, recipientIDs, valueIDs []str
 		return errors.Wrap(err, "failed to insert recognition")
 	}
 	for _, userID := range recipientIDs {
-		if _, err := tx.Exec(`INSERT INTO rr_recognition_recipients (recognition_id, user_id) VALUES ($1, $2)`, r.ID, userID); err != nil {
+		org, ok := r.RecipientOrg[userID]
+		if !ok || org.Relation == "" {
+			org.Relation = RelationUnknown
+		}
+		if _, err := tx.Exec(
+			`INSERT INTO rr_recognition_recipients (recognition_id, user_id, relation, same_unit, sender_unit_id, recipient_unit_id)
+			 VALUES ($1, $2, $3, $4, $5, $6)`,
+			r.ID, userID, org.Relation, org.SameUnit, org.SenderUnitID, org.RecipientUnitID); err != nil {
 			return errors.Wrap(err, "failed to insert recognition recipient")
 		}
 	}

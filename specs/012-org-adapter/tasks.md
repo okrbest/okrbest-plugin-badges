@@ -71,7 +71,7 @@ description: "012 조직 어댑터 실행 태스크"
 
 **Independent Test**: 조직 데이터가 있는 팀에서 경우마다 칭찬을 보내고 받는 사람 행을 확인한다. 조직을 바꾼 뒤에도 기록이 그대로다.
 
-- [ ] T007 [US1] `CreateRecognition`이 `Recognition.RecipientOrg`를 받는 사람 행에 저장하도록 TDD로 바꾼다(`server/sqlstore/recognition_store.go`, [data-model.md](data-model.md) "메모리 형식"). 기록이 없으면 `unknown`·NULL. 칭찬 수정(`UpdateRecognitionContent`)이 기록을 바꾸지 않는 것도 시험한다(FR-011).
+- [X] T007 [US1] `CreateRecognition`이 `Recognition.RecipientOrg`를 받는 사람 행에 저장하도록 TDD로 바꾼다(`server/sqlstore/recognition_store.go`, [data-model.md](data-model.md) "메모리 형식"). 기록이 없으면 `unknown`·NULL. 칭찬 수정(`UpdateRecognitionContent`)이 기록을 바꾸지 않는 것도 시험한다(FR-011).
 - [ ] T008 [US1] `server/recognition_send.go`의 `storeRecognition`에서 스냅숏을 읽어 받는 사람마다 기록을 채우도록 TDD로 만든다(FR-008·FR-012). 테스트(`server/recognition_send_test.go`):
   - 공개·감사 메시지 모두 기록
   - 받는 사람 여럿이면 각각 기록
