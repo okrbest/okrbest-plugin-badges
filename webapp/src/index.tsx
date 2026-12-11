@@ -18,6 +18,7 @@ import {registerRecognitionSend} from 'components/recognition_send/register';
 import BadgeList from './components/user_popover/';
 import {getMessages} from './i18n';
 import manifest from './manifest';
+import {registerShippedNotificationSettings} from './notifications/register';
 import Reducer from './reducers';
 import type {PluginRegistry} from './types/mattermost-webapp';
 import {navigateTo} from './utils/history';
@@ -58,6 +59,7 @@ export default class Plugin {
 
         registerRecognitionSend(registry, store, intl.formatMessage);
         registerRecognitionCards(registry, store);
+        registerShippedNotificationSettings(registry, store, intl.formatMessage);
 
         registry.registerNeedsTeamRoute('/admin', RecognitionAdmin);
         registry.registerMainMenuAction(
