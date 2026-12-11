@@ -71,3 +71,20 @@
 | `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` |
 
 기준선보다 새로 실패한 검사는 없다. 테스트는 jest 178개에서 197개로, Go PASS 줄은 332줄에서 413줄로 늘었다.
+
+## T021 web-design-guidelines 검토
+
+- 스킬: 프로젝트 사본 `.claude/skills/web-design-guidelines`(규칙은 `references/command.md`). 홈 디렉터리 스킬은 쓰지 않았다.
+- 범위: 이 브랜치가 바꾼 UI 파일. `recognition_panel/`의 `panel.tsx`·`panel_tabs.tsx`·`index.tsx`·`recognition_list.tsx`(빈 상태 문구)·`recognition_panel.scss`, `recognition_admin/`의 `settings_tab.tsx`·`index.tsx`·`recognition_admin.scss`.
+
+| 위치 | 판정 | 내용 |
+|---|---|---|
+| `settings_tab.tsx` 리더 직책 저장 오류 | 고침 | 채널·시간대 오류는 필드로 초점을 옮겨 오류를 읽히는데, 리더 직책 오류는 초점이 저장 버튼에 남고 오류 문단에 `aria-live`가 없어 화면 낭독기 사용자가 알 수 없었다. 첫 체크박스로 초점을 옮기고 체크박스에 `aria-invalid`·`aria-describedby`(오류)를 단다. 테스트 `a refused role moves focus to the list, which reads the error` RED(초점이 옮겨지지 않음) → GREEN, jest 26 suites·198 tests 통과. 커밋 `f842ef3` |
+| `recognition_panel.scss` 탭 줄 | 미룸(minor) | 탭이 5개로 늘었고 스크롤바를 숨긴다. 좁은 패널이나 큰 글꼴에서 넘친 탭은 키보드 화살표로는 닿지만 마우스로는 보이는 스크롤 수단이 없다. 기본 패널 폭에서 넘치는지는 T022 브라우저 확인에서 본다 |
+| `settings_tab.tsx` 회원용 직책 목록 | 미룸(minor) | 이름을 `', '`로 잇는다. `Intl.ListFormat`이 언어별 나열 방식에 맞다. 한국어·영어 모두 지금 표기로 읽힌다 |
+| 패널 하단 칭찬하기 버튼 | 통과 | 글자 라벨, 아이콘 `aria-hidden`, `:focus-visible` 윤곽, hover, `prefers-reduced-motion`. 하단은 `position: fixed`가 아니라 열 배치의 마지막 칸이라 본문의 초점 항목을 가리지 않는다. 사이드바 안이라 safe-area 대상이 아니다 |
+| 탭 목록 | 통과 | WAI-ARIA 탭(화살표·Home·End), `aria-selected`와 굵기로 선택 표시(색만이 아님), 숨은 우리 부서 탭이 선택돼 있으면 전체로 돌아간다 |
+| 리더 직책 필드 | 통과 | `fieldset`·`legend`, `label`이 체크박스를 감싸 한 줄 전체가 누름 영역, 도움말은 `aria-describedby`, `transition: all` 없음, 긴 목록은 240px에서 스크롤 |
+| 우리 부서 빈 상태 | 통과 | 제목·안내 한 줄과 칭찬하기 하나 |
+
+브라우저에서 직접 본 결과는 T022에 따로 적는다.
