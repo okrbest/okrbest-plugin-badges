@@ -24,3 +24,36 @@
 
 | 태스크 | RED(실패 확인) | GREEN |
 |---|---|---|
+| T002 일정 계약 | 빌드 실패 `too many arguments in call to monday9.Due` | `go test -race ./...`(DB) 통과, 새 테스트 3개 PASS |
+| T003 설정 저장 | 빌드 실패 `got.Weekly undefined`, `undefined: WeeklySettings` | sqlstore 전체(DB) 통과, down→up 왕복 포함 |
+| T004 통계 조회 | 빌드 실패 `s.ThanksTimeStats undefined` | 새 테스트 5개 PASS(실제 DB), 전체 통과 |
+| T005 단계 일정 | 빌드 실패 `undefined: thanksTimeStage` | 표 테스트 3개 PASS |
+| T006 감사 타임 게시 | 빌드 실패 `postThanksTime undefined` | 게시 문구·범위·채널 불가·재시도 테스트 PASS |
+| T007 사이클 | T005·T006 동작을 검증하는 테스트라 먼저 통과했다. 마감 구간을 `end-60`으로 바꾼 변이에서 3개 실패를 확인하고 되돌렸다 | 5개 PASS |
+| T008 개인 요약 | 빌드 실패 `sendWeeklySummaries undefined` | 9개 PASS. 다른 팀(뉴욕) 판정 때문에 틀린 단언 하나를 팀별 기록으로 고쳤다 |
+| T009 웹앱 종류 | 운영 목록으로 `registerUserSettings`가 불리지 않음 | `src/notifications` 5/5 |
+| T010 설정 API | 새 API 테스트 5개 실패 | `go test -race ./server/...`(DB) 통과 |
+| T011 설정 탭 | 새 테스트 11개 실패(기존 30개 통과) | settings_tab·styles 67/67, tsc·eslint 깨끗 |
+
+## T012 기존 동작
+
+- 원본·이벤트 경로 파일(`server/plugin.go`, `server/api.go`, `server/store.go`, `server/recognition_send.go`, `server/recognition_card.go`, `server/utils.go`, `webapp/src/index.tsx`, `webapp/src/components/rhs/`, `webapp/src/components/user_popover/`)은 `master...HEAD`에서 바뀌지 않았다. 마이그레이션은 `000007`만 더했다.
+- 새 필드 없는 PUT이 값을 유지한다: `TestPutSettingsKeepsWhatIsNotSent`. 예전 서버 응답이면 설정 탭이 두 묶음을 숨긴다: settings_tab 테스트.
+- 기존 설정 탭 저장(채널·시간대·리더) 요청 본문은 새 필드가 없는 응답에서 그대로다(리더 저장 테스트 통과).
+- 감사 타임 일은 칭찬 보내기와 코드를 나누지 않고 실행기 안에서만 돈다. 그래서 게시가 실패해도 보내기에는 영향이 없다. 이를 따로 시험하는 테스트는 더하지 않았다(구조로 확인).
+- 013 관문·실행기 테스트는 그대로 통과한다.
+
+## T013 문구
+
+- 웹앱 `ko`·`en` 키 181개가 같다. 서버 `ko`·`en` ID 248개가 같고 중복이 없다.
+- 설정 탭·주간 칸·알림 종류에서 쓰는 ID 37개가 모두 카탈로그에 있다.
+
+## T014 품질 게이트
+
+| 명령 | 종료 코드 | 결과 | 기준선 대비 |
+|---|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 문제 없음 | 같음 |
+| `make check-style` | 0 | eslint·tsc 통과, golangci-lint 0 issues | 같음 |
+| `make test`(DB 있음) | 0 | Go PASS 515줄, jest 27 suites / 218 tests | Go +70, jest +13, 새 실패 0 |
+| `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` | 같음 |
+| `cd webapp && npx jest src/styles` | 0 | 2 suites / 26 tests | 같음 |
