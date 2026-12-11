@@ -151,7 +151,7 @@ description: "012 조직 어댑터 실행 태스크"
 - [X] T019 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`. 기준선 대비 새 실패 0
 - [X] T020 독립 코드 리뷰를 받고 중요 지적을 해결한다. requesting-code-review로 리뷰 서브에이전트에 diff·spec·contracts·plan을 준다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [X] T021 web-design-guidelines로 바뀐 `webapp/src/components/recognition_panel/`와 `webapp/src/components/recognition_admin/settings_tab.tsx`를 검토한다. 결과와 미검증 항목을 적고, 중요한 지적은 테스트부터 고친다.
-- [ ] T022 로컬 12.2 서버에서 `specs/012-org-adapter/quickstart.md` 5절을 실행하고 verification.md에 적는다(SC-001~SC-006). 끝나면 시험 팀·계정·조직 데이터를 지운다.
+- [X] T022 로컬 12.2 서버에서 `specs/012-org-adapter/quickstart.md` 5절을 실행하고 verification.md에 적는다(SC-001~SC-006). 끝나면 시험 팀·계정·조직 데이터를 지운다.
 - [ ] T023 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-006별 결과를 verification.md에 적는다.
 - [ ] T024 문서를 갱신한다.
   - `spec-docs/recognition/HANDOFF.md`: 2단계 진행 표, 012 상태, 013으로 넘기는 사항. 010·011 상태도 바로잡는다.
