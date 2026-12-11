@@ -75,7 +75,7 @@ description: "015 리더 독려 실행 태스크"
   - 합류 일수 `floor((지금-합류)/24h)`, 30일 미만이고 합류 시각이 있을 때만 `item_new`. 20명까지 보이고 넘으면 `more`, 첫 줄은 전체 인원
   - 서버 문구 `badges.server.rr.nudge.*`를 `server/i18n/{ko,en}.json`에 더한다
   - 테스트 `server/leader_nudge_test.go`: DM 문구(ko·en), 합류 12일 표시, 합류 시각 0이면 표시 없음, 21명이면 20줄과 "외 1명"·첫 줄 21명, 빈 목록 리더 발송 없음, 조직 정보 없으면 발송 없음, 끈 리더 `skipped_off`(SC-003)
-- [ ] T007 [US1] 실행기 사이클로 회차마다 한 번만 도는지와 부분 실패를 TDD로 확인한다(`server/leader_nudge_test.go`, FR-006·FR-008, SC-001·SC-003): 같은 날 여러 사이클에서 리더당 DM 1건, 홀수 주 0건, 그날을 넘기면 0건, 한 리더 실패에도 다른 리더 발송, 다음 사이클에 실패한 리더만 재시도, 오류 문자열은 실패 수와 처음 몇 명의 ID만.
+- [ ] T007 [US1] 실행기 사이클로 회차마다 한 번만 도는지와 부분 실패를 TDD로 확인한다(`server/leader_nudge_test.go`, FR-006·FR-008, SC-001·SC-003): 같은 날 여러 사이클·겹친(동시) 사이클에서 리더당 DM 1건(US1-8), 홀수 주 0건, 꺼진 채 10시가 지난 뒤 그날 다시 켜면 다음 사이클에 발송(US3-3), 그날을 넘기면 0건, 한 리더 실패에도 다른 리더 발송, 다음 사이클에 실패한 리더만 재시도, 오류 문자열은 실패 수와 처음 몇 명의 ID만.
 
 **Checkpoint**: US1 독립 검증 가능(quickstart 2절).
 
@@ -90,7 +90,7 @@ description: "015 리더 독려 실행 태스크"
 - [ ] T008 [US2] 상한 예외를 저장소에서 TDD로 만든다([data-model.md](data-model.md) NotificationClaim.Uncapped·NotificationClaim.UncountedKinds, research R2, FR-009·FR-010).
   - `server/sqlstore/notification_store.go`: `Uncapped`면 상한 판정을 건너뛰고, 하루 건수 쿼리는 `UncountedKinds`를 뺀다. 잠금·중복·끄기·기록 순서는 그대로
   - 테스트 `server/sqlstore/notification_store_test.go`(실제 DB): 오늘 `sent` 2건인 사람에게 예외 종류 판정은 `pending`, 오늘 예외 종류가 `sent`인 사람에게 다른 종류 2건은 `pending`·세 번째는 `skipped_cap`, 예외 종류도 같은 회차 중복은 막힘, 예외 종류도 끄기를 지킴
-- [ ] T009 [US2] 관문이 예외 종류를 넘기게 TDD로 바꾼다(`server/notification_gate.go`, `server/notification_kinds.go`의 `uncappedNotificationKinds`, [contracts/schedule.md](contracts/schedule.md) "발송 관문 예외"). 테스트 `server/notification_gate_test.go`: `leader_nudge`만 `Uncapped`, 모든 판정에 `UncountedKinds`가 실림, 다른 종류는 지금처럼 상한(SC-004).
+- [ ] T009 [US2] 관문이 예외 종류를 넘기게 TDD로 바꾼다(`server/notification_gate.go`, `server/notification_kinds.go`의 `uncappedNotificationKinds`, [contracts/schedule.md](contracts/schedule.md) "발송 관문 예외"). 테스트 `server/notification_gate_test.go`: `leader_nudge`만 `Uncapped`, 모든 판정에 `UncountedKinds`가 실림, 다른 종류는 지금처럼 상한(SC-004), 예외 종류를 끈 사람은 `skipped_off`(US2-3).
 - [ ] T010 [P] [US2] 웹앱 개인 설정 칸에 `leader_nudge`를 TDD로 더한다(`webapp/src/notifications/kinds.ts`, [contracts/ui.md](contracts/ui.md) "설정 창", FR-014). 문구 `rr.notify.leader_nudge.*`를 `webapp/i18n/{ko,en}.json`에 더한다. 테스트 `webapp/src/notifications/register.test.ts`: 운영 목록으로 `notify_leader_nudge` 섹션 하나가 등록된다.
 - [ ] T011 [US2] 013 계약과 설계 문서에 상한 예외를 적는다: `specs/013-notification-foundation/contracts/notification.md` 상한 절, `spec-docs/recognition/02-design.md` 5.9 "하루 최대 횟수".
 
@@ -108,7 +108,7 @@ description: "015 리더 독려 실행 태스크"
   - GET에 `leader_nudge.enabled`, PUT의 선택 객체(빠지거나 null이면 유지), `enabled` 없으면 400 `rr.request.invalid`
   - 테스트 `server/recognition_api_test.go`: 기본값 `true`, 끄고 저장 뒤 GET, `leader_nudge`만 보내면 감사 타임·개인 요약 유지, `thanks_time`만 보내면 리더 독려 유지, 새 필드 없는 PUT이 값 유지, `enabled` 빠짐 400, 구성원 403
 - [ ] T013 [US3] 설정 탭을 TDD로 확장한다([contracts/ui.md](contracts/ui.md) "칭찬 관리 > 설정 탭", research R9, FR-012~FR-014).
-  - `webapp/src/types/recognition.ts`: `leader_nudge`(응답 선택적 처리, 요청 선택)
+  - `webapp/src/types/recognition.ts`: `leader_nudge`(타입은 응답·요청 모두 선택 필드. 서버는 늘 넣지만 예전 서버 응답에 대비한다)
   - `webapp/src/components/recognition_admin/weekly_fields.tsx`·`settings_tab.tsx`: "리더 독려" `fieldset`, 체크박스와 도움말, 리더 직책이 비었거나 `org.available`이 거짓이면 안내(저장은 막지 않음), 구성원 읽기 전용 줄, 예전 서버 응답이면 묶음 없음·PUT에서 뺌
   - 문구 `rr.settings.nudge.*`를 `webapp/i18n/{ko,en}.json`에 더한다
   - 테스트 `webapp/src/components/recognition_admin/settings_tab.test.tsx`: 렌더, 끄고 저장한 요청 본문, 리더 직책 없음 안내, 조직 정보 없음 안내, 구성원 줄, 필드 없는 응답
