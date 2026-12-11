@@ -615,3 +615,88 @@ func TestGetSettingsHidesUnusableChannelNamesFromMembers(t *testing.T) {
 		require.NotEmpty(t, admin["display_name"], ch)
 	}
 }
+
+// settingsOrg has two active duties, an active position and the saved leader duty "lead" plus one
+// that is no longer active.
+func settingsOrg() memOrg {
+	return memOrg{
+		available: true,
+		positions: []sqlstore.OrgPosition{
+			{ID: "part", Name: "파트장", Kind: sqlstore.OrgKindDuty},
+			{ID: "lead", Name: "팀장", Kind: sqlstore.OrgKindDuty},
+			{ID: "senior", Name: "부장", Rank: 1, Kind: sqlstore.OrgKindPosition},
+		},
+		leaderDuties: map[string][]string{rrTeam: {"gone", "lead"}},
+	}
+}
+
+func TestGetSettingsListsLeaderDuties(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.mem.org = settingsOrg()
+
+	for _, user := range []string{rrAdmin, rrMember} {
+		body := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, user, nil))
+		require.Equal(t, []any{"lead"}, body["leader_duty_ids"], "only active duties")
+		require.Equal(t, map[string]any{
+			"available": true,
+			"duties": []any{
+				map[string]any{"id": "part", "name": "파트장"},
+				map[string]any{"id": "lead", "name": "팀장"},
+			},
+		}, body["org"], "the team's active duties, not positions; members see them too")
+	}
+
+	env.mem.org = memOrg{}
+	body := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrAdmin, nil))
+	require.Equal(t, []any{}, body["leader_duty_ids"])
+	require.Equal(t, map[string]any{"available": false, "duties": []any{}}, body["org"])
+}
+
+func TestPutSettingsSavesLeaderDuties(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.mem.org = settingsOrg()
+	put := func(body map[string]any) *httptest.ResponseRecorder {
+		body["timezone"] = "UTC"
+		return env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrAdmin, body)
+	}
+
+	rec := put(map[string]any{"leader_duty_ids": []any{"part", "lead", "part"}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, []any{"lead", "part"}, decodeJSON(t, rec)["leader_duty_ids"], "a duplicate counts once")
+	require.Equal(t, []string{"lead", "part"}, env.mem.org.leaderDuties[rrTeam])
+
+	rec = put(map[string]any{})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, []string{"lead", "part"}, env.mem.org.leaderDuties[rrTeam], "a missing field keeps them")
+	rec = put(map[string]any{"leader_duty_ids": nil})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, []string{"lead", "part"}, env.mem.org.leaderDuties[rrTeam], "null keeps them")
+
+	rec = put(map[string]any{"leader_duty_ids": []any{}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Empty(t, env.mem.org.leaderDuties[rrTeam], "an empty list clears them")
+	require.Equal(t, []any{}, decodeJSON(t, rec)["leader_duty_ids"])
+}
+
+func TestPutSettingsRejectsUnusableLeaderDuties(t *testing.T) {
+	for name, ids := range map[string][]any{
+		"inactive or another team's": {"lead", "gone"},
+		"a position, not a duty":     {"senior"},
+	} {
+		env := newRecognitionEnv(t)
+		env.mem.org = settingsOrg()
+		rec := env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrAdmin, map[string]any{"timezone": "UTC", "leader_duty_ids": ids})
+		requireRecognitionError(t, rec, http.StatusBadRequest, "rr.leader_duty.invalid", "leader_duty_ids")
+		require.Equal(t, []string{"gone", "lead"}, env.mem.org.leaderDuties[rrTeam], name)
+	}
+
+	env := newRecognitionEnv(t)
+	rec := env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrAdmin, map[string]any{"timezone": "UTC", "leader_duty_ids": []any{"lead"}})
+	body := requireRecognitionError(t, rec, http.StatusBadRequest, "rr.leader_duty.invalid", "leader_duty_ids")
+	require.Equal(t, "고를 수 없는 직책이 있어요. 목록을 새로 고친 뒤 다시 고르세요.", body["message"])
+	rec = env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrAdmin, map[string]any{"timezone": "UTC", "leader_duty_ids": []any{}})
+	require.Equal(t, http.StatusOK, rec.Code, "no org data takes only an empty list")
+
+	rec = env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrMember, map[string]any{"timezone": "UTC", "leader_duty_ids": []any{}})
+	requireRecognitionError(t, rec, http.StatusForbidden, "rr.forbidden", "")
+}

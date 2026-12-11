@@ -49,6 +49,8 @@ const (
 	rrErrCosignNotAllowed    = "rr.recognitions.cosign_not_allowed"
 	rrErrNotSender           = "rr.recognitions.not_sender"
 	rrErrEditWindowClosed    = "rr.recognitions.edit_window_closed"
+
+	rrErrLeaderDutyInvalid = "rr.leader_duty.invalid"
 )
 
 // recognitionErrorKeys maps each API error ID to its server message key.
@@ -71,6 +73,8 @@ var recognitionErrorKeys = map[string]string{
 	rrErrCosignNotAllowed:    "badges.server.rr.cosign_not_allowed",
 	rrErrNotSender:           "badges.server.rr.not_sender",
 	rrErrEditWindowClosed:    "badges.server.rr.edit_window_closed",
+
+	rrErrLeaderDutyInvalid: "badges.server.rr.leader_duty_invalid",
 }
 
 // recognitionError is an expected failure of a recognition API request.

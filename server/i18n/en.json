@@ -728,6 +728,10 @@
         "translation": "The request could not be completed. Try again later."
     },
     {
+        "id": "badges.server.rr.leader_duty_invalid",
+        "translation": "Some roles can no longer be chosen. Reload the list and choose again."
+    },
+    {
         "id": "badges.server.rr.name_length",
         "translation": "Use a name of 1 to 30 characters."
     },

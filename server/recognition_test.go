@@ -120,5 +120,5 @@ func TestRecognitionErrorIDsAllTranslate(t *testing.T) {
 			require.NotEqual(t, key, env.p.i18n.For(locale)(key), "%s has no %s message", id, locale)
 		}
 	}
-	require.Len(t, recognitionErrorKeys, 17)
+	require.Len(t, recognitionErrorKeys, 18)
 }

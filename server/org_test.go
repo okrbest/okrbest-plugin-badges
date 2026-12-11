@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"sort"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -191,7 +192,17 @@ func (m *memRecognitionStore) SaveTeamRecognitionSettingsWithLeaders(s *sqlstore
 		if m.org.leaderDuties == nil {
 			m.org.leaderDuties = map[string][]string{}
 		}
-		m.org.leaderDuties[s.TeamID] = append([]string{}, *dutyIDs...)
+		// Like the SQL store: each duty once, sorted.
+		seen := map[string]bool{}
+		ids := []string{}
+		for _, id := range *dutyIDs {
+			if !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+		sort.Strings(ids)
+		m.org.leaderDuties[s.TeamID] = ids
 	}
 	return nil
 }
