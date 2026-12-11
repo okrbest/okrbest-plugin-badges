@@ -52,6 +52,43 @@
 | `make test`(DB 있음) | 0 | Go 3개 패키지 통과(PASS 442줄, 기준선 384), jest 27 suites, 204 tests(기준선 26/200). 새 실패 0 |
 | `make dist` | 0 | 번들 생성 |
 
+## T015 독립 코드 리뷰
+
+requesting-code-review로 독립 서브에이전트(Opus)에게 `e0a5cb4..df4f162`를 맡겼다. 판정은 "수정 후 병합 가능", Critical 0건이었다. 지적은 효과 기준으로 다시 등급을 매겼다.
+
+| 지적 | 등급 | 처리 |
+|---|---|---|
+| 1. 팀 멤버 조회의 일시 오류를 "멤버 아님"으로 보아 그 회차에서 빠짐 | Important | 고침. 404·`DeleteAt`만 대상 아님, 그 밖의 오류는 오류로 돌려 다음 사이클에 다시 판정. `TestPeriodicNotificationRetriesWhenMembershipCannotBeRead` RED(`An error is expected but got nil`)→GREEN (`e4d1322`) |
+| 2. 여러 종류를 한 섹션에 두면 호스트의 닫힌 섹션이 첫 종류 값만 보임(`plugin_setting.tsx`에서 확인) | Important(계획 문제) | 고침. 종류마다 섹션 하나. jest 2건 RED→GREEN, 계약·연구·계획 갱신, 안 쓰는 `rr.notify.settings.section` 삭제 (`55d8fc5`) |
+| 3. 한 사람의 DM 실패로 회차 내내 팀 전체를 5분마다 다시 읽음 | Minor → Important로 올림(구성원 5,000명이면 사이클마다 읽기 1.5만 번) | 고침. 관문 맨 앞에서 이미 판정한 회차를 읽기 없이 `duplicate`로 돌려줌. `TestNotificationDecided`(DB) RED(정의 없음)→GREEN, `TestPeriodicNotificationRerunOfADecidedPeriodIsCheap` RED(설정 읽기 2번)→GREEN (`4de0147`) |
+| 4~10 | Minor | 고치지 않고 아래 "남긴 Minor"에 적었다 |
+
+**남긴 Minor**
+- 사이클의 팀 반복·보관 정리 구간에는 `recover`가 없다(일·팀 단위에만 있다).
+- `Weekly`의 시·분 범위를 검사하지 않고, 일요일 23:56 이후 시각은 회차가 끝나기 전에 실행되지 않는다. 014에서 종류를 더할 때 계약에 적는다.
+- 잠금은 READ COMMITTED(PostgreSQL 기본)에 기대어 잠금 뒤 읽기가 최신 행을 본다.
+- 호스트는 설정 범주를 32자로 자른다. 지금 `pp_com.okrbest.badges`는 21자다.
+- DM 실패 뒤 기록 해제까지 실패하면 그 회차는 보내지 않는다(로그만 남는다).
+- `OnDeactivate` 중에 잠금을 얻은 작업이 사이클 하나를 마저 돌 수 있다.
+- 웹앱 i18n의 `rr.notify.*` 키 위치가 가나다순이 아니다.
+
+**리뷰가 판단하지 않은 항목**(모두 spec·계약대로라 그대로 둔다): 다시 켠 종류는 다음 회차부터, 상한을 넘은 알림은 미루지 않음, 팀 시간대별 날짜로 24시간 창에 2건을 넘을 수 있음, 회차 중간에 배포한 종류는 그날 보냄, 게스트 제외, 전송 오류가 모호하면 다시 보낼 수 있음, 설정 문구는 플러그인 시작 때의 언어, 패키지 변수(시계·작업 핸들), 칭찬 외 사건 알림 경로의 우회 테스트 없음(파일을 바꾸지 않음), 설정 칸 브라우저 표시 미확인.
+
+수정 뒤 게이트: `go vet` 0, `make check-style` 0 issues, `make test`(DB) 통과(Go PASS 445줄, jest 27 suites, 205 tests), `make dist` 성공.
+
+## T017 로컬 서버
+
+로컬 12.2 서버에 `make deploy`로 올리고 확인했다. 시험 팀·계정은 로컬 소켓으로 만들고 끝에 영구 삭제했다(남은 시험 팀·계정 0건 확인).
+
+| 확인 | 결과 |
+|---|---|
+| 마이그레이션 | `badges_schema_migrations` 최신 6, `rr_notification_log`·`rr_notification_runs` 생성 |
+| 실행기 | 활성화 직후 한 사이클, 이후 5분 경계(13:40)에 다시 실행(KV `cron_rr_notification_runner`의 `LastFinished`). 종류가 없어 기록 0건 |
+| 끄고 켜기 | `pluginctl disable`·`enable` 종료 코드 0, 플러그인 오류 로그 없음(로컬 배포의 "No signature" 경고만) |
+| 설정 창(FR-015) | Playwright로 사용자 메뉴 > 설정을 열었다. 탭은 알림·화면·사이드바·고급이고 "플러그인 환경설정"·"칭찬" 칸 없음. 메뉴 이름이 "설정"이어서 DM 안내 위치("설정 > 칭찬")와 맞음 |
+| 사건 알림(FR-017, SC-005) | 한 줄 명령(`/kudos`)으로 채널 밖 사람을 칭찬: 칭찬 1건, 받는 사람에게 봇 DM 1건(본문에 칭찬 메시지, 정기 알림 안내 없음), `rr_notification_log` 0→0 |
+| 미확인 | 실제 종류의 DM 수신·끄기(SC-006)는 014에서 한다 |
+
 ## T016 web-design-guidelines
 
 스킬 사본 `.claude/skills/web-design-guidelines`(고정 판)의 규칙으로 `webapp/src/notifications/`, 웹앱 문구, DM 안내 문구를 검토했다. 화면은 호스트가 그리므로 접근성·포커스·애니메이션 규칙은 해당이 없다.
