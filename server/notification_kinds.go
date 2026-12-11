@@ -9,8 +9,9 @@ import (
 // NotificationJob is one kind of scheduled notification: when it runs in a team and what it does.
 // See specs/013-notification-foundation/contracts/notification.md.
 type NotificationJob struct {
-	// Kind is the kind's ID. It also names the person's setting, notify_<Kind>, and must match the
-	// webapp list in webapp/src/notifications/kinds.ts.
+	// Kind is the kind's ID. For a personal notification it also names the person's setting,
+	// notify_<Kind>, and must match the webapp list in webapp/src/notifications/kinds.ts. Channel
+	// post jobs, such as the thanks time, are not in that list.
 	Kind     string
 	Schedule NotificationSchedule
 	// Run sends the period's notifications in one team, each through sendPeriodicNotification.
@@ -18,8 +19,12 @@ type NotificationJob struct {
 	Run func(p *Plugin, teamID, periodKey string) error
 }
 
-// notificationJobs lists the kinds of scheduled notifications. 013 ships none; 014 adds the first.
-var notificationJobs = []NotificationJob{}
+// notificationJobs lists the kinds of scheduled notifications (014 contracts/schedule.md).
+var notificationJobs = []NotificationJob{
+	thanksTimeJob("thanks_time_start", thanksTimeStart),
+	thanksTimeJob("thanks_time_progress", thanksTimeProgress),
+	thanksTimeJob("thanks_time_close", thanksTimeClose),
+}
 
 var notificationKindPattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 

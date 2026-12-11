@@ -69,7 +69,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 **Independent Test**: 시험 시각으로 사이클을 여러 번 돌려 단계마다 게시가 한 번이고 수치가 맞는지 본다.
 
 - [X] T005 [US1] 감사 타임 단계 일정을 TDD로 만든다(`server/weekly_thanks.go`, [data-model.md](data-model.md) ThanksTimeStage, research R3). 테스트 `server/weekly_thanks_test.go`의 표: 단계별 구간 경계(시작 시각 정각·마감 1분 전·마감 정각·23:59·다음 날 0시), 다른 요일, 중간 생략(`start+120 >= end`), 감사 타임 꺼짐, 칭찬 채널 없음.
-- [ ] T006 [US1] 감사 타임 일 세 개를 TDD로 만들고 `server/notification_kinds.go`의 `notificationJobs`에 등록한다([contracts/messages.md](contracts/messages.md) "감사 타임 게시물", research R7·R8, FR-001~FR-006).
+- [X] T006 [US1] 감사 타임 일 세 개를 TDD로 만들고 `server/notification_kinds.go`의 `notificationJobs`에 등록한다([contracts/messages.md](contracts/messages.md) "감사 타임 게시물", research R7·R8, FR-001~FR-006).
   - 범위 계산(중간: 그날 시작~지금, 마감: 그 주 월요일 0시~마감, 팀 시각), 통계 조회, 봇 게시(서버 기본 언어, `from_plugin`)
   - 칭찬 채널을 쓸 수 없으면 로그 뒤 `nil`. 조회·게시 실패는 오류
   - 서버 문구 `badges.server.rr.thanks.*`를 `server/i18n/{ko,en}.json`에 더한다

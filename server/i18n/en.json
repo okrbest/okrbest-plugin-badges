@@ -836,6 +836,22 @@
         "translation": "Choose up to %d company values."
     },
     {
+        "id": "badges.server.rr.thanks.close",
+        "translation": "This week in recognition: %[1]d recognitions, %[2]d people taking part"
+    },
+    {
+        "id": "badges.server.rr.thanks.close_values",
+        "translation": "Values mentioned most: %[1]s"
+    },
+    {
+        "id": "badges.server.rr.thanks.progress",
+        "translation": "Thanks time so far: %[2]d recognitions, %[1]d people taking part. It ends at %[3]s."
+    },
+    {
+        "id": "badges.server.rr.thanks.start",
+        "translation": "🙌 It's thanks time. Send recognition to a teammate who helped you this week with `/kudos`. The weekly summary comes at %[1]s."
+    },
+    {
         "id": "badges.server.rr.timezone_invalid",
         "translation": "Unknown time zone. Choose one from the list."
     },
