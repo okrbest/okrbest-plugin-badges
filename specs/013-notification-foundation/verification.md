@@ -114,6 +114,10 @@ spec·plan·tasks를 기준으로 현재 코드를 읽기 전용으로 맞춰 �
 | SC-005 사건 알림 누락 0건·새 실패 0건 | 충족 | T012 테스트, T017 로컬 확인(`rr_notification_log` 0→0), T015 뒤 게이트 통과 |
 | SC-006 안내를 보고 1분 안에 끄기 | 014로 넘김 | 013에는 종류가 없다. 설정 칸의 등록 인자·문구·저장 이름은 jest로 확인했다 |
 
+## T020 마무리 전 게이트
+
+문서 갱신(`f887b3b`) 뒤 다시 돌렸다. `make check-style` 0 issues(종료 코드 0), `make test`(DB 있음) 종료 코드 0(Go PASS 445줄, jest 27 suites, 205 tests), `make dist` 종료 코드 0. T015 뒤 결과와 같다.
+
 ## 구현 판단
 
 - 관문 테스트(`server/`)는 SQL 저장소와 같은 규칙의 메모리 저장소를 쓴다. 잠금과 동시성은 `server/sqlstore/notification_store_test.go`가 실제 PostgreSQL로 확인한다.
