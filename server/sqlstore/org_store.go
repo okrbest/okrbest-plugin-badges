@@ -88,6 +88,46 @@ func (s *SQLStore) OrgUnits(teamID string) ([]OrgUnit, error) {
 	return units, nil
 }
 
+// LeaderDutyIDs returns the duty ids the team counts as leaders, sorted. They may name duties that
+// are no longer active; callers filter them against OrgPositions.
+func (s *SQLStore) LeaderDutyIDs(teamID string) ([]string, error) {
+	ids := []string{}
+	err := s.db.Select(&ids, `SELECT duty_id FROM rr_leader_duties WHERE team_id = $1 ORDER BY duty_id`, teamID)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get leader duties")
+	}
+	return ids, nil
+}
+
+// SaveTeamRecognitionSettingsWithLeaders saves the settings and, unless dutyIDs is nil, replaces
+// the team's leader duties in the same transaction (research R9).
+func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognitionSettings, dutyIDs *[]string) (retErr error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() {
+		if retErr != nil {
+			_ = tx.Rollback()
+		}
+	}()
+	if err := saveTeamRecognitionSettings(tx, settings); err != nil {
+		return err
+	}
+	if dutyIDs != nil {
+		if _, err := tx.Exec(`DELETE FROM rr_leader_duties WHERE team_id = $1`, settings.TeamID); err != nil {
+			return errors.Wrap(err, "failed to clear leader duties")
+		}
+		if _, err := tx.Exec(
+			`INSERT INTO rr_leader_duties (team_id, duty_id)
+			 SELECT DISTINCT $1, duty_id FROM unnest($2::varchar[]) AS duty_id`,
+			settings.TeamID, pq.Array(*dutyIDs)); err != nil {
+			return errors.Wrap(err, "failed to save leader duties")
+		}
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit transaction")
+}
+
 // OrgPositions returns the team's active position and duty definitions, by name.
 func (s *SQLStore) OrgPositions(teamID string) ([]OrgPosition, error) {
 	positions := []OrgPosition{}

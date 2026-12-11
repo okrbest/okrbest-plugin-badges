@@ -200,6 +200,45 @@ func TestOrgProfilesKeepOnlyValidEntries(t *testing.T) {
 	require.Empty(t, none)
 }
 
+func TestLeaderDutiesAreSavedWithTheSettings(t *testing.T) {
+	s := newTestStore(t)
+
+	ids, err := s.LeaderDutyIDs("t1")
+	require.NoError(t, err)
+	require.Empty(t, ids)
+
+	settings := &TeamRecognitionSettings{TeamID: "t1", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: 5}
+	duties := []string{"d2", "d1", "d2"}
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, &duties))
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(
+		&TeamRecognitionSettings{TeamID: "t2", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: 5}, &[]string{"d9"}))
+
+	ids, err = s.LeaderDutyIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"d1", "d2"}, ids, "duplicates count once")
+	saved, err := s.GetTeamRecognitionSettings("t1")
+	require.NoError(t, err)
+	require.Equal(t, "UTC", saved.Timezone)
+
+	settings.Timezone = "Asia/Seoul"
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, nil))
+	ids, err = s.LeaderDutyIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"d1", "d2"}, ids, "nil keeps the leader duties")
+	saved, err = s.GetTeamRecognitionSettings("t1")
+	require.NoError(t, err)
+	require.Equal(t, "Asia/Seoul", saved.Timezone)
+
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, &[]string{}))
+	ids, err = s.LeaderDutyIDs("t1")
+	require.NoError(t, err)
+	require.Empty(t, ids, "an empty list clears them")
+
+	other, err := s.LeaderDutyIDs("t2")
+	require.NoError(t, err)
+	require.Equal(t, []string{"d9"}, other, "another team keeps its own")
+}
+
 func TestOrgAdapterMigrationDownAndUp(t *testing.T) {
 	s := newTestStore(t)
 
