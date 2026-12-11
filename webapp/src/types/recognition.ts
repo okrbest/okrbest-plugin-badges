@@ -126,7 +126,13 @@ export type RecognitionCardState = {
 };
 
 // RecognitionPanelTab is a list tab of the recognition panel; the badges tab has no list.
-export type RecognitionPanelTab = 'all' | 'received' | 'sent';
+export type RecognitionPanelTab = 'all' | 'department' | 'received' | 'sent';
+
+// OrgMe is the viewer's org lookup (specs/012-org-adapter/contracts/api.md "GET /org/me").
+export type OrgMe = {
+    available: boolean;
+    unit: {id: string; name: string; type: string} | null;
+};
 
 // RecognitionPanelItem is one recognition in the panel: its card state, its channel (null for a
 // thank-you message) and the post it lives in for the viewer ('' when there is none).

@@ -62,6 +62,19 @@ describe('recognition panel client', () => {
         expect(fetchMock).toHaveBeenCalledWith(`${base}/recognitions?team_id=team1&tab=all&cursor=1000_a%20b`, expect.anything());
     });
 
+    test('listRecognitions asks for the department tab', async () => {
+        const fetchMock = respond(200, page);
+        await new Client().listRecognitions('team1', 'department');
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/recognitions?team_id=team1&tab=department`, expect.anything());
+    });
+
+    test('getOrgMe asks for the viewer unit in the team, escaped', async () => {
+        const me = {available: true, unit: {id: 'u1', name: '개발팀', type: 'department'}};
+        const fetchMock = respond(200, me);
+        await expect(new Client().getOrgMe('team 1')).resolves.toEqual(me);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/org/me?team_id=team%201`, expect.objectContaining({method: 'get'}));
+    });
+
     test('listRecognitions turns an error answer into RecognitionApiError', async () => {
         respond(403, {id: 'rr.forbidden', message: '', status_code: 403});
         const err = await new Client().listRecognitions('team1', 'sent').catch((e) => e);
