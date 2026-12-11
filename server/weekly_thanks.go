@@ -104,8 +104,12 @@ func (p *Plugin) postThanksTime(teamID string, stage thanksTimeStage) error {
 
 	w := weeklySettings(settings)
 	localNow := notificationNow().In(loc)
-	y, mo, d := localNow.Date()
+	y, mo, today := localNow.Date()
 	at := func(day, minute int) time.Time { return time.Date(y, mo, day, 0, minute, 0, 0, loc) }
+	// The thanks time's day is the latest chosen weekday up to today, so that a post that slips
+	// past midnight still counts the thanks time it belongs to.
+	thanksDay := time.Weekday(w.ThanksTimeWeekday)
+	d := today - (isoDayIndex(localNow.Weekday())-isoDayIndex(thanksDay)+7)%7
 	endLabel := fmt.Sprintf("%02d:%02d", w.ThanksTimeEndMinute/60, w.ThanksTimeEndMinute%60)
 	t := p.serverT()
 
@@ -120,7 +124,7 @@ func (p *Plugin) postThanksTime(teamID string, stage thanksTimeStage) error {
 		}
 		message = t("badges.server.rr.thanks.progress", stats.Participants, stats.Recognitions, endLabel)
 	case thanksTimeClose:
-		monday := d - isoDayIndex(localNow.Weekday())
+		monday := d - isoDayIndex(thanksDay)
 		stats, err := p.store.ThanksTimeStats(teamID, at(monday, 0).UnixMilli(), at(d, w.ThanksTimeEndMinute).UnixMilli())
 		if err != nil {
 			return err
