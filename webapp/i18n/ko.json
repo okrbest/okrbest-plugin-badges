@@ -137,6 +137,7 @@
     "rr.panel.open": "칭찬 패널 열기",
     "rr.panel.tabs_label": "칭찬 보기",
     "rr.panel.tab_all": "전체",
+    "rr.panel.tab_department": "우리 부서",
     "rr.panel.tab_received": "받은 칭찬",
     "rr.panel.tab_sent": "보낸 칭찬",
     "rr.panel.tab_badges": "배지",
@@ -151,6 +152,8 @@
     "rr.panel.empty_received_hint": "동료가 칭찬하면 여기에 모여요.",
     "rr.panel.empty_sent": "아직 보낸 칭찬이 없어요",
     "rr.panel.empty_sent_hint": "고마운 동료가 있다면 칭찬을 보내 보세요.",
+    "rr.panel.empty_department_title": "우리 부서의 칭찬이 아직 없어요",
+    "rr.panel.empty_department_body": "부서 동료의 좋은 일을 칭찬해 보세요.",
     "rr.panel.thank_you": "감사 메시지",
     "rr.panel.unknown_channel": "알 수 없는 채널",
     "rr.panel.list_label": "칭찬 목록"

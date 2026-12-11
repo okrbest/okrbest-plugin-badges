@@ -1,5 +1,5 @@
 import Client from 'client/api';
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AnyAction} from 'redux';
 
@@ -50,14 +50,45 @@ function LiveItem({item, currentUserId, siteURL, remove}: LiveItemProps) {
     );
 }
 
+// useHasUnit tells whether the viewer has a unit in the team, which shows the my team tab. It is
+// false until the lookup answers, when the host turned org management off, and when it fails
+// (specs/012-org-adapter/research.md R10).
+function useHasUnit(teamId: string, orgEnabled: boolean): boolean {
+    const [answer, setAnswer] = useState<{teamId: string; hasUnit: boolean} | null>(null);
+    useEffect(() => {
+        if (!orgEnabled || !teamId) {
+            return undefined;
+        }
+        let current = true;
+        client.getOrgMe(teamId).then(
+            (me) => current && setAnswer({teamId, hasUnit: me.available && Boolean(me.unit)}),
+            () => current && setAnswer({teamId, hasUnit: false}),
+        );
+        return () => {
+            current = false;
+        };
+    }, [teamId, orgEnabled]);
+    return orgEnabled && answer?.teamId === teamId && answer.hasUnit;
+}
+
 // RecognitionPanel is the right-hand sidebar the plugin registers. The badges tab shows the
 // original badge screen unchanged.
 const RecognitionPanel: React.FC = () => {
     const tab = useSelector(getPanelTab);
     const teamId = useSelector(getCurrentTeamId);
     const currentUserId = useSelector(getCurrentUserId);
-    const siteURL = useSelector(getConfig)?.SiteURL || '';
+    const config = useSelector(getConfig) as Record<string, string | undefined> | undefined;
+    const siteURL = config?.SiteURL || '';
+    const showDepartment = useHasUnit(teamId, config?.FeatureFlagEnableOrgRoleManagement !== 'false');
     const dispatch = useDispatch();
+
+    // A hidden my team tab gives way to the all tab.
+    const leaveDepartment = tab === 'department' && !showDepartment;
+    useEffect(() => {
+        if (leaveDepartment) {
+            dispatch(selectPanelTab('all'));
+        }
+    }, [leaveDepartment, dispatch]);
     const onSelect = (next: PanelTab) => {
         // The badge screen opens on its full list; the reducer turns the tab to badges.
         dispatch(next === PANEL_TAB_BADGES ? setRHSView(RHS_STATE_ALL) : selectPanelTab(next));
@@ -69,6 +100,7 @@ const RecognitionPanel: React.FC = () => {
         <IntlProviderWrapper>
             <Panel
                 tab={tab}
+                showDepartment={showDepartment}
                 onSelect={onSelect}
                 onCompose={compose}
             >

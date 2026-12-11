@@ -3,8 +3,9 @@ import {useIntl} from 'react-intl';
 
 import type {PanelTab} from 'types/general';
 
-const tabs: Array<{tab: PanelTab; id: string; defaultMessage: string}> = [
+const allTabs: Array<{tab: PanelTab; id: string; defaultMessage: string}> = [
     {tab: 'all', id: 'rr.panel.tab_all', defaultMessage: 'All'},
+    {tab: 'department', id: 'rr.panel.tab_department', defaultMessage: 'My team'},
     {tab: 'received', id: 'rr.panel.tab_received', defaultMessage: 'Received'},
     {tab: 'sent', id: 'rr.panel.tab_sent', defaultMessage: 'Sent'},
     {tab: 'badges', id: 'rr.panel.tab_badges', defaultMessage: 'Badges'},
@@ -15,13 +16,17 @@ export const tabId = (tab: PanelTab) => `rr-panel-tab-${tab}`;
 
 type Props = {
     tab: PanelTab;
+
+    // showDepartment shows the my team tab, for a viewer with a unit (specs/012-org-adapter).
+    showDepartment?: boolean;
     onSelect: (tab: PanelTab) => void;
 };
 
 // PanelTabs is the WAI-ARIA tab list of the recognition panel. Arrows, Home and End move focus;
 // a click (or Enter, Space) selects, so moving through the tabs does not load each list.
-export function PanelTabs({tab, onSelect}: Props) {
+export function PanelTabs({tab, showDepartment = false, onSelect}: Props) {
     const intl = useIntl();
+    const tabs = allTabs.filter((t) => showDepartment || t.tab !== 'department');
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
 
     const onKeyDown = (e: React.KeyboardEvent) => {

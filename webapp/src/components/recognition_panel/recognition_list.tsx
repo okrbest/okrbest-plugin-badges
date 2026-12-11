@@ -37,6 +37,7 @@ const firstLoad: ListState = {items: [], cursor: '', status: 'loading', reason: 
 
 const empty: Record<RecognitionPanelTab, {title: [string, string]; hint: [string, string]; compose: boolean}> = {
     all: {title: ['rr.panel.empty_all', 'No recognitions yet'], hint: ['rr.panel.empty_all_hint', "Be the first to recognize a teammate's good work."], compose: true},
+    department: {title: ['rr.panel.empty_department_title', 'No recognition in your team yet'], hint: ['rr.panel.empty_department_body', 'Recognize a teammate for something they did well.'], compose: true},
     received: {title: ['rr.panel.empty_received', 'No recognitions received yet'], hint: ['rr.panel.empty_received_hint', 'Recognitions from teammates will gather here.'], compose: false},
     sent: {title: ['rr.panel.empty_sent', 'No recognitions sent yet'], hint: ['rr.panel.empty_sent_hint', 'If a teammate helped you, send them a recognition.'], compose: true},
 };

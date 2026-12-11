@@ -92,8 +92,8 @@ description: "012 조직 어댑터 실행 태스크"
 - [X] T010 [US2] 저장소 `ListRecognitionPage`에 `department` 탭을 TDD로 더한다(`server/sqlstore/recognition_page_store.go`, research R6). 필터에 `UnitIDs []string`을 더하고, 받은·보낸 쪽 부서 모두, 공개만, 빈 범위는 검사 오류로 본다.
 - [X] T011 [US2] `server/recognition_panel.go`·`server/recognition_panel_api.go`에 `department` 탭을 TDD로 더한다([contracts/api.md](contracts/api.md) "GET /recognitions"). 보는 사람 범위를 스냅숏으로 계산하고, 범위가 비면 빈 목록이다. 권한 표(SC-003)를 시험한다: 같은 부서, 하위 부서, 본부, 다른 부서, 부서 간, 감사 메시지, 읽을 수 없는 비공개 채널, 숨긴 칭찬, 부서를 옮긴 사람.
 - [X] T012 [US2] `GET /org/me`를 `server/org_api.go`에 TDD로 만들고 `server/api.go`에 경로 등록 한 줄을 더한다([contracts/api.md](contracts/api.md) "GET /org/me"). 잘못된 팀 ID, 비멤버, 조직 없음, 소속 없음, 비활성 부서를 시험한다.
-- [ ] T013 [P] [US2] 웹앱 형식과 클라이언트를 더한다: `webapp/src/types/general.ts`(`PanelTab`에 `department`), `webapp/src/types/recognition.ts`(`OrgMe`), `webapp/src/client/api.ts`(`getOrgMe`). 클라이언트 테스트(`webapp/src/client/api.test.ts`)를 먼저 쓴다.
-- [ ] T014 [US2] 패널 탭 표시 판정과 머리 줄·아래쪽 버튼을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "칭찬 패널", plan "화면 설계").
+- [X] T013 [P] [US2] 웹앱 형식과 클라이언트를 더한다: `webapp/src/types/general.ts`(`PanelTab`에 `department`), `webapp/src/types/recognition.ts`(`OrgMe`), `webapp/src/client/api.ts`(`getOrgMe`). 클라이언트 테스트(`webapp/src/client/api.test.ts`)를 먼저 쓴다.
+- [X] T014 [US2] 패널 탭 표시 판정과 머리 줄·아래쪽 버튼을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "칭찬 패널", plan "화면 설계").
   - `panel_tabs.tsx`: 보일 탭 목록을 받는다.
   - `panel.tsx`: 머리 줄은 탭만, 아래쪽 고정 칭찬하기
   - `index.tsx`: 플래그·`GET /org/me` 판정, 숨겨질 때 "전체"로

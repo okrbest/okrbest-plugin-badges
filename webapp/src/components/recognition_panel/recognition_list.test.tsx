@@ -178,6 +178,7 @@ describe('recognition list: empty and failed', () => {
         ['all', '아직 칭찬이 없어요', '동료의 좋은 일을 처음으로 칭찬해 보세요.', true],
         ['received', '아직 받은 칭찬이 없어요', '동료가 칭찬하면 여기에 모여요.', false],
         ['sent', '아직 보낸 칭찬이 없어요', '고마운 동료가 있다면 칭찬을 보내 보세요.', true],
+        ['department', '우리 부서의 칭찬이 아직 없어요', '부서 동료의 좋은 일을 칭찬해 보세요.', true],
     ] as const)('an empty %s tab says so and suggests what to do', async (tab, title, hint, compose) => {
         const client = fakeClient();
         const onCompose = jest.fn();

@@ -9,6 +9,7 @@ import './recognition_panel.scss';
 
 type Props = {
     tab: PanelTab;
+    showDepartment?: boolean;
     onSelect: (tab: PanelTab) => void;
     onCompose: () => void;
 
@@ -16,17 +17,28 @@ type Props = {
     children?: React.ReactNode;
 };
 
-// Panel is the recognition panel: tabs and the compose button on one header line, then the
-// selected tab (specs/010-recognition-panel/contracts/ui.md).
-export function Panel({tab, onSelect, onCompose, children}: Props) {
+// Panel is the recognition panel: the tabs, the selected tab, and the compose button in a footer
+// below it, which leaves the header line to five tabs (specs/012-org-adapter/contracts/ui.md).
+export function Panel({tab, showDepartment = false, onSelect, onCompose, children}: Props) {
     const intl = useIntl();
     return (
         <div className='RecognitionPanel'>
             <div className='RecognitionPanel__header'>
                 <PanelTabs
                     tab={tab}
+                    showDepartment={showDepartment}
                     onSelect={onSelect}
                 />
+            </div>
+            <div
+                className='RecognitionPanel__body'
+                role='tabpanel'
+                id={tabPanelId}
+                aria-labelledby={tabId(tab)}
+            >
+                {children}
+            </div>
+            <div className='RecognitionPanel__footer'>
                 <button
                     type='button'
                     className='RecognitionPanel__compose'
@@ -38,14 +50,6 @@ export function Panel({tab, onSelect, onCompose, children}: Props) {
                     />
                     {intl.formatMessage({id: 'rr.panel.compose', defaultMessage: 'Recognize'})}
                 </button>
-            </div>
-            <div
-                className='RecognitionPanel__body'
-                role='tabpanel'
-                id={tabPanelId}
-                aria-labelledby={tabId(tab)}
-            >
-                {children}
             </div>
         </div>
     );

@@ -6,18 +6,20 @@ import {render} from '../recognition_admin/test_utils';
 import {mountUI} from '../recognition_card/test_mount';
 
 describe('recognition panel', () => {
-    test('puts the tabs and the compose button on one header line', () => {
+    test('keeps only the tabs in the header and the compose button in a footer below the tab', () => {
         const html = render(
             <Panel
                 tab='received'
+                showDepartment={true}
                 onSelect={jest.fn()}
                 onCompose={jest.fn()}
             >
                 <p id='content'/>
             </Panel>,
         );
-        expect(html).toMatch(/^<div class="RecognitionPanel"><div class="RecognitionPanel__header"><div class="RecognitionPanel__tabs" role="tablist"/);
-        expect(html).toContain('<button type="button" class="RecognitionPanel__compose"><i class="icon icon-star-outline" aria-hidden="true"></i>칭찬하기</button>');
+        expect(html).toMatch(/^<div class="RecognitionPanel"><div class="RecognitionPanel__header"><div class="RecognitionPanel__tabs" role="tablist"[^>]*>(<button[^>]*role="tab"[^>]*>[^<]*<\/button>){5}<\/div><\/div><div class="RecognitionPanel__body"/);
+        expect(html).toContain('우리 부서');
+        expect(html).toMatch(/<\/div><div class="RecognitionPanel__footer"><button type="button" class="RecognitionPanel__compose"><i class="icon icon-star-outline" aria-hidden="true"><\/i>칭찬하기<\/button><\/div><\/div>$/);
     });
 
     test('shows the selected tab content in its tab panel', () => {

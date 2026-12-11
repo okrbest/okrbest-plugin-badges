@@ -137,6 +137,7 @@
     "rr.panel.open": "Open the recognition panel",
     "rr.panel.tabs_label": "Recognition views",
     "rr.panel.tab_all": "All",
+    "rr.panel.tab_department": "My team",
     "rr.panel.tab_received": "Received",
     "rr.panel.tab_sent": "Sent",
     "rr.panel.tab_badges": "Badges",
@@ -151,6 +152,8 @@
     "rr.panel.empty_received_hint": "Recognitions from teammates will gather here.",
     "rr.panel.empty_sent": "No recognitions sent yet",
     "rr.panel.empty_sent_hint": "If a teammate helped you, send them a recognition.",
+    "rr.panel.empty_department_title": "No recognition in your team yet",
+    "rr.panel.empty_department_body": "Recognize a teammate for something they did well.",
     "rr.panel.thank_you": "Thank-you message",
     "rr.panel.unknown_channel": "Unknown channel",
     "rr.panel.list_label": "Recognitions"
