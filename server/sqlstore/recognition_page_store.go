@@ -14,6 +14,9 @@ const (
 	RecognitionTabAll      = "all"
 	RecognitionTabReceived = "received"
 	RecognitionTabSent     = "sent"
+	// RecognitionTabDepartment lists public recognitions a unit in UnitIDs received or sent
+	// (specs/012-org-adapter/research.md R6).
+	RecognitionTabDepartment = "department"
 )
 
 // maxRecognitionPageLimit bounds one read of ListRecognitionPage.
@@ -34,6 +37,8 @@ type RecognitionPageFilter struct {
 	Tab    string
 	// UserID is the recipient (received) or sender (sent).
 	UserID string
+	// UnitIDs is the viewer's unit scope (department). It must not be empty.
+	UnitIDs []string
 	// Before starts the page after this recognition; nil starts from the newest.
 	Before *RecognitionCursor
 	Limit  int
@@ -48,6 +53,11 @@ func (f RecognitionPageFilter) check() error {
 		return nil
 	case RecognitionTabReceived, RecognitionTabSent:
 		if f.UserID == "" {
+			return ErrInvalidRecognitionPage
+		}
+		return nil
+	case RecognitionTabDepartment:
+		if len(f.UnitIDs) == 0 {
 			return ErrInvalidRecognitionPage
 		}
 		return nil
@@ -78,6 +88,11 @@ func (s *SQLStore) ListRecognitionPage(f RecognitionPageFilter) ([]*Recognition,
 		query = query.Where("EXISTS (SELECT 1 FROM rr_recognition_recipients rr WHERE rr.recognition_id = r.id AND rr.user_id = ?)", f.UserID)
 	case RecognitionTabSent:
 		query = query.Where("r.sender_id = ?", f.UserID)
+	case RecognitionTabDepartment:
+		query = query.Where("r.visibility = ?", RecognitionPublic).
+			Where(`EXISTS (SELECT 1 FROM rr_recognition_recipients rr WHERE rr.recognition_id = r.id
+			        AND (rr.sender_unit_id = ANY(?) OR rr.recipient_unit_id = ANY(?)))`,
+				pq.Array(f.UnitIDs), pq.Array(f.UnitIDs))
 	}
 	if f.Before != nil {
 		query = query.Where("(r.created_at, r.id) < (?, ?)", f.Before.CreatedAt, f.Before.ID)

@@ -32,6 +32,7 @@ type pageRecognition struct {
 	noPost     bool
 	missing    bool
 	values     []string
+	org        map[string]RecipientOrg
 }
 
 // addPageRecognition stores a recognition as the send flow leaves it: public ones posted unless
@@ -43,7 +44,7 @@ func addPageRecognition(t *testing.T, s *SQLStore, p pageRecognition) string {
 	}
 	r := Recognition{
 		ID: pageID(p.n), TeamID: p.team, SenderID: p.sender, Message: "thank you so much",
-		Visibility: RecognitionPublic, CreatedAt: p.at,
+		Visibility: RecognitionPublic, CreatedAt: p.at, RecipientOrg: p.org,
 	}
 	if p.private {
 		r.Visibility = RecognitionPrivate
@@ -149,14 +150,50 @@ func TestListRecognitionPageFillsRecipientsAndValues(t *testing.T) {
 func TestListRecognitionPageRejectsBadFilters(t *testing.T) {
 	s := newTestStore(t)
 	for name, f := range map[string]RecognitionPageFilter{
-		"unknown tab":           {TeamID: pageTeam, Tab: "mine", Limit: 20},
-		"received without user": {TeamID: pageTeam, Tab: RecognitionTabReceived, Limit: 20},
-		"sent without user":     {TeamID: pageTeam, Tab: RecognitionTabSent, Limit: 20},
-		"no team":               {Tab: RecognitionTabAll, Limit: 20},
-		"zero limit":            {TeamID: pageTeam, Tab: RecognitionTabAll, Limit: 0},
-		"limit too big":         {TeamID: pageTeam, Tab: RecognitionTabAll, Limit: 101},
+		"unknown tab":              {TeamID: pageTeam, Tab: "mine", Limit: 20},
+		"received without user":    {TeamID: pageTeam, Tab: RecognitionTabReceived, Limit: 20},
+		"sent without user":        {TeamID: pageTeam, Tab: RecognitionTabSent, Limit: 20},
+		"no team":                  {Tab: RecognitionTabAll, Limit: 20},
+		"department without units": {TeamID: pageTeam, Tab: RecognitionTabDepartment, Limit: 20},
+		"zero limit":               {TeamID: pageTeam, Tab: RecognitionTabAll, Limit: 0},
+		"limit too big":            {TeamID: pageTeam, Tab: RecognitionTabAll, Limit: 101},
 	} {
 		_, err := s.ListRecognitionPage(f)
 		require.ErrorIs(t, err, ErrInvalidRecognitionPage, name)
 	}
+}
+
+// units records the sender's and every recipient's unit.
+func units(sender, recipient string) map[string]RecipientOrg {
+	rec := RecipientOrg{Relation: RelationUnknown}
+	if sender != "" {
+		rec.SenderUnitID = &sender
+	}
+	if recipient != "" {
+		rec.RecipientUnitID = &recipient
+	}
+	return map[string]RecipientOrg{pageBob: rec, pageCarol: rec}
+}
+
+func TestListRecognitionPageDepartment(t *testing.T) {
+	s := newTestStore(t)
+	addPageRecognition(t, s, pageRecognition{n: 1, sender: pageAlice, recipients: []string{pageBob}, at: 10, org: units("dev", "dev")})
+	addPageRecognition(t, s, pageRecognition{n: 2, sender: pageAlice, recipients: []string{pageBob}, at: 20, org: units("sales", "dev")})
+	addPageRecognition(t, s, pageRecognition{n: 3, sender: pageAlice, recipients: []string{pageBob}, at: 30, org: units("dev", "sales")})
+	addPageRecognition(t, s, pageRecognition{n: 4, sender: pageAlice, recipients: []string{pageBob}, at: 40, org: units("sales", "sales")})
+	addPageRecognition(t, s, pageRecognition{n: 5, sender: pageAlice, recipients: []string{pageBob}, at: 50, org: units("dev", "dev"), private: true})
+	addPageRecognition(t, s, pageRecognition{n: 6, sender: pageAlice, recipients: []string{pageBob}, at: 60, org: units("dev", "dev"), missing: true})
+	addPageRecognition(t, s, pageRecognition{n: 7, sender: pageAlice, recipients: []string{pageBob}, at: 70})
+	addPageRecognition(t, s, pageRecognition{n: 8, sender: pageAlice, recipients: []string{pageBob}, at: 80, org: units("ops", "")})
+	addPageRecognition(t, s, pageRecognition{n: 9, team: pageOther, sender: pageAlice, recipients: []string{pageBob}, at: 90, org: units("dev", "dev")})
+
+	dev := RecognitionPageFilter{TeamID: pageTeam, Tab: RecognitionTabDepartment, UnitIDs: []string{"dev"}, Limit: 50}
+	require.Equal(t, []string{pageID(3), pageID(2), pageID(1)}, pageIDs(t, s, dev),
+		"public ones the unit received or sent, without thank-you messages, hidden cards or other teams")
+
+	division := RecognitionPageFilter{TeamID: pageTeam, Tab: RecognitionTabDepartment, UnitIDs: []string{"dev", "ops"}, Limit: 50}
+	require.Equal(t, []string{pageID(8), pageID(3), pageID(2), pageID(1)}, pageIDs(t, s, division))
+
+	division.Limit, division.Before = 1, &RecognitionCursor{CreatedAt: 30, ID: pageID(3)}
+	require.Equal(t, []string{pageID(2)}, pageIDs(t, s, division), "the cursor works as on other tabs")
 }
