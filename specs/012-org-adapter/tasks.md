@@ -156,7 +156,7 @@ description: "012 조직 어댑터 실행 태스크"
 - [X] T024 문서를 갱신한다.
   - `spec-docs/recognition/HANDOFF.md`: 2단계 진행 표, 012 상태, 013으로 넘기는 사항. 010·011 상태도 바로잡는다.
   - `spec-docs/recognition/03-roadmap.md`: 2단계 순서, 012 완료, 1단계 010 상태 정정
-- [ ] T025 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree를 정리한다.
+- [X] T025 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree를 정리한다.
 
 ---
 
