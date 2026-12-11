@@ -11,7 +11,7 @@ func TestWeeklySettingsDefaults(t *testing.T) {
 
 	want := WeeklySettings{
 		ThanksTimeEnabled: true, ThanksTimeWeekday: 5, ThanksTimeStartMinute: 900, ThanksTimeEndMinute: 1080,
-		WeeklySummaryEnabled: true,
+		WeeklySummaryEnabled: true, LeaderNudgeEnabled: true,
 	}
 	require.Equal(t, want, DefaultWeeklySettings())
 
@@ -30,7 +30,7 @@ func TestWeeklySettingsSaveAndKeep(t *testing.T) {
 	s := newTestStore(t)
 	custom := WeeklySettings{
 		ThanksTimeEnabled: false, ThanksTimeWeekday: 4, ThanksTimeStartMinute: 960, ThanksTimeEndMinute: 1050,
-		WeeklySummaryEnabled: false,
+		WeeklySummaryEnabled: false, LeaderNudgeEnabled: false,
 	}
 
 	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{
@@ -79,6 +79,7 @@ func TestWeeklySettingsChecks(t *testing.T) {
 		"start past the day":     "thanks_time_start_minute = 1440, thanks_time_end_minute = 1439",
 		"no enabled flag":        "thanks_time_enabled = NULL",
 		"no weekly summary flag": "weekly_summary_enabled = NULL",
+		"no leader nudge flag":   "leader_nudge_enabled = NULL",
 	} {
 		_, err := s.db.Exec("UPDATE rr_team_settings SET " + set + " WHERE team_id = 'team1'")
 		require.Error(t, err, name)
@@ -114,4 +115,49 @@ func TestWeeklySettingsMigrationRoundTrip(t *testing.T) {
 	_, err = s.db.Exec(string(up))
 	require.NoError(t, err)
 	require.Equal(t, 5, columnCount())
+}
+
+func TestLeaderNudgeSettingSavedAlone(t *testing.T) {
+	s := newTestStore(t)
+	weekly := DefaultWeeklySettings()
+	weekly.LeaderNudgeEnabled = false
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u1", UpdatedAt: 1, Weekly: &weekly}))
+
+	got, err := s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.False(t, got.Weekly.LeaderNudgeEnabled)
+	require.True(t, got.Weekly.WeeklySummaryEnabled, "turning the leader nudge off leaves the other weekly settings alone")
+
+	weekly.LeaderNudgeEnabled = true
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 2, Weekly: &weekly}, nil))
+	got, err = s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.True(t, got.Weekly.LeaderNudgeEnabled, "the save with leader duties writes the leader nudge too")
+}
+
+func TestLeaderNudgeMigrationRoundTrip(t *testing.T) {
+	s := newTestStore(t)
+
+	down, err := Assets.ReadFile("migrations/000008_leader_nudge.down.sql")
+	require.NoError(t, err)
+	up, err := Assets.ReadFile("migrations/000008_leader_nudge.up.sql")
+	require.NoError(t, err)
+
+	hasColumn := func() bool {
+		var n int
+		require.NoError(t, s.db.Get(&n,
+			`SELECT count(*) FROM information_schema.columns
+			 WHERE table_schema = current_schema() AND table_name = 'rr_team_settings'
+			   AND column_name = 'leader_nudge_enabled'`))
+		return n == 1
+	}
+	require.True(t, hasColumn())
+
+	_, err = s.db.Exec(string(down))
+	require.NoError(t, err)
+	require.False(t, hasColumn())
+
+	_, err = s.db.Exec(string(up))
+	require.NoError(t, err)
+	require.True(t, hasColumn())
 }
