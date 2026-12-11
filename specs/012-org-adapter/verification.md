@@ -135,3 +135,28 @@
 - 발견해서 고친 것: 관리 화면의 "리더 직책" 제목 아래에 호스트의 `legend` 규칙이 선(1px)을 긋고, 도움말과 간격이 0px, 글자색이 #333이었다(다른 필드 제목은 선 0, 간격 8px, 테마 글자색). `recognition_admin.scss`에서 `legend` 규칙을 지웠다. 브라우저 측정 RED(선 1px, 간격 0) → GREEN(선 0, 간격 8px, 색 같음), `npx jest src/styles` 통과. 커밋 `6d92bbd`.
 - T020 수정(`6344775`)의 실제 범위: 헤더·앱바로 패널을 열면 원래 설계대로 늘 "전체"에서 시작한다. 고친 동작이 드러나는 곳은 패널이 열린 채 팀을 옮길 때와 호스트가 패널을 다시 마운트할 때다. 팀 이동은 단위 테스트로 확인했고 브라우저에서 따로 해 보지는 않았다.
 - 정리: 시험 팀 두 개와 계정 20개를 local mode로 영구 삭제했고, 조회 결과 0건을 확인했다. 코어의 조직 데이터(부서 4, 직급·직책 정의 5, 조직 프로필 16)와 플러그인 행(칭찬 80, 리더 직책 1)은 지운 팀을 가리킨 채 로컬 DB에 남는다. 코어에 조직 데이터 삭제 API가 없고, 로컬 DB에 직접 SQL을 쓰지 않았다(010과 같은 방식). 012 이전 빌드 사본과 임시 스크립트·계정 파일도 지웠다.
+
+## T023 수렴 확인(speckit-converge)
+
+- 결과: 수렴. `tasks.md`에 새 작업을 더하지 않았다. 확인한 것은 FR-001~FR-021, SC-001~SC-006, US1~US4 수용 시나리오, plan의 결정, constitution의 보호 영역이다.
+- 근거 몇 가지:
+  - FR-001: `org_store.go`는 코어 표를 읽기만 한다.
+  - FR-011: 수정(`UpdateRecognitionContent`)은 메시지·가치 표만 바꾸고, 시험은 `org_store_test.go`에 있다.
+  - FR-017: `TestRecognitionPanelDepartmentTab`이 소속 없음·조직 없음·꺼짐의 빈 목록을 본다.
+  - 보호 영역: 원본 소유 파일은 `server/api.go` 등록 한 줄만 바뀌었다. `rhs/`·`user_popover/`와 마이그레이션 000001~000004는 그대로다.
+- 미룬 항목(리뷰 Minor, T021 minor)은 새 작업으로 올리지 않았다. 사용자 판단 대상으로 남긴다.
+- 리뷰 수정 뒤 게이트를 다시 돌렸다(HEAD `78788bf`). 모두 종료 코드 0이다.
+  - `make test`(DB 있음): Go 3개 패키지, PASS 413줄. jest 26 suites, 200 tests
+  - `make check-style`: golangci-lint 0 issues
+  - `go vet`
+  - `make dist`
+  - 기준선 대비 새 실패는 0이다.
+
+| SC | 결과 | 근거 |
+|---|---|---|
+| SC-001 관계 분류 | 통과 | 분류 표 테스트(`org_test.go`), `TestEverySendPathRecordsTheRelation`, T022 경로별·리더 규칙 확인 |
+| SC-002 지난 기록 불변 | 통과 | 저장소 수정 테스트, T022 부서·직급 이동 뒤 지난 기록 2건 불변 |
+| SC-003 "우리 부서" 범위 | 통과 | `TestListRecognitionPageDepartment`, `TestRecognitionPanelDepartmentTab`, T022 보는 사람 6명 |
+| SC-004 조직 없음·꺼짐 | 통과(꺼진 서버는 자동 검사만) | `TestEverythingWorksWithoutOrgData`, 웹앱 플래그 테스트, T022 조직 없는 팀. 환경 변수로 끈 서버는 로컬에서 돌리지 않았다 |
+| SC-005 리더 직책 저장 | 통과 | T022 관리 화면 저장 뒤 새로 고침 확인 |
+| SC-006 보내기 시간 | 통과 | T022 받는 사람 10명 중앙값 증가 약 9~12ms(기준 100ms 이하) |
