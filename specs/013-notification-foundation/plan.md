@@ -57,7 +57,7 @@
 | V. spec-kit·Superpowers 역할 | 통과 | brainstorming 설계 → spec → 이 plan → tasks → implement(worktree, TDD, 리뷰, 검증, converge, finishing) |
 | VI. 경로·메모리 비이식 | 통과 | 저장소 상대 경로만. 로컬 서버 주소·계정·DSN은 기록하지 않는다 |
 | VII. 한국어로 짧게 | 통과 | 산출물은 한국어. 식별자·명령은 원형 |
-| VIII. 다국어 | 통과 | 서버 `rr.notify.footer`, 웹앱 `rr.notify.settings.*` ko·en |
+| VIII. 다국어 | 통과 | 서버 `badges.server.rr.notify.footer`, 웹앱 `rr.notify.settings.*` ko·en |
 | IX. OKR.BEST 디자인 | 통과 | 화면은 호스트 설정 창이 그린다. 아이콘은 앱 바 아이콘과 같다. 플러그인 스타일 변경 없음 |
 
 위반 없음. Complexity Tracking은 비워 둔다.
@@ -98,7 +98,7 @@ server/
 ├── notification_runner_test.go
 ├── notification_store.go               # NotificationStore 인터페이스·어댑터
 ├── plugin.go                           # OnActivate에서 실행기 시작, 새 OnDeactivate에서 정지
-└── i18n/{en,ko}.json                   # rr.notify.footer
+└── i18n/{en,ko}.json                   # badges.server.rr.notify.footer
 
 webapp/
 ├── i18n/{en,ko}.json                   # rr.notify.settings.*
