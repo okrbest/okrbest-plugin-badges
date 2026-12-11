@@ -171,6 +171,107 @@ func TestThanksTimeFailuresAreRetried(t *testing.T) {
 	require.Error(t, env.p.postThanksTime(rrTeam, thanksTimeClose), "a failed post is retried")
 }
 
+// cycle runs the registered jobs at the given time, as the runner would.
+func (e *thanksEnv) cycle(at time.Time) {
+	e.setClock(at)
+	e.p.runNotificationCycle(notificationJobs, at)
+}
+
+func (e *thanksEnv) postCount() int {
+	return len(e.posts())
+}
+
+func TestThanksTimeCycleRunsEachStageOnce(t *testing.T) {
+	env := newThanksEnv(t)
+	at := func(d, h, m int) time.Time { return time.Date(2026, 12, d, h, m, 0, 0, env.seoul) }
+
+	for _, step := range []struct {
+		at    time.Time
+		posts int
+	}{
+		{at(11, 14, 55), 0},
+		{at(11, 15, 0), 1},
+		{at(11, 15, 5), 1},
+		{at(11, 16, 55), 1},
+		{at(11, 17, 0), 2},
+		{at(11, 17, 5), 2},
+		{at(11, 18, 0), 3},
+		{at(11, 18, 5), 3},
+		{at(11, 23, 55), 3},
+		{at(12, 0, 0), 3},
+		{at(13, 15, 0), 3},
+	} {
+		env.cycle(step.at)
+		require.Equal(t, step.posts, env.postCount(), "after the cycle at %s", step.at.Format("Mon 15:04"))
+	}
+	require.Empty(t, env.dmsTo(chOther), "the team without a recognition channel posts nothing")
+}
+
+func TestThanksTimeCycleAfterTheDayPostsNothing(t *testing.T) {
+	env := newThanksEnv(t)
+
+	env.cycle(time.Date(2026, 12, 12, 0, 0, 0, 0, env.seoul)) // Saturday: the server was down on Friday
+	env.cycle(time.Date(2026, 12, 14, 18, 0, 0, 0, env.seoul))
+	require.Zero(t, env.postCount())
+}
+
+func TestThanksTimeCycleLateInTheDayPostsOnlyTheClose(t *testing.T) {
+	env := newThanksEnv(t)
+
+	env.cycle(time.Date(2026, 12, 11, 19, 0, 0, 0, env.seoul)) // the server came back after the end
+	posts := env.posts()
+	require.Len(t, posts, 1)
+	require.Contains(t, posts[0].Message, "이번 주 칭찬 요약")
+}
+
+func TestThanksTimeCycleFollowsAChangedTime(t *testing.T) {
+	env := newThanksEnv(t)
+	at := func(h, m int) time.Time { return time.Date(2026, 12, 11, h, m, 0, 0, env.seoul) }
+
+	env.cycle(at(15, 0))
+	require.Equal(t, 1, env.postCount())
+
+	// The admin moves today's session to 16:00-20:00 after the start post.
+	w := sqlstore.DefaultWeeklySettings()
+	w.ThanksTimeStartMinute, w.ThanksTimeEndMinute = 16*60, 20*60
+	env.setThanksTeam(chPublic, w)
+
+	env.cycle(at(16, 0))
+	require.Equal(t, 1, env.postCount(), "the start does not post again")
+	env.cycle(at(17, 0))
+	require.Equal(t, 1, env.postCount(), "progress follows the new start")
+	env.cycle(at(18, 0))
+	require.Equal(t, 2, env.postCount())
+	require.Contains(t, env.posts()[1].Message, "20:00")
+	env.cycle(at(19, 55))
+	require.Equal(t, 2, env.postCount(), "close follows the new end")
+	env.cycle(at(20, 0))
+	require.Equal(t, 3, env.postCount())
+	end := at(20, 0).UnixMilli()
+	asked := env.weekly.asked()
+	require.Equal(t, end, asked[len(asked)-1][1], "the week's summary runs until the new end")
+}
+
+func TestThanksTimeCycleFollowsAChangedTimeZone(t *testing.T) {
+	env := newThanksEnv(t)
+
+	env.cycle(time.Date(2026, 12, 11, 15, 0, 0, 0, env.seoul))
+	require.Equal(t, 1, env.postCount())
+
+	settings := env.mem.settings[rrTeam]
+	settings.Timezone = "UTC"
+	env.mem.mu.Lock()
+	env.mem.settings[rrTeam] = settings
+	env.mem.mu.Unlock()
+
+	env.cycle(time.Date(2026, 12, 11, 18, 0, 0, 0, env.seoul)) // 09:00 UTC
+	require.Equal(t, 1, env.postCount(), "the stages now follow UTC")
+	env.cycle(time.Date(2026, 12, 11, 17, 0, 0, 0, time.UTC))
+	require.Equal(t, 2, env.postCount(), "progress at 17:00 UTC")
+	env.cycle(time.Date(2026, 12, 11, 18, 0, 0, 0, time.UTC))
+	require.Equal(t, 3, env.postCount(), "close at 18:00 UTC")
+}
+
 func TestThanksTimeJobsAreRegistered(t *testing.T) {
 	kinds := map[string]NotificationSchedule{}
 	for _, job := range notificationJobs {
