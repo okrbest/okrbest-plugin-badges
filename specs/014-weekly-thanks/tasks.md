@@ -53,7 +53,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
   - 마이그레이션 `server/sqlstore/migrations/000007_weekly_thanks.{up,down}.sql`(기본값·CHECK, down은 열 삭제)
   - `server/sqlstore/recognition_store.go`: `WeeklySettings`, 읽기 때 늘 채움(행 없음은 기본값), 저장 때 `Weekly == nil`이면 새 열을 바꾸지 않음. `org_store.go`의 함께 저장 경로도 같은 규칙
   - 테스트(실제 DB): 기본값, 저장·읽기, `nil` 저장이 값을 유지, CHECK 거부(요일·시각 범위, 마감 ≤ 시작), down→up 왕복
-- [ ] T004 통계 조회를 TDD로 만든다(research R4, [data-model.md](data-model.md) ThanksTimeStats·WeeklySummary).
+- [X] T004 통계 조회를 TDD로 만든다(research R4, [data-model.md](data-model.md) ThanksTimeStats·WeeklySummary).
   - `server/sqlstore/weekly_store.go`: `ThanksTimeStats(teamID, from, to)`, `WeeklySummaryRecipients(teamID, from, to)`, `WeeklySummaryFor(teamID, userID, from, to, limit)`
   - `server/weekly_store.go`: 저장소 인터페이스와 어댑터 위임(`RecognitionStore`에 넣음)
   - 테스트 `server/sqlstore/weekly_store_test.go`(실제 DB): 공개·비공개, 지워진 카드 제외, 여러 받는 사람이 1건, 함께 칭찬 시각이 범위 안일 때만 참여, 보낸 사람과 함께 칭찬한 사람 겹침 1명, 다른 팀 제외, 범위 시작 포함·끝 제외, 가치 동률 순서, 비활성 가치도 집계, 최근 5건 순서와 함께 칭찬 수
