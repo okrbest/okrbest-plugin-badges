@@ -104,7 +104,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 
 **Independent Test**: 관리자로 저장·다시 읽기, 검사 오류, 구성원 거부를 본다.
 
-- [ ] T010 [US3] 설정 API를 TDD로 확장한다(`server/recognition_api.go`, `server/recognition.go`, [contracts/api.md](contracts/api.md), research R6, FR-012~FR-014).
+- [X] T010 [US3] 설정 API를 TDD로 확장한다(`server/recognition_api.go`, `server/recognition.go`, [contracts/api.md](contracts/api.md), research R6, FR-012~FR-014).
   - GET에 `thanks_time`·`weekly_summary`, PUT의 선택 객체(빠지면 유지), 검사(범위·순서), 오류 ID와 문구 키 `badges.server.rr.thanks_time_invalid`·`badges.server.rr.thanks_time_order`
   - 테스트 `server/recognition_api_test.go`: 기본값, 저장 뒤 GET, 한 객체만 보내면 다른 쪽 유지, 새 필드 없는 PUT이 값 유지, 범위 밖 400, 마감 ≤ 시작 400, 빠진 필드 400, 구성원 403
 - [ ] T011 [US3] 설정 탭을 TDD로 확장한다([contracts/ui.md](contracts/ui.md) "칭찬 관리 > 설정 탭", research R9, FR-012~FR-015).

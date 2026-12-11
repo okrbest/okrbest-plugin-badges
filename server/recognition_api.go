@@ -54,6 +54,32 @@ type recognitionSettingsResponse struct {
 	// LeaderDutyIDs and Org are the leader duty setting (specs/012-org-adapter/contracts/api.md).
 	LeaderDutyIDs []string             `json:"leader_duty_ids"`
 	Org           recognitionOrgDuties `json:"org"`
+	// ThanksTime and WeeklySummary are the weekly settings (specs/014-weekly-thanks/contracts/api.md).
+	ThanksTime    thanksTimeBody    `json:"thanks_time"`
+	WeeklySummary weeklySummaryBody `json:"weekly_summary"`
+}
+
+type thanksTimeBody struct {
+	Enabled     bool `json:"enabled"`
+	Weekday     int  `json:"weekday"`
+	StartMinute int  `json:"start_minute"`
+	EndMinute   int  `json:"end_minute"`
+}
+
+type weeklySummaryBody struct {
+	Enabled bool `json:"enabled"`
+}
+
+// thanksTimeRequest must carry all four fields when sent.
+type thanksTimeRequest struct {
+	Enabled     *bool `json:"enabled"`
+	Weekday     *int  `json:"weekday"`
+	StartMinute *int  `json:"start_minute"`
+	EndMinute   *int  `json:"end_minute"`
+}
+
+type weeklySummaryRequest struct {
+	Enabled *bool `json:"enabled"`
 }
 
 type recognitionOrgDuty struct {
@@ -71,6 +97,42 @@ type recognitionSettingsRequest struct {
 	Timezone             string  `json:"timezone"`
 	// LeaderDutyIDs replaces the leader duties; nil keeps them (research R9).
 	LeaderDutyIDs *[]string `json:"leader_duty_ids"`
+	// ThanksTime and WeeklySummary replace the weekly settings; nil keeps them (FR-014).
+	ThanksTime    *thanksTimeRequest    `json:"thanks_time"`
+	WeeklySummary *weeklySummaryRequest `json:"weekly_summary"`
+}
+
+// applyWeeklyRequest returns the weekly settings with the request's changes, whether it changed
+// any, and the error to report when a sent object is incomplete or out of range.
+func applyWeeklyRequest(saved sqlstore.WeeklySettings, req recognitionSettingsRequest) (sqlstore.WeeklySettings, bool, *recognitionError) {
+	next := saved
+	if t := req.ThanksTime; t != nil {
+		invalid := &recognitionError{id: rrErrThanksTimeInvalid, status: http.StatusBadRequest, field: "thanks_time"}
+		if t.Enabled == nil || t.Weekday == nil || t.StartMinute == nil || t.EndMinute == nil {
+			return saved, false, invalid
+		}
+		if *t.Weekday < 0 || *t.Weekday > 6 || !validDayMinute(*t.StartMinute) || !validDayMinute(*t.EndMinute) {
+			return saved, false, invalid
+		}
+		if *t.EndMinute <= *t.StartMinute {
+			return saved, false, &recognitionError{id: rrErrThanksTimeOrder, status: http.StatusBadRequest, field: "thanks_time"}
+		}
+		next.ThanksTimeEnabled = *t.Enabled
+		next.ThanksTimeWeekday = *t.Weekday
+		next.ThanksTimeStartMinute = *t.StartMinute
+		next.ThanksTimeEndMinute = *t.EndMinute
+	}
+	if s := req.WeeklySummary; s != nil {
+		if s.Enabled == nil {
+			return saved, false, &recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest}
+		}
+		next.WeeklySummaryEnabled = *s.Enabled
+	}
+	return next, req.ThanksTime != nil || req.WeeklySummary != nil, nil
+}
+
+func validDayMinute(m int) bool {
+	return m >= 0 && m < minutesPerDay
 }
 
 // teamDuties returns the team's active duties by name, and whether org data exists.
@@ -158,6 +220,12 @@ func (p *Plugin) recognitionSettingsBody(s *sqlstore.TeamRecognitionSettings, ca
 		UpdatedAt: s.UpdatedAt,
 		CanManage: canManage,
 	}
+	w := weeklySettings(s)
+	body.ThanksTime = thanksTimeBody{
+		Enabled: w.ThanksTimeEnabled, Weekday: w.ThanksTimeWeekday,
+		StartMinute: w.ThanksTimeStartMinute, EndMinute: w.ThanksTimeEndMinute,
+	}
+	body.WeeklySummary = weeklySummaryBody{Enabled: w.WeeklySummaryEnabled}
 	if s.RecognitionChannelID != nil && *s.RecognitionChannelID != "" {
 		ch := p.describeRecognitionChannel(s.TeamID, *s.RecognitionChannelID)
 		// The lookup ignores the requester's permissions. A channel that is now private or in
@@ -238,6 +306,11 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
+	weekly, weeklyChanged, weeklyErr := applyWeeklyRequest(weeklySettings(current), req)
+	if weeklyErr != nil {
+		p.writeRecognitionError(w, userID, *weeklyErr)
+		return
+	}
 
 	var channelID *string
 	if req.RecognitionChannelID != nil && *req.RecognitionChannelID != "" {
@@ -269,11 +342,16 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		UpdatedBy:            userID,
 		UpdatedAt:            model.GetMillis(),
 	}
+	if weeklyChanged {
+		next.Weekly = &weekly
+	}
 	if err := p.store.SaveTeamRecognitionSettingsWithLeaders(next, req.LeaderDutyIDs); err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
-	body, err := p.withLeaderDuties(p.recognitionSettingsBody(next, true), duties)
+	saved := *next
+	saved.Weekly = &weekly
+	body, err := p.withLeaderDuties(p.recognitionSettingsBody(&saved, true), duties)
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
