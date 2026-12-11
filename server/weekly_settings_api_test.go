@@ -42,8 +42,8 @@ func TestPutSettingsSavesWeeklySettings(t *testing.T) {
 	require.Equal(t, map[string]any{"enabled": false}, body["weekly_summary"])
 	require.Equal(t, &sqlstore.WeeklySettings{
 		ThanksTimeEnabled: false, ThanksTimeWeekday: 4, ThanksTimeStartMinute: 960, ThanksTimeEndMinute: 1050,
-		WeeklySummaryEnabled: false,
-	}, env.mem.settings[rrTeam].Weekly)
+		WeeklySummaryEnabled: false, LeaderNudgeEnabled: true,
+	}, env.mem.settings[rrTeam].Weekly, "the leader nudge keeps its saved value when not sent")
 }
 
 func TestPutSettingsKeepsWhatIsNotSent(t *testing.T) {
