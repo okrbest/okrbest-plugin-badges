@@ -50,7 +50,7 @@ description: "012 조직 어댑터 실행 태스크"
   - 메서드: `OrgProfiles(teamID, userIDs)`, `OrgUnits(teamID)`, `OrgPositions(teamID)`
   - 표 없음·`kind` 열 없음은 `ErrOrgUnavailable`
   - 유효 기간이 지난 프로필은 빼고, 비활성·다른 팀 정의를 가리키는 ID는 빈 값으로 돌려준다
-- [ ] T004 리더 직책 저장소를 `server/sqlstore/org_store.go`에 TDD로 만든다: `LeaderDutyIDs(teamID)`, 설정 저장과 한 트랜잭션에서 바꾸는 `SaveTeamRecognitionSettingsWithLeaders(settings, dutyIDs *[]string)`(nil이면 리더 직책 유지). 팀 범위와 중복 제거를 시험한다.
+- [X] T004 리더 직책 저장소를 `server/sqlstore/org_store.go`에 TDD로 만든다: `LeaderDutyIDs(teamID)`, 설정 저장과 한 트랜잭션에서 바꾸는 `SaveTeamRecognitionSettingsWithLeaders(settings, dutyIDs *[]string)`(nil이면 리더 직책 유지). 팀 범위와 중복 제거를 시험한다.
 - [ ] T005 [P] 조직 스냅숏·부서 범위·관계 분류 순수 함수를 `server/org.go`에 TDD로 만든다(research R4, spec FR-009·FR-010, SC-001). 테스트 `server/org_test.go`의 표:
   - 리더→팀원 `down`, 팀원→리더 `up`
   - 본부장→하위 부서원 `down`, 부서 리더→본부 다른 부서원은 리더 규칙 밖

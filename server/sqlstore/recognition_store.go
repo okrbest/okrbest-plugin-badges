@@ -44,7 +44,11 @@ func (s *SQLStore) GetTeamRecognitionSettings(teamID string) (*TeamRecognitionSe
 
 // SaveTeamRecognitionSettings stores both settings of the team, replacing any saved before.
 func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings) error {
-	_, err := s.db.Exec(
+	return saveTeamRecognitionSettings(s.db, settings)
+}
+
+func saveTeamRecognitionSettings(db sqlx.Execer, settings *TeamRecognitionSettings) error {
+	_, err := db.Exec(
 		`INSERT INTO rr_team_settings (team_id, recognition_channel_id, timezone, updated_by, updated_at)
 		 VALUES ($1, $2, $3, $4, $5)
 		 ON CONFLICT (team_id) DO UPDATE SET
