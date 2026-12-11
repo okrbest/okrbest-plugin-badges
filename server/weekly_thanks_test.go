@@ -145,6 +145,36 @@ func TestThanksTimeClosePost(t *testing.T) {
 	require.Equal(t, [][2]int64{{monday.UnixMilli(), end.UnixMilli()}}, env.weekly.asked(), "from Monday 0:00 until the end")
 }
 
+// A close judged due late on a Sunday can be posted after midnight. It still counts the week of
+// the thanks time, not the new week.
+func TestThanksTimeClosePostAfterMidnightCountsTheThanksTimeWeek(t *testing.T) {
+	env := newThanksEnv(t)
+	w := sqlstore.DefaultWeeklySettings()
+	w.ThanksTimeWeekday, w.ThanksTimeStartMinute, w.ThanksTimeEndMinute = int(time.Sunday), 22*60, 23*60+50
+	env.setThanksTeam(chPublic, w)
+	env.setClock(time.Date(2026, 12, 14, 0, 0, 30, 0, env.seoul)) // Monday, just after midnight
+
+	require.NoError(t, env.p.postThanksTime(rrTeam, thanksTimeClose))
+	monday := time.Date(2026, 12, 7, 0, 0, 0, 0, env.seoul)
+	end := time.Date(2026, 12, 13, 23, 50, 0, 0, env.seoul)
+	require.Equal(t, [][2]int64{{monday.UnixMilli(), end.UnixMilli()}}, env.weekly.asked(),
+		"from the Monday of the thanks time's week until its end")
+}
+
+// A progress post that slips past midnight counts from the thanks time's start, not the new day's.
+func TestThanksTimeProgressPostAfterMidnightCountsFromTheStart(t *testing.T) {
+	env := newThanksEnv(t)
+	w := sqlstore.DefaultWeeklySettings()
+	w.ThanksTimeWeekday, w.ThanksTimeStartMinute, w.ThanksTimeEndMinute = int(time.Friday), 21*60, 23*60+50
+	env.setThanksTeam(chPublic, w)
+	now := time.Date(2026, 12, 12, 0, 0, 30, 0, env.seoul) // Saturday, just after midnight
+	env.setClock(now)
+
+	require.NoError(t, env.p.postThanksTime(rrTeam, thanksTimeProgress))
+	start := time.Date(2026, 12, 11, 21, 0, 0, 0, env.seoul)
+	require.Equal(t, [][2]int64{{start.UnixMilli(), now.UnixMilli()}}, env.weekly.asked())
+}
+
 func TestThanksTimeClosePostWithNothing(t *testing.T) {
 	env := newThanksEnv(t)
 	env.friday(18, 5)

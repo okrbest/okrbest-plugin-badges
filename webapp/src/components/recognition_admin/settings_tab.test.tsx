@@ -405,6 +405,17 @@ describe('settings tab: weekly thanks time and summary', () => {
         ui.unmount();
     });
 
+    test('turning the thanks time off after picking times out of order still saves, with the saved times', async () => {
+        const save = jest.fn().mockResolvedValue(settings);
+        const ui = mountTab(save);
+        ui.choose('rr-settings-thanks-end', '900');
+        act(() => ui.container.querySelector<HTMLInputElement>('#rr-settings-thanks-enabled')?.click());
+        await ui.submit();
+        expect(ui.container.querySelector('#rr-settings-thanks-error')).toBeNull();
+        expect(save.mock.calls[0][1].thanks_time).toEqual({enabled: false, weekday: 5, start_minute: 900, end_minute: 1080});
+        ui.unmount();
+    });
+
     test('stops a save whose end is not after the start, and focuses the end time', async () => {
         const frame = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
             cb(0);

@@ -76,3 +76,23 @@
 | 대소문자 | 영어 legend는 문장형 대소문자다. 기존 설정 탭("Time zone", "Leader roles")과 디자인 문서를 따른다 |
 
 브라우저 확인과 동작 확인은 아직 하지 않았다(T017에서 한다).
+
+## T015 독립 리뷰
+
+새 맥락의 리뷰어(Opus, general-purpose 서브에이전트)가 `ad3a876..d950e8b` 전체를 검토했다. 받은 자료는 리뷰 묶음, spec·plan·tasks 경로, 원장의 판단 기록이다. 리뷰어 판정은 Critical 0, Important 0, Minor 4였다. 등급은 사용자가 겪는 효과로 다시 매겼다.
+
+| 지적 | 다시 매긴 등급 | 처리 |
+|---|---|---|
+| 감사 타임 게시가 시계를 다시 읽는다. 일요일 마감 게시가 자정을 넘기면 새 주를 세어 채널에 0건이 올라간다 | Important(채널에 틀린 숫자가 공개됨) | 고침. 게시 범위를 "오늘까지 중 가장 최근의 감사 타임 요일" 기준으로 잡는다. `TestThanksTimeClosePostAfterMidnightCountsTheThanksTimeWeek`, `TestThanksTimeProgressPostAfterMidnightCountsFromTheStart` RED→GREEN |
+| 시각 순서를 틀리게 고른 뒤 감사 타임을 끄면 저장이 막히고, 오류 포커스가 비활성 칸을 가리킨다 | Important(관리자가 화면에서 풀 수 없는 오류) | 고침. 꺼진 상태에서 순서가 틀린 시각은 마지막 저장 시각으로 바꿔 보낸다. `turning the thanks time off after picking times out of order still saves, with the saved times` RED→GREEN |
+| 받은 사람 조회와 요약 읽기 사이에 카드가 지워지면 "0건" 요약이 갈 수 있다 | Minor(몇 초 사이 삭제가 겹쳐야 함) | 미룸 |
+| 주간 요약 실패 오류 문자열이 실패한 사람 수만큼 길어진다 | Minor(로그 길이) | 미룸 |
+
+리뷰어가 판단하지 않은 9개 항목은 원장에 판단으로 남겼다(일일 상한, 이후 공감 수, 이전 칭찬의 공감, 꺼진 감사 타임 검사, 채널 없는 팀의 멤버 보기, 동시 저장, 사람별 설정 읽기, 보내기와의 결합, DM 속 원문).
+
+수정 후 게이트:
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| `make check-style` | 0 | golangci-lint 0 issues, eslint·tsc 통과 |
+| `make test`(DB 있음) | 0 | Go PASS 517줄(+2), jest 27 suites / 219 tests(+1) |

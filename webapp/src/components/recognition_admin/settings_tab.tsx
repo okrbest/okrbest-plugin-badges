@@ -566,7 +566,16 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     };
 
     const onSave = async () => {
-        if (weekly && weekly.thanks_time.end_minute <= weekly.thanks_time.start_minute) {
+        let toSave = weekly;
+        const saved = savedWeekly(settings);
+        const outOfOrder = (w: WeeklySettings) => w.thanks_time.end_minute <= w.thanks_time.start_minute;
+
+        // A thanks time that is off cannot have its times edited, so times left out of order
+        // there give way to the saved ones instead of blocking the save.
+        if (toSave && !toSave.thanks_time.enabled && outOfOrder(toSave) && saved) {
+            toSave = {...toSave, thanks_time: {...toSave.thanks_time, start_minute: saved.thanks_time.start_minute, end_minute: saved.thanks_time.end_minute}};
+        }
+        if (toSave && outOfOrder(toSave)) {
             setFieldErrors({thanks: intl.formatMessage({id: 'rr.settings.thanks.order_error', defaultMessage: 'The end time must be after the start time.'})});
             focusLater(weeklyIds.end);
             return;
@@ -578,7 +587,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 recognition_channel_id: channel?.id ?? null,
                 timezone,
                 ...(editLeaders ? {leader_duty_ids: leaders} : {}),
-                ...(weekly ?? {}),
+                ...(toSave ?? {}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
