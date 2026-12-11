@@ -7,8 +7,8 @@
 | 요소 | 값 |
 |---|---|
 | 탭 순서 | 전체, 우리 부서(보일 때만), 받은 칭찬, 보낸 칭찬, 배지 |
-| "우리 부서" 표시 조건 | 클라이언트 설정 `FeatureFlagEnableOrgRoleManagement`가 `"false"`가 아니고, `GET /org/me`가 `available`이며 `unit`이 있음. 판정 전에는 숨김 |
-| 숨겨질 때 | 선택된 탭이 "우리 부서"였으면 "전체"로 바꾼다 |
+| "우리 부서" 표시 조건 | 클라이언트 설정 `FeatureFlagEnableOrgRoleManagement`가 `"false"`가 아니고, `GET /org/me`가 `available`이며 `unit`이 있음. 판정 전에는 숨김. 단 이미 고른 탭이 "우리 부서"면(패널을 다시 열거나 팀을 옮길 때) 판정까지 탭을 두고 목록만 기다린다 |
+| 숨겨질 때 | 판정이 "없음"으로 나오면 선택된 탭이 "우리 부서"였을 때 "전체"로 바꾼다 |
 | 머리 줄 | 탭 목록만. 패딩 12 16, 아래 1px 0.12. 탭 목록은 넘치면 가로 스크롤 |
 | 아래쪽 칸 | 모든 탭에서 보임. 패딩 12 16, 위 1px 0.12, 배경 `--center-channel-bg`, `flex: none` |
 | 칭찬하기 | 폭 100%, 높이 32, r8, 13/600, `--button-bg`·`--button-color`, 별 16 + 간격 4, 호버 배경 `rgba(var(--button-bg-rgb), 0.88)` 80ms, 포커스 2px `--button-bg` 외곽선 간격 2. 누르면 010과 같이 `/kudos`를 실행 |
