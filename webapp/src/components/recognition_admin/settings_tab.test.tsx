@@ -260,6 +260,194 @@ describe('settings tab: leader roles', () => {
     });
 });
 
+describe('settings form: weekly thanks time and summary', () => {
+    const value = {
+        thanks_time: {enabled: true, weekday: 5, start_minute: 900, end_minute: 1080},
+        weekly_summary: {enabled: true},
+    };
+    const weekly = (more: Partial<NonNullable<FormProps['weekly']>> = {}) => ({value, onChange: jest.fn(), noChannel: false, ...more});
+
+    test('an admin gets two fieldsets after the other fields, with labelled selects', () => {
+        const html = form({weekly: weekly()});
+        expect(html).toMatch(/<fieldset class="RecognitionAdmin__field"[^>]*><legend class="RecognitionAdmin__label">주간 감사 타임<\/legend>/);
+        expect(html).toMatch(/<fieldset class="RecognitionAdmin__field"[^>]*><legend class="RecognitionAdmin__label">개인 주간 요약<\/legend>/);
+        expect(html).toContain('매주 감사 타임 열기');
+        expect(html).toContain('칭찬 채널에 시작 안내, 2시간 뒤 참여 수, 마감 때 이번 주 요약을 올려요.');
+        expect(html).toContain('월요일 오전 9시에 지난주 받은 칭찬을 DM으로 보내기');
+        expect(html).toContain('받은 칭찬이 있는 사람에게만 가요. 구성원은 설정 &gt; 칭찬에서 끌 수 있어요.');
+        for (const [id, label] of [['rr-settings-thanks-weekday', '요일'], ['rr-settings-thanks-start', '시작'], ['rr-settings-thanks-end', '마감']]) {
+            expect(html).toContain(`<label for="${id}"`);
+            expect(html).toContain(`>${label}</label>`);
+            expect(html).toMatch(new RegExp(`<select[^>]*id="${id}"`));
+        }
+        expect(html).toMatch(/<option value="5" selected="">금요일<\/option>/);
+        expect(html).toMatch(/<option value="900" selected="">15:00<\/option>/);
+        expect(html).toMatch(/<option value="1080" selected="">18:00<\/option>/);
+        expect(html.indexOf('주간 감사 타임')).toBeLessThan(html.indexOf('type="submit"'));
+        expect(html.indexOf('표준 시간대')).toBeLessThan(html.indexOf('주간 감사 타임'));
+    });
+
+    test('offers every half hour, plus a saved time between them', () => {
+        const html = form({weekly: weekly({value: {...value, thanks_time: {...value.thanks_time, start_minute: 905}}})});
+        const start = html.match(/<select[^>]*id="rr-settings-thanks-start"[^>]*>(.*?)<\/select>/)?.[1] ?? '';
+        expect(start.match(/<option/g)).toHaveLength(49);
+        expect(start).toMatch(/<option value="0">00:00<\/option>/);
+        expect(start).toMatch(/<option value="1410">23:30<\/option>/);
+        expect(start).toMatch(/<option value="900">15:00<\/option><option value="905" selected="">15:05<\/option><option value="930">15:30<\/option>/);
+    });
+
+    test('keeps the day and times visible but off while the thanks time is off', () => {
+        const html = form({weekly: weekly({value: {...value, thanks_time: {...value.thanks_time, enabled: false}}})});
+        for (const id of ['rr-settings-thanks-weekday', 'rr-settings-thanks-start', 'rr-settings-thanks-end']) {
+            expect(html).toMatch(new RegExp(`<select[^>]*id="${id}"[^>]*disabled=""|<select[^>]*disabled=""[^>]*id="${id}"`));
+        }
+    });
+
+    test('says a recognition channel is needed', () => {
+        expect(form({weekly: weekly({noChannel: true})})).toContain('칭찬 채널을 정해야 감사 타임이 올라가요.');
+        expect(form({weekly: weekly()})).not.toContain('칭찬 채널을 정해야');
+    });
+
+    test('shows a time error under the times and marks the end time', () => {
+        const html = form({dirty: true, weekly: weekly(), fieldErrors: {thanks: '마감 시각은 시작 시각보다 늦어야 해요.'}});
+        expect(html).toMatch(/id="rr-settings-thanks-error"[^>]*>.*마감 시각은 시작 시각보다 늦어야 해요\./);
+        expect(html).toMatch(/<select[^>]*id="rr-settings-thanks-end"[^>]*aria-invalid="true"|<select[^>]*aria-invalid="true"[^>]*id="rr-settings-thanks-end"/);
+        expect(html).toContain('aria-describedby="rr-settings-thanks-error"');
+    });
+
+    test('a member reads both settings', () => {
+        let html = form({canManage: false, weekly: weekly()});
+        expect(html).toContain('주간 감사 타임');
+        expect(html).toContain('매주 금요일 15:00~18:00');
+        expect(html).toContain('개인 주간 요약');
+        expect(html).toContain('켜짐');
+        expect(html).not.toContain('<select');
+
+        html = form({canManage: false, weekly: weekly({value: {thanks_time: {...value.thanks_time, enabled: false}, weekly_summary: {enabled: false}}})});
+        expect(html).not.toContain('매주 금요일');
+        expect(html.match(/꺼짐/g)).toHaveLength(2);
+    });
+
+    test('shows nothing without the weekly prop, as with an older server', () => {
+        const html = form();
+        expect(html).not.toContain('주간 감사 타임');
+        expect(html).not.toContain('개인 주간 요약');
+    });
+
+    test('renders in English', () => {
+        const html = form({weekly: weekly()}, 'en');
+        expect(html).toContain('Weekly thanks time');
+        expect(html).toContain('Personal weekly summary');
+        expect(html).toMatch(/<option value="5" selected="">Friday<\/option>/);
+        expect(form({canManage: false, weekly: weekly()}, 'en')).toContain('Every Friday, 15:00–18:00');
+    });
+});
+
+describe('settings tab: weekly thanks time and summary', () => {
+    const settings = {
+        team_id: 'team1',
+        recognition_channel: null,
+        timezone: 'Asia/Seoul',
+        updated_by: '',
+        updated_at: 0,
+        can_manage: true,
+        leader_duty_ids: [],
+        org: {available: false, duties: []},
+        thanks_time: {enabled: true, weekday: 5, start_minute: 900, end_minute: 1080},
+        weekly_summary: {enabled: true},
+    };
+
+    function mountTab(saveTeamRecognitionSettings: jest.Mock, given: Partial<typeof settings> | Record<string, unknown> = settings) {
+        const client = {saveTeamRecognitionSettings} as unknown as React.ComponentProps<typeof SettingsTab>['client'];
+        const ui = mountUI(
+            <SettingsTab
+                client={client}
+                settings={given as React.ComponentProps<typeof SettingsTab>['settings']}
+                orgEnabled={false}
+                onSaved={jest.fn()}
+            />,
+        );
+        const select = (id: string) => ui.container.querySelector<HTMLSelectElement>(`#${id}`)!;
+        const choose = (id: string, v: string) => act(() => {
+            select(id).value = v;
+            select(id).dispatchEvent(new Event('change', {bubbles: true}));
+        });
+        const submit = () => act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        return {...ui, select, choose, submit};
+    }
+
+    test('saves the changed day, times and summary switch', async () => {
+        const save = jest.fn().mockResolvedValue(settings);
+        const ui = mountTab(save);
+        ui.choose('rr-settings-thanks-weekday', '4');
+        ui.choose('rr-settings-thanks-start', '960');
+        ui.choose('rr-settings-thanks-end', '1050');
+        act(() => ui.container.querySelector<HTMLInputElement>('#rr-settings-summary-enabled')?.click());
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {
+            recognition_channel_id: null,
+            timezone: 'Asia/Seoul',
+            thanks_time: {enabled: true, weekday: 4, start_minute: 960, end_minute: 1050},
+            weekly_summary: {enabled: false},
+        });
+        ui.unmount();
+    });
+
+    test('turning the thanks time off disables the times and saves', async () => {
+        const save = jest.fn().mockResolvedValue(settings);
+        const ui = mountTab(save);
+        act(() => ui.container.querySelector<HTMLInputElement>('#rr-settings-thanks-enabled')?.click());
+        expect(ui.select('rr-settings-thanks-start').disabled).toBe(true);
+        await ui.submit();
+        expect(save.mock.calls[0][1].thanks_time).toEqual({enabled: false, weekday: 5, start_minute: 900, end_minute: 1080});
+        ui.unmount();
+    });
+
+    test('stops a save whose end is not after the start, and focuses the end time', async () => {
+        const frame = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+            cb(0);
+            return 0;
+        });
+        const save = jest.fn();
+        const ui = mountTab(save);
+        ui.choose('rr-settings-thanks-end', '900');
+        await ui.submit();
+        expect(save).not.toHaveBeenCalled();
+        expect(ui.container.querySelector('#rr-settings-thanks-error')?.textContent).toContain('마감 시각은 시작 시각보다 늦어야 해요.');
+        expect(document.activeElement).toBe(ui.select('rr-settings-thanks-end'));
+        frame.mockRestore();
+        ui.unmount();
+    });
+
+    test('shows the server message for the thanks time under the times', async () => {
+        const frame = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+            cb(0);
+            return 0;
+        });
+        const save = jest.fn().mockRejectedValue(new RecognitionApiError({id: 'rr.settings.thanks_time_invalid', message: '감사 타임의 요일이나 시각이 올바르지 않아요.', status_code: 400, field: 'thanks_time'}));
+        const ui = mountTab(save);
+        ui.choose('rr-settings-thanks-weekday', '1');
+        await ui.submit();
+        expect(ui.container.querySelector('#rr-settings-thanks-error')?.textContent).toContain('감사 타임의 요일이나 시각이 올바르지 않아요.');
+        expect(document.activeElement).toBe(ui.select('rr-settings-thanks-end'));
+        frame.mockRestore();
+        ui.unmount();
+    });
+
+    test('an older server without the fields shows neither and saves without them', async () => {
+        const older: Record<string, unknown> = {...settings};
+        delete older.thanks_time;
+        delete older.weekly_summary;
+        const save = jest.fn().mockResolvedValue(older);
+        const ui = mountTab(save, older);
+        expect(ui.container.textContent).not.toContain('주간 감사 타임');
+        expect(ui.container.querySelector('#rr-settings-thanks-start')).toBeNull();
+        ui.unmount();
+    });
+});
+
 describe('time zones', () => {
     test('labels a zone with its UTC offset', () => {
         expect(timezoneLabel('Asia/Seoul', new Date(Date.UTC(2026, 0, 1)))).toBe('(UTC+09:00) Asia/Seoul');

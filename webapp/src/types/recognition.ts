@@ -22,6 +22,28 @@ export type TeamRecognitionSettings = {
     // leader_duty_ids and org are the leader roles (specs/012-org-adapter/contracts/api.md).
     leader_duty_ids: string[];
     org: OrgDuties;
+
+    // thanks_time and weekly_summary are the weekly settings (specs/014-weekly-thanks/contracts/api.md).
+    // An older server leaves them out.
+    thanks_time?: ThanksTimeSetting;
+    weekly_summary?: WeeklySummarySetting;
+};
+
+// ThanksTimeSetting is the weekly thanks time: weekday 0 (Sunday) to 6, minutes of the day 0-1439.
+export type ThanksTimeSetting = {
+    enabled: boolean;
+    weekday: number;
+    start_minute: number;
+    end_minute: number;
+};
+
+export type WeeklySummarySetting = {
+    enabled: boolean;
+};
+
+export type WeeklySettings = {
+    thanks_time: ThanksTimeSetting;
+    weekly_summary: WeeklySummarySetting;
 };
 
 export type OrgDuty = {id: string; name: string};
@@ -37,6 +59,10 @@ export type SaveTeamRecognitionSettings = {
 
     // leader_duty_ids replaces the leader roles; left out, the saved ones stay.
     leader_duty_ids?: string[];
+
+    // thanks_time and weekly_summary replace the weekly settings; left out, the saved ones stay.
+    thanks_time?: ThanksTimeSetting;
+    weekly_summary?: WeeklySummarySetting;
 };
 
 export type CompanyValue = {

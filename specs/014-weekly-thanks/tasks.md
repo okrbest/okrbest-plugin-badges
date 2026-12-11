@@ -107,7 +107,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 - [X] T010 [US3] 설정 API를 TDD로 확장한다(`server/recognition_api.go`, `server/recognition.go`, [contracts/api.md](contracts/api.md), research R6, FR-012~FR-014).
   - GET에 `thanks_time`·`weekly_summary`, PUT의 선택 객체(빠지면 유지), 검사(범위·순서), 오류 ID와 문구 키 `badges.server.rr.thanks_time_invalid`·`badges.server.rr.thanks_time_order`
   - 테스트 `server/recognition_api_test.go`: 기본값, 저장 뒤 GET, 한 객체만 보내면 다른 쪽 유지, 새 필드 없는 PUT이 값 유지, 범위 밖 400, 마감 ≤ 시작 400, 빠진 필드 400, 구성원 403
-- [ ] T011 [US3] 설정 탭을 TDD로 확장한다([contracts/ui.md](contracts/ui.md) "칭찬 관리 > 설정 탭", research R9, FR-012~FR-015).
+- [X] T011 [US3] 설정 탭을 TDD로 확장한다([contracts/ui.md](contracts/ui.md) "칭찬 관리 > 설정 탭", research R9, FR-012~FR-015).
   - `webapp/src/types/recognition.ts`: 두 객체(응답 필수, 요청 선택)
   - `webapp/src/components/recognition_admin/settings_tab.tsx`(필요하면 `weekly_fields.tsx`): 두 `fieldset`, 요일·시각 `select`(30분 단위, 저장 값 포함), 꺼짐이면 비활성, 칭찬 채널 없음 도움말, 저장 전 순서 검사, 서버 `field: thanks_time` 오류 표시와 포커스, 구성원 읽기 전용 줄, 예전 서버 응답이면 숨김
   - 문구 `rr.settings.thanks.*`·`rr.settings.summary.*`를 `webapp/i18n/{ko,en}.json`에 더한다
