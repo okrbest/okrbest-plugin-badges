@@ -880,6 +880,14 @@
         "translation": "🙌 It's thanks time. Send recognition to a teammate who helped you this week with `/kudos`. The weekly summary comes at %[1]s."
     },
     {
+        "id": "badges.server.rr.thanks_time_invalid",
+        "translation": "The thanks time day or time is not valid."
+    },
+    {
+        "id": "badges.server.rr.thanks_time_order",
+        "translation": "The end time must be after the start time."
+    },
+    {
         "id": "badges.server.rr.timezone_invalid",
         "translation": "Unknown time zone. Choose one from the list."
     },

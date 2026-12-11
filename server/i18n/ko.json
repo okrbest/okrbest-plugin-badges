@@ -880,6 +880,14 @@
         "translation": "🙌 주간 감사 타임이에요. 이번 주 고마웠던 동료에게 `/칭찬`(또는 `/kudos`)으로 칭찬을 보내 보세요. %[1]s에 이번 주 요약을 올릴게요."
     },
     {
+        "id": "badges.server.rr.thanks_time_invalid",
+        "translation": "감사 타임의 요일이나 시각이 올바르지 않아요."
+    },
+    {
+        "id": "badges.server.rr.thanks_time_order",
+        "translation": "마감 시각은 시작 시각보다 늦어야 해요."
+    },
+    {
         "id": "badges.server.rr.timezone_invalid",
         "translation": "알 수 없는 시간대예요. 목록에서 고르세요."
     },

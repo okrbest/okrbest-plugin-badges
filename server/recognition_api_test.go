@@ -151,16 +151,30 @@ func (m *memRecognitionStore) ReorderCompanyValues(teamID string, ids []string) 
 func (m *memRecognitionStore) GetTeamRecognitionSettings(teamID string) (*sqlstore.TeamRecognitionSettings, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	// Like the SQL store, reads always fill the weekly settings.
+	weekly := sqlstore.DefaultWeeklySettings()
 	if s, ok := m.settings[teamID]; ok {
+		if s.Weekly != nil {
+			weekly = *s.Weekly
+		}
+		s.Weekly = &weekly
 		return &s, nil
 	}
-	return &sqlstore.TeamRecognitionSettings{TeamID: teamID, Timezone: sqlstore.DefaultRecognitionTimezone}, nil
+	return &sqlstore.TeamRecognitionSettings{TeamID: teamID, Timezone: sqlstore.DefaultRecognitionTimezone, Weekly: &weekly}, nil
 }
 
 func (m *memRecognitionStore) SaveTeamRecognitionSettings(s *sqlstore.TeamRecognitionSettings) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.settings[s.TeamID] = *s
+	saved := *s
+	// Like the SQL store, a save without weekly settings keeps the saved ones.
+	if saved.Weekly == nil {
+		saved.Weekly = m.settings[s.TeamID].Weekly
+	} else {
+		weekly := *saved.Weekly
+		saved.Weekly = &weekly
+	}
+	m.settings[s.TeamID] = saved
 	return nil
 }
 

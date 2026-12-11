@@ -51,6 +51,9 @@ const (
 	rrErrEditWindowClosed    = "rr.recognitions.edit_window_closed"
 
 	rrErrLeaderDutyInvalid = "rr.leader_duty.invalid"
+
+	rrErrThanksTimeInvalid = "rr.settings.thanks_time_invalid"
+	rrErrThanksTimeOrder   = "rr.settings.thanks_time_order"
 )
 
 // recognitionErrorKeys maps each API error ID to its server message key.
@@ -75,6 +78,9 @@ var recognitionErrorKeys = map[string]string{
 	rrErrEditWindowClosed:    "badges.server.rr.edit_window_closed",
 
 	rrErrLeaderDutyInvalid: "badges.server.rr.leader_duty_invalid",
+
+	rrErrThanksTimeInvalid: "badges.server.rr.thanks_time_invalid",
+	rrErrThanksTimeOrder:   "badges.server.rr.thanks_time_order",
 }
 
 // recognitionError is an expected failure of a recognition API request.
