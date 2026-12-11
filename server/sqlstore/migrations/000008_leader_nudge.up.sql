@@ -1,0 +1,1 @@
+ALTER TABLE rr_team_settings ADD COLUMN IF NOT EXISTS leader_nudge_enabled BOOLEAN NOT NULL DEFAULT TRUE;
