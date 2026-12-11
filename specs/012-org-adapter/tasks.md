@@ -59,7 +59,7 @@ description: "012 조직 어댑터 실행 태스크"
   - 소속·직급 없음, 빈 스냅숏(조직 정보 없음)
   - `same_unit` 참·거짓·NULL
   - 부서 범위: 본부는 하위 전체, 부서는 자신만, 순환 부서에도 끝남
-- [ ] T006 서버 조직 사용 가능 판정과 스냅숏 읽기를 `server/org.go`에 TDD로 만든다(research R2·R5): 환경 변수 `MM_FEATUREFLAGS_ENABLEORGROLEMANAGEMENT` 거짓 값이면 없음, `ErrOrgUnavailable`이면 없음, 읽기 최대 네 번. 저장소 인터페이스와 어댑터 메서드를 `server/recognition_store.go`에 더한다.
+- [X] T006 서버 조직 사용 가능 판정과 스냅숏 읽기를 `server/org.go`에 TDD로 만든다(research R2·R5): 환경 변수 `MM_FEATUREFLAGS_ENABLEORGROLEMANAGEMENT` 거짓 값이면 없음, `ErrOrgUnavailable`이면 없음, 읽기 최대 네 번. 저장소 인터페이스와 어댑터 메서드를 `server/recognition_store.go`에 더한다.
 
 **Checkpoint**: 분류 표가 모두 통과하고 코어 표 없이도 스냅숏이 빈 값으로 나온다.
 

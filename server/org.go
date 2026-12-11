@@ -1,11 +1,62 @@
 package main
 
 import (
+	"os"
+	"strconv"
+
+	"github.com/pkg/errors"
+
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // orgUnitTypeDivision is the unit type whose scope covers the units below it.
 const orgUnitTypeDivision = "division"
+
+// orgFeatureFlagEnv is the host feature flag the plugin process inherits. The plugin's server
+// model has no EnableOrgRoleManagement field, so only the environment is readable (research R2).
+const orgFeatureFlagEnv = "MM_FEATUREFLAGS_ENABLEORGROLEMANAGEMENT"
+
+// orgFlagOff reports whether the host turned org role management off through the environment.
+func orgFlagOff() bool {
+	on, err := strconv.ParseBool(os.Getenv(orgFeatureFlagEnv))
+	return err == nil && !on
+}
+
+// readOrgSnapshot reads the team's org data for the users in at most four reads (research R5).
+// It returns nil and no error when there is no org data.
+func (p *Plugin) readOrgSnapshot(teamID string, userIDs []string) (*orgSnapshot, error) {
+	if orgFlagOff() {
+		return nil, nil
+	}
+	profiles, err := p.store.OrgProfiles(teamID, userIDs)
+	if errors.Is(err, sqlstore.ErrOrgUnavailable) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	units, err := p.store.OrgUnits(teamID)
+	if err != nil {
+		return nil, orgUnavailableIsNil(err)
+	}
+	positions, err := p.store.OrgPositions(teamID)
+	if err != nil {
+		return nil, orgUnavailableIsNil(err)
+	}
+	leaderDutyIDs, err := p.store.LeaderDutyIDs(teamID)
+	if err != nil {
+		return nil, err
+	}
+	return newOrgSnapshot(profiles, units, positions, leaderDutyIDs), nil
+}
+
+// orgUnavailableIsNil drops ErrOrgUnavailable, which leaves no org data, and keeps other errors.
+func orgUnavailableIsNil(err error) error {
+	if errors.Is(err, sqlstore.ErrOrgUnavailable) {
+		return nil
+	}
+	return err
+}
 
 // orgSnapshot is the team's org data read for one request: the profiles of the members involved,
 // the active units, the ranks of active positions and the leader duties (research R4, R5).

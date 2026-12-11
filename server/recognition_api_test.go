@@ -24,6 +24,7 @@ type memRecognitionStore struct {
 	mu       sync.Mutex
 	settings map[string]sqlstore.TeamRecognitionSettings
 	values   []*sqlstore.CompanyValue
+	org      memOrg
 }
 
 func (m *memRecognitionStore) teamValues(teamID string, includeInactive bool) []*sqlstore.CompanyValue {
