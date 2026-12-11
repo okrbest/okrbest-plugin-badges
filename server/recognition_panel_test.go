@@ -33,6 +33,10 @@ func (m *memCardStore) ListRecognitionPage(f sqlstore.RecognitionPageFilter) ([]
 			if r.SenderID != f.UserID {
 				continue
 			}
+		case sqlstore.RecognitionTabDepartment:
+			if r.Visibility != sqlstore.RecognitionPublic || !recordedInUnits(r, f.UnitIDs) {
+				continue
+			}
 		}
 		if f.Before != nil && !recognitionBefore(r, *f.Before) {
 			continue
@@ -44,6 +48,18 @@ func (m *memCardStore) ListRecognitionPage(f sqlstore.RecognitionPageFilter) ([]
 		list = list[:f.Limit]
 	}
 	return list, nil
+}
+
+// recordedInUnits reports whether a recipient row of r records a sender or recipient unit in units.
+func recordedInUnits(r *sqlstore.Recognition, units []string) bool {
+	for _, rec := range r.RecipientOrg {
+		for _, u := range units {
+			if (rec.SenderUnitID != nil && *rec.SenderUnitID == u) || (rec.RecipientUnitID != nil && *rec.RecipientUnitID == u) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // recognitionBefore reports whether r comes after c in newest-first order.
