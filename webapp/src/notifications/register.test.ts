@@ -60,6 +60,9 @@ describe('notification settings registration', () => {
                 settings: [{
                     type: 'radio',
                     name: 'notify_weekly_test',
+
+                    // The host names the radio group with the title, or with the raw name without one.
+                    title: '주간 요약',
                     helpText: '매주 월요일 받은 칭찬을 모아 보내요.',
                     default: 'on',
                     options: [
