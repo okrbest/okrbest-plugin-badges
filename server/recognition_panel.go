@@ -129,7 +129,19 @@ func (p *Plugin) recognitionPage(teamID, tab, userID, cursor string) (*recogniti
 	}
 	viewer := &panelViewer{p: p, base: cardViewer{user: u, activeTeamMember: p.isActiveTeamMember(teamID, userID)}, channels: map[string]bool{}}
 	filter := sqlstore.RecognitionPageFilter{TeamID: teamID, Tab: tab}
-	if tab != sqlstore.RecognitionTabAll {
+	switch tab {
+	case sqlstore.RecognitionTabAll:
+	case sqlstore.RecognitionTabDepartment:
+		scope, err := p.viewerUnitScope(teamID, userID)
+		if err != nil {
+			return nil, err
+		}
+		if len(scope) == 0 {
+			// No unit or no org data: the tab is hidden and its list is empty (spec FR-017).
+			return &recognitionPageResponse{Items: []recognitionPanelItem{}}, nil
+		}
+		filter.UnitIDs = scope
+	default:
 		filter.UserID = userID
 	}
 	read := func(before *sqlstore.RecognitionCursor, limit int) ([]*sqlstore.Recognition, error) {

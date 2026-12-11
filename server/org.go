@@ -50,6 +50,32 @@ func (p *Plugin) readOrgSnapshot(teamID string, userIDs []string) (*orgSnapshot,
 	return newOrgSnapshot(profiles, units, positions, leaderDutyIDs), nil
 }
 
+// viewerOrg reads the member's profile and the team's units in two reads. It returns nil and no
+// error when there is no org data.
+func (p *Plugin) viewerOrg(teamID, userID string) (*orgSnapshot, error) {
+	if orgFlagOff() {
+		return nil, nil
+	}
+	profiles, err := p.store.OrgProfiles(teamID, []string{userID})
+	if err != nil {
+		return nil, orgUnavailableIsNil(err)
+	}
+	units, err := p.store.OrgUnits(teamID)
+	if err != nil {
+		return nil, orgUnavailableIsNil(err)
+	}
+	return newOrgSnapshot(profiles, units, nil, nil), nil
+}
+
+// viewerUnitScope returns the units the member's department tab covers, or none (research R4).
+func (p *Plugin) viewerUnitScope(teamID, userID string) ([]string, error) {
+	org, err := p.viewerOrg(teamID, userID)
+	if err != nil || org == nil {
+		return nil, err
+	}
+	return org.scope(userID), nil
+}
+
 // recipientOrgRecords classifies every recipient against the sender. A failed org read is logged
 // and leaves every recipient unknown: the recognition is still sent (spec FR-012).
 func (p *Plugin) recipientOrgRecords(teamID, senderID string, recipientIDs []string) map[string]sqlstore.RecipientOrg {

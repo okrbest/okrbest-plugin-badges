@@ -21,7 +21,8 @@ func (p *Plugin) listRecognitionPanel(w http.ResponseWriter, r *http.Request, us
 	teamID, tab := q.Get("team_id"), q.Get("tab")
 	switch {
 	case !model.IsValidId(teamID),
-		tab != sqlstore.RecognitionTabAll && tab != sqlstore.RecognitionTabReceived && tab != sqlstore.RecognitionTabSent:
+		tab != sqlstore.RecognitionTabAll && tab != sqlstore.RecognitionTabReceived && tab != sqlstore.RecognitionTabSent &&
+			tab != sqlstore.RecognitionTabDepartment:
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
 		return
 	}
