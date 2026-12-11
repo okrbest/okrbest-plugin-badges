@@ -86,7 +86,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 
 **Independent Test**: 받은 사람·받지 않은 사람·끈 사람이 있는 팀에서 일을 돌려 DM 대상과 내용을 본다.
 
-- [ ] T008 [US2] 개인 요약 일을 TDD로 만들고 `notificationJobs`에 `weekly_summary`로 등록한다(`server/weekly_summary.go`, [contracts/messages.md](contracts/messages.md) "개인 주간 요약 DM", research R7·R8, FR-007~FR-011).
+- [X] T008 [US2] 개인 요약 일을 TDD로 만들고 `notificationJobs`에 `weekly_summary`로 등록한다(`server/weekly_summary.go`, [contracts/messages.md](contracts/messages.md) "개인 주간 요약 DM", research R7·R8, FR-007~FR-011).
   - 일정 `WhenEnabled{Weekly{Monday, 9, 0, SameDay: true}, 개인 요약 켜짐}`
   - 지난주 범위(팀 시각), 받은 사람마다 `sendPeriodicNotification`, `Build`에서 받는 사람 언어로 문구
   - 한 사람 실패는 모아서 끝에 오류. 이미 판정한 사람은 관문이 건너뜀
