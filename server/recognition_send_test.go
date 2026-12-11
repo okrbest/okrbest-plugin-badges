@@ -992,6 +992,40 @@ func TestEverySendPathRecordsTheRelation(t *testing.T) {
 	})
 }
 
+// Without org data — no host tables, or the host flag off — sending, the settings, the unit lookup
+// and the department tab all keep working (US4, SC-004).
+func TestEverythingWorksWithoutOrgData(t *testing.T) {
+	for name, setup := range map[string]func(t *testing.T, env *sendEnv){
+		"no host tables": func(*testing.T, *sendEnv) {},
+		"host flag off": func(t *testing.T, env *sendEnv) {
+			t.Setenv(orgFeatureFlagEnv, "false")
+			env.mem.org = sendOrg()
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env, f, req := publicSendEnv(t)
+			setup(t, env)
+
+			require.Nil(t, env.p.sendRecognition(req))
+			r := f.store.only(t)
+			require.Equal(t, sqlstore.RecipientOrg{Relation: sqlstore.RelationUnknown}, r.RecipientOrg[sdJunho])
+
+			body := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrAdmin, nil))
+			require.Equal(t, map[string]any{"available": false, "duties": []any{}}, body["org"])
+			require.Equal(t, []any{}, body["leader_duty_ids"])
+			rec := env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrAdmin, map[string]any{"timezone": "UTC"})
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+			rec = env.do(http.MethodGet, "/org/me?team_id="+rrTeam, rrMember, nil)
+			require.JSONEq(t, `{"available": false, "unit": null}`, rec.Body.String())
+
+			rec = env.do(http.MethodGet, panelPath(rrTeam, "department", ""), rrMember, nil)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.JSONEq(t, `{"items": [], "next_cursor": ""}`, rec.Body.String())
+		})
+	}
+}
+
 func TestSendWithoutOrgDataRecordsUnknown(t *testing.T) {
 	env, f, req := publicSendEnv(t)
 
