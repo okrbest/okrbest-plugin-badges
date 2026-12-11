@@ -239,6 +239,53 @@ func TestLeaderDutiesAreSavedWithTheSettings(t *testing.T) {
 	require.Equal(t, []string{"d9"}, other, "another team keeps its own")
 }
 
+type recipientRecord struct {
+	UserID          string  `db:"user_id"`
+	Relation        string  `db:"relation"`
+	SameUnit        *bool   `db:"same_unit"`
+	SenderUnitID    *string `db:"sender_unit_id"`
+	RecipientUnitID *string `db:"recipient_unit_id"`
+}
+
+func recipientRecords(t *testing.T, s *SQLStore, recognitionID string) map[string]recipientRecord {
+	t.Helper()
+	rows := []recipientRecord{}
+	require.NoError(t, s.db.Select(&rows,
+		`SELECT user_id, relation, same_unit, sender_unit_id, recipient_unit_id
+		 FROM rr_recognition_recipients WHERE recognition_id = $1`, recognitionID))
+	out := map[string]recipientRecord{}
+	for _, r := range rows {
+		out[r.UserID] = r
+	}
+	return out
+}
+
+func TestCreateRecognitionStoresRecipientOrg(t *testing.T) {
+	s := newTestStore(t)
+	yes := true
+	dev, ops := "dev", "ops"
+
+	r := newRecognition("team1")
+	r.RecipientOrg = map[string]RecipientOrg{
+		"u1": {Relation: RelationDown, SameUnit: &yes, SenderUnitID: &dev, RecipientUnitID: &dev},
+		"u2": {Relation: RelationPeer, SenderUnitID: &dev},
+	}
+	require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2", "u3"}, nil))
+
+	rows := recipientRecords(t, s, r.ID)
+	require.Equal(t, recipientRecord{UserID: "u1", Relation: "down", SameUnit: &yes, SenderUnitID: &dev, RecipientUnitID: &dev}, rows["u1"])
+	require.Equal(t, recipientRecord{UserID: "u2", Relation: "peer", SenderUnitID: &dev}, rows["u2"])
+	require.Equal(t, recipientRecord{UserID: "u3", Relation: "unknown"}, rows["u3"], "a recipient without a record is unknown")
+
+	value := addValue(t, s, "team1", "Ownership")
+	require.NoError(t, s.UpdateRecognitionContent(r.ID, "edited message", []string{value.ID}))
+	require.Equal(t, rows, recipientRecords(t, s, r.ID), "editing keeps the records (FR-011)")
+
+	bad := newRecognition("team1")
+	bad.RecipientOrg = map[string]RecipientOrg{"u1": {Relation: "sideways", RecipientUnitID: &ops}}
+	require.Error(t, s.CreateRecognition(bad, []string{"u1"}, nil))
+}
+
 func TestOrgAdapterMigrationDownAndUp(t *testing.T) {
 	s := newTestStore(t)
 
