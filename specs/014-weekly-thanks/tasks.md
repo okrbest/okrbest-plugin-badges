@@ -36,7 +36,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree(`.worktrees/014-weekly-thanks`)를 준비하고 `.specify/feature.json`이 `specs/014-weekly-thanks`를 가리키게 한다. 기준선(`make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/014-weekly-thanks/verification.md`를 시작한다. 테스트 DB 컨테이너 이름은 `badges-test-pg-014`다.
+- [X] T001 worktree(`.worktrees/014-weekly-thanks`)를 준비하고 `.specify/feature.json`이 `specs/014-weekly-thanks`를 가리키게 한다. 기준선(`make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/014-weekly-thanks/verification.md`를 시작한다. 테스트 DB 컨테이너 이름은 `badges-test-pg-014`다.
 
 ---
 
