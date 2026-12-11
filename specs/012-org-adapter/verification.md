@@ -164,3 +164,5 @@
 ## T025 마무리
 
 - 사용자 승인(2026-12-11)으로 `012-org-adapter`를 push하고 PR #15를 열었다(base `master` `caa37b3`, 그 위 선형 커밋, rebase merge 예정).
+- PR #15의 CI(`Workflow wiring`, `checks`)가 통과했다.
+- 사용자 승인(2026-12-11)으로 PR #15를 rebase merge하고, 병합 뒤 worktree·로컬 브랜치·테스트 DB 컨테이너(`badges-test-pg-012`)를 정리한다. T013·T014 커밋은 합치지 않고 그대로 둔다.
