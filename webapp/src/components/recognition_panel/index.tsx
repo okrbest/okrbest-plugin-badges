@@ -51,9 +51,9 @@ function LiveItem({item, currentUserId, siteURL, remove}: LiveItemProps) {
 }
 
 // useHasUnit tells whether the viewer has a unit in the team, which shows the my team tab. It is
-// false until the lookup answers, when the host turned org management off, and when it fails
-// (specs/012-org-adapter/research.md R10).
-function useHasUnit(teamId: string, orgEnabled: boolean): boolean {
+// undefined until the lookup answers, and false when the host turned org management off or the
+// lookup fails (specs/012-org-adapter/research.md R10).
+function useHasUnit(teamId: string, orgEnabled: boolean): boolean | undefined {
     const [answer, setAnswer] = useState<{teamId: string; hasUnit: boolean} | null>(null);
     useEffect(() => {
         if (!orgEnabled || !teamId) {
@@ -68,7 +68,10 @@ function useHasUnit(teamId: string, orgEnabled: boolean): boolean {
             current = false;
         };
     }, [teamId, orgEnabled]);
-    return orgEnabled && answer?.teamId === teamId && answer.hasUnit;
+    if (!orgEnabled) {
+        return false;
+    }
+    return answer?.teamId === teamId ? answer.hasUnit : undefined;
 }
 
 // RecognitionPanel is the right-hand sidebar the plugin registers. The badges tab shows the
@@ -79,11 +82,15 @@ const RecognitionPanel: React.FC = () => {
     const currentUserId = useSelector(getCurrentUserId);
     const config = useSelector(getConfig) as Record<string, string | undefined> | undefined;
     const siteURL = config?.SiteURL || '';
-    const showDepartment = useHasUnit(teamId, config?.FeatureFlagEnableOrgRoleManagement !== 'false');
+    const hasUnit = useHasUnit(teamId, config?.FeatureFlagEnableOrgRoleManagement !== 'false');
     const dispatch = useDispatch();
 
-    // A hidden my team tab gives way to the all tab.
-    const leaveDepartment = tab === 'department' && !showDepartment;
+    // The tab is hidden until the lookup answers, except when it is the chosen tab: reopening the
+    // panel or moving to another team keeps it until the answer says no, and then the all tab
+    // takes over. Its list waits for the answer.
+    const departmentPending = tab === 'department' && hasUnit === undefined;
+    const showDepartment = hasUnit === true || departmentPending;
+    const leaveDepartment = tab === 'department' && hasUnit === false;
     useEffect(() => {
         if (leaveDepartment) {
             dispatch(selectPanelTab('all'));
@@ -104,7 +111,8 @@ const RecognitionPanel: React.FC = () => {
                 onSelect={onSelect}
                 onCompose={compose}
             >
-                {tab === 'badges' ? <BadgeScreen/> : (
+                {tab === 'badges' && <BadgeScreen/>}
+                {tab !== 'badges' && !departmentPending && !leaveDepartment && (
                     <RecognitionList
                         client={client}
                         teamId={teamId}
