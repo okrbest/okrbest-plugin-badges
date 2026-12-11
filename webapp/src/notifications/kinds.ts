@@ -10,5 +10,11 @@ export type NotificationKind = {
     helpText: MessageDescriptor;
 };
 
-// 013 ships no kinds; 014 adds the first.
-export const NOTIFICATION_KINDS: NotificationKind[] = [];
+// Only personal notifications are listed. Channel posts such as the weekly thanks time are not.
+export const NOTIFICATION_KINDS: NotificationKind[] = [
+    {
+        id: 'weekly_summary',
+        title: {id: 'rr.notify.weekly_summary.title', defaultMessage: 'Weekly summary'},
+        helpText: {id: 'rr.notify.weekly_summary.help', defaultMessage: "Get last week's recognition as a DM on Monday morning."},
+    },
+];

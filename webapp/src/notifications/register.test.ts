@@ -23,8 +23,16 @@ function registryWithSettings() {
 }
 
 describe('notification settings registration', () => {
-    test('ships no kinds yet', () => {
-        expect(NOTIFICATION_KINDS).toEqual([]);
+    // Only personal notifications are listed; the thanks time posts in a channel (014).
+    test('ships the weekly summary as the one kind', () => {
+        const registry = registryWithSettings();
+        registerNotificationSettings(registry, NOTIFICATION_KINDS, ({id}) => id, 'http://site/icon.png');
+
+        const sections = registry.registerUserSettings.mock.calls[0][0].sections;
+        expect(sections).toHaveLength(1);
+        expect(sections[0].title).toBe('rr.notify.weekly_summary.title');
+        expect(sections[0].settings[0].name).toBe('notify_weekly_summary');
+        expect(sections[0].settings[0].helpText).toBe('rr.notify.weekly_summary.help');
     });
 
     test('registers nothing when there are no kinds, so the section stays hidden', () => {

@@ -92,7 +92,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
   - 한 사람 실패는 모아서 끝에 오류. 이미 판정한 사람은 관문이 건너뜀
   - 서버 문구 `badges.server.rr.summary.*`를 `server/i18n/{ko,en}.json`에 더한다
   - 테스트 `server/weekly_summary_test.go`: 받은 사람만 DM(SC-004), 끈 사람 `skipped_off`, 5건 초과 시 `more`, 5건 이하 `all`, 함께 칭찬 "외 N명", 비공개 감사 메시지 포함, 첫 줄 80자 자르기, 지워진 보낸 사람, 가치 없음, 한 사람 실패에도 다른 사람 발송, 팀에서 꺼짐이면 대상 0
-- [ ] T009 [P] [US2] 웹앱 개인 설정 칸에 `weekly_summary`를 TDD로 더한다(`webapp/src/notifications/kinds.ts`, [contracts/ui.md](contracts/ui.md) "설정 창"). 문구 `rr.notify.weekly_summary.*`를 `webapp/i18n/{ko,en}.json`에 더한다. 테스트 `webapp/src/notifications/register.test.ts`: 운영 목록으로 `notify_weekly_summary` 섹션 하나가 등록된다.
+- [X] T009 [P] [US2] 웹앱 개인 설정 칸에 `weekly_summary`를 TDD로 더한다(`webapp/src/notifications/kinds.ts`, [contracts/ui.md](contracts/ui.md) "설정 창"). 문구 `rr.notify.weekly_summary.*`를 `webapp/i18n/{ko,en}.json`에 더한다. 테스트 `webapp/src/notifications/register.test.ts`: 운영 목록으로 `notify_weekly_summary` 섹션 하나가 등록된다.
 
 **Checkpoint**: US2 독립 검증 가능.
 
