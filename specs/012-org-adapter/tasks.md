@@ -36,7 +36,7 @@ description: "012 조직 어댑터 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree(`.worktrees/012-org-adapter`)를 준비하고 기준선(`make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/012-org-adapter/verification.md`를 시작한다. 테스트 DB 컨테이너 이름은 `badges-test-pg-012`다.
+- [X] T001 worktree(`.worktrees/012-org-adapter`)를 준비하고 기준선(`make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/012-org-adapter/verification.md`를 시작한다. 테스트 DB 컨테이너 이름은 `badges-test-pg-012`다.
 
 ---
 
