@@ -55,6 +55,16 @@ const (
 // an active member of the team, the kind turned on, not yet decided for the period, and under
 // today's cap (FR-001 to FR-008, research R1). Event notifications do not use it (FR-017).
 func (p *Plugin) sendPeriodicNotification(n PeriodicNotification) (NotificationResult, error) {
+	key := sqlstore.NotificationKey{TeamID: n.TeamID, UserID: n.UserID, Kind: n.Kind, PeriodKey: n.PeriodKey}
+	// A rerun of a period skips decided people before any read (ClaimNotification checks again under the lock).
+	decided, err := p.store.NotificationDecided(key)
+	if err != nil {
+		return "", err
+	}
+	if decided {
+		return NotificationDuplicate, nil
+	}
+
 	user, appErr := p.API.GetUser(n.UserID)
 	if appErr != nil {
 		if appErr.StatusCode == http.StatusNotFound {
@@ -89,7 +99,6 @@ func (p *Plugin) sendPeriodicNotification(n PeriodicNotification) (NotificationR
 	now := notificationNow()
 	dayStart, dayEnd := localDayBounds(now.In(loc))
 
-	key := sqlstore.NotificationKey{TeamID: n.TeamID, UserID: n.UserID, Kind: n.Kind, PeriodKey: n.PeriodKey}
 	claimed, err := p.store.ClaimNotification(sqlstore.NotificationClaim{
 		Key:      key,
 		Off:      off,

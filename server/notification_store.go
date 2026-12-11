@@ -6,12 +6,17 @@ import (
 
 // NotificationStore holds the records of scheduled notifications (013).
 type NotificationStore interface {
+	NotificationDecided(key sqlstore.NotificationKey) (bool, error)
 	ClaimNotification(c sqlstore.NotificationClaim) (sqlstore.ClaimResult, error)
 	MarkNotificationSent(key sqlstore.NotificationKey, now int64) error
 	DeleteNotificationClaim(key sqlstore.NotificationKey) error
 	NotificationRunFinished(kind, teamID, periodKey string) (bool, error)
 	FinishNotificationRun(kind, teamID, periodKey string, now int64) error
 	DeleteNotificationRecordsBefore(cutoff int64) error
+}
+
+func (s *sqlStoreAdapter) NotificationDecided(key sqlstore.NotificationKey) (bool, error) {
+	return s.sql.NotificationDecided(key)
 }
 
 func (s *sqlStoreAdapter) ClaimNotification(c sqlstore.NotificationClaim) (sqlstore.ClaimResult, error) {
