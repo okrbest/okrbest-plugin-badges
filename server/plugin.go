@@ -88,5 +88,16 @@ func (p *Plugin) OnActivate() error {
 	p.store = NewSQLStoreAdapter(sqlStore, p.API)
 	p.initializeAPI()
 
+	// Scheduled notifications (013).
+	if err := p.startNotificationRunner(notificationJobs); err != nil {
+		return errors.Wrap(err, "invalid scheduled notification kinds")
+	}
+
 	return p.registerCommands()
+}
+
+// OnDeactivate stops the scheduled notification runner (013).
+func (p *Plugin) OnDeactivate() error {
+	p.stopNotificationRunner()
+	return nil
 }

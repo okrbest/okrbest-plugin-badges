@@ -2,11 +2,58 @@ package main
 
 import (
 	"fmt"
+	"sync"
 	"time"
+
+	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
 )
 
 // notificationRetention is how long notification records and runs are kept (research R9).
 const notificationRetention = 120 * 24 * time.Hour
+
+// notificationRunnerInterval is how often the runner wakes up, on the clock's 5-minute marks, so that
+// a notification goes out within 10 minutes of its team time (SC-004, research R4).
+const notificationRunnerInterval = 5 * time.Minute
+
+// notificationRunner holds the scheduled job of this plugin instance. The plugin has one instance
+// per server; the cluster job makes only one server run a cycle at a time (FR-011).
+var notificationRunner struct {
+	sync.Mutex
+	job *cluster.Job
+}
+
+// startNotificationRunner checks the kinds and schedules the cycle. A malformed kind fails the
+// activation. A scheduling failure is logged and leaves the rest of the plugin working (FR-018).
+func (p *Plugin) startNotificationRunner(jobs []NotificationJob) error {
+	if err := validateNotificationJobs(jobs); err != nil {
+		return err
+	}
+	job, err := cluster.Schedule(p.API, "rr_notification_runner",
+		cluster.MakeWaitForRoundedInterval(notificationRunnerInterval),
+		func() { p.runNotificationCycle(jobs, notificationNow()) })
+	if err != nil {
+		p.API.LogError("Failed to schedule notifications; scheduled notifications are off until the next activation", "error", err.Error())
+		return nil
+	}
+
+	notificationRunner.Lock()
+	defer notificationRunner.Unlock()
+	if notificationRunner.job != nil {
+		_ = notificationRunner.job.Close()
+	}
+	notificationRunner.job = job
+	return nil
+}
+
+// stopNotificationRunner stops the scheduled job, waiting for a running cycle to end.
+func (p *Plugin) stopNotificationRunner() {
+	notificationRunner.Lock()
+	defer notificationRunner.Unlock()
+	if notificationRunner.job != nil {
+		_ = notificationRunner.job.Close()
+		notificationRunner.job = nil
+	}
+}
 
 // runNotificationCycle runs every job in every team where its period is due and not yet finished,
 // then deletes old records (FR-009 to FR-013, research R4). An error or panic in one team or job
