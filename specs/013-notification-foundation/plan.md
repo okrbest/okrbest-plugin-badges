@@ -8,7 +8,7 @@
 
 014~016이 정기 알림 DM을 더하기 전에 공통 장치 세 가지를 만든다.
 
-- **발송 관문:** 정기 알림 DM은 모두 `sendPeriodicNotification`을 지난다. 판정 순서는 대상 확인, 개인 설정, 중복, 하루 2건 상한이다. 결과는 새 표 `rr_notification_log`에 남긴다. 받는 사람 단위 DB 잠금으로 여러 팀·여러 서버에서도 상한과 중복을 지킨다(research R1, R2).
+- **발송 관문:** 정기 알림 DM은 모두 `sendPeriodicNotification`을 지난다. 판정 순서는 이미 판정한 회차 건너뛰기, 대상 확인, 개인 설정 읽기, 그리고 잠금 안에서 중복·끔·하루 2건 상한이다([contracts/notification.md](contracts/notification.md) "발송 관문"). 결과는 새 표 `rr_notification_log`에 남긴다. 받는 사람 단위 DB 잠금으로 여러 팀·여러 서버에서도 상한과 중복을 지킨다(research R1, R2).
 - **정기 실행기:** `pluginapi/cluster.Schedule`로 5분마다 한 서버에서 깨어난다. 등록된 일마다 팀 시간대로 회차와 때를 판정하고, 끝낸 회차는 `rr_notification_runs`에 표시한다(research R4, R5).
 - **개인 알림 설정:** 종류가 있을 때만 호스트 `registerUserSettings`로 "칭찬" 칸을 등록한다. 서버는 호스트 환경설정(`pp_com.okrbest.badges`, `notify_<kind>`)을 읽는다(research R3, R7).
 
