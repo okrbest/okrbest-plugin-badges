@@ -165,6 +165,16 @@
         line-height: 22px;
     }
 
+    // A legend drops the host's legend rule (border, color, full width). It is not a flex item of
+    // its fieldset, so it carries the field's gap as a margin.
+    &__field > legend {
+        width: auto;
+        margin-bottom: var(--okr-space-2, 8px);
+        padding: 0;
+        border: 0;
+        color: inherit;
+    }
+
     &__help,
     &__caption {
         margin: 0;
