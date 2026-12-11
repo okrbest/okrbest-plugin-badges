@@ -40,14 +40,18 @@ beforeEach(() => {
     mockGetOrgMe.mockResolvedValue(noUnit);
 });
 
-function mountPanel(config: Record<string, string> = {SiteURL: 'http://site'}) {
+function newStore(config: Record<string, string>) {
     const initial = {...entities, general: {config}};
-    const store = createStore(combineReducers({
+    return createStore(combineReducers({
         [`plugins-${pluginId}`]: Reducer,
         entities: (s = initial, action: {type: string; teamId?: string}) => (
             action.type === 'TEST_SWITCH_TEAM' ? {...s, teams: {currentTeamId: action.teamId as string}} : s
         ),
     }));
+}
+
+// A store passed in stands for the panel opening again: the tab lives in the store.
+function mountPanel(config: Record<string, string> = {SiteURL: 'http://site'}, store = newStore(config)) {
     const ui = mountUI(
         <Provider store={store}>
             <RecognitionPanel/>
@@ -147,6 +151,41 @@ describe('recognition panel department tab', () => {
         expect(mockGetOrgMe).toHaveBeenLastCalledWith('team2');
         expect(tabNames(ui)).not.toContain('우리 부서');
         expect(ui.selected()).toBe('전체');
+        ui.unmount();
+    });
+
+    // The lookup answers again on every mount; until it does, the chosen tab stays (review T020).
+    test('reopening the panel keeps my team while the lookup is pending', async () => {
+        mockGetOrgMe.mockResolvedValue(devUnit);
+        const first = mountPanel();
+        await act(async () => undefined);
+        act(() => first.buttonNamed('우리 부서')?.click());
+        first.unmount();
+
+        let answer: (me: typeof devUnit) => void = () => undefined;
+        mockGetOrgMe.mockReturnValue(new Promise((resolve) => {
+            answer = resolve;
+        }));
+        const again = mountPanel(undefined, first.store);
+        expect(again.selected()).toBe('우리 부서');
+        expect(again.container.querySelector('.RecognitionList')).toBeNull();
+        await act(async () => answer(devUnit));
+        expect(again.selected()).toBe('우리 부서');
+        expect(again.container.querySelector('.RecognitionList')).not.toBeNull();
+        again.unmount();
+    });
+
+    test('moving to a team where the viewer also has a unit keeps my team', async () => {
+        mockGetOrgMe.mockResolvedValue(devUnit);
+        const ui = mountPanel();
+        await act(async () => undefined);
+        act(() => ui.buttonNamed('우리 부서')?.click());
+        act(() => {
+            ui.store.dispatch({type: 'TEST_SWITCH_TEAM', teamId: 'team2'});
+        });
+        await act(async () => undefined);
+        expect(mockGetOrgMe).toHaveBeenLastCalledWith('team2');
+        expect(ui.selected()).toBe('우리 부서');
         ui.unmount();
     });
 });
