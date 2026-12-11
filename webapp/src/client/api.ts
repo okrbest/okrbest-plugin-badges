@@ -13,6 +13,7 @@ import type {
     CompanyValueList,
     CompanyValuePatch,
     NewCompanyValue,
+    OrgMe,
     RecognitionCardState,
     RecognitionErrorBody,
     RecognitionPage,
@@ -122,6 +123,10 @@ export default class Client {
             url += `&cursor=${encodeURIComponent(cursor)}`;
         }
         return this.doJSON('get', url);
+    }
+
+    getOrgMe(teamID: string): Promise<OrgMe> {
+        return this.doJSON('get', `${this.url}/org/me?team_id=${encodeURIComponent(teamID)}`);
     }
 
     private recognitionURL(id: string) {
