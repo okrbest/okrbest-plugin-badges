@@ -200,6 +200,28 @@
         color: rgba(var(--center-channel-color-rgb), 0.72);
     }
 
+    // Weekly thanks time: day, start and end side by side, wrapping on narrow screens
+    // (specs/014-weekly-thanks/contracts/ui.md).
+    &__timeRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--okr-space-3, 12px);
+    }
+
+    &__timeField {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+        min-width: 128px;
+    }
+
+    &__timeLabel {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 20px;
+    }
+
     &__checks {
         max-height: 240px;
         margin: 0;

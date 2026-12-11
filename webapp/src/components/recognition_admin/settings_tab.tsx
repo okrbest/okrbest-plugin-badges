@@ -5,11 +5,13 @@ import {FormattedDate, FormattedMessage, FormattedTime, useIntl} from 'react-int
 
 import {Client4} from 'mattermost-redux/client';
 
-import type {OrgDuty, RecognitionChannel, TeamRecognitionSettings} from 'types/recognition';
+import type {OrgDuty, RecognitionChannel, TeamRecognitionSettings, WeeklySettings} from 'types/recognition';
 
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
+import {WeeklyFields, WeeklyValues, weeklyIds} from './weekly_fields';
+import type {WeeklyField} from './weekly_fields';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -22,6 +24,7 @@ type FieldErrors = {
     channel?: string;
     timezone?: string;
     leader?: string;
+    thanks?: string;
 };
 
 // LeaderField is the leader roles field (specs/012-org-adapter/contracts/ui.md "리더 직책").
@@ -126,6 +129,9 @@ type FormProps = {
 
     // leader is the leader roles field; without it the field is not shown.
     leader?: LeaderField;
+
+    // weekly is the weekly thanks time and summary; without it, as with an older server, they are not shown.
+    weekly?: WeeklyField;
 };
 
 const ids = {
@@ -228,6 +234,7 @@ export const SettingsForm = (props: FormProps) => {
                     />
                 </p>
                 {props.leader && <LeaderRoles leader={props.leader}/>}
+                {props.weekly && <WeeklyValues value={props.weekly.value}/>}
             </>
         );
     }
@@ -402,6 +409,13 @@ export const SettingsForm = (props: FormProps) => {
                 </div>
             )}
 
+            {props.weekly && (
+                <WeeklyFields
+                    weekly={props.weekly}
+                    error={props.fieldErrors.thanks}
+                />
+            )}
+
             {props.lastChanged && (
                 <p className='RecognitionAdmin__caption'>
                     <FormattedMessage
@@ -470,6 +484,19 @@ function displayName(user: {username: string; nickname?: string; first_name?: st
     return user.nickname || full || user.username;
 }
 
+// savedWeekly reads the weekly settings from the server's answer; an older server has none.
+function savedWeekly(settings: TeamRecognitionSettings): WeeklySettings | null {
+    if (!settings.thanks_time || !settings.weekly_summary) {
+        return null;
+    }
+    return {thanks_time: settings.thanks_time, weekly_summary: settings.weekly_summary};
+}
+
+const sameWeekly = (a: WeeklySettings, b: WeeklySettings) =>
+    a.thanks_time.enabled === b.thanks_time.enabled && a.thanks_time.weekday === b.thanks_time.weekday &&
+    a.thanks_time.start_minute === b.thanks_time.start_minute && a.thanks_time.end_minute === b.thanks_time.end_minute &&
+    a.weekly_summary.enabled === b.weekly_summary.enabled;
+
 function channelChoice(channel: RecognitionChannel | null): ChannelChoice | null {
     if (!channel) {
         return null;
@@ -479,7 +506,9 @@ function channelChoice(channel: RecognitionChannel | null): ChannelChoice | null
 
 // SettingsTab loads channel and user names and saves the team's recognition settings.
 const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
+    const intl = useIntl();
     const [channel, setChannel] = useState<ChannelChoice | null>(() => channelChoice(settings.recognition_channel));
+    const [weekly, setWeekly] = useState<WeeklySettings | null>(() => savedWeekly(settings));
     const [timezone, setTimezone] = useState(settings.timezone);
     const [leaders, setLeaders] = useState<string[]>(() => settings.leader_duty_ids ?? []);
     const org = settings.org ?? {available: false, duties: []};
@@ -509,7 +538,8 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     }, [settings.updated_by]);
 
     const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
-        (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? []));
+        (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
+        (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!));
 
     const edited = () => {
         setSaveState('idle');
@@ -536,6 +566,11 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     };
 
     const onSave = async () => {
+        if (weekly && weekly.thanks_time.end_minute <= weekly.thanks_time.start_minute) {
+            setFieldErrors({thanks: intl.formatMessage({id: 'rr.settings.thanks.order_error', defaultMessage: 'The end time must be after the start time.'})});
+            focusLater(weeklyIds.end);
+            return;
+        }
         setSaveState('saving');
         setFieldErrors({});
         try {
@@ -543,10 +578,12 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 recognition_channel_id: channel?.id ?? null,
                 timezone,
                 ...(editLeaders ? {leader_duty_ids: leaders} : {}),
+                ...(weekly ?? {}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
             setLeaders(next.leader_duty_ids ?? []);
+            setWeekly(savedWeekly(next));
             setSaveState('saved');
             onSaved(next);
         } catch (err) {
@@ -562,6 +599,10 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 setFieldErrors({leader: err.body.message});
                 setSaveState('idle');
                 focusLater(ids.leaderFirst);
+            } else if (err instanceof RecognitionApiError && err.body.field === 'thanks_time') {
+                setFieldErrors({thanks: err.body.message});
+                setSaveState('idle');
+                focusLater(weeklyIds.end);
             } else {
                 setSaveState('error');
             }
@@ -596,6 +637,14 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 chosen: leaders,
                 onToggle: (id) => {
                     setLeaders((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
+                    edited();
+                },
+            } : undefined}
+            weekly={weekly ? {
+                value: weekly,
+                noChannel: !channel,
+                onChange: (next) => {
+                    setWeekly(next);
                     edited();
                 },
             } : undefined}
