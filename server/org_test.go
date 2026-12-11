@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -118,6 +119,141 @@ func TestClassifyRecordsUnits(t *testing.T) {
 		org.classify("a", "c"))
 	require.Equal(t, sqlstore.RecipientOrg{Relation: sqlstore.RelationPeer, SenderUnitID: &dev},
 		org.classify("a", "d"), "same unit is unknown when one side has no unit")
+}
+
+// memOrg is the host org data of a test store. With available false the host has no org tables.
+type memOrg struct {
+	available    bool
+	profiles     []sqlstore.OrgProfile
+	units        []sqlstore.OrgUnit
+	positions    []sqlstore.OrgPosition
+	leaderDuties map[string][]string
+	readErr      error
+	reads        int
+}
+
+func (m *memRecognitionStore) OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.org.reads++
+	if m.org.readErr != nil {
+		return nil, m.org.readErr
+	}
+	if !m.org.available {
+		return nil, sqlstore.ErrOrgUnavailable
+	}
+	out := []sqlstore.OrgProfile{}
+	for _, p := range m.org.profiles {
+		for _, id := range userIDs {
+			if p.UserID == id {
+				out = append(out, p)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (m *memRecognitionStore) OrgUnits(teamID string) ([]sqlstore.OrgUnit, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.org.reads++
+	if !m.org.available {
+		return nil, sqlstore.ErrOrgUnavailable
+	}
+	return append([]sqlstore.OrgUnit{}, m.org.units...), nil
+}
+
+func (m *memRecognitionStore) OrgPositions(teamID string) ([]sqlstore.OrgPosition, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.org.reads++
+	if !m.org.available {
+		return nil, sqlstore.ErrOrgUnavailable
+	}
+	return append([]sqlstore.OrgPosition{}, m.org.positions...), nil
+}
+
+func (m *memRecognitionStore) LeaderDutyIDs(teamID string) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.org.reads++
+	return append([]string{}, m.org.leaderDuties[teamID]...), nil
+}
+
+func (m *memRecognitionStore) SaveTeamRecognitionSettingsWithLeaders(s *sqlstore.TeamRecognitionSettings, dutyIDs *[]string) error {
+	if err := m.SaveTeamRecognitionSettings(s); err != nil {
+		return err
+	}
+	if dutyIDs != nil {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		if m.org.leaderDuties == nil {
+			m.org.leaderDuties = map[string][]string{}
+		}
+		m.org.leaderDuties[s.TeamID] = append([]string{}, *dutyIDs...)
+	}
+	return nil
+}
+
+func newOrgTestPlugin(org memOrg) (*Plugin, *memRecognitionStore) {
+	mem := &memRecognitionStore{settings: map[string]sqlstore.TeamRecognitionSettings{}, org: org}
+	return &Plugin{store: mem}, mem
+}
+
+func TestReadOrgSnapshot(t *testing.T) {
+	org := memOrg{
+		available:    true,
+		profiles:     []sqlstore.OrgProfile{member("a", "dev", "senior", "lead"), member("b", "dev", "junior", "")},
+		units:        []sqlstore.OrgUnit{{ID: "dev", Type: "team"}},
+		positions:    []sqlstore.OrgPosition{{ID: "senior", Rank: 1, Kind: "position"}, {ID: "junior", Rank: 2, Kind: "position"}, {ID: "lead", Kind: "duty"}},
+		leaderDuties: map[string][]string{"t1": {"lead"}},
+	}
+
+	t.Run("reads four times", func(t *testing.T) {
+		p, mem := newOrgTestPlugin(org)
+		snap, err := p.readOrgSnapshot("t1", []string{"a", "b"})
+		require.NoError(t, err)
+		require.NotNil(t, snap)
+		require.Equal(t, sqlstore.RelationDown, snap.classify("a", "b").Relation)
+		require.Equal(t, 4, mem.org.reads)
+	})
+
+	t.Run("no org tables stops after the first read", func(t *testing.T) {
+		p, mem := newOrgTestPlugin(memOrg{})
+		snap, err := p.readOrgSnapshot("t1", []string{"a"})
+		require.NoError(t, err)
+		require.Nil(t, snap)
+		require.Equal(t, 1, mem.org.reads)
+	})
+
+	t.Run("flag off reads nothing", func(t *testing.T) {
+		for _, value := range []string{"false", "FALSE", "0", "f"} {
+			t.Setenv(orgFeatureFlagEnv, value)
+			p, mem := newOrgTestPlugin(org)
+			snap, err := p.readOrgSnapshot("t1", []string{"a"})
+			require.NoError(t, err)
+			require.Nil(t, snap, value)
+			require.Zero(t, mem.org.reads, value)
+		}
+	})
+
+	t.Run("flag on or unreadable keeps org data", func(t *testing.T) {
+		for _, value := range []string{"true", "", "maybe"} {
+			t.Setenv(orgFeatureFlagEnv, value)
+			p, _ := newOrgTestPlugin(org)
+			snap, err := p.readOrgSnapshot("t1", []string{"a"})
+			require.NoError(t, err)
+			require.NotNil(t, snap, value)
+		}
+	})
+
+	t.Run("other errors are returned", func(t *testing.T) {
+		failing := org
+		failing.readErr = errors.New("connection lost")
+		p, _ := newOrgTestPlugin(failing)
+		_, err := p.readOrgSnapshot("t1", []string{"a"})
+		require.Error(t, err)
+	})
 }
 
 func TestUnitScope(t *testing.T) {

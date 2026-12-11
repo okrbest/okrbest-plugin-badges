@@ -35,6 +35,32 @@ type RecognitionStore interface {
 	UpdateRecognitionContent(id, message string, valueIDs []string) error
 	CancelRecognition(id string) error
 	GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, at int64) (bool, error)
+
+	OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error)
+	OrgUnits(teamID string) ([]sqlstore.OrgUnit, error)
+	OrgPositions(teamID string) ([]sqlstore.OrgPosition, error)
+	LeaderDutyIDs(teamID string) ([]string, error)
+	SaveTeamRecognitionSettingsWithLeaders(settings *sqlstore.TeamRecognitionSettings, dutyIDs *[]string) error
+}
+
+func (s *sqlStoreAdapter) OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error) {
+	return s.sql.OrgProfiles(teamID, userIDs)
+}
+
+func (s *sqlStoreAdapter) OrgUnits(teamID string) ([]sqlstore.OrgUnit, error) {
+	return s.sql.OrgUnits(teamID)
+}
+
+func (s *sqlStoreAdapter) OrgPositions(teamID string) ([]sqlstore.OrgPosition, error) {
+	return s.sql.OrgPositions(teamID)
+}
+
+func (s *sqlStoreAdapter) LeaderDutyIDs(teamID string) ([]string, error) {
+	return s.sql.LeaderDutyIDs(teamID)
+}
+
+func (s *sqlStoreAdapter) SaveTeamRecognitionSettingsWithLeaders(settings *sqlstore.TeamRecognitionSettings, dutyIDs *[]string) error {
+	return s.sql.SaveTeamRecognitionSettingsWithLeaders(settings, dutyIDs)
 }
 
 func (s *sqlStoreAdapter) GetTeamRecognitionSettings(teamID string) (*sqlstore.TeamRecognitionSettings, error) {
