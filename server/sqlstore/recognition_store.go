@@ -20,18 +20,48 @@ type TeamRecognitionSettings struct {
 	Timezone             string  `db:"timezone"`
 	UpdatedBy            string  `db:"updated_by"`
 	UpdatedAt            int64   `db:"updated_at"`
+	// Weekly holds the weekly thanks time and summary settings (specs/014-weekly-thanks/data-model.md).
+	// Reads always fill it. A save with nil leaves the saved values alone.
+	Weekly *WeeklySettings `db:"-"`
+}
+
+// WeeklySettings are a team's weekly thanks time and personal weekly summary settings.
+// Times are minutes of the day in the team's time zone; Weekday counts from Sunday (0).
+type WeeklySettings struct {
+	ThanksTimeEnabled     bool `db:"thanks_time_enabled"`
+	ThanksTimeWeekday     int  `db:"thanks_time_weekday"`
+	ThanksTimeStartMinute int  `db:"thanks_time_start_minute"`
+	ThanksTimeEndMinute   int  `db:"thanks_time_end_minute"`
+	WeeklySummaryEnabled  bool `db:"weekly_summary_enabled"`
+}
+
+// DefaultWeeklySettings are the settings of a team that has not changed them: thanks time on
+// Fridays 15:00 to 18:00, and the weekly summary on.
+func DefaultWeeklySettings() WeeklySettings {
+	return WeeklySettings{
+		ThanksTimeEnabled: true, ThanksTimeWeekday: 5, ThanksTimeStartMinute: 900, ThanksTimeEndMinute: 1080,
+		WeeklySummaryEnabled: true,
+	}
 }
 
 func defaultTeamRecognitionSettings(teamID string) *TeamRecognitionSettings {
-	return &TeamRecognitionSettings{TeamID: teamID, Timezone: DefaultRecognitionTimezone}
+	weekly := DefaultWeeklySettings()
+	return &TeamRecognitionSettings{TeamID: teamID, Timezone: DefaultRecognitionTimezone, Weekly: &weekly}
+}
+
+type teamRecognitionSettingsRow struct {
+	TeamRecognitionSettings
+	WeeklySettings
 }
 
 // GetTeamRecognitionSettings returns the team's settings, or the defaults when the team
 // has none saved.
 func (s *SQLStore) GetTeamRecognitionSettings(teamID string) (*TeamRecognitionSettings, error) {
-	var settings TeamRecognitionSettings
-	err := s.db.Get(&settings,
-		`SELECT team_id, recognition_channel_id, timezone, updated_by, updated_at
+	var row teamRecognitionSettingsRow
+	err := s.db.Get(&row,
+		`SELECT team_id, recognition_channel_id, timezone, updated_by, updated_at,
+		        thanks_time_enabled, thanks_time_weekday, thanks_time_start_minute, thanks_time_end_minute,
+		        weekly_summary_enabled
 		 FROM rr_team_settings WHERE team_id = $1`, teamID)
 	if err == sql.ErrNoRows {
 		return defaultTeamRecognitionSettings(teamID), nil
@@ -39,24 +69,50 @@ func (s *SQLStore) GetTeamRecognitionSettings(teamID string) (*TeamRecognitionSe
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get team recognition settings")
 	}
+	settings := row.TeamRecognitionSettings
+	weekly := row.WeeklySettings
+	settings.Weekly = &weekly
 	return &settings, nil
 }
 
-// SaveTeamRecognitionSettings stores both settings of the team, replacing any saved before.
+// SaveTeamRecognitionSettings stores the team's settings, replacing any saved before. Weekly
+// settings are replaced only when given.
 func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings) error {
 	return saveTeamRecognitionSettings(s.db, settings)
 }
 
 func saveTeamRecognitionSettings(db sqlx.Execer, settings *TeamRecognitionSettings) error {
+	if settings.Weekly == nil {
+		_, err := db.Exec(
+			`INSERT INTO rr_team_settings (team_id, recognition_channel_id, timezone, updated_by, updated_at)
+			 VALUES ($1, $2, $3, $4, $5)
+			 ON CONFLICT (team_id) DO UPDATE SET
+			     recognition_channel_id = EXCLUDED.recognition_channel_id,
+			     timezone = EXCLUDED.timezone,
+			     updated_by = EXCLUDED.updated_by,
+			     updated_at = EXCLUDED.updated_at`,
+			settings.TeamID, settings.RecognitionChannelID, settings.Timezone, settings.UpdatedBy, settings.UpdatedAt,
+		)
+		return errors.Wrap(err, "failed to save team recognition settings")
+	}
+	w := settings.Weekly
 	_, err := db.Exec(
-		`INSERT INTO rr_team_settings (team_id, recognition_channel_id, timezone, updated_by, updated_at)
-		 VALUES ($1, $2, $3, $4, $5)
+		`INSERT INTO rr_team_settings (team_id, recognition_channel_id, timezone, updated_by, updated_at,
+		     thanks_time_enabled, thanks_time_weekday, thanks_time_start_minute, thanks_time_end_minute,
+		     weekly_summary_enabled)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		 ON CONFLICT (team_id) DO UPDATE SET
 		     recognition_channel_id = EXCLUDED.recognition_channel_id,
 		     timezone = EXCLUDED.timezone,
 		     updated_by = EXCLUDED.updated_by,
-		     updated_at = EXCLUDED.updated_at`,
+		     updated_at = EXCLUDED.updated_at,
+		     thanks_time_enabled = EXCLUDED.thanks_time_enabled,
+		     thanks_time_weekday = EXCLUDED.thanks_time_weekday,
+		     thanks_time_start_minute = EXCLUDED.thanks_time_start_minute,
+		     thanks_time_end_minute = EXCLUDED.thanks_time_end_minute,
+		     weekly_summary_enabled = EXCLUDED.weekly_summary_enabled`,
 		settings.TeamID, settings.RecognitionChannelID, settings.Timezone, settings.UpdatedBy, settings.UpdatedAt,
+		w.ThanksTimeEnabled, w.ThanksTimeWeekday, w.ThanksTimeStartMinute, w.ThanksTimeEndMinute, w.WeeklySummaryEnabled,
 	)
 	return errors.Wrap(err, "failed to save team recognition settings")
 }
