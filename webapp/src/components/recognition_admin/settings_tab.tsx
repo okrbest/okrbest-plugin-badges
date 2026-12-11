@@ -137,6 +137,7 @@ const ids = {
     timezoneError: 'rr-settings-timezone-error',
     leaderHelp: 'rr-settings-leader-help',
     leaderError: 'rr-settings-leader-error',
+    leaderFirst: 'rr-settings-leader-first',
 };
 
 const leaderUnavailable = (
@@ -374,11 +375,14 @@ export const SettingsForm = (props: FormProps) => {
                         />
                     </p>
                     <ul className='RecognitionAdmin__checks'>
-                        {leader.duties.map((d) => (
+                        {leader.duties.map((d, i) => (
                             <li key={d.id}>
                                 <label className='RecognitionAdmin__check'>
                                     <input
+                                        id={i === 0 ? ids.leaderFirst : undefined}
                                         type='checkbox'
+                                        aria-invalid={props.fieldErrors.leader ? true : undefined}
+                                        aria-describedby={props.fieldErrors.leader ? ids.leaderError : undefined}
                                         value={d.id}
                                         checked={leader.chosen.includes(d.id)}
                                         onChange={() => leader.onToggle(d.id)}
@@ -557,6 +561,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
             } else if (err instanceof RecognitionApiError && err.body.field === 'leader_duty_ids') {
                 setFieldErrors({leader: err.body.message});
                 setSaveState('idle');
+                focusLater(ids.leaderFirst);
             } else {
                 setSaveState('error');
             }
