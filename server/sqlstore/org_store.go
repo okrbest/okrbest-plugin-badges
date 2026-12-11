@@ -43,6 +43,23 @@ const (
 	OrgKindDuty     = "duty"
 )
 
+// Relations from the sender to a recipient. RelationUp means the recipient is senior.
+const (
+	RelationUp      = "up"
+	RelationDown    = "down"
+	RelationPeer    = "peer"
+	RelationUnknown = "unknown"
+)
+
+// RecipientOrg is the org record of one recipient at the time of the recognition. A nil pointer is
+// stored as NULL (specs/012-org-adapter/data-model.md).
+type RecipientOrg struct {
+	Relation        string
+	SameUnit        *bool
+	SenderUnitID    *string
+	RecipientUnitID *string
+}
+
 // orgReadError turns a missing host table (42P01) or column (42703) into ErrOrgUnavailable.
 func orgReadError(err error, msg string) error {
 	var pqErr *pq.Error
