@@ -86,12 +86,17 @@ func (p *Plugin) runNotificationJob(job NotificationJob, teamID string, now time
 		}
 	}()
 
-	loc, err := p.teamLocation(teamID)
+	settings, err := p.store.GetTeamRecognitionSettings(teamID)
 	if err != nil {
 		p.API.LogError("Skipped scheduled notifications for a team", "kind", job.Kind, "team_id", teamID, "error", err.Error())
 		return
 	}
-	periodKey, due := job.Schedule.Due(now.In(loc))
+	loc, err := settingsLocation(settings)
+	if err != nil {
+		p.API.LogError("Skipped scheduled notifications for a team", "kind", job.Kind, "team_id", teamID, "error", err.Error())
+		return
+	}
+	periodKey, due := job.Schedule.Due(settings, now.In(loc))
 	if !due {
 		return
 	}

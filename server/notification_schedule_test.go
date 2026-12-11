@@ -5,7 +5,60 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
+
+// anyTeam is a team whose settings do not matter to the schedule under test.
+var anyTeam = &sqlstore.TeamRecognitionSettings{TeamID: "anyteamaaaaaaaaaaaaaaaaaaa", Timezone: "Asia/Seoul"}
+
+func TestWeeklySameDayEndsAtMidnight(t *testing.T) {
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	monday9 := Weekly{Weekday: time.Monday, Hour: 9, SameDay: true}
+	at := func(d, h, mi int) time.Time { return time.Date(2026, 12, d, h, mi, 0, 0, seoul) }
+
+	for _, tc := range []struct {
+		name string
+		now  time.Time
+		due  bool
+	}{
+		{"before the time", at(7, 8, 59), false},
+		{"at the time", at(7, 9, 0), true},
+		{"last minute of the day", at(7, 23, 59), true},
+		{"the next day", at(8, 0, 0), false},
+		{"later in the week", at(11, 15, 0), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key, due := monday9.Due(anyTeam, tc.now)
+			require.Equal(t, "2026-W50", key)
+			require.Equal(t, tc.due, due)
+		})
+	}
+}
+
+func TestWhenEnabledFollowsTheTeam(t *testing.T) {
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	var seen *sqlstore.TeamRecognitionSettings
+	schedule := WhenEnabled{
+		Schedule: Weekly{Weekday: time.Monday, Hour: 9},
+		Enabled: func(team *sqlstore.TeamRecognitionSettings) bool {
+			seen = team
+			return team.TeamID == "onaaaaaaaaaaaaaaaaaaaaaaaa"
+		},
+	}
+	now := time.Date(2026, 12, 7, 10, 0, 0, 0, seoul)
+
+	on := &sqlstore.TeamRecognitionSettings{TeamID: "onaaaaaaaaaaaaaaaaaaaaaaaa"}
+	key, due := schedule.Due(on, now)
+	require.Equal(t, "2026-W50", key)
+	require.True(t, due)
+	require.Same(t, on, seen, "the schedule gets the team's settings")
+
+	_, due = schedule.Due(&sqlstore.TeamRecognitionSettings{TeamID: "offaaaaaaaaaaaaaaaaaaaaaaa"}, now)
+	require.False(t, due, "a team that turned it off is never due")
+}
 
 func TestWeeklyDue(t *testing.T) {
 	seoul, err := time.LoadLocation("Asia/Seoul")
@@ -37,7 +90,7 @@ func TestWeeklyDue(t *testing.T) {
 		{"first week of the year", monday9, at(2027, 1, 4, 9, 0), "2027-W01", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			key, due := tc.schedule.Due(tc.now)
+			key, due := tc.schedule.Due(anyTeam, tc.now)
 			require.Equal(t, tc.key, key)
 			require.Equal(t, tc.due, due)
 		})
@@ -54,15 +107,15 @@ func TestWeeklyDueFollowsTheTeamTimeZone(t *testing.T) {
 	// Monday 09:00 in Seoul is Sunday 19:00 in New York.
 	instant := time.Date(2026, 12, 7, 9, 0, 0, 0, seoul)
 
-	key, due := monday9.Due(instant.In(seoul))
+	key, due := monday9.Due(anyTeam, instant.In(seoul))
 	require.Equal(t, "2026-W50", key)
 	require.True(t, due)
 
-	key, due = monday9.Due(instant.In(newYork))
+	key, due = monday9.Due(anyTeam, instant.In(newYork))
 	require.Equal(t, "2026-W49", key)
 	require.True(t, due, "New York is still in the previous week, after its Monday")
 
-	key, due = monday9.Due(time.Date(2026, 12, 7, 8, 0, 0, 0, newYork))
+	key, due = monday9.Due(anyTeam, time.Date(2026, 12, 7, 8, 0, 0, 0, newYork))
 	require.Equal(t, "2026-W50", key)
 	require.False(t, due)
 }
