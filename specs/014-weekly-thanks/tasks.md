@@ -44,12 +44,12 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 
 **Purpose**: 일정 계약, 설정 저장, 통계 조회
 
-- [ ] T002 일정 계약을 TDD로 바꾼다([contracts/schedule.md](contracts/schedule.md), research R1).
+- [X] T002 일정 계약을 TDD로 바꾼다([contracts/schedule.md](contracts/schedule.md), research R1).
   - `server/notification_schedule.go`: `Due(team *sqlstore.TeamRecognitionSettings, localNow)`, `Weekly.SameDay`, `WhenEnabled`
   - `server/notification_runner.go`: 일·팀마다 팀 설정을 한 번 읽어 시간대와 함께 `Due`에 넘긴다. 시간대 오류는 지금처럼 그 팀을 건너뛰고 로그
   - 테스트 `server/notification_schedule_test.go`·`server/notification_runner_test.go`: 기존 표를 새 형태로 옮기고 `SameDay`(그날 안·다음 날 0시), `WhenEnabled`(꺼짐이면 완료 표시 없음, 그날 다시 켜면 실행)를 더한다
   - `specs/013-notification-foundation/contracts/notification.md` "일정"을 같은 내용으로 고친다
-- [ ] T003 설정 저장을 TDD로 확장한다([data-model.md](data-model.md) TeamRecognitionSettings.ThanksTimeEnabled·TeamRecognitionSettings.ThanksTimeWeekday·TeamRecognitionSettings.ThanksTimeStartMinute·TeamRecognitionSettings.ThanksTimeEndMinute·TeamRecognitionSettings.WeeklySummaryEnabled, research R5).
+- [X] T003 설정 저장을 TDD로 확장한다([data-model.md](data-model.md) TeamRecognitionSettings.ThanksTimeEnabled·TeamRecognitionSettings.ThanksTimeWeekday·TeamRecognitionSettings.ThanksTimeStartMinute·TeamRecognitionSettings.ThanksTimeEndMinute·TeamRecognitionSettings.WeeklySummaryEnabled, research R5).
   - 마이그레이션 `server/sqlstore/migrations/000007_weekly_thanks.{up,down}.sql`(기본값·CHECK, down은 열 삭제)
   - `server/sqlstore/recognition_store.go`: `WeeklySettings`, 읽기 때 늘 채움(행 없음은 기본값), 저장 때 `Weekly == nil`이면 새 열을 바꾸지 않음. `org_store.go`의 함께 저장 경로도 같은 규칙
   - 테스트(실제 DB): 기본값, 저장·읽기, `nil` 저장이 값을 유지, CHECK 거부(요일·시각 범위, 마감 ≤ 시작), down→up 왕복
