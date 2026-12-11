@@ -41,6 +41,8 @@ type RecognitionStore interface {
 	OrgPositions(teamID string) ([]sqlstore.OrgPosition, error)
 	LeaderDutyIDs(teamID string) ([]string, error)
 	SaveTeamRecognitionSettingsWithLeaders(settings *sqlstore.TeamRecognitionSettings, dutyIDs *[]string) error
+
+	NotificationStore
 }
 
 func (s *sqlStoreAdapter) OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error) {

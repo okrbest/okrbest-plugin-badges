@@ -1,0 +1,42 @@
+package main
+
+import (
+	"regexp"
+
+	"github.com/pkg/errors"
+)
+
+// NotificationJob is one kind of scheduled notification: when it runs in a team and what it does.
+// See specs/013-notification-foundation/contracts/notification.md.
+type NotificationJob struct {
+	// Kind is the kind's ID. It also names the person's setting, notify_<Kind>, and must match the
+	// webapp list in webapp/src/notifications/kinds.ts.
+	Kind     string
+	Schedule NotificationSchedule
+	// Run sends the period's notifications in one team, each through sendPeriodicNotification.
+	// A nil result finishes the period in the team. An error makes the next cycle run it again.
+	Run func(p *Plugin, teamID, periodKey string) error
+}
+
+// notificationJobs lists the kinds of scheduled notifications. 013 ships none; 014 adds the first.
+var notificationJobs = []NotificationJob{}
+
+var notificationKindPattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
+
+// validateNotificationJobs rejects kinds with a malformed or repeated ID, or with no schedule or job.
+func validateNotificationJobs(jobs []NotificationJob) error {
+	seen := map[string]bool{}
+	for _, job := range jobs {
+		if !notificationKindPattern.MatchString(job.Kind) {
+			return errors.Errorf("notification kind %q must be 1-64 lower-case letters, digits or underscores", job.Kind)
+		}
+		if seen[job.Kind] {
+			return errors.Errorf("notification kind %q is registered twice", job.Kind)
+		}
+		seen[job.Kind] = true
+		if job.Schedule == nil || job.Run == nil {
+			return errors.Errorf("notification kind %q needs a schedule and a job", job.Kind)
+		}
+	}
+	return nil
+}
