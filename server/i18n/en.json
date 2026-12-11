@@ -877,11 +877,11 @@
     },
     {
         "id": "badges.server.rr.thanks.start",
-        "translation": "🙌 It's thanks time. Send recognition to a teammate who helped you this week with `/kudos`. The weekly summary comes at %[1]s."
+        "translation": "🙌 It's thanks time. Use `/kudos` to recognize a teammate who helped you this week. The weekly summary comes at %[1]s."
     },
     {
         "id": "badges.server.rr.thanks_time_invalid",
-        "translation": "The thanks time day or time is not valid."
+        "translation": "The thanks time day or time is not valid. Choose them again from the lists."
     },
     {
         "id": "badges.server.rr.thanks_time_order",
