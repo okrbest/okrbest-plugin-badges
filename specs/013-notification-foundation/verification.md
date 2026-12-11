@@ -41,6 +41,26 @@
 | T011 시작·정지 | `startNotificationRunner undefined` | 잘못된 종류면 활성화 실패, 클러스터 작업이 사이클을 한 번 돌고 `OnDeactivate`로 멈춤 |
 | T012 기존 알림 | 처음부터 통과(사건 알림 경로를 바꾸지 않았다) | 칭찬 DM이 그대로 가고 관문의 설정 읽기를 부르지 않음. 관문을 부르면 빈 저장소에서 panic한다 |
 
+## T013·T014 i18n과 품질 게이트
+
+| 명령 | 종료 코드 | 결과 |
+|---|---|---|
+| 웹앱 `i18n/{en,ko}.json` 키 비교 | - | 166개, 같음 |
+| 서버 카탈로그 테스트(`server/i18n`) | 0 | 키·형식 일치 |
+| `go vet ./server/... ./badgesmodel/...` | 0 | 문제 없음 |
+| `make check-style` | 0 | 첫 실행에서 gofmt 1건(`notification_gate_test.go`)을 고친 뒤 0 issues |
+| `make test`(DB 있음) | 0 | Go 3개 패키지 통과(PASS 442줄, 기준선 384), jest 27 suites, 204 tests(기준선 26/200). 새 실패 0 |
+| `make dist` | 0 | 번들 생성 |
+
+## T016 web-design-guidelines
+
+스킬 사본 `.claude/skills/web-design-guidelines`(고정 판)의 규칙으로 `webapp/src/notifications/`, 웹앱 문구, DM 안내 문구를 검토했다. 화면은 호스트가 그리므로 접근성·포커스·애니메이션 규칙은 해당이 없다.
+
+- 지적 1(고침): 한국어 DM 안내가 "계정 설정 > 칭찬"이었다. 호스트에서 플러그인 칸은 "설정"(영어 Settings) 창에 있고 "계정 설정"은 프로필 창의 제목이다. 테스트를 먼저 바꿔 실패를 보고(`should not contain "계정 설정"`) 문구를 "이 알림은 설정 > 칭찬에서 끌 수 있어요."로 고쳤다. 계약·연구·계획·quickstart 문서도 맞췄다(`c4fbd1b`).
+- 판단: 섹션 제목 "Scheduled notifications"는 규칙의 Title Case 대신 호스트 설정 창의 문장형 표기를 따른다.
+- 통과: 능동형·2인칭 문구, 선택지 "On/Off"·"받기/받지 않기"가 하는 일을 말한다.
+- 미검증: 실제 설정 칸의 브라우저 표시. 013에는 종류가 없어 칸이 나오지 않는다. 014에서 확인한다.
+
 ## 구현 판단
 
 - 관문 테스트(`server/`)는 SQL 저장소와 같은 규칙의 메모리 저장소를 쓴다. 잠금과 동시성은 `server/sqlstore/notification_store_test.go`가 실제 PostgreSQL로 확인한다.

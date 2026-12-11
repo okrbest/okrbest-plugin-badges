@@ -14,12 +14,11 @@
 id:      com.okrbest.badges
 uiName:  rr.notify.settings.name
 icon:    플러그인 아이콘(앱 바와 같은 그림)
-sections:
-  - title: rr.notify.settings.section
-    settings:  (종류마다 하나)
+sections:  (종류마다 한 섹션)
+  - title: <종류의 제목 메시지 ID>
+    settings:
       - type: radio
         name: notify_<kind>
-        title: <종류의 제목 메시지 ID>
         helpText: <종류의 설명 메시지 ID>
         default: on
         options:
@@ -30,10 +29,11 @@ sections:
 | 키 | ko | en |
 |---|---|---|
 | `rr.notify.settings.name` | 칭찬 | Recognition |
-| `rr.notify.settings.section` | 정기 알림 | Scheduled notifications |
 | `rr.notify.settings.on` | 받기 | On |
 | `rr.notify.settings.off` | 받지 않기 | Off |
 
+- 종류마다 섹션을 따로 둔다. 호스트는 닫힌 섹션에 첫 설정의 값만 요약해 보이므로(`plugin_setting.tsx`), 여러 종류를 한 섹션에 두면 다른 종류를 꺼도 요약에 보이지 않는다(T015 리뷰).
+- 섹션 제목은 서로 달라야 한다(호스트 규칙). 종류의 제목이 서로 다르면 된다.
 - 종류의 제목·설명 메시지 ID는 각 종류가 `kinds.ts`에 적고 웹앱 i18n에 ko·en으로 더한다(FR-016).
 - `onSubmit`은 쓰지 않는다. 호스트가 환경설정에 저장하고 모든 기기에 적용된다.
 
