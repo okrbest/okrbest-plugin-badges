@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/server/i18n"
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 const ntDeletedTeam = "deletedteamaaaaaaaaaaaaaaa"
@@ -76,6 +77,38 @@ func TestNotificationCycleRunsDueTeamsOnce(t *testing.T) {
 
 	env.p.runNotificationCycle(jobs, monday9Seoul.Add(5*time.Minute))
 	require.Len(t, rec.list(), 2)
+}
+
+func TestNotificationCycleLeavesTurnedOffTeamsUnfinished(t *testing.T) {
+	env := newRunnerEnv(t)
+	rec := &runRecorder{}
+	var mu sync.Mutex
+	on := map[string]bool{rrOtherTeamID: true}
+	var seenZones []string
+	job := recordingJob("k", rec, nil)
+	job.Schedule = WhenEnabled{
+		Schedule: Weekly{Weekday: time.Monday, Hour: 9},
+		Enabled: func(team *sqlstore.TeamRecognitionSettings) bool {
+			mu.Lock()
+			defer mu.Unlock()
+			seenZones = append(seenZones, team.TeamID+" "+team.Timezone)
+			return on[team.TeamID]
+		},
+	}
+	at := time.Date(2026, 12, 7, 1, 0, 0, 0, time.UTC) // Monday 10:00 in Seoul
+
+	env.p.runNotificationCycle([]NotificationJob{job}, at)
+	require.Equal(t, []string{"k " + rrOtherTeamID + " 2026-W49"}, rec.list())
+	require.Contains(t, seenZones, rrTeam+" Asia/Seoul", "the schedule gets the team's own settings")
+	finished, err := env.p.store.NotificationRunFinished("k", rrTeam, "2026-W50")
+	require.NoError(t, err)
+	require.False(t, finished, "a turned-off team's period is not finished")
+
+	mu.Lock()
+	on[rrTeam] = true
+	mu.Unlock()
+	env.p.runNotificationCycle([]NotificationJob{job}, at.Add(5*time.Minute))
+	require.Equal(t, "k "+rrTeam+" 2026-W50", rec.list()[1], "turning it on later in the period runs it")
 }
 
 func TestNotificationCycleRetriesAFailedRun(t *testing.T) {

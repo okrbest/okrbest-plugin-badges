@@ -167,6 +167,11 @@ func (p *Plugin) teamLocation(teamID string) (*time.Location, error) {
 	if err != nil {
 		return nil, err
 	}
+	return settingsLocation(settings)
+}
+
+// settingsLocation returns the time zone of team settings, Asia/Seoul when they have none.
+func settingsLocation(settings *sqlstore.TeamRecognitionSettings) (*time.Location, error) {
 	name := settings.Timezone
 	if name == "" {
 		name = sqlstore.DefaultRecognitionTimezone

@@ -7,25 +7,32 @@
 한 종류는 다음 세 곳에 함께 더한다.
 
 1. 서버 `server/notification_kinds.go`의 목록: 종류 ID, 일정, 일.
-2. 웹앱 `webapp/src/notifications/kinds.ts`의 목록: 같은 종류 ID와 설정 칸 문구의 메시지 ID.
+2. 웹앱 `webapp/src/notifications/kinds.ts`의 목록: 같은 종류 ID와 설정 칸 문구의 메시지 ID. 관문을 거치지 않는 채널 게시 일(014 감사 타임)은 개인 설정이 없어 넣지 않는다.
 3. i18n: 서버 `server/i18n/{en,ko}.json`(DM 본문), 웹앱 `webapp/i18n/{en,ko}.json`(설정 칸 문구).
 
 종류 ID는 소문자·숫자·`_`, 1~64자다([data-model.md](../data-model.md) NotificationKind.ID). 등록 시 형식이 틀리거나 ID가 겹치면 플러그인 활성화가 실패한다.
 
 ## 일정
 
+014에서 팀 설정을 받도록 바꿨다(`specs/014-weekly-thanks/contracts/schedule.md`).
+
 ```go
 type NotificationSchedule interface {
-    // Due는 팀 시간대의 지금 시각을 받아 회차 키와 실행할 때인지를 돌려준다.
-    Due(localNow time.Time) (periodKey string, due bool)
+    // Due는 팀 설정과 팀 시간대의 지금 시각을 받아 회차 키와 실행할 때인지를 돌려준다.
+    Due(team *sqlstore.TeamRecognitionSettings, localNow time.Time) (periodKey string, due bool)
 }
 
 // Weekly는 ISO 주마다 한 회차다. 키는 "2006-W02" 형식이고, 그 주의 Weekday Hour:Minute이 지나면 due다.
-type Weekly struct { Weekday time.Weekday; Hour, Minute int }
+// SameDay면 그날 끝(다음 날 0시 전)까지만 due다.
+type Weekly struct { Weekday time.Weekday; Hour, Minute int; SameDay bool }
+
+// WhenEnabled는 Enabled가 거짓인 팀에서 늘 due가 아니다. 그 동안 회차는 끝나지 않는다.
+type WhenEnabled struct { Schedule NotificationSchedule; Enabled func(*sqlstore.TeamRecognitionSettings) bool }
 ```
 
 - 회차 길이는 90일을 넘지 않는다(보관 120일, research R9).
-- 같은 시각에는 같은 결과를 돌려주는 순수 함수여야 한다.
+- 같은 인자에는 같은 결과를 돌려주는 순수 함수여야 한다.
+- 실행기는 일·팀마다 팀 설정을 한 번 읽어 시간대와 함께 넘긴다.
 
 ## 일
 
