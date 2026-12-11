@@ -94,9 +94,25 @@ requesting-code-review로 독립 서브에이전트(Opus)에게 `e0a5cb4..df4f16
 스킬 사본 `.claude/skills/web-design-guidelines`(고정 판)의 규칙으로 `webapp/src/notifications/`, 웹앱 문구, DM 안내 문구를 검토했다. 화면은 호스트가 그리므로 접근성·포커스·애니메이션 규칙은 해당이 없다.
 
 - 지적 1(고침): 한국어 DM 안내가 "계정 설정 > 칭찬"이었다. 호스트에서 플러그인 칸은 "설정"(영어 Settings) 창에 있고 "계정 설정"은 프로필 창의 제목이다. 테스트를 먼저 바꿔 실패를 보고(`should not contain "계정 설정"`) 문구를 "이 알림은 설정 > 칭찬에서 끌 수 있어요."로 고쳤다. 계약·연구·계획·quickstart 문서도 맞췄다(`c4fbd1b`).
-- 판단: 섹션 제목 "Scheduled notifications"는 규칙의 Title Case 대신 호스트 설정 창의 문장형 표기를 따른다.
+- 판단: 섹션 제목 "Scheduled notifications"는 규칙의 Title Case 대신 호스트 설정 창의 문장형 표기를 따른다. 뒤에 종류마다 섹션을 두면서(`55d8fc5`) 이 문구를 없앴고, 섹션 제목은 각 종류의 제목이 된다.
 - 통과: 능동형·2인칭 문구, 선택지 "On/Off"·"받기/받지 않기"가 하는 일을 말한다.
 - 미검증: 실제 설정 칸의 브라우저 표시. 013에는 종류가 없어 칸이 나오지 않는다. 014에서 확인한다.
+
+## T018 수렴 점검(speckit-converge)
+
+spec·plan·tasks를 기준으로 현재 코드를 읽기 전용으로 맞춰 보았다. FR-001~FR-018, 수용 시나리오 16개, 경계 사례 8개, plan 결정 9개, constitution I~IX를 확인했다. 보호 대상 파일(`server/api.go`·`server/store.go`, 사건 알림 경로 `recognition_send.go`·`recognition_card.go`·`utils.go`, 마이그레이션 `000001`~`000005`, `components/rhs/`·`components/user_popover/`)은 `e0a5cb4` 대비 바뀐 줄이 0이다.
+
+- 발견 1건(contradicts, LOW): plan Summary와 research R1의 관문 판정 순서가 리뷰 수정 전 순서였다. T021로 더하고 계약 표에 맞춰 고쳤다. 코드는 바꾸지 않았다.
+- 그 밖의 차이는 없다.
+
+| 성공 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 끈 종류 수신 0건 | 충족 | 관문 테스트: `off`면 `skipped_off`, DM 0건. 값 없음·알 수 없는 값은 보냄 |
+| SC-002 하루 2건 초과 0건 | 충족 | 관문 테스트(같은 날 3종류, 두 팀 합산, 시간대별 날짜)와 실제 DB 동시 10건에서 `pending` 2건 |
+| SC-003 같은 회차 두 번 수신 0건 | 충족 | 같은 키 재실행 `duplicate`, 겹친 6건 중 1건 발송, DM 실패 뒤 재시도 1건, 실제 DB 같은 키 동시 8건에서 1행 |
+| SC-004 팀 시각부터 10분 안 | 충족 | 5분 경계마다 깨어나는 실행기(로컬 서버에서 5분 경계 실행 확인), 실행기 테스트의 팀 시간대별 회차 판정 |
+| SC-005 사건 알림 누락 0건·새 실패 0건 | 충족 | T012 테스트, T017 로컬 확인(`rr_notification_log` 0→0), T015 뒤 게이트 통과 |
+| SC-006 안내를 보고 1분 안에 끄기 | 014로 넘김 | 013에는 종류가 없다. 설정 칸의 등록 인자·문구·저장 이름은 jest로 확인했다 |
 
 ## 구현 판단
 
