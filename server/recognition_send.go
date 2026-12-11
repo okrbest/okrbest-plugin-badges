@@ -304,6 +304,7 @@ func (p *Plugin) storeRecognition(req *sendRequest, visibility string) (*sqlstor
 		r.BadgeID = model.NewPointer(string(req.badge.ID))
 	}
 	r.RecipientIDs = req.recipientIDs()
+	r.RecipientOrg = p.recipientOrgRecords(req.teamID, req.sender.Id, r.RecipientIDs)
 	err := p.store.CreateRecognition(r, r.RecipientIDs, req.valueIDs())
 	var notUsable *sqlstore.ValueNotUsableError
 	if errors.As(err, &notUsable) {

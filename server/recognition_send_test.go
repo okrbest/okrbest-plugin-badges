@@ -916,3 +916,70 @@ func TestSendRecognitionWhenItCannotLock(t *testing.T) {
 	require.Empty(t, f.store.recognitions, "nothing is left behind")
 	require.Empty(t, *f.posts)
 }
+
+// sendOrg gives rrMember the lead duty of "dev", junho a place in "dev" and sora one in "sales".
+func sendOrg() memOrg {
+	return memOrg{
+		available: true,
+		profiles: []sqlstore.OrgProfile{
+			{UserID: rrMember, UnitID: "dev", PositionID: "middle", DutyID: "lead"},
+			{UserID: sdJunho, UnitID: "dev", PositionID: "junior"},
+			{UserID: sdSora, UnitID: "sales", PositionID: "senior"},
+		},
+		units: []sqlstore.OrgUnit{{ID: "dev", Type: "team"}, {ID: "sales", Type: "team"}},
+		positions: []sqlstore.OrgPosition{
+			{ID: "senior", Rank: 1, Kind: sqlstore.OrgKindPosition},
+			{ID: "middle", Rank: 2, Kind: sqlstore.OrgKindPosition},
+			{ID: "junior", Rank: 3, Kind: sqlstore.OrgKindPosition},
+			{ID: "lead", Kind: sqlstore.OrgKindDuty},
+		},
+		leaderDuties: map[string][]string{rrTeam: {"lead"}},
+	}
+}
+
+func TestSendRecordsEachRecipientsOrg(t *testing.T) {
+	for _, private := range []bool{false, true} {
+		env, f, req := publicSendEnv(t)
+		env.mem.org = sendOrg()
+		req.private = private
+
+		require.Nil(t, env.p.sendRecognition(req))
+
+		r := f.store.only(t)
+		yes, no := true, false
+		dev, sales := "dev", "sales"
+		require.Equal(t, map[string]sqlstore.RecipientOrg{
+			sdJunho: {Relation: sqlstore.RelationDown, SameUnit: &yes, SenderUnitID: &dev, RecipientUnitID: &dev},
+			sdSora:  {Relation: sqlstore.RelationUp, SameUnit: &no, SenderUnitID: &dev, RecipientUnitID: &sales},
+		}, r.RecipientOrg, "private=%v", private)
+	}
+}
+
+func TestSendWithoutOrgDataRecordsUnknown(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	r := f.store.only(t)
+	require.Equal(t, map[string]sqlstore.RecipientOrg{
+		sdJunho: {Relation: sqlstore.RelationUnknown},
+		sdSora:  {Relation: sqlstore.RelationUnknown},
+	}, r.RecipientOrg)
+}
+
+func TestSendKeepsTheRecognitionWhenOrgReadFails(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	env.allowLogs()
+	org := sendOrg()
+	org.readErr = errors.New("connection lost")
+	env.mem.org = org
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	r := f.store.only(t)
+	require.Equal(t, sqlstore.RelationUnknown, r.RecipientOrg[sdJunho].Relation)
+	require.Nil(t, r.RecipientOrg[sdJunho].RecipientUnitID)
+	logged := env.loggedErrors()
+	require.Len(t, logged, 1)
+	require.Contains(t, logged[0], "connection lost")
+}
