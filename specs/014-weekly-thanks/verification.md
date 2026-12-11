@@ -57,3 +57,22 @@
 | `make test`(DB 있음) | 0 | Go PASS 515줄, jest 27 suites / 218 tests | Go +70, jest +13, 새 실패 0 |
 | `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` | 같음 |
 | `cd webapp && npx jest src/styles` | 0 | 2 suites / 26 tests | 같음 |
+
+## T016 web-design-guidelines 검토
+
+프로젝트 사본 `.claude/skills/web-design-guidelines/references/command.md`의 규칙으로 직접 검토했다(Cursor용 사본 없음, 위 실행 방식 참고). 대상은 `webapp/src/components/recognition_admin/weekly_fields.tsx`, `settings_tab.tsx`의 변경, `recognition_admin.scss`의 새 클래스, `webapp/i18n`·`server/i18n`의 새 문구다.
+
+| 항목 | 결과 |
+|---|---|
+| 폼 컨트롤 레이블 | 요일·시작·마감 `select`는 `label htmlFor`, 체크박스는 감싼 `label`(누르는 자리 하나). 통과 |
+| 오류 위치·포커스 | 시각 오류는 시각 줄 아래, 마감 칸에 `aria-invalid`·`aria-describedby`, 저장 때 마감 칸으로 포커스. 통과(기존 칸과 같은 방식) |
+| 포커스 표시 | 기존 `select:focus-visible` 규칙이 적용된다. 통과 |
+| 꺼짐 상태 | 감사 타임을 끄면 요일·시각이 `disabled`(계약대로 보이되 비활성). 통과 |
+| 요일 이름 | `Intl.DateTimeFormat`(보는 사람 언어). 통과 |
+| 시각 표기 | `HH:MM` 24시간제를 직접 만든다. 규칙은 `Intl` 사용을 권하지만, 계약(ui.md)이 정한 형식이고 채널 게시물의 시각과 같아야 해서 그대로 둔다 |
+| `name`·`autocomplete` | 새 `select`에 `name`이 없다. 기존 칸도 없고 폼을 직접 전송하지 않아 바꾸지 않았다 |
+| 네이티브 `select` 색 | 호스트 `form-control` 클래스가 테마 색을 준다. 어두운 테마 실제 확인은 T017 브라우저 확인에 넘긴다 |
+| 문구 | 영어 시작 게시물을 "Use `/kudos` to recognize a teammate who helped you this week."로 다듬었다. 감사 타임 검사 오류에 다음 행동("목록에서 다시 고르세요")을 더했다 |
+| 대소문자 | 영어 legend는 문장형 대소문자다. 기존 설정 탭("Time zone", "Leader roles")과 디자인 문서를 따른다 |
+
+브라우저 확인과 동작 확인은 아직 하지 않았다(T017에서 한다).

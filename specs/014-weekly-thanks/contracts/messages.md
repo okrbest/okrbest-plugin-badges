@@ -6,7 +6,7 @@
 
 | 단계 | 키(인자) | ko | en |
 |---|---|---|---|
-| 시작 | `badges.server.rr.thanks.start`(마감 `HH:MM`) | 🙌 주간 감사 타임이에요. 이번 주 고마웠던 동료에게 `/칭찬`(또는 `/kudos`)으로 칭찬을 보내 보세요. %[1]s에 이번 주 요약을 올릴게요. | 🙌 It's thanks time. Send recognition to a teammate who helped you this week with `/kudos`. The weekly summary comes at %[1]s. |
+| 시작 | `badges.server.rr.thanks.start`(마감 `HH:MM`) | 🙌 주간 감사 타임이에요. 이번 주 고마웠던 동료에게 `/칭찬`(또는 `/kudos`)으로 칭찬을 보내 보세요. %[1]s에 이번 주 요약을 올릴게요. | 🙌 It's thanks time. Use `/kudos` to recognize a teammate who helped you this week. The weekly summary comes at %[1]s. |
 | 중간 | `badges.server.rr.thanks.progress`(참여 수, 칭찬 수, 마감) | 지금까지 감사 타임에 %[1]d명이 칭찬 %[2]d건을 나눴어요. %[3]s에 마감해요. | Thanks time so far: %[2]d recognitions, %[1]d people taking part. It ends at %[3]s. |
 | 마감 | `badges.server.rr.thanks.close`(칭찬 수, 참여 수) | 이번 주 칭찬 요약: 칭찬 %[1]d건, 참여한 사람 %[2]d명 | This week in recognition: %[1]d recognitions, %[2]d people taking part |
 | 마감 가치 | `badges.server.rr.thanks.close_values`(가치 목록) | 많이 나온 가치: %[1]s | Values mentioned most: %[1]s |

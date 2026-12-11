@@ -881,7 +881,7 @@
     },
     {
         "id": "badges.server.rr.thanks_time_invalid",
-        "translation": "감사 타임의 요일이나 시각이 올바르지 않아요."
+        "translation": "감사 타임의 요일이나 시각이 올바르지 않아요. 목록에서 다시 고르세요."
     },
     {
         "id": "badges.server.rr.thanks_time_order",
