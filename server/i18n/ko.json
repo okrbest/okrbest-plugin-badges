@@ -741,7 +741,7 @@
     },
     {
         "id": "badges.server.rr.notify.footer",
-        "translation": "이 알림은 계정 설정 > 칭찬에서 끌 수 있어요."
+        "translation": "이 알림은 설정 > 칭찬에서 끌 수 있어요."
     },
     {
         "id": "badges.server.rr.order_mismatch",

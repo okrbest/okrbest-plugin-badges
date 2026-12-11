@@ -75,7 +75,7 @@ specs/013-notification-foundation/
 ├── quickstart.md
 ├── contracts/
 │   ├── notification.md  # 종류 더하기, 일정, 일, 관문, DM 끝 안내
-│   └── ui.md            # 계정 설정 "칭찬" 칸
+│   └── ui.md            # 설정 창 "칭찬" 칸
 ├── checklists/requirements.md
 ├── tasks.md             # speckit-tasks
 └── verification.md      # 구현 중 기록
@@ -122,7 +122,7 @@ webapp/
 frontend-design 스킬의 규칙을 적용했다. 새 화면을 그리지 않고 호스트 설정 창에 형식만 넘기므로 시각 방향을 새로 정하지 않는다.
 
 ```text
-계정 설정
+설정(톱니)
 ├ 알림 / 표시 / ...           (호스트)
 └ 플러그인 환경설정
   └ [아이콘] 칭찬              ← 종류가 있을 때만

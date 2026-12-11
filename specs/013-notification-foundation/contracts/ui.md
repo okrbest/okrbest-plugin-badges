@@ -1,4 +1,4 @@
-# Contract: 계정 설정의 "칭찬" 칸
+# Contract: 호스트 설정 창의 "칭찬" 칸
 
 화면은 호스트가 그린다. 플러그인은 `registerUserSettings`로 설정 형식만 넘긴다. 호스트 형식은 `webapp/channels/src/types/plugins/user_settings.ts`(OKR.BEST 코어)를 따른다.
 
