@@ -29,3 +29,21 @@
 
 | 태스크 | RED(실패 확인) | GREEN |
 |---|---|---|
+| T002 마이그레이션 | `rr_notification_log` 없음(42P01) | 상태 CHECK, 기본 키 두 개, 색인 3개, down→up 왕복 |
+| T003 기록 저장소 | `undefined: ClaimResult`(컴파일 실패) | 결과 네 가지, 다른 팀 합산·`skipped_*` 제외·범위 밖 제외, 동시 10건에서 `pending` 2건, 같은 키 동시 8건에서 1건, 보관 정리. `-race -count=3` |
+| T004 일정 | `undefined: Weekly` | 시각 전·후, 일요일, ISO 53주·새해, 시간대가 다른 두 팀 |
+| T005 종류 형식 | `undefined: NotificationJob` | 형식·겹침·일정·일 없음 거부, 운영 목록(빈 목록) 통과 |
+| T006 관문 뼈대 | `undefined: notificationNow` | 대상 아님 6가지, 끔·값 없음·알 수 없는 값, 다시 켬은 다음 회차, 설정 읽기 실패, 받는 사람 언어 안내, DM·`Build` 실패 시 기록 없음 |
+| T007 설정 칸 등록 | `Cannot find module './kinds'` | 빈 목록·호스트 함수 없음이면 등록 안 함, 시험용 종류의 등록 인자. jest 27 suites, 204 tests |
+| T008 상한 | 처음부터 통과(상한은 T003·T006에서 구현). 상한을 3으로, 날짜 경계를 UTC로 바꾸면 각각 2개·3개 테스트가 실패함을 확인하고 되돌렸다 | 같은 날 3건 중 2건, 두 팀 합산과 시간대별 날짜, 다음 날 다시, 넘친 알림은 미루지 않음, 틀린 시간대 오류 |
+| T009 중복 | 처음부터 통과(T003·T006에서 구현). 실패 시 기록 해제를 빼면 2개 테스트가 실패함을 확인하고 되돌렸다 | 같은 키 다시, 겹친 6건 중 1건만 발송, 실패 뒤 재시도 |
+| T010 실행기 사이클 | `runNotificationCycle undefined` | 팀 시간대별 회차, 끝낸 회차 건너뜀, 실패한 팀만 다시, panic 격리, 틀린 시간대 팀 건너뜀, 관문 경유, 120일 정리 |
+| T011 시작·정지 | `startNotificationRunner undefined` | 잘못된 종류면 활성화 실패, 클러스터 작업이 사이클을 한 번 돌고 `OnDeactivate`로 멈춤 |
+| T012 기존 알림 | 처음부터 통과(사건 알림 경로를 바꾸지 않았다) | 칭찬 DM이 그대로 가고 관문의 설정 읽기를 부르지 않음. 관문을 부르면 빈 저장소에서 panic한다 |
+
+## 구현 판단
+
+- 관문 테스트(`server/`)는 SQL 저장소와 같은 규칙의 메모리 저장소를 쓴다. 잠금과 동시성은 `server/sqlstore/notification_store_test.go`가 실제 PostgreSQL로 확인한다.
+- 시계(`notificationNow`)와 실행기 핸들은 패키지 변수에 둔다. 원본 소유 파일 `server/plugin.go`의 `Plugin` 구조체에 필드를 더하지 않기 위해서다. `plugin.go`에는 시작 호출과 새 `OnDeactivate`만 더했다.
+- 서버 문구 키는 카탈로그 규칙에 따라 `badges.server.rr.notify.footer`다. 계약 문서를 맞췄다.
+- 실행기 시작 실패 경로(`cluster.Schedule` 오류)는 키가 비었을 때만 생겨 시험하지 않았다. 클러스터 잠금을 다른 서버가 오래 잡고 있으면 `OnDeactivate`가 그 사이클이 끝날 때까지 기다린다(pluginapi 동작).

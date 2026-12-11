@@ -37,7 +37,7 @@ description: "013 알림 기반 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree(`.worktrees/013-notification-foundation`)를 준비하고 기준선(`make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/013-notification-foundation/verification.md`를 시작한다. 테스트 DB 컨테이너 이름은 `badges-test-pg-013`이다.
+- [X] T001 worktree(`.worktrees/013-notification-foundation`)를 준비하고 기준선(`make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/013-notification-foundation/verification.md`를 시작한다. 테스트 DB 컨테이너 이름은 `badges-test-pg-013`이다.
 
 ---
 
@@ -45,15 +45,15 @@ description: "013 알림 기반 실행 태스크"
 
 **Purpose**: 스키마, 기록 저장, 일정, 종류 형식
 
-- [ ] T002 마이그레이션 `server/sqlstore/migrations/000006_notifications.{up,down}.sql`을 TDD로 만든다([data-model.md](data-model.md) NotificationLog.status·NotificationLog 기본 키·NotificationRun 기본 키, 색인 3개). 테스트는 `server/sqlstore/notification_store_test.go`에 둔다: 상태 CHECK, 기본 키 중복 거부, down→up 왕복.
-- [ ] T003 기록 저장소를 `server/sqlstore/notification_store.go`에 TDD로 만든다(research R1·R2·R9, [data-model.md](data-model.md) NotificationLog·NotificationRun).
+- [X] T002 마이그레이션 `server/sqlstore/migrations/000006_notifications.{up,down}.sql`을 TDD로 만든다([data-model.md](data-model.md) NotificationLog.status·NotificationLog 기본 키·NotificationRun 기본 키, 색인 3개). 테스트는 `server/sqlstore/notification_store_test.go`에 둔다: 상태 CHECK, 기본 키 중복 거부, down→up 왕복.
+- [X] T003 기록 저장소를 `server/sqlstore/notification_store.go`에 TDD로 만든다(research R1·R2·R9, [data-model.md](data-model.md) NotificationLog·NotificationRun).
   - `ClaimNotification(key, dayStart, dayEnd, off bool, cap int, now)`: 받는 사람 단위 `pg_advisory_xact_lock` 안에서 같은 키 행 확인 → `duplicate`, `off`면 `skipped_off` 기록, 오늘 건수(`sent`·`pending`, 모든 팀, `created_at` 범위) ≥ cap이면 `skipped_cap` 기록, 아니면 `pending` 기록
   - `MarkNotificationSent(key, now)`, `DeleteNotificationClaim(key)`(`pending`만 지움)
   - `NotificationRunFinished(kind, teamID, periodKey)`, `FinishNotificationRun(kind, teamID, periodKey, now)`
   - `DeleteNotificationRecordsBefore(cutoff)`: 두 표 정리
   - 테스트: 다른 팀 행 포함, `skipped_*` 제외, 범위 밖 제외, 동시 호출 10개에서 `pending` 최대 2개, 같은 키 동시 호출에서 한 행
-- [ ] T004 [P] 일정을 `server/notification_schedule.go`에 TDD로 만든다([contracts/notification.md](contracts/notification.md) "일정", research R5). 테스트 `server/notification_schedule_test.go`의 표: `Weekly` 정한 시각 전·후, 주 마지막 날, ISO 주 연말(`2026-W53`·`2027-W01` 경계), 같은 순간 서로 다른 시간대.
-- [ ] T005 [P] 종류·일 형식과 등록 검사를 `server/notification_kinds.go`에 TDD로 만든다([data-model.md](data-model.md) NotificationKind.ID, [contracts/notification.md](contracts/notification.md) "알림 종류 더하기"). 운영 목록은 비어 있다. `validateNotificationJobs(jobs)`는 ID 형식 오류·겹침·일정·일 없음을 오류로 돌려준다. 저장소 인터페이스와 어댑터 메서드를 `server/notification_store.go`에 더한다.
+- [X] T004 [P] 일정을 `server/notification_schedule.go`에 TDD로 만든다([contracts/notification.md](contracts/notification.md) "일정", research R5). 테스트 `server/notification_schedule_test.go`의 표: `Weekly` 정한 시각 전·후, 주 마지막 날, ISO 주 연말(`2026-W53`·`2027-W01` 경계), 같은 순간 서로 다른 시간대.
+- [X] T005 [P] 종류·일 형식과 등록 검사를 `server/notification_kinds.go`에 TDD로 만든다([data-model.md](data-model.md) NotificationKind.ID, [contracts/notification.md](contracts/notification.md) "알림 종류 더하기"). 운영 목록은 비어 있다. `validateNotificationJobs(jobs)`는 ID 형식 오류·겹침·일정·일 없음을 오류로 돌려준다. 저장소 인터페이스와 어댑터 메서드를 `server/notification_store.go`에 더한다.
 
 **Checkpoint**: 저장소·일정·등록 검사 테스트가 통과한다.
 
@@ -65,14 +65,14 @@ description: "013 알림 기반 실행 태스크"
 
 **Independent Test**: 시험용 종류로 끈 사람·값 없는 사람·다시 켠 사람에게 관문을 불러 DM 수와 기록을 본다. jest에서 시험용 종류로 설정 칸 등록 인자를 본다.
 
-- [ ] T006 [US1] 관문 뼈대를 `server/notification_gate.go`에 TDD로 만든다([contracts/notification.md](contracts/notification.md) "발송 관문"·"개인 설정 읽기"·"DM 끝 안내", research R3·R8). DM 발송과 시각은 테스트에서 바꿀 수 있게 주입한다. 테스트 `server/notification_gate_test.go`(실제 DB + plugintest mock):
+- [X] T006 [US1] 관문 뼈대를 `server/notification_gate.go`에 TDD로 만든다([contracts/notification.md](contracts/notification.md) "발송 관문"·"개인 설정 읽기"·"DM 끝 안내", research R3·R8). DM 발송과 시각은 테스트에서 바꿀 수 있게 주입한다. 테스트 `server/notification_gate_test.go`(실제 DB + plugintest mock):
   - 비활성·봇·게스트·팀 멤버 아님 → `ineligible`, 기록 없음(FR-002)
   - `off` → `skipped_off`, DM 0건(SC-001). 값 없음·알 수 없는 값 → 보냄. 다시 켠 뒤 다음 회차 → 보냄
   - 설정 읽기 실패 → 오류, 기록 없음(FR-003)
   - 보낸 DM 끝에 받는 사람 언어의 `badges.server.rr.notify.footer`(FR-008)
   - `Build` 오류·DM 실패 → 기록 없음, 오류(FR-006)
   - 서버 문구 `badges.server.rr.notify.footer`를 `server/i18n/{ko,en}.json`에 더한다
-- [ ] T007 [P] [US1] 웹앱 설정 칸 등록을 TDD로 만든다([contracts/ui.md](contracts/ui.md)).
+- [X] T007 [P] [US1] 웹앱 설정 칸 등록을 TDD로 만든다([contracts/ui.md](contracts/ui.md)).
   - `webapp/src/notifications/kinds.ts`(빈 목록과 형식), `webapp/src/notifications/register.ts`, 테스트 `webapp/src/notifications/register.test.ts`
   - 빈 목록이면 부르지 않음(FR-015), 호스트 함수 없으면 부르지 않음, 시험용 종류의 등록 인자(이름 `notify_<kind>`, 기본 `on`, 선택지 둘, 아이콘)
   - `webapp/src/types/mattermost-webapp/index.d.ts`에 선택 메서드 `registerUserSettings` 형식
@@ -89,7 +89,7 @@ description: "013 알림 기반 실행 태스크"
 
 **Independent Test**: 시험용 종류 세 개를 같은 날 같은 사람에게 보내 2건만 나가고 세 번째가 `skipped_cap`인지, 다음 날 다시 나가는지 본다.
 
-- [ ] T008 [US2] 관문에 상한 판정을 TDD로 더한다(`server/notification_gate.go`, FR-004·FR-007, research R2). 테스트(`server/notification_gate_test.go`):
+- [X] T008 [US2] 관문에 상한 판정을 TDD로 더한다(`server/notification_gate.go`, FR-004·FR-007, research R2). 테스트(`server/notification_gate_test.go`):
   - 같은 날 세 종류 → 2건, 세 번째 `skipped_cap`(SC-002)
   - 두 팀 합산, 팀 시간대가 서로 다를 때 보내는 팀 기준 날짜
   - `skipped_off`·`duplicate`는 세지 않음
@@ -106,14 +106,14 @@ description: "013 알림 기반 실행 태스크"
 
 **Independent Test**: 시험용 일을 등록하고 사이클을 여러 번·겹쳐 돌려 사람마다 DM이 한 번인지, 시간대가 다른 팀이 각자 시각에 도는지 본다.
 
-- [ ] T009 [US3] 관문 중복 판정을 TDD로 확인한다(`server/notification_gate_test.go`, FR-005, SC-003): 같은 키 다시 → `duplicate`, 동시에 여러 번 → DM 한 번, DM 실패 뒤 다시 → 보냄.
-- [ ] T010 [US3] 실행기 사이클을 `server/notification_runner.go`에 TDD로 만든다([contracts/notification.md](contracts/notification.md) "일", research R4·R9, FR-009~FR-013). 사이클은 일 목록과 시각을 인자로 받는다. 테스트 `server/notification_runner_test.go`:
+- [X] T009 [US3] 관문 중복 판정을 TDD로 확인한다(`server/notification_gate_test.go`, FR-005, SC-003): 같은 키 다시 → `duplicate`, 동시에 여러 번 → DM 한 번, DM 실패 뒤 다시 → 보냄.
+- [X] T010 [US3] 실행기 사이클을 `server/notification_runner.go`에 TDD로 만든다([contracts/notification.md](contracts/notification.md) "일", research R4·R9, FR-009~FR-013). 사이클은 일 목록과 시각을 인자로 받는다. 테스트 `server/notification_runner_test.go`:
   - 때가 된 팀만 실행, 시간대가 다른 두 팀(SC-004)
   - 완료 표시 뒤 같은 회차 건너뜀, 일 오류면 완료 표시 없음
   - 한 팀·한 일의 오류·panic에도 다른 팀·일 실행, 로그
   - 틀린 시간대 팀 건너뜀
   - 사이클 끝에 120일 지난 행 정리
-- [ ] T011 [US3] 실행기 시작·정지를 TDD로 만든다. `cluster.Schedule`(키 `rr_notification_runner`, `MakeWaitForRoundedInterval(5분)`), `server/plugin.go`의 `OnActivate` 끝에서 시작(실패는 로그만), 새 `OnDeactivate`에서 정지. 활성화 때 `validateNotificationJobs`가 오류면 활성화 실패.
+- [X] T011 [US3] 실행기 시작·정지를 TDD로 만든다. `cluster.Schedule`(키 `rr_notification_runner`, `MakeWaitForRoundedInterval(5분)`), `server/plugin.go`의 `OnActivate` 끝에서 시작(실패는 로그만), 새 `OnDeactivate`에서 정지. 활성화 때 `validateNotificationJobs`가 오류면 활성화 실패.
 
 **Checkpoint**: US3 독립 검증 가능(quickstart 2절).
 
@@ -125,7 +125,7 @@ description: "013 알림 기반 실행 태스크"
 
 **Independent Test**: 오늘 상한을 채운 사람에게 칭찬을 보내 기존 DM이 가고 기록이 늘지 않는지 본다.
 
-- [ ] T012 [US4] 기존 사건 알림이 관문을 거치지 않는지 서버 테스트로 확인한다(FR-017, SC-005): 상한을 채우고 `off`로 둔 사람에게 칭찬 보내기 → 받은 칭찬 DM이 가고 `rr_notification_log` 행 수가 그대로. 실행기 시작 실패에도 활성화가 끝나는지도 확인한다(FR-018). 모자란 곳이 있으면 고친다.
+- [X] T012 [US4] 기존 사건 알림이 관문을 거치지 않는지 서버 테스트로 확인한다(FR-017, SC-005): 상한을 채우고 `off`로 둔 사람에게 칭찬 보내기 → 받은 칭찬 DM이 가고 `rr_notification_log` 행 수가 그대로. 실행기 시작 실패에도 활성화가 끝나는지도 확인한다(FR-018). 모자란 곳이 있으면 고친다.
 
 ---
 
