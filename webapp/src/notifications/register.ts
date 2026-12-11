@@ -39,6 +39,9 @@ export function registerNotificationSettings(registry: PluginRegistry, kinds: No
             settings: [{
                 type: 'radio' as const,
                 name: `notify_${kind.id}`,
+
+                // The host names the radio group for screen readers with this, or with the raw name.
+                title: formatMessage(kind.title),
                 helpText: formatMessage(kind.helpText),
                 default: 'on',
                 options: [
