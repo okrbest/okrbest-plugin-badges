@@ -93,6 +93,17 @@ func (s *SQLStore) ClaimNotification(c NotificationClaim) (result ClaimResult, r
 	return result, errors.Wrap(tx.Commit(), "failed to commit transaction")
 }
 
+// NotificationDecided reports whether the period already has a record. The gate checks it before
+// its reads so that a rerun of a period is cheap; ClaimNotification still decides under the lock.
+func (s *SQLStore) NotificationDecided(key NotificationKey) (bool, error) {
+	var exists bool
+	err := s.db.Get(&exists,
+		`SELECT EXISTS (SELECT 1 FROM rr_notification_log
+		 WHERE team_id = $1 AND user_id = $2 AND kind = $3 AND period_key = $4)`,
+		key.TeamID, key.UserID, key.Kind, key.PeriodKey)
+	return exists, errors.Wrap(err, "failed to check the notification record")
+}
+
 // MarkNotificationSent records that the claimed notification went out.
 func (s *SQLStore) MarkNotificationSent(key NotificationKey, now int64) error {
 	_, err := s.db.Exec(

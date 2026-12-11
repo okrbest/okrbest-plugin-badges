@@ -66,6 +66,17 @@ func (m *memNotificationStore) ClaimNotification(c sqlstore.NotificationClaim) (
 	return result, nil
 }
 
+func (m *memNotificationStore) NotificationDecided(key sqlstore.NotificationKey) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, ok := m.log[key]
+	return ok, nil
+}
+
+func (s notificationStoreMix) NotificationDecided(key sqlstore.NotificationKey) (bool, error) {
+	return s.memNotificationStore.NotificationDecided(key)
+}
+
 func (m *memNotificationStore) MarkNotificationSent(key sqlstore.NotificationKey, _ int64) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -418,6 +429,32 @@ func TestPeriodicNotificationIsSentOncePerPeriod(t *testing.T) {
 	got, err = env.send(rrTeam, ntNadia, "k", "p1")
 	require.NoError(t, err)
 	require.Equal(t, NotificationSent, got, "each team sends its own period")
+}
+
+func TestPeriodicNotificationRerunOfADecidedPeriodIsCheap(t *testing.T) {
+	env := newGateEnv(t)
+
+	got, err := env.send(rrTeam, sdJunho, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got)
+
+	prefReads := len(callsOf(env.api.Calls, "GetPreferencesForUser"))
+	memberReads := len(callsOf(env.api.Calls, "GetTeamMember"))
+	got, err = env.send(rrTeam, sdJunho, "k", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationDuplicate, got)
+	require.Len(t, callsOf(env.api.Calls, "GetPreferencesForUser"), prefReads, "a rerun does not read the setting again")
+	require.Len(t, callsOf(env.api.Calls, "GetTeamMember"), memberReads, "a rerun does not read the membership again")
+}
+
+func callsOf(calls []mock.Call, method string) []mock.Call {
+	out := []mock.Call{}
+	for _, c := range calls {
+		if c.Method == method {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 func TestPeriodicNotificationOverlappingCallsSendOnce(t *testing.T) {

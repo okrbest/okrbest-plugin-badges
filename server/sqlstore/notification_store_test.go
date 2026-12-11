@@ -144,6 +144,26 @@ func TestNotificationClaimSentAndRelease(t *testing.T) {
 	require.Equal(t, int64(1201), updated)
 }
 
+func TestNotificationDecided(t *testing.T) {
+	s := newTestStore(t)
+	key := NotificationKey{TeamID: "t1", UserID: "u1", Kind: "a", PeriodKey: "p1"}
+
+	decided, err := s.NotificationDecided(key)
+	require.NoError(t, err)
+	require.False(t, decided)
+
+	require.Equal(t, ClaimSkippedOff, claim(t, s, "t1", "u1", "a", "p1", true, 1100))
+	decided, err = s.NotificationDecided(key)
+	require.NoError(t, err)
+	require.True(t, decided)
+
+	other := key
+	other.TeamID = "t2"
+	decided, err = s.NotificationDecided(other)
+	require.NoError(t, err)
+	require.False(t, decided)
+}
+
 func TestNotificationRuns(t *testing.T) {
 	s := newTestStore(t)
 
