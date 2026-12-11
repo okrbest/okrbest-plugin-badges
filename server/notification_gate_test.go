@@ -244,7 +244,7 @@ func (e *gateEnv) setPref(userID, kind, value string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.prefs[userID] = append(e.prefs[userID], model.Preference{
-		UserId: userID, Category: notificationPreferenceCategory(),Name: notificationPreferenceName(kind), Value: value,
+		UserId: userID, Category: notificationPreferenceCategory(), Name: notificationPreferenceName(kind), Value: value,
 	})
 }
 
