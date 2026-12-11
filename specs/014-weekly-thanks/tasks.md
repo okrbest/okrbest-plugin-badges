@@ -56,7 +56,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
 - [ ] T004 통계 조회를 TDD로 만든다(research R4, [data-model.md](data-model.md) ThanksTimeStats·WeeklySummary).
   - `server/sqlstore/weekly_store.go`: `ThanksTimeStats(teamID, from, to)`, `WeeklySummaryRecipients(teamID, from, to)`, `WeeklySummaryFor(teamID, userID, from, to, limit)`
   - `server/weekly_store.go`: 저장소 인터페이스와 어댑터 위임(`RecognitionStore`에 넣음)
-  - 테스트 `server/sqlstore/weekly_store_test.go`(실제 DB): 공개·비공개, 지워진 카드 제외, 여러 받는 사람이 1건, 함께 칭찬 시각이 범위 안일 때만 참여, 보낸 사람과 함께 칭찬한 사람 겹침 1명, 다른 팀 제외, 범위 시작 포함·끝 제외, 가치 동률 순서, 최근 5건 순서와 함께 칭찬 수
+  - 테스트 `server/sqlstore/weekly_store_test.go`(실제 DB): 공개·비공개, 지워진 카드 제외, 여러 받는 사람이 1건, 함께 칭찬 시각이 범위 안일 때만 참여, 보낸 사람과 함께 칭찬한 사람 겹침 1명, 다른 팀 제외, 범위 시작 포함·끝 제외, 가치 동률 순서, 비활성 가치도 집계, 최근 5건 순서와 함께 칭찬 수
 
 **Checkpoint**: 일정·저장·조회 테스트가 통과하고 기존 013 테스트가 그대로 통과한다.
 
@@ -74,7 +74,7 @@ description: "014 주간 감사 타임과 개인 주간 요약 실행 태스크"
   - 칭찬 채널을 쓸 수 없으면 로그 뒤 `nil`. 조회·게시 실패는 오류
   - 서버 문구 `badges.server.rr.thanks.*`를 `server/i18n/{ko,en}.json`에 더한다
   - 테스트: 게시 문구·수치, 가치 없음이면 가치 줄 없음, 0건 게시, 채널 쓸 수 없음, 게시 실패 오류
-- [ ] T007 [US1] 실행기 사이클로 단계가 한 번씩만 도는지 TDD로 확인한다(`server/weekly_thanks_test.go`, FR-005, SC-002): 같은 날 여러 사이클·겹친 사이클에서 단계마다 게시 1건, 그날을 넘긴 뒤에는 0건, 시작 게시 뒤 시각을 바꾸면 남은 단계만 새 시각.
+- [ ] T007 [US1] 실행기 사이클로 단계가 한 번씩만 도는지 TDD로 확인한다(`server/weekly_thanks_test.go`, FR-005, SC-002): 같은 날 여러 사이클·겹친 사이클에서 단계마다 게시 1건, 그날을 넘긴 뒤에는 0건, 시작 게시 뒤 시각을 바꾸면 남은 단계만 새 시각, 팀 시간대를 바꾸면 그 뒤 판정은 새 시간대.
 
 **Checkpoint**: US1 독립 검증 가능(quickstart 2·3절).
 
