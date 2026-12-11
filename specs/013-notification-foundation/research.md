@@ -45,7 +45,7 @@
 
 ## R7. 설정 칸 등록
 
-- **Decision**: 종류가 하나 이상일 때만 `registerUserSettings`를 부른다(FR-015). `uiName`은 `rr.notify.settings.name`("칭찬"), 섹션 하나("정기 알림"), 종류마다 `radio` 설정 하나(켜기 `on`/끄기 `off`, 기본 `on`)다. 문구는 다른 등록과 같이 시작 시 사용자의 언어로 만든다(`webapp/src/index.tsx`의 `intl`). 호스트에 `registerUserSettings`가 없으면 부르지 않는다.
+- **Decision**: 종류가 하나 이상일 때만 `registerUserSettings`를 부른다(FR-015). `uiName`은 `rr.notify.settings.name`("칭찬")이고, 종류마다 섹션 하나(제목은 종류 이름)와 `radio` 설정 하나(켜기 `on`/끄기 `off`, 기본 `on`)를 둔다. 호스트는 닫힌 섹션에 첫 설정의 값만 보이므로 종류를 한 섹션에 모으지 않는다(T015 리뷰). 문구는 다른 등록과 같이 시작 시 사용자의 언어로 만든다(`webapp/src/index.tsx`의 `intl`). 호스트에 `registerUserSettings`가 없으면 부르지 않는다.
 - **Rationale**: 호스트 형식은 radio와 custom만 지원한다. 켜기·끄기는 radio 두 선택지가 가장 단순하다. 호스트가 값을 `pp_<pluginId>` 범주에 저장하므로 서버가 바로 읽을 수 있다.
 
 ## R8. DM 끝의 안내

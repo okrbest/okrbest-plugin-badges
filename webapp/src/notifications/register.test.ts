@@ -5,7 +5,6 @@ import {registerNotificationSettings} from './register';
 
 const names: Record<string, string> = {
     'rr.notify.settings.name': '칭찬',
-    'rr.notify.settings.section': '정기 알림',
     'rr.notify.settings.on': '받기',
     'rr.notify.settings.off': '받지 않기',
     'test.kind.title': '주간 요약',
@@ -39,7 +38,7 @@ describe('notification settings registration', () => {
         expect(() => registerNotificationSettings(registry, [testKind], formatMessage, 'http://site/icon.png')).not.toThrow();
     });
 
-    test('registers one on/off choice per kind, on by default, in the viewer language', () => {
+    test('registers one section per kind, on by default, in the viewer language', () => {
         const registry = registryWithSettings();
         registerNotificationSettings(registry, [testKind], formatMessage, 'http://site/icon.png');
 
@@ -49,11 +48,10 @@ describe('notification settings registration', () => {
             uiName: '칭찬',
             icon: 'http://site/icon.png',
             sections: [{
-                title: '정기 알림',
+                title: '주간 요약',
                 settings: [{
                     type: 'radio',
                     name: 'notify_weekly_test',
-                    title: '주간 요약',
                     helpText: '매주 월요일 받은 칭찬을 모아 보내요.',
                     default: 'on',
                     options: [
@@ -63,5 +61,21 @@ describe('notification settings registration', () => {
                 }],
             }],
         });
+    });
+
+    // The host's closed section shows only its first setting's value, so each kind gets its own
+    // section and its own summary.
+    test('gives every kind its own section and summary', () => {
+        const registry = registryWithSettings();
+        const second: NotificationKind = {
+            id: 'leader_nudge',
+            title: {id: 'test.kind2.title', defaultMessage: 'Leader nudge'},
+            helpText: {id: 'test.kind2.help', defaultMessage: 'A reminder for leaders.'},
+        };
+        registerNotificationSettings(registry, [testKind, second], formatMessage, 'http://site/icon.png');
+
+        const sections = registry.registerUserSettings.mock.calls[0][0].sections;
+        expect(sections.map((s: {title: string}) => s.title)).toEqual(['주간 요약', 'test.kind2.title']);
+        expect(sections.map((s: {settings: Array<{name: string}>}) => s.settings.map((x) => x.name))).toEqual([['notify_weekly_test'], ['notify_leader_nudge']]);
     });
 });

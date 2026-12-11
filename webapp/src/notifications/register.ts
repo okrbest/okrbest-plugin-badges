@@ -18,9 +18,10 @@ export function registerShippedNotificationSettings(registry: PluginRegistry, st
     registerNotificationSettings(registry, NOTIFICATION_KINDS, formatMessage, `${siteUrl}/plugins/${manifest.id}/public/app-bar-icon.png`);
 }
 
-// registerNotificationSettings adds the plugin's section to the host's settings, one on/off choice
-// per kind (contracts/ui.md). The host stores each choice as the preference notify_<kind>.
-// With no kinds, nothing is registered and the section stays hidden (FR-015).
+// registerNotificationSettings adds the plugin to the host's settings with one section per kind,
+// each an on/off choice (contracts/ui.md). The host's closed section shows only its first setting's
+// value, so kinds do not share a section. The host stores each choice as the preference
+// notify_<kind>. With no kinds, nothing is registered and the plugin stays hidden (FR-015).
 export function registerNotificationSettings(registry: PluginRegistry, kinds: NotificationKind[], formatMessage: FormatMessage, iconURL: string) {
     if (kinds.length === 0 || !registry.registerUserSettings) {
         return;
@@ -33,19 +34,18 @@ export function registerNotificationSettings(registry: PluginRegistry, kinds: No
         id: manifest.id,
         uiName: formatMessage({id: 'rr.notify.settings.name', defaultMessage: 'Recognition'}),
         icon: iconURL,
-        sections: [{
-            title: formatMessage({id: 'rr.notify.settings.section', defaultMessage: 'Scheduled notifications'}),
-            settings: kinds.map((kind) => ({
+        sections: kinds.map((kind) => ({
+            title: formatMessage(kind.title),
+            settings: [{
                 type: 'radio' as const,
                 name: `notify_${kind.id}`,
-                title: formatMessage(kind.title),
                 helpText: formatMessage(kind.helpText),
                 default: 'on',
                 options: [
                     {value: 'on', text: on},
                     {value: 'off', text: off},
                 ],
-            })),
-        }],
+            }],
+        })),
     });
 }
