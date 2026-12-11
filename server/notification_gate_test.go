@@ -290,6 +290,18 @@ func TestPeriodicNotificationSkipsIneligiblePeople(t *testing.T) {
 	require.Zero(t, env.notes.count(), "ineligible people leave no record")
 }
 
+func TestPeriodicNotificationRetriesWhenMembershipCannotBeRead(t *testing.T) {
+	env := newGateEnv(t)
+	env.api.ExpectedCalls = removeCallsWith(env.api.ExpectedCalls, "GetTeamMember", rrTeam, sdJunho)
+	env.api.On("GetTeamMember", rrTeam, sdJunho).
+		Return(nil, model.NewAppError("GetTeamMember", "app.team.get_member.app_error", nil, "", http.StatusInternalServerError))
+
+	_, err := env.send(rrTeam, sdJunho, "k", "p1")
+	require.Error(t, err, "a passing error is not the same as not being a member")
+	require.Zero(t, env.notes.count())
+	require.Empty(t, env.dmsTo(sdJunho))
+}
+
 func TestPeriodicNotificationFollowsTheSetting(t *testing.T) {
 	env := newGateEnv(t)
 	env.setPref(sdJunho, "k", "off")

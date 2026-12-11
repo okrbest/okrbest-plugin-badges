@@ -62,7 +62,18 @@ func (p *Plugin) sendPeriodicNotification(n PeriodicNotification) (NotificationR
 		}
 		return "", errors.Wrap(appErr, "failed to get the person")
 	}
-	if user == nil || user.DeleteAt != 0 || user.IsBot || user.IsGuest() || !p.isActiveTeamMember(n.TeamID, n.UserID) {
+	if user == nil || user.DeleteAt != 0 || user.IsBot || user.IsGuest() {
+		return NotificationIneligible, nil
+	}
+	member, appErr := p.API.GetTeamMember(n.TeamID, n.UserID)
+	if appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return NotificationIneligible, nil
+		}
+		// A passing error is not "not a member": the next run decides again.
+		return "", errors.Wrap(appErr, "failed to get the team membership")
+	}
+	if member == nil || member.DeleteAt != 0 {
 		return NotificationIneligible, nil
 	}
 
