@@ -137,7 +137,7 @@ description: "013 알림 기반 실행 태스크"
 - [X] T016 web-design-guidelines로 `webapp/src/notifications/`와 문구를 검토한다. 실제 칸의 브라우저 확인은 014로 넘긴다고 적는다.
 - [X] T017 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다. 시험 데이터는 끝나면 지운다.
 - [X] T018 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-006별 결과를 verification.md에 적는다(SC-006은 014로 넘김).
-- [ ] T019 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(013 상태, 014로 넘기는 사항: 종류 더하기 계약), `spec-docs/recognition/03-roadmap.md`(013 완료).
+- [X] T019 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(013 상태, 014로 넘기는 사항: 종류 더하기 계약), `spec-docs/recognition/03-roadmap.md`(013 완료).
 - [ ] T020 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree를 정리한다.
 
 ---
