@@ -87,12 +87,12 @@ description: "015 리더 독려 실행 태스크"
 
 **Independent Test**: 오늘 정기 알림 2건을 받은 리더에게 독려를 판정하고, 그 뒤 다른 종류가 여전히 상한에 막히는지 본다.
 
-- [ ] T008 [US2] 상한 예외를 저장소에서 TDD로 만든다([data-model.md](data-model.md) NotificationClaim.Uncapped·NotificationClaim.UncountedKinds, research R2, FR-009·FR-010).
+- [X] T008 [US2] 상한 예외를 저장소에서 TDD로 만든다([data-model.md](data-model.md) NotificationClaim.Uncapped·NotificationClaim.UncountedKinds, research R2, FR-009·FR-010).
   - `server/sqlstore/notification_store.go`: `Uncapped`면 상한 판정을 건너뛰고, 하루 건수 쿼리는 `UncountedKinds`를 뺀다. 잠금·중복·끄기·기록 순서는 그대로
   - 테스트 `server/sqlstore/notification_store_test.go`(실제 DB): 오늘 `sent` 2건인 사람에게 예외 종류 판정은 `pending`, 오늘 예외 종류가 `sent`인 사람에게 다른 종류 2건은 `pending`·세 번째는 `skipped_cap`, 예외 종류도 같은 회차 중복은 막힘, 예외 종류도 끄기를 지킴
-- [ ] T009 [US2] 관문이 예외 종류를 넘기게 TDD로 바꾼다(`server/notification_gate.go`, `server/notification_kinds.go`의 `uncappedNotificationKinds`, [contracts/schedule.md](contracts/schedule.md) "발송 관문 예외"). 테스트 `server/notification_gate_test.go`: `leader_nudge`만 `Uncapped`, 모든 판정에 `UncountedKinds`가 실림, 다른 종류는 지금처럼 상한(SC-004), 예외 종류를 끈 사람은 `skipped_off`(US2-3).
-- [ ] T010 [P] [US2] 웹앱 개인 설정 칸에 `leader_nudge`를 TDD로 더한다(`webapp/src/notifications/kinds.ts`, [contracts/ui.md](contracts/ui.md) "설정 창", FR-014). 문구 `rr.notify.leader_nudge.*`를 `webapp/i18n/{ko,en}.json`에 더한다. 테스트 `webapp/src/notifications/register.test.ts`: 운영 목록으로 `notify_leader_nudge` 섹션 하나가 등록된다.
-- [ ] T011 [US2] 013 계약과 설계 문서에 상한 예외를 적는다: `specs/013-notification-foundation/contracts/notification.md` 상한 절, `spec-docs/recognition/02-design.md` 5.9 "하루 최대 횟수".
+- [X] T009 [US2] 관문이 예외 종류를 넘기게 TDD로 바꾼다(`server/notification_gate.go`, `server/notification_kinds.go`의 `uncappedNotificationKinds`, [contracts/schedule.md](contracts/schedule.md) "발송 관문 예외"). 테스트 `server/notification_gate_test.go`: `leader_nudge`만 `Uncapped`, 모든 판정에 `UncountedKinds`가 실림, 다른 종류는 지금처럼 상한(SC-004), 예외 종류를 끈 사람은 `skipped_off`(US2-3).
+- [X] T010 [P] [US2] 웹앱 개인 설정 칸에 `leader_nudge`를 TDD로 더한다(`webapp/src/notifications/kinds.ts`, [contracts/ui.md](contracts/ui.md) "설정 창", FR-014). 문구 `rr.notify.leader_nudge.*`를 `webapp/i18n/{ko,en}.json`에 더한다. 테스트 `webapp/src/notifications/register.test.ts`: 운영 목록으로 `notify_leader_nudge` 섹션 하나가 등록된다.
+- [X] T011 [US2] 013 계약과 설계 문서에 상한 예외를 적는다: `specs/013-notification-foundation/contracts/notification.md` 상한 절, `spec-docs/recognition/02-design.md` 5.9 "하루 최대 횟수".
 
 **Checkpoint**: US2 독립 검증 가능(quickstart 3절).
 
