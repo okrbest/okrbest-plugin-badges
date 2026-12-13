@@ -102,3 +102,10 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: 새 테스트 7개 실패(묶음 없음)
 - GREEN: "리더 독려" `fieldset`, 체크박스·도움말, 리더 직책 없음·조직 정보 없음 안내(저장은 막지 않음), 구성원 읽기 전용 줄, 예전 서버 응답이면 묶음 없음·PUT에서 뺌. 스타일은 더하지 않았다
 - `npx jest src/components/recognition_admin` 87/87, 웹앱 전체 jest 27 스위트 228/228, `npm run check-types` 종료 0, eslint 종료 0, `npx jest src/styles` 종료 0
+
+### T014 기존 동작
+
+- 개인 주간 요약 상한: `TestPeriodicNotificationWeeklySummaryKeepsTheCap`을 더했다. 리더 독려·감사 타임·다른 종류를 받은 날 개인 요약은 `skipped_cap`. 바로 통과해서 `weekly_summary`를 상한 예외 목록에 넣는 변이로 실패하는 것을 확인하고 되돌렸다
+- 새 필드 없는 저장: 서버는 T012의 "새 필드 없는 PUT이 값 유지", 웹앱은 T013의 "필드 없는 응답" 테스트로 확인
+- 칭찬 보내기 분리: 리더 독려 코드는 `leader_nudge.go`·`notification_kinds.go`·`notification_schedule.go`·`recognition_api.go`·`weekly_store.go`에만 있고 보내기 경로(`recognition_send*.go`)는 건드리지 않는다. 014와 같이 구조로 확인했고 따로 테스트를 더하지 않았다
+- 013·014 관문·실행기 테스트 무수정 통과. `go test -race -count=1 ./server/...`(DB 있음) 종료 0

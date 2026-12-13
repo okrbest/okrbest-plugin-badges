@@ -647,3 +647,17 @@ func TestPeriodicNotificationLeaderNudgeFollowsTheSetting(t *testing.T) {
 	require.Equal(t, NotificationSkippedOff, got, "US2-3")
 	require.Empty(t, env.dmsTo(sdJunho))
 }
+
+func TestPeriodicNotificationWeeklySummaryKeepsTheCap(t *testing.T) {
+	env := newGateEnv(t)
+
+	for _, kind := range []string{"leader_nudge", "thanks_digest", "other_kind"} {
+		got, err := env.send(rrTeam, sdJunho, kind, "p1")
+		require.NoError(t, err)
+		require.Equal(t, NotificationSent, got, kind)
+	}
+	got, err := env.send(rrTeam, sdJunho, "weekly_summary", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSkippedCap, got, "the personal weekly summary is still held back by the cap (FR-015)")
+	require.False(t, env.notes.claimsFor("weekly_summary")[0].Uncapped)
+}
