@@ -10,8 +10,8 @@ import type {OrgDuty, RecognitionChannel, TeamRecognitionSettings, WeeklySetting
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
-import {WeeklyFields, WeeklyValues, weeklyIds} from './weekly_fields';
-import type {WeeklyField} from './weekly_fields';
+import {NudgeFields, NudgeValue, WeeklyFields, WeeklyValues, weeklyIds} from './weekly_fields';
+import type {NudgeField, WeeklyField} from './weekly_fields';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -132,6 +132,9 @@ type FormProps = {
 
     // weekly is the weekly thanks time and summary; without it, as with an older server, they are not shown.
     weekly?: WeeklyField;
+
+    // nudge is the leader nudge; without it, as with an older server, it is not shown.
+    nudge?: NudgeField;
 };
 
 const ids = {
@@ -235,6 +238,7 @@ export const SettingsForm = (props: FormProps) => {
                 </p>
                 {props.leader && <LeaderRoles leader={props.leader}/>}
                 {props.weekly && <WeeklyValues value={props.weekly.value}/>}
+                {props.nudge && <NudgeValue enabled={props.nudge.enabled}/>}
             </>
         );
     }
@@ -415,6 +419,7 @@ export const SettingsForm = (props: FormProps) => {
                     error={props.fieldErrors.thanks}
                 />
             )}
+            {props.nudge && <NudgeFields nudge={props.nudge}/>}
 
             {props.lastChanged && (
                 <p className='RecognitionAdmin__caption'>
@@ -509,6 +514,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const intl = useIntl();
     const [channel, setChannel] = useState<ChannelChoice | null>(() => channelChoice(settings.recognition_channel));
     const [weekly, setWeekly] = useState<WeeklySettings | null>(() => savedWeekly(settings));
+    const [nudge, setNudge] = useState<boolean | null>(() => settings.leader_nudge?.enabled ?? null);
     const [timezone, setTimezone] = useState(settings.timezone);
     const [leaders, setLeaders] = useState<string[]>(() => settings.leader_duty_ids ?? []);
     const org = settings.org ?? {available: false, duties: []};
@@ -539,7 +545,8 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
 
     const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
         (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
-        (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!));
+        (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!)) ||
+        (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled);
 
     const edited = () => {
         setSaveState('idle');
@@ -588,11 +595,13 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 timezone,
                 ...(editLeaders ? {leader_duty_ids: leaders} : {}),
                 ...(toSave ?? {}),
+                ...(nudge === null ? {} : {leader_nudge: {enabled: nudge}}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
             setLeaders(next.leader_duty_ids ?? []);
             setWeekly(savedWeekly(next));
+            setNudge(next.leader_nudge?.enabled ?? null);
             setSaveState('saved');
             onSaved(next);
         } catch (err) {
@@ -657,6 +666,16 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                     edited();
                 },
             } : undefined}
+            nudge={nudge === null ? undefined : {
+                enabled: nudge,
+
+                // With org management off or no org data, no one is a leader; otherwise follow the roles chosen in the form.
+                noLeaders: !showLeaders || !org.available || leaders.length === 0,
+                onChange: (enabled) => {
+                    setNudge(enabled);
+                    edited();
+                },
+            }}
         />
     );
 };

@@ -27,6 +27,10 @@ export type TeamRecognitionSettings = {
     // An older server leaves them out.
     thanks_time?: ThanksTimeSetting;
     weekly_summary?: WeeklySummarySetting;
+
+    // leader_nudge is the leader nudge setting (specs/015-leader-nudge/contracts/api.md).
+    // An older server leaves it out.
+    leader_nudge?: LeaderNudgeSetting;
 };
 
 // ThanksTimeSetting is the weekly thanks time: weekday 0 (Sunday) to 6, minutes of the day 0-1439.
@@ -38,6 +42,10 @@ export type ThanksTimeSetting = {
 };
 
 export type WeeklySummarySetting = {
+    enabled: boolean;
+};
+
+export type LeaderNudgeSetting = {
     enabled: boolean;
 };
 
@@ -63,6 +71,9 @@ export type SaveTeamRecognitionSettings = {
     // thanks_time and weekly_summary replace the weekly settings; left out, the saved ones stay.
     thanks_time?: ThanksTimeSetting;
     weekly_summary?: WeeklySummarySetting;
+
+    // leader_nudge replaces the leader nudge setting; left out, the saved one stays.
+    leader_nudge?: LeaderNudgeSetting;
 };
 
 export type CompanyValue = {

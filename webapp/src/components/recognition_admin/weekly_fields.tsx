@@ -6,7 +6,8 @@ import type {WeeklySettings} from 'types/recognition';
 import Icon from './icons';
 
 // The weekly thanks time and personal weekly summary settings
-// (specs/014-weekly-thanks/contracts/ui.md "칭찬 관리 > 설정 탭").
+// (specs/014-weekly-thanks/contracts/ui.md "칭찬 관리 > 설정 탭"), and the leader nudge
+// (specs/015-leader-nudge/contracts/ui.md).
 
 export type WeeklyField = {
     value: WeeklySettings;
@@ -25,6 +26,16 @@ export const weeklyIds = {
     thanksError: 'rr-settings-thanks-error',
     summaryEnabled: 'rr-settings-summary-enabled',
     summaryHelp: 'rr-settings-summary-help',
+    nudgeEnabled: 'rr-settings-nudge-enabled',
+    nudgeHelp: 'rr-settings-nudge-help',
+};
+
+export type NudgeField = {
+    enabled: boolean;
+    onChange: (enabled: boolean) => void;
+
+    // noLeaders is true while no leader role is chosen or there is no org data: no one gets it.
+    noLeaders: boolean;
 };
 
 const HALF_HOURS = Array.from({length: 48}, (_, i) => i * 30);
@@ -60,6 +71,20 @@ const summaryLegend = (
     <FormattedMessage
         id='rr.settings.summary.legend'
         defaultMessage='Personal weekly summary'
+    />
+);
+
+const nudgeLegend = (
+    <FormattedMessage
+        id='rr.settings.nudge.legend'
+        defaultMessage='Leader nudge'
+    />
+);
+
+const onText = (
+    <FormattedMessage
+        id='rr.settings.weekly.on'
+        defaultMessage='On'
     />
 );
 
@@ -257,14 +282,54 @@ export const WeeklyValues = ({value}: {value: WeeklySettings}) => {
             <div className='RecognitionAdmin__field'>
                 <p className='RecognitionAdmin__label'>{summaryLegend}</p>
                 <p className='RecognitionAdmin__value'>
-                    {value.weekly_summary.enabled ? (
-                        <FormattedMessage
-                            id='rr.settings.weekly.on'
-                            defaultMessage='On'
-                        />
-                    ) : offText}
+                    {value.weekly_summary.enabled ? onText : offText}
                 </p>
             </div>
         </>
     );
 };
+
+// NudgeFields lets a team admin turn the leader nudge on or off.
+export const NudgeFields = ({nudge}: {nudge: NudgeField}) => (
+    <fieldset className='RecognitionAdmin__field'>
+        <legend className='RecognitionAdmin__label'>{nudgeLegend}</legend>
+        <label className='RecognitionAdmin__check'>
+            <input
+                id={weeklyIds.nudgeEnabled}
+                type='checkbox'
+                checked={nudge.enabled}
+                aria-describedby={weeklyIds.nudgeHelp}
+                onChange={(e) => nudge.onChange(e.target.checked)}
+            />
+            <FormattedMessage
+                id='rr.settings.nudge.enable'
+                defaultMessage='Tell leaders every other Monday at 10:00 who has not been recognized'
+            />
+        </label>
+        <p
+            id={weeklyIds.nudgeHelp}
+            className='RecognitionAdmin__help'
+        >
+            <FormattedMessage
+                id='rr.settings.nudge.help'
+                defaultMessage='Only people with a leader role get it. Leaders can turn it off in Settings > Recognition.'
+            />
+        </p>
+        {nudge.noLeaders && (
+            <p className='RecognitionAdmin__note'>
+                <FormattedMessage
+                    id='rr.settings.nudge.no_leader'
+                    defaultMessage='Choose a leader role for the leader nudge to be sent.'
+                />
+            </p>
+        )}
+    </fieldset>
+);
+
+// NudgeValue shows a member whether the leader nudge is on.
+export const NudgeValue = ({enabled}: {enabled: boolean}) => (
+    <div className='RecognitionAdmin__field'>
+        <p className='RecognitionAdmin__label'>{nudgeLegend}</p>
+        <p className='RecognitionAdmin__value'>{enabled ? onText : offText}</p>
+    </div>
+);
