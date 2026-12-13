@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -245,4 +246,116 @@ func TestLeaderNudgeJobIsRegistered(t *testing.T) {
 		}
 	}
 	t.Fatal("leader_nudge is not registered")
+}
+
+func (e *nudgeEnv) at(d, h, m int) time.Time {
+	return time.Date(2026, 12, d, h, m, 0, 0, e.seoul)
+}
+
+func TestLeaderNudgeCycleSendsOncePerPeriod(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+
+	env.cycle(env.at(7, 9, 55))
+	require.Empty(t, env.dmsTo(sdJunho), "before 10:00")
+	env.cycle(env.at(7, 10, 0))
+	require.Len(t, env.dmsTo(sdJunho), 1)
+	env.cycle(env.at(7, 10, 5))
+	env.cycle(env.at(7, 23, 55))
+	require.Len(t, env.dmsTo(sdJunho), 1, "once in the period (US1-8)")
+	env.cycle(env.at(14, 10, 0))
+	require.Len(t, env.dmsTo(sdJunho), 1, "week 51 is odd (US1-7)")
+	env.cycle(env.at(21, 10, 0))
+	require.Len(t, env.dmsTo(sdJunho), 2, "week 52 is even")
+	require.Empty(t, env.dmsTo(sdSora), "sora's scope has no one")
+}
+
+func TestLeaderNudgeOverlappingRunsSendOnce(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+	env.addMember(lnID("taeho"), "taeho", "dev2", "", 0)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			env.p.runNotificationJob(leaderNudgeJob(), rrTeam, env.now)
+		}()
+	}
+	wg.Wait()
+	require.Len(t, env.dmsTo(sdJunho), 1, "runs on several servers at once still send once (US1-8)")
+	require.Len(t, env.dmsTo(sdSora), 1)
+}
+
+func TestLeaderNudgeOnlyOnTheDay(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+
+	// The server was down all Monday.
+	env.cycle(env.at(8, 0, 0))
+	require.Empty(t, env.dmsTo(sdJunho), "the period is skipped (FR-006)")
+}
+
+func TestLeaderNudgeTurnedBackOnTheSameDay(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+	off := sqlstore.DefaultWeeklySettings()
+	off.LeaderNudgeEnabled = false
+	env.setThanksTeam(chPublic, off)
+
+	env.cycle(env.at(7, 10, 0))
+	require.Empty(t, env.dmsTo(sdJunho), "turned off for the team (US3-2)")
+	require.NotContains(t, env.weekly.memberTeams, rrTeam, "no one is looked up")
+
+	env.setThanksTeam(chPublic, sqlstore.DefaultWeeklySettings())
+	env.cycle(env.at(7, 10, 5))
+	require.Len(t, env.dmsTo(sdJunho), 1, "turned back on the same day, the next cycle sends (US3-3)")
+}
+
+func TestLeaderNudgeFailureForOneLeaderDoesNotStopOthers(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+	env.addMember(lnID("taeho"), "taeho", "dev2", "", 0)
+	env.mu.Lock()
+	env.dmFail[sdJunho] = true
+	env.mu.Unlock()
+
+	err := env.p.sendLeaderNudges(rrTeam, "2026-W50")
+	require.Error(t, err, "the next cycle tries again")
+	require.ErrorContains(t, err, "1 of 2 leader nudges failed")
+	require.ErrorContains(t, err, sdJunho)
+	require.Len(t, env.dmsTo(sdSora), 1, "the other leader still gets theirs (US4-1)")
+
+	env.mu.Lock()
+	env.dmFail[sdJunho] = false
+	env.mu.Unlock()
+	require.NoError(t, env.p.sendLeaderNudges(rrTeam, "2026-W50"))
+	require.Len(t, env.dmsTo(sdJunho), 1)
+	require.Len(t, env.dmsTo(sdSora), 1, "not sent twice")
+}
+
+func TestLeaderNudgeErrorNamesOnlyTheFirstFailures(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+	for i := 0; i < 7; i++ {
+		id := lnID(fmt.Sprintf("lead%d", i))
+		env.addTeamUser(id, fmt.Sprintf("lead%d", i), "ko", nil)
+		env.mu.Lock()
+		env.dmFail[id] = true
+		env.mu.Unlock()
+	}
+	for i := 0; i < 7; i++ {
+		env.addMember(lnID(fmt.Sprintf("lead%d", i)), fmt.Sprintf("lead%d", i), "dev2", "lead", 0)
+	}
+
+	err := env.p.sendLeaderNudges(rrTeam, "2026-W50")
+	require.ErrorContains(t, err, "7 of 9 leader nudges failed")
+	named := 0
+	for i := 0; i < 7; i++ {
+		if strings.Contains(err.Error(), lnID(fmt.Sprintf("lead%d", i))) {
+			named++
+		}
+	}
+	require.Equal(t, 5, named, "the error names a few leaders, not all of them")
 }
