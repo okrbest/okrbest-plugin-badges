@@ -28,6 +28,19 @@ var notificationJobs = []NotificationJob{
 	leaderNudgeJob(),
 }
 
+// uncappedNotificationKinds are the kinds the daily cap does not hold back and that do not count
+// toward it. Only the leader nudge, which leaders get for their role (specs/015-leader-nudge/contracts/schedule.md).
+var uncappedNotificationKinds = []string{leaderNudgeKind}
+
+func isUncappedNotificationKind(kind string) bool {
+	for _, k := range uncappedNotificationKinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
 var notificationKindPattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 
 // validateNotificationJobs rejects kinds with a malformed or repeated ID, or with no schedule or job.
