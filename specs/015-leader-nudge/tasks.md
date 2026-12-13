@@ -36,7 +36,7 @@ description: "015 리더 독려 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree(`.worktrees/015-leader-nudge`)를 준비하고 `.specify/feature.json`이 `specs/015-leader-nudge`를 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-015`를 띄우고 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/015-leader-nudge/verification.md`를 시작한다.
+- [X] T001 worktree(`.worktrees/015-leader-nudge`)를 준비하고 `.specify/feature.json`이 `specs/015-leader-nudge`를 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-015`를 띄우고 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`)을 잰 뒤 `specs/015-leader-nudge/verification.md`를 시작한다.
 
 ---
 
@@ -44,15 +44,15 @@ description: "015 리더 독려 실행 태스크"
 
 **Purpose**: 설정 저장, 팀원 조회, 격주 일정
 
-- [ ] T002 설정 저장을 TDD로 확장한다([data-model.md](data-model.md) TeamRecognitionSettings.Weekly.LeaderNudgeEnabled, research R3).
+- [X] T002 설정 저장을 TDD로 확장한다([data-model.md](data-model.md) TeamRecognitionSettings.Weekly.LeaderNudgeEnabled, research R3).
   - 마이그레이션 `server/sqlstore/migrations/000008_leader_nudge.{up,down}.sql`
   - `server/sqlstore/recognition_store.go`: `WeeklySettings.LeaderNudgeEnabled`, `DefaultWeeklySettings()`, 읽기·저장 SQL. `Weekly == nil` 저장은 이 열을 바꾸지 않는다. `server/sqlstore/org_store.go`의 함께 저장 경로도 같은 규칙인지 확인한다
   - 테스트 `server/sqlstore/recognition_store_test.go`(실제 DB): 행 없는 팀은 `true`, 끄고 저장·읽기, `nil` 저장이 값 유지, down→up 왕복
-- [ ] T003 [P] 팀원 조회를 TDD로 만든다([data-model.md](data-model.md) NudgeMember.UserID·NudgeMember.Username·NudgeMember.JoinedAt, research R4).
+- [X] T003 [P] 팀원 조회를 TDD로 만든다([data-model.md](data-model.md) NudgeMember.UserID·NudgeMember.Username·NudgeMember.JoinedAt, research R4).
   - `server/sqlstore/nudge_store.go`: `NudgeMembers(teamID)`(코어 표 SELECT만)
   - `server/weekly_store.go`: 저장소 인터페이스와 어댑터 위임
   - 테스트 `server/sqlstore/nudge_store_test.go`(실제 DB): 활성 멤버만, 팀을 나간 멤버·비활성 사용자·게스트·봇 제외, 다른 팀 제외, 합류 시각 그대로
-- [ ] T004 [P] 격주 일정을 TDD로 만든다([contracts/schedule.md](contracts/schedule.md) "일정 `EvenWeeks`", research R1).
+- [X] T004 [P] 격주 일정을 TDD로 만든다([contracts/schedule.md](contracts/schedule.md) "일정 `EvenWeeks`", research R1).
   - `server/notification_schedule.go`: `EvenWeeks{Schedule}`
   - 테스트 `server/notification_schedule_test.go`: 짝수 주 월요일 10:00·23:59는 때, 9:59·화요일 0시·홀수 주는 때가 아님, 회차 키는 ISO 주, 53주 해의 연말·연초 경계, `WhenEnabled`로 감싸 꺼지면 때가 아님
 
