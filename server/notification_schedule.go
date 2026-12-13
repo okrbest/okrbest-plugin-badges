@@ -61,3 +61,16 @@ func (w WhenEnabled) Due(team *sqlstore.TeamRecognitionSettings, localNow time.T
 	key, due := w.Schedule.Due(team, localNow)
 	return key, due && w.Enabled(team)
 }
+
+// EvenWeeks is due only when its inner schedule is due in an even ISO week, so a weekly schedule
+// runs every other week. Its period keys are the inner schedule's (specs/015-leader-nudge/contracts/schedule.md).
+type EvenWeeks struct {
+	Schedule NotificationSchedule
+}
+
+// Due implements NotificationSchedule.
+func (e EvenWeeks) Due(team *sqlstore.TeamRecognitionSettings, localNow time.Time) (string, bool) {
+	key, due := e.Schedule.Due(team, localNow)
+	_, week := localNow.ISOWeek()
+	return key, due && week%2 == 0
+}

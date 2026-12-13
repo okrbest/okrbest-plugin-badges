@@ -119,3 +119,50 @@ func TestWeeklyDueFollowsTheTeamTimeZone(t *testing.T) {
 	require.Equal(t, "2026-W50", key)
 	require.False(t, due)
 }
+
+func TestEvenWeeksRunsOnlyInEvenISOWeeks(t *testing.T) {
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	monday10 := EvenWeeks{Schedule: Weekly{Weekday: time.Monday, Hour: 10, SameDay: true}}
+	at := func(y int, m time.Month, d, h, mi int) time.Time { return time.Date(y, m, d, h, mi, 0, 0, seoul) }
+
+	for _, tc := range []struct {
+		name string
+		now  time.Time
+		key  string
+		due  bool
+	}{
+		{"even week, before the time", at(2026, 12, 7, 9, 59), "2026-W50", false},
+		{"even week, at the time", at(2026, 12, 7, 10, 0), "2026-W50", true},
+		{"even week, last minute of the day", at(2026, 12, 7, 23, 59), "2026-W50", true},
+		{"even week, the next day", at(2026, 12, 8, 0, 0), "2026-W50", false},
+		{"odd week, at the time", at(2026, 12, 14, 10, 0), "2026-W51", false},
+		{"week 52 is even", at(2026, 12, 21, 10, 0), "2026-W52", true},
+		{"week 53 is odd", at(2026, 12, 28, 10, 0), "2026-W53", false},
+		{"first week of the next year is odd", at(2027, 1, 4, 10, 0), "2027-W01", false},
+		{"second week of the next year is even", at(2027, 1, 11, 10, 0), "2027-W02", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key, due := monday10.Due(anyTeam, tc.now)
+			require.Equal(t, tc.key, key)
+			require.Equal(t, tc.due, due)
+		})
+	}
+}
+
+func TestEvenWeeksInsideWhenEnabled(t *testing.T) {
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	enabled := true
+	schedule := WhenEnabled{
+		Schedule: EvenWeeks{Schedule: Weekly{Weekday: time.Monday, Hour: 10, SameDay: true}},
+		Enabled:  func(*sqlstore.TeamRecognitionSettings) bool { return enabled },
+	}
+	now := time.Date(2026, 12, 7, 10, 0, 0, 0, seoul)
+
+	_, due := schedule.Due(anyTeam, now)
+	require.True(t, due)
+	enabled = false
+	_, due = schedule.Due(anyTeam, now)
+	require.False(t, due, "a team that turned it off is not due")
+}
