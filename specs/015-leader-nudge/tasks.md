@@ -130,8 +130,8 @@ description: "015 리더 독려 실행 태스크"
 
 - [X] T015 [P] 웹앱 i18n 키 일치와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
 - [X] T016 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `cd webapp && npx jest src/styles`. 기준선 대비 새 실패 0
-- [ ] T017 독립 코드 리뷰를 받고 중요 지적을 해결한다. Review Focus: 상한 예외가 다른 종류의 상한을 느슨하게 하지 않는지, 짝수 주·그날 기한 경계, 범위 계산(본부·공동 리더·리더 본인·부서 없음), 20명 자르기와 첫 줄 인원, 부분 실패 재시도, 설정 PUT의 값 유지. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
-- [ ] T018 web-design-guidelines로 설정 탭 변경 파일과 문구, DM 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
+- [X] T017 독립 코드 리뷰를 받고 중요 지적을 해결한다. Review Focus: 상한 예외가 다른 종류의 상한을 느슨하게 하지 않는지, 짝수 주·그날 기한 경계, 범위 계산(본부·공동 리더·리더 본인·부서 없음), 20명 자르기와 첫 줄 인원, 부분 실패 재시도, 설정 PUT의 값 유지. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
+- [X] T018 web-design-guidelines로 설정 탭 변경 파일과 문구, DM 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [ ] T019 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-005, SC-007). 시험 데이터는 끝나면 지운다.
 - [ ] T020 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
 - [ ] T021 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(015 상태, 상한 예외, 다음 기능으로 넘기는 사항), `spec-docs/recognition/03-roadmap.md`(015 완료).

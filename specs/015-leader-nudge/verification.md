@@ -123,3 +123,30 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 | `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | Go PASS 555, FAIL 0, jest 27 suites / 228 tests, 종료 0 | Go +38, jest +9, 새 실패 0 |
 | `make dist` | 종료 0 | 같음 |
 | `cd webapp && npx jest src/styles` | 종료 0 | 같음 |
+
+### T017 독립 코드 리뷰
+
+- 리뷰어: 새 문맥의 Opus 서브에이전트(읽기 전용), 범위 `5aac7d6..2bf8380`, tasks.md Review Focus 6개 항목을 따로 확인
+- 결과: Critical 0, Important 0, Minor 4. Review Focus 6개 항목(다른 종류 상한·팀 사이 상한, 짝수 주·53주·그날 기한, 범위, 20명·첫 줄 인원, 부분 실패 재시도, PUT 값 유지)은 모두 맞고 테스트가 있다고 판단
+- 등급 조정 후 수정: Minor 1 `teammembers.createat`이 호스트에서 NULL 허용(호스트 마이그레이션 000092, NOT NULL 없음)인데 조회가 `int64`로 읽어서 NULL 한 줄이면 팀 전체 독려가 막힌다. 영향이 팀 전체 발송 실패라 Important로 올려 고쳤다. `TestNudgeMembers`에 NULL 행을 넣고 시험 스키마 컬럼을 NULL 허용으로 바꿔 RED(`converting NULL to int64`) → `COALESCE(tm.createat, 0)`로 GREEN. `go test -count=1 ./server/...`(DB 있음) 종료 0, check-style 0 issues
+- 미룬 Minor:
+  - 한 리더 DM이 계속 실패하면 그날 자정까지 주기마다 팀 계산과 오류 로그를 반복한다. 014 개인 요약과 같은 방식이라 그대로 둔다
+  - 설정 탭 저장이 바뀌지 않은 `leader_nudge`도 보내서, 두 관리자가 동시에 고치면 마지막 저장이 이긴다. 014 `weekly`와 같은 동작이며 기능을 가로지르는 후속으로 넘긴다
+  - DB 상한 테스트에 빈 `UncountedKinds` 경우가 따로 없다. 기존 013 상한 테스트가 그 호출 방식으로 통과한다
+- 리뷰어가 판단하지 않은 항목에 대한 판단:
+  - 롤링 업그레이드 중 예전 플러그인이 `leader_nudge` 기록을 상한에 세는 일 — 이 플러그인은 단일 서버 배포라 해당 없음, 생겨도 하루 한정
+  - 관리자 동시 PUT 덮어쓰기 — 014부터 있던 동작, 이번 범위 아님
+  - DM의 `@username`이 그 사람에게 알림을 주지 않음 — 봇 DM이라 의도한 동작이고 계약대로다
+  - 부서 이름의 마크다운 — 관리자가 정한 값이라 그대로 둔다
+  - 원격(shared channel) 사용자 — 드물고 관문의 자격 확인이 막는다
+  - 직책이 없는 조직에 저장된 리더 직책 ID — 안내가 안 보일 수 있지만 아무도 받지 않는다. 012 데이터 규칙 범위
+  - 월요일 중 팀 시간대 변경 — 명세대로 새 시간대를 따른다
+  - 리더×구성원 계산 비용 — 격주 한 번이고 크지 않다
+
+### T018 web-design-guidelines 검토
+
+- 사용 스킬: `.claude/skills/web-design-guidelines`(프로젝트 사본, 고정 스냅샷). 범위: `weekly_fields.tsx`의 `NudgeFields`·`NudgeValue`, `settings_tab.tsx` 변경 부분, `rr.settings.nudge.*`·`rr.notify.leader_nudge.*` 문구, 서버 `badges.server.rr.nudge.*` DM 문구
+- 통과: `fieldset`+`legend`로 묶음, 체크박스를 `label`이 감싸 누르는 영역 하나, 도움말을 `aria-describedby`로 연결, 기존 `RecognitionAdmin__check`·`__note`·`__help` 클래스만 써서 새 스타일 없음(포커스 표시는 기존 스타일 그대로), 안내는 저장을 막지 않는 정적 문구라 `aria-live` 불필요, 문구는 능동형·2인칭이고 다음 할 일을 말한다("리더 직책을 정해야 리더 독려가 가요")
+- 해당 없음으로 둔 규칙: Title Case(디자인 시스템이 문장형 대소문자를 쓴다), 숫자·날짜 `Intl` 형식(시각은 문구 안 고정 "10:00", 팀 시간대는 같은 탭의 시간대 칸이 정한다)
+- 남긴 작은 점: 영어 DM `joined %[3]d days ago`는 0·1일에 "0 days"·"1 days"가 된다. 계약(messages.md)에 정한 문구이고 한국어 기본 사용자에게는 영향이 없어 바꾸지 않았다
+- 브라우저 확인은 T019에서 따로 적는다. 동작 테스트는 T013의 jest 결과(87/87)
