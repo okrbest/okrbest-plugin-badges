@@ -152,6 +152,8 @@
     "rr.card.cancel_keep": "그대로 두기",
     "rr.card.edit": "수정",
     "rr.panel.title": "칭찬",
+    "rr.notify.leader_nudge.help": "리더에게만 가요. 격주 월요일에 칭찬을 받지 못한 팀원을 알려 줘요.",
+    "rr.notify.leader_nudge.title": "리더 독려",
     "rr.notify.settings.name": "칭찬",
     "rr.notify.settings.off": "받지 않기",
     "rr.notify.settings.on": "받기",

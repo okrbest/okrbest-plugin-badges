@@ -17,4 +17,9 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
         title: {id: 'rr.notify.weekly_summary.title', defaultMessage: 'Weekly summary'},
         helpText: {id: 'rr.notify.weekly_summary.help', defaultMessage: "Get last week's recognition as a DM on Monday morning."},
     },
+    {
+        id: 'leader_nudge',
+        title: {id: 'rr.notify.leader_nudge.title', defaultMessage: 'Leader nudge'},
+        helpText: {id: 'rr.notify.leader_nudge.help', defaultMessage: 'Sent to leaders only. Every other Monday, it lists teammates who have not been recognized.'},
+    },
 ];
