@@ -508,3 +508,121 @@ describe('matchTimezones', () => {
         expect(matchTimezones(zones, 'UTC', '+09')).toEqual(['Asia/Seoul']);
     });
 });
+
+describe('settings form: leader nudge', () => {
+    const value = {
+        thanks_time: {enabled: true, weekday: 5, start_minute: 900, end_minute: 1080},
+        weekly_summary: {enabled: true},
+    };
+    const weekly = {value, onChange: jest.fn(), noChannel: false};
+    const nudge = (more: Partial<NonNullable<FormProps['nudge']>> = {}) => ({enabled: true, onChange: jest.fn(), noLeaders: false, ...more});
+
+    test('an admin gets a fieldset with a labelled checkbox after the weekly summary', () => {
+        const html = form({weekly, nudge: nudge()});
+        expect(html).toMatch(/<fieldset class="RecognitionAdmin__field"[^>]*><legend class="RecognitionAdmin__label">리더 독려<\/legend>/);
+        expect(html).toContain('격주 월요일 오전 10시에 리더에게 칭찬을 받지 못한 팀원 알려 주기');
+        expect(html).toContain('리더 직책을 가진 사람에게만 가요. 리더는 설정 &gt; 칭찬에서 끌 수 있어요.');
+        expect(html).toMatch(/<input id="rr-settings-nudge-enabled" type="checkbox"[^>]*aria-describedby="rr-settings-nudge-help"[^>]*checked=""/);
+        expect(html.indexOf('개인 주간 요약')).toBeLessThan(html.indexOf('리더 독려'));
+        expect(html.indexOf('리더 독려')).toBeLessThan(html.indexOf('type="submit"'));
+    });
+
+    test('says a leader role is needed, without blocking the save', () => {
+        const html = form({dirty: true, nudge: nudge({noLeaders: true})});
+        expect(html).toContain('리더 직책을 정해야 리더 독려가 가요.');
+        expect(saveButton(html)).not.toContain('disabled');
+        expect(form({nudge: nudge()})).not.toContain('리더 직책을 정해야');
+    });
+
+    test('a member reads whether it is on', () => {
+        let html = form({canManage: false, nudge: nudge()});
+        expect(html).toContain('리더 독려');
+        expect(html).toContain('켜짐');
+        expect(html).not.toContain('type="checkbox"');
+        html = form({canManage: false, nudge: nudge({enabled: false})});
+        expect(html).toContain('꺼짐');
+    });
+
+    test('shows nothing without the nudge prop, as with an older server', () => {
+        expect(form({weekly})).not.toContain('리더 독려');
+    });
+
+    test('renders in English', () => {
+        const html = form({nudge: nudge({noLeaders: true})}, 'en');
+        expect(html).toContain('Leader nudge');
+        expect(html).toContain('Choose a leader role for the leader nudge to be sent.');
+    });
+});
+
+describe('settings tab: leader nudge', () => {
+    const settings = {
+        team_id: 'team1',
+        recognition_channel: null,
+        timezone: 'Asia/Seoul',
+        updated_by: '',
+        updated_at: 0,
+        can_manage: true,
+        leader_duty_ids: ['lead'],
+        org: {available: true, duties: [{id: 'lead', name: '팀장'}]},
+        leader_nudge: {enabled: true},
+    };
+
+    function mountTab(saveTeamRecognitionSettings: jest.Mock, given: Record<string, unknown> = settings, orgEnabled = true) {
+        const client = {saveTeamRecognitionSettings} as unknown as React.ComponentProps<typeof SettingsTab>['client'];
+        const ui = mountUI(
+            <SettingsTab
+                client={client}
+                settings={given as React.ComponentProps<typeof SettingsTab>['settings']}
+                orgEnabled={orgEnabled}
+                onSaved={jest.fn()}
+            />,
+        );
+        const submit = () => act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        const nudgeBox = () => ui.container.querySelector<HTMLInputElement>('#rr-settings-nudge-enabled');
+        return {...ui, submit, nudgeBox};
+    }
+
+    test('turning it off makes the form dirty and saves it (SC-005)', async () => {
+        const save = jest.fn().mockResolvedValue({...settings, leader_nudge: {enabled: false}});
+        const ui = mountTab(save);
+        expect(ui.nudgeBox()?.checked).toBe(true);
+        act(() => ui.nudgeBox()?.click());
+        expect(ui.container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', expect.objectContaining({leader_nudge: {enabled: false}}));
+        expect(ui.nudgeBox()?.checked).toBe(false);
+        ui.unmount();
+    });
+
+    test('says a leader role is needed when none is chosen in the form', () => {
+        const ui = mountTab(jest.fn());
+        expect(ui.container.textContent).not.toContain('리더 직책을 정해야 리더 독려가 가요.');
+        act(() => ui.container.querySelector<HTMLInputElement>('input[type="checkbox"][value="lead"]')?.click());
+        expect(ui.container.textContent).toContain('리더 직책을 정해야 리더 독려가 가요.');
+        ui.unmount();
+    });
+
+    test('says a leader role is needed without org data or with org management off', () => {
+        let ui = mountTab(jest.fn(), {...settings, org: {available: false, duties: []}});
+        expect(ui.container.textContent).toContain('리더 직책을 정해야 리더 독려가 가요.');
+        ui.unmount();
+        ui = mountTab(jest.fn(), settings, false);
+        expect(ui.container.textContent).toContain('리더 직책을 정해야 리더 독려가 가요.');
+        ui.unmount();
+    });
+
+    test('an older server without the field shows nothing and saves without it', async () => {
+        const older: Record<string, unknown> = {...settings};
+        delete older.leader_nudge;
+        const save = jest.fn().mockResolvedValue(older);
+        const ui = mountTab(save, older);
+        expect(ui.nudgeBox()).toBeNull();
+        expect(ui.container.textContent).not.toContain('리더 독려');
+        act(() => ui.container.querySelector<HTMLInputElement>('input[type="checkbox"][value="lead"]')?.click());
+        await ui.submit();
+        expect(save.mock.calls[0][1]).not.toHaveProperty('leader_nudge');
+        ui.unmount();
+    });
+});
