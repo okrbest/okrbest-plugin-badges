@@ -133,8 +133,8 @@ description: "015 리더 독려 실행 태스크"
 - [X] T017 독립 코드 리뷰를 받고 중요 지적을 해결한다. Review Focus: 상한 예외가 다른 종류의 상한을 느슨하게 하지 않는지, 짝수 주·그날 기한 경계, 범위 계산(본부·공동 리더·리더 본인·부서 없음), 20명 자르기와 첫 줄 인원, 부분 실패 재시도, 설정 PUT의 값 유지. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [X] T018 web-design-guidelines로 설정 탭 변경 파일과 문구, DM 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [X] T019 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-005, SC-007). 시험 데이터는 끝나면 지운다.
-- [ ] T020 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
-- [ ] T021 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(015 상태, 상한 예외, 다음 기능으로 넘기는 사항), `spec-docs/recognition/03-roadmap.md`(015 완료).
+- [X] T020 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
+- [X] T021 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(015 상태, 상한 예외, 다음 기능으로 넘기는 사항), `spec-docs/recognition/03-roadmap.md`(015 완료).
 - [ ] T022 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
 
 ---
