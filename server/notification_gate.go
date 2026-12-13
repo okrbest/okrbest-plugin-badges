@@ -106,6 +106,9 @@ func (p *Plugin) sendPeriodicNotification(n PeriodicNotification) (NotificationR
 		DayEnd:   dayEnd.UnixMilli(),
 		DailyCap: notificationDailyCap,
 		Now:      now.UnixMilli(),
+		Uncapped: isUncappedNotificationKind(key.Kind),
+		// Every claim leaves the uncapped kinds out of today's count.
+		UncountedKinds: uncappedNotificationKinds,
 	})
 	if err != nil {
 		return "", err

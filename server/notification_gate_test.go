@@ -28,6 +28,7 @@ type memNotificationStore struct {
 	runs map[[3]string]int64
 
 	claimErr error
+	claims   []sqlstore.NotificationClaim
 }
 
 type memNotificationRecord struct {
@@ -42,6 +43,7 @@ func newMemNotificationStore() *memNotificationStore {
 func (m *memNotificationStore) ClaimNotification(c sqlstore.NotificationClaim) (sqlstore.ClaimResult, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.claims = append(m.claims, c)
 	if m.claimErr != nil {
 		return "", m.claimErr
 	}
@@ -51,10 +53,14 @@ func (m *memNotificationStore) ClaimNotification(c sqlstore.NotificationClaim) (
 	result := sqlstore.ClaimPending
 	if c.Off {
 		result = sqlstore.ClaimSkippedOff
-	} else {
+	} else if !c.Uncapped {
+		uncounted := map[string]bool{}
+		for _, kind := range c.UncountedKinds {
+			uncounted[kind] = true
+		}
 		today := 0
 		for k, r := range m.log {
-			if k.UserID == c.Key.UserID && (r.status == "sent" || r.status == "pending") && r.createdAt >= c.DayStart && r.createdAt < c.DayEnd {
+			if k.UserID == c.Key.UserID && !uncounted[k.Kind] && (r.status == "sent" || r.status == "pending") && r.createdAt >= c.DayStart && r.createdAt < c.DayEnd {
 				today++
 			}
 		}
@@ -578,5 +584,66 @@ func TestPeriodicNotificationTeamTimeZone(t *testing.T) {
 	env.setTimezone(rrTeam, "Mars/Olympus")
 	_, err = env.send(rrTeam, sdJunho, "a", "p1")
 	require.Error(t, err)
+	require.Empty(t, env.dmsTo(sdJunho))
+}
+
+func (m *memNotificationStore) claimsFor(kind string) []sqlstore.NotificationClaim {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []sqlstore.NotificationClaim{}
+	for _, c := range m.claims {
+		if c.Key.Kind == kind {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func TestPeriodicNotificationLeaderNudgeIsUncapped(t *testing.T) {
+	env := newGateEnv(t)
+
+	_, err := env.send(rrTeam, sdJunho, "weekly_summary", "p1")
+	require.NoError(t, err)
+	_, err = env.send(rrTeam, sdJunho, "thanks_digest", "p1")
+	require.NoError(t, err)
+	got, err := env.send(rrTeam, sdJunho, "leader_nudge", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got, "two notifications today do not hold back the leader nudge (US2-1)")
+
+	nudge := env.notes.claimsFor("leader_nudge")
+	require.Len(t, nudge, 1)
+	require.True(t, nudge[0].Uncapped)
+	for _, kind := range []string{"weekly_summary", "thanks_digest"} {
+		claims := env.notes.claimsFor(kind)
+		require.Len(t, claims, 1)
+		require.False(t, claims[0].Uncapped, kind)
+		require.Equal(t, []string{"leader_nudge"}, claims[0].UncountedKinds, "every claim leaves the leader nudge out of the count")
+	}
+
+	got, err = env.send(rrTeam, sdJunho, "other_kind", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSkippedCap, got, "other kinds keep the cap (SC-004)")
+}
+
+func TestPeriodicNotificationLeaderNudgeCountsNothing(t *testing.T) {
+	env := newGateEnv(t)
+
+	got, err := env.send(rrTeam, sdSora, "leader_nudge", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSent, got)
+	for _, kind := range []string{"weekly_summary", "thanks_digest"} {
+		got, err = env.send(rrTeam, sdSora, kind, "p1")
+		require.NoError(t, err)
+		require.Equal(t, NotificationSent, got, "the leader nudge is not in the day's count (US2-2)")
+	}
+}
+
+func TestPeriodicNotificationLeaderNudgeFollowsTheSetting(t *testing.T) {
+	env := newGateEnv(t)
+	env.setPref(sdJunho, "leader_nudge", "off")
+
+	got, err := env.send(rrTeam, sdJunho, "leader_nudge", "p1")
+	require.NoError(t, err)
+	require.Equal(t, NotificationSkippedOff, got, "US2-3")
 	require.Empty(t, env.dmsTo(sdJunho))
 }
