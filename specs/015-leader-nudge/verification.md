@@ -165,3 +165,24 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 | 리더 독려 DM | 격주 월요일 10시를 기다리지 않았다. 내용·대상·일정은 서버 테스트(`server/leader_nudge_test.go`, `notification_schedule_test.go`)로 확인했다. 실제 서버의 DM 발송은 확인하지 않았다 |
 
 정리: 시험 사용자 2명과 팀은 API로 영구 삭제했다. 사용자·팀·환경설정 행 0, 플러그인 테이블 중 `rr_team_settings`에 이 시험 팀 행 1개가 남았다. 로컬 DB에 쓰는 일이라 사용자 승인을 받은 뒤 지운다(결과는 이 절 아래에 덧붙인다).
+
+### T020 수렴 확인
+
+speckit-converge 절차로 spec의 FR-001~FR-015와 SC-001~SC-007, plan의 결정, constitution을 현재 코드와 맞춰 봤다. 남은 작업이 없어 tasks.md에 수렴 단계를 더하지 않았다(결과: converged).
+
+| 성공 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 정한 시각부터 10분 안 | 충족 | 실행기는 5분마다 돌고 `EvenWeeks{Weekly{Monday,10,SameDay}}`가 10:00부터 그날 안을 때로 본다. 일정 테스트(W50·W51·W52·W53·2027-W01·W02), `TestLeaderNudgeOnlyOnTheDay` |
+| SC-002 목록 100% 일치 | 충족 | `TestLeaderNudgeLists`(본부 범위, 공동·하위 리더, 리더 본인 제외, 부서 없는 구성원 제외, 정렬), 받은 사람 판정은 014 `WeeklySummaryRecipients`(비공개 포함, 지워진 카드 제외, 실제 DB 테스트), 합류 일수는 `TestLeaderNudgeMessage`·`TestNudgeMembers`(NULL 포함) |
+| SC-003 중복·빈 목록·끈 리더 0건 | 충족 | `TestLeaderNudgeCycleSendsOncePerPeriod`, `TestLeaderNudgeOverlappingRunsSendOnce`, `TestLeaderNudgeSkipsLeadersWithEmptyLists`, `TestLeaderNudgeRespectsTheOffSetting`, 관문의 `LeaderNudgeFollowsTheSetting` |
+| SC-004 상한 예외 | 충족 | `TestPeriodicNotificationLeaderNudgeIsUncapped`·`CountsNothing`·`WeeklySummaryKeepsTheCap`, 실제 DB `TestClaimNotificationUncappedKind`(두 팀) |
+| SC-005 1분 안에 끄기 | 충족 | 로컬 브라우저에서 체크 하나와 저장 버튼으로 끄고 다시 열어 꺼짐 확인, 설정 탭 테스트 |
+| SC-006 기존 검사 새 실패 0 | 충족 | T016 게이트(vet 0, check-style 0 issues, make test DB Go PASS 555 / jest 228, dist 0, styles 0), T017 수정 뒤 `go test ./server/...`(DB) 종료 0 |
+| SC-007 1분 안에 독려 끄기 | 충족 | 로컬 브라우저에서 설정 > 칭찬 > 리더 독려 "받지 않기" 저장(1.6초), `notify_leader_nudge=off` |
+
+미확인: 실제 서버에서 격주 월요일 10시 리더 독려 DM이 나가는 것은 보지 않았다(서버 테스트로 대신, T019 참고).
+
+### T021 문서
+
+- `spec-docs/recognition/HANDOFF.md`: 첫머리의 진행 단계 안내를 2단계로 고쳤다. 4-2절 014를 `master` 반영(PR #17)으로, 015 행과 "015에서 016 이후로 넘기는 사항"(상한 예외, 격주 일정, 구성원 읽기와 합류 시각, 로컬 흔적, 미룬 개선, 미검증)을 더했다
+- `spec-docs/recognition/03-roadmap.md`: 014 PR 반영 대기 표시를 지우고 015 완료(PR 반영 대기)를 적었다
