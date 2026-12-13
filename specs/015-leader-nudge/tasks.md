@@ -104,10 +104,10 @@ description: "015 리더 독려 실행 태스크"
 
 **Independent Test**: 관리자로 끄고 저장·다시 읽기, 값 없이 저장하면 유지, 구성원 거부를 본다.
 
-- [ ] T012 [US3] 설정 API를 TDD로 확장한다(`server/recognition_api.go`, [contracts/api.md](contracts/api.md), FR-011·FR-012).
+- [X] T012 [US3] 설정 API를 TDD로 확장한다(`server/recognition_api.go`, [contracts/api.md](contracts/api.md), FR-011·FR-012).
   - GET에 `leader_nudge.enabled`, PUT의 선택 객체(빠지거나 null이면 유지), `enabled` 없으면 400 `rr.request.invalid`
   - 테스트 `server/recognition_api_test.go`: 기본값 `true`, 끄고 저장 뒤 GET, `leader_nudge`만 보내면 감사 타임·개인 요약 유지, `thanks_time`만 보내면 리더 독려 유지, 새 필드 없는 PUT이 값 유지, `enabled` 빠짐 400, 구성원 403
-- [ ] T013 [US3] 설정 탭을 TDD로 확장한다([contracts/ui.md](contracts/ui.md) "칭찬 관리 > 설정 탭", research R9, FR-012~FR-014).
+- [X] T013 [US3] 설정 탭을 TDD로 확장한다([contracts/ui.md](contracts/ui.md) "칭찬 관리 > 설정 탭", research R9, FR-012~FR-014).
   - `webapp/src/types/recognition.ts`: `leader_nudge`(타입은 응답·요청 모두 선택 필드. 서버는 늘 넣지만 예전 서버 응답에 대비한다)
   - `webapp/src/components/recognition_admin/weekly_fields.tsx`·`settings_tab.tsx`: "리더 독려" `fieldset`, 체크박스와 도움말, 리더 직책이 비었거나 `org.available`이 거짓이면 안내(저장은 막지 않음), 구성원 읽기 전용 줄, 예전 서버 응답이면 묶음 없음·PUT에서 뺌
   - 문구 `rr.settings.nudge.*`를 `webapp/i18n/{ko,en}.json`에 더한다

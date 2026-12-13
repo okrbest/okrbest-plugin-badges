@@ -89,3 +89,16 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 ### T011 문서
 
 - `specs/013-notification-foundation/contracts/notification.md` 판정 순서 5와 상한 절, `spec-docs/recognition/02-design.md` 5.9에 상한 예외를 적었다
+
+### T012 설정 API
+
+- RED: 새 테스트가 `leader_nudge` 필드 없음으로 실패
+- GREEN: GET 본문에 `leader_nudge.enabled`, PUT 선택 객체, `enabled` 없으면 400 `rr.request.invalid`. 같은 모양인 개인 요약 본문 타입을 `enabledBody`·`enabledRequest`로 묶었다
+- 판단: 테스트는 `server/recognition_api_test.go` 대신 새 파일 `server/leader_nudge_api_test.go`에 두었다. 기존 파일이 길고 기능별로 찾기 쉽게 하려는 것이며, 다루는 경우는 tasks.md 목록과 같다
+- `go test ./server/...` 통과(커밋 `74ad973`)
+
+### T013 설정 탭
+
+- RED: 새 테스트 7개 실패(묶음 없음)
+- GREEN: "리더 독려" `fieldset`, 체크박스·도움말, 리더 직책 없음·조직 정보 없음 안내(저장은 막지 않음), 구성원 읽기 전용 줄, 예전 서버 응답이면 묶음 없음·PUT에서 뺌. 스타일은 더하지 않았다
+- `npx jest src/components/recognition_admin` 87/87, 웹앱 전체 jest 27 스위트 228/228, `npm run check-types` 종료 0, eslint 종료 0, `npx jest src/styles` 종료 0
