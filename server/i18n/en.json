@@ -744,6 +744,26 @@
         "translation": "You can turn off this notification in Settings > Recognition."
     },
     {
+        "id": "badges.server.rr.nudge.closing",
+        "translation": "Take a look at their work this week and recognize them with `/kudos`."
+    },
+    {
+        "id": "badges.server.rr.nudge.item",
+        "translation": "- %[1]s (%[2]s)"
+    },
+    {
+        "id": "badges.server.rr.nudge.item_new",
+        "translation": "- %[1]s (%[2]s, joined %[3]d days ago)"
+    },
+    {
+        "id": "badges.server.rr.nudge.more",
+        "translation": "and %[1]d more"
+    },
+    {
+        "id": "badges.server.rr.nudge.title",
+        "translation": "Teammates with no recognition in the last 30 days: %[1]d"
+    },
+    {
         "id": "badges.server.rr.order_mismatch",
         "translation": "Someone else changed the values. The list has been reloaded."
     },

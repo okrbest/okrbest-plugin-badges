@@ -744,6 +744,26 @@
         "translation": "이 알림은 설정 > 칭찬에서 끌 수 있어요."
     },
     {
+        "id": "badges.server.rr.nudge.closing",
+        "translation": "이번 주에 이분들의 일을 살펴보고 `/칭찬`(또는 `/kudos`)으로 알아봐 주세요."
+    },
+    {
+        "id": "badges.server.rr.nudge.item",
+        "translation": "- %[1]s (%[2]s)"
+    },
+    {
+        "id": "badges.server.rr.nudge.item_new",
+        "translation": "- %[1]s (%[2]s, 합류 %[3]d일)"
+    },
+    {
+        "id": "badges.server.rr.nudge.more",
+        "translation": "외 %[1]d명"
+    },
+    {
+        "id": "badges.server.rr.nudge.title",
+        "translation": "지난 30일 동안 칭찬을 받지 못한 팀원이 %[1]d명 있어요."
+    },
+    {
         "id": "badges.server.rr.order_mismatch",
         "translation": "다른 사람이 가치 목록을 바꿨어요. 목록을 새로 불러왔어요."
     },

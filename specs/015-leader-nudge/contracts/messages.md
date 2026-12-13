@@ -9,7 +9,7 @@
 - @minji (개발1팀)
 - @junho (개발2팀, 합류 12일)
 - @sora (개발1팀)
-이번 주에 이분들의 일을 살펴보고 `/칭찬`으로 알아봐 주세요.
+이번 주에 이분들의 일을 살펴보고 `/칭찬`(또는 `/kudos`)으로 알아봐 주세요.
 
 이 알림은 설정 > 칭찬에서 끌 수 있어요.     ← 관문이 붙임(013)
 ```
@@ -20,8 +20,9 @@
 | `badges.server.rr.nudge.item`(이름, 부서) | - %[1]s (%[2]s) | - %[1]s (%[2]s) |
 | `badges.server.rr.nudge.item_new`(이름, 부서, 합류 일수) | - %[1]s (%[2]s, 합류 %[3]d일) | - %[1]s (%[2]s, joined %[3]d days ago) |
 | `badges.server.rr.nudge.more`(남은 인원) | 외 %[1]d명 | and %[1]d more |
-| `badges.server.rr.nudge.closing` | 이번 주에 이분들의 일을 살펴보고 `/칭찬`으로 알아봐 주세요. | Take a look at their work this week and recognize them with `/kudos`. |
+| `badges.server.rr.nudge.closing` | 이번 주에 이분들의 일을 살펴보고 `/칭찬`(또는 `/kudos`)으로 알아봐 주세요. | Take a look at their work this week and recognize them with `/kudos`. |
 
+- 마무리 문장의 명령 표기는 감사 타임 게시물(`badges.server.rr.thanks.start`)과 같이 한국어에서 `/칭찬`(또는 `/kudos`)로 쓴다.
 - 이름은 `@username`이다. 부서는 그 사람의 주 부서 이름이다.
 - 합류 일수는 `floor((지금 - 합류 시각) / 24h)`이고, 30일 미만이고 합류 시각이 있을 때만 `item_new`를 쓴다.
 - 20명까지 보인다. 넘으면 `more` 줄을 붙인다. 첫 줄의 인원은 전체 인원이다.
