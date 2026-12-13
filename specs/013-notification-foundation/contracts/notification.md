@@ -77,13 +77,14 @@ func (p *Plugin) sendPeriodicNotification(n PeriodicNotification) (NotificationR
 | 2 | 사용자·팀 멤버·설정 읽기의 일시 오류 | 오류 | 없음 |
 | 3 | 같은 키 행이 있음 | `duplicate` | 바꾸지 않음 |
 | 4 | 설정이 `off` | `skipped_off` | 새 행 |
-| 5 | 오늘 건수 ≥ 2 | `skipped_cap` | 새 행 |
+| 5 | 오늘 건수 ≥ 2(상한 예외 종류는 건너뜀) | `skipped_cap` | 새 행 |
 | 6 | 통과 | `pending` 기록 → DM | 성공 `sent`, 실패 행 삭제 후 오류 |
 
 - 0은 회차를 다시 돌 때 이미 판정한 사람을 읽기 없이 건너뛰게 한다.
 - 3~6은 받는 사람 단위 잠금 안에서 판정한다(4의 설정 값은 2에서 읽은 값).
 - `Build` 오류는 `pending` 행을 지우고 오류를 돌려준다.
 - 오늘 건수는 모든 팀의 `sent`·`pending` 행을 보내는 팀 시간대의 오늘 범위로 센다(FR-004).
+- 상한 예외(015): 서버 목록 `uncappedNotificationKinds`(`server/notification_kinds.go`)에 있는 종류는 5를 건너뛰고, 다른 종류의 오늘 건수에도 들어가지 않는다. 지금은 `leader_nudge` 하나다. 0~4와 6, DM 끝 안내는 그대로다. 저장소 입력은 `NotificationClaim.Uncapped`·`UncountedKinds`다(`specs/015-leader-nudge/contracts/schedule.md`).
 - 기존 사건 알림 경로(`recognition_send.go`, `recognition_card.go`, `utils.go`의 DM)는 이 관문을 쓰지 않는다(FR-017).
 
 ## DM 끝 안내(FR-008)
