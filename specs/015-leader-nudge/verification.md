@@ -42,3 +42,27 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: 안쪽 일정만 따르는 `EvenWeeks`로 홀수 주 세 경우(W51, W53, 2027-W01) 실패
 - GREEN: ISO 주 번호 짝수일 때만 때. 2026년(53주)의 W52 짝수 → W53·2027-W01 홀수 → 2027-W02 짝수(3주 간격, 명세 Edge Cases)
 - `go test ./server/` ok
+
+### T005 리더별 목록 계산
+
+- RED: 빈 결과를 돌려주는 껍데기로 `TestLeaderNudgeLists` 실패(`TestLeaderNudgeListsWithoutLeaders`는 껍데기로도 통과: 리더가 없을 때의 기대가 빈 결과이기 때문)
+- GREEN: `server/leader_nudge.go` `leaderNudgeLists`. 본부 리더는 하위 부서 전체, 공동 리더·하위 리더 포함, 리더 본인 제외, 비활성 부서·부서 없는 구성원 제외, 리더 직책 없음·조직 정보 nil이면 리더 0, 부서 이름 → 사용자 이름 정렬
+- `go test ./server/` ok
+
+### T006 리더 독려 일과 DM
+
+- RED: 아무것도 보내지 않는 껍데기로 메시지·20명·빈 목록·끄기·등록 테스트 실패(조직 정보 없음 테스트는 껍데기로도 통과)
+- GREEN: `leaderNudgeJob`(`WhenEnabled{EvenWeeks{Weekly{Monday 10:00, SameDay}}}`)을 `notificationJobs`에 등록, `sendLeaderNudges`, `leaderNudgeMessage`, 서버 문구 `badges.server.rr.nudge.*` ko·en
+- 확인: ko·en 문구, 합류 12일 표시, 합류 시각 0이면 표시 없음, 합류 30일이면 표시 없음, 21명이면 20줄과 "외 1명"·첫 줄 21명, 빈 목록 리더는 발송·기록 없음, 조직 정보 없으면 받은 사람 조회도 안 함, 끈 리더 `skipped_off`, 받은 사람 조회 범위 `[지금-30×24h, 지금)`
+- 결정: 한국어 마무리 문장은 감사 타임 게시물처럼 `/칭찬`(또는 `/kudos`)로 썼다. `contracts/messages.md`를 같이 고쳤다
+- 서버 카탈로그는 완전히 정렬되어 있지 않아 다시 정렬하지 않고 `badges.server.rr.notify.footer` 뒤에 넣었다(기존 서식 그대로인지 확인)
+- `go test ./server/...` ok
+
+### T007 사이클·겹침·부분 실패
+
+- 테스트가 처음부터 통과했다(T006 구현과 013 관문의 잠금·중복 판정이 이미 동작을 만든다). 그래서 일부러 코드를 망가뜨려 테스트가 잡는지 확인했다
+  - 짝수 주 판정 제거 → `TestLeaderNudgeCycleSendsOncePerPeriod` 실패("week 51 is odd")
+  - 오류 문구의 ID 제한 제거 → `TestLeaderNudgeErrorNamesOnlyTheFirstFailures` 실패
+  - 팀 설정 무시 → `TestLeaderNudgeTurnedBackOnTheSameDay` 실패
+  - 되돌린 뒤 `go test -race ./server/...` ok
+- 겹친 실행 테스트(8개 동시 실행에서 리더당 1건)는 관문의 가짜 저장소 잠금에 기대며, 실제 PostgreSQL 잠금은 013 `sqlstore/notification_store_test.go`가 시험한다. 이 테스트는 망가뜨려 보지 않았다

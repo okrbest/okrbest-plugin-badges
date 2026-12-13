@@ -66,16 +66,16 @@ description: "015 리더 독려 실행 태스크"
 
 **Independent Test**: 받은 사람·받지 않은 사람·여러 범위가 있는 팀에서 일을 돌려 DM 대상과 내용을 본다.
 
-- [ ] T005 [US1] 리더별 목록 계산을 순수 함수로 TDD로 만든다(`server/leader_nudge.go`, research R6, FR-001~FR-004, SC-002).
+- [X] T005 [US1] 리더별 목록 계산을 순수 함수로 TDD로 만든다(`server/leader_nudge.go`, research R6, FR-001~FR-004, SC-002).
   - 입력: 팀원(T003), 조직 정보(`orgSnapshot`), 30일 받은 사람 집합, 지금. 출력: 리더마다 정렬된 목록(부서 이름, 사용자 이름 순)
   - 테스트 `server/leader_nudge_test.go`의 표: 공개 칭찬·비공개 감사 메시지를 받은 사람 제외, 지워진 카드만 받은 사람 포함(받은 사람 집합에 없음), 본부 리더는 하위 부서 전체, 하위 리더·같은 부서 공동 리더 포함, 리더 본인 제외, 부서 없는 구성원 제외, 리더 직책 없는 팀·조직 정보 nil이면 리더 0, 모두 받았으면 빈 목록
-- [ ] T006 [US1] 일 `leader_nudge`를 TDD로 만들고 `server/notification_kinds.go`의 `notificationJobs`에 등록한다([contracts/schedule.md](contracts/schedule.md) "일 `leader_nudge`", [contracts/messages.md](contracts/messages.md), research R5·R7·R8, FR-005~FR-007).
+- [X] T006 [US1] 일 `leader_nudge`를 TDD로 만들고 `server/notification_kinds.go`의 `notificationJobs`에 등록한다([contracts/schedule.md](contracts/schedule.md) "일 `leader_nudge`", [contracts/messages.md](contracts/messages.md), research R5·R7·R8, FR-005~FR-007).
   - 일정 `WhenEnabled{EvenWeeks{Weekly{Monday, 10, 0, SameDay: true}}, LeaderNudgeEnabled}`
   - 팀마다 `NudgeMembers` → `readOrgSnapshot` → `WeeklySummaryRecipients(now-30×24h, now)` → T005 → 목록이 있는 리더마다 `sendPeriodicNotification`. `Build`에서 리더 언어로 문구
   - 합류 일수 `floor((지금-합류)/24h)`, 30일 미만이고 합류 시각이 있을 때만 `item_new`. 20명까지 보이고 넘으면 `more`, 첫 줄은 전체 인원
   - 서버 문구 `badges.server.rr.nudge.*`를 `server/i18n/{ko,en}.json`에 더한다
   - 테스트 `server/leader_nudge_test.go`: DM 문구(ko·en), 합류 12일 표시, 합류 시각 0이면 표시 없음, 21명이면 20줄과 "외 1명"·첫 줄 21명, 빈 목록 리더 발송 없음, 조직 정보 없으면 발송 없음, 끈 리더 `skipped_off`(SC-003)
-- [ ] T007 [US1] 실행기 사이클로 회차마다 한 번만 도는지와 부분 실패를 TDD로 확인한다(`server/leader_nudge_test.go`, FR-006·FR-008, SC-001·SC-003): 같은 날 여러 사이클·겹친(동시) 사이클에서 리더당 DM 1건(US1-8), 홀수 주 0건, 꺼진 채 10시가 지난 뒤 그날 다시 켜면 다음 사이클에 발송(US3-3), 그날을 넘기면 0건, 한 리더 실패에도 다른 리더 발송, 다음 사이클에 실패한 리더만 재시도, 오류 문자열은 실패 수와 처음 몇 명의 ID만.
+- [X] T007 [US1] 실행기 사이클로 회차마다 한 번만 도는지와 부분 실패를 TDD로 확인한다(`server/leader_nudge_test.go`, FR-006·FR-008, SC-001·SC-003): 같은 날 여러 사이클·겹친(동시) 사이클에서 리더당 DM 1건(US1-8), 홀수 주 0건, 꺼진 채 10시가 지난 뒤 그날 다시 켜면 다음 사이클에 발송(US3-3), 그날을 넘기면 0건, 한 리더 실패에도 다른 리더 발송, 다음 사이클에 실패한 리더만 재시도, 오류 문자열은 실패 수와 처음 몇 명의 ID만.
 
 **Checkpoint**: US1 독립 검증 가능(quickstart 2절).
 
