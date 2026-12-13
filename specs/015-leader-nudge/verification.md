@@ -109,3 +109,17 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 새 필드 없는 저장: 서버는 T012의 "새 필드 없는 PUT이 값 유지", 웹앱은 T013의 "필드 없는 응답" 테스트로 확인
 - 칭찬 보내기 분리: 리더 독려 코드는 `leader_nudge.go`·`notification_kinds.go`·`notification_schedule.go`·`recognition_api.go`·`weekly_store.go`에만 있고 보내기 경로(`recognition_send*.go`)는 건드리지 않는다. 014와 같이 구조로 확인했고 따로 테스트를 더하지 않았다
 - 013·014 관문·실행기 테스트 무수정 통과. `go test -race -count=1 ./server/...`(DB 있음) 종료 0
+
+### T015 i18n
+
+- 웹앱 `ko.json`·`en.json` 키 187개로 같고 차집합 없음. 서버 카탈로그 253개로 같고 차집합 없음. 서버 `server/i18n` 카탈로그 테스트 통과
+
+### T016 품질 게이트
+
+| 검사 | 결과 | 기준선 대비 |
+|------|------|-------------|
+| `go vet ./server/... ./badgesmodel/...` | 종료 0 | 같음 |
+| `make check-style` | golangci-lint 0 issues, 종료 0 | 같음 |
+| `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | Go PASS 555, FAIL 0, jest 27 suites / 228 tests, 종료 0 | Go +38, jest +9, 새 실패 0 |
+| `make dist` | 종료 0 | 같음 |
+| `cd webapp && npx jest src/styles` | 종료 0 | 같음 |
