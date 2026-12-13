@@ -66,3 +66,26 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
   - 팀 설정 무시 → `TestLeaderNudgeTurnedBackOnTheSameDay` 실패
   - 되돌린 뒤 `go test -race ./server/...` ok
 - 겹친 실행 테스트(8개 동시 실행에서 리더당 1건)는 관문의 가짜 저장소 잠금에 기대며, 실제 PostgreSQL 잠금은 013 `sqlstore/notification_store_test.go`가 시험한다. 이 테스트는 망가뜨려 보지 않았다
+
+### T008 저장소 상한 예외
+
+- RED: `Uncapped`·`UncountedKinds` 필드만 더한 상태에서 `TestClaimNotificationUncappedKind` 실패("the cap does not hold back the uncapped kind")
+- GREEN: `Uncapped`면 상한 판정을 건너뛰고, 오늘 건수 쿼리에 `kind <> ALL($4)`. 목록이 비어도 NULL이 아닌 빈 배열을 넘겨 모든 행을 센다. `UncountedKinds` 없이 부르는 기존 상한 테스트가 그대로 통과한다
+- 확인(실제 DB): 오늘 2건인 사람에게 예외 종류 `pending`, 같은 회차 다시 `duplicate`, 예외 종류가 `sent`인 사람은 다른 종류 2건 `pending`·세 번째 `skipped_cap`, 끈 사람 `skipped_off`
+
+### T009 관문
+
+- RED: 관문 테스트 두 개 실패(US2-1, US2-2). 가짜 알림 저장소도 SQL처럼 `Uncapped`·`UncountedKinds`를 따르게 하고, 받은 판정 요청을 기록하게 했다
+- GREEN: `uncappedNotificationKinds = [leader_nudge]`, 관문이 `Uncapped`와 `UncountedKinds`를 모든 판정에 싣는다
+- 확인: 오늘 2건 뒤 리더 독려 `sent`, 다른 종류는 여전히 `skipped_cap`(SC-004), 리더 독려 뒤 다른 종류 2건 `sent`, 끈 리더 `skipped_off`(US2-3)
+- `go test -race ./server/...` ok
+
+### T010 개인 설정 칸
+
+- RED: `register.test.ts` 섹션 수 1(기대 2)
+- GREEN: `NOTIFICATION_KINDS`에 `leader_nudge`, 문구 `rr.notify.leader_nudge.*` ko·en. 웹앱 카탈로그도 다시 정렬하지 않고 기존 위치 규칙대로 두 줄씩 넣었다
+- `npx jest src/notifications` 5/5
+
+### T011 문서
+
+- `specs/013-notification-foundation/contracts/notification.md` 판정 순서 5와 상한 절, `spec-docs/recognition/02-design.md` 5.9에 상한 예외를 적었다
