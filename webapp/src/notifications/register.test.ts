@@ -24,15 +24,20 @@ function registryWithSettings() {
 
 describe('notification settings registration', () => {
     // Only personal notifications are listed; the thanks time posts in a channel (014).
-    test('ships the weekly summary as the one kind', () => {
+    test('ships the weekly summary and the leader nudge', () => {
         const registry = registryWithSettings();
         registerNotificationSettings(registry, NOTIFICATION_KINDS, ({id}) => id, 'http://site/icon.png');
 
         const sections = registry.registerUserSettings.mock.calls[0][0].sections;
-        expect(sections).toHaveLength(1);
+        expect(sections).toHaveLength(2);
         expect(sections[0].title).toBe('rr.notify.weekly_summary.title');
         expect(sections[0].settings[0].name).toBe('notify_weekly_summary');
         expect(sections[0].settings[0].helpText).toBe('rr.notify.weekly_summary.help');
+
+        // The leader nudge goes to leaders only, but the host shows every section to everyone (015).
+        expect(sections[1].title).toBe('rr.notify.leader_nudge.title');
+        expect(sections[1].settings[0].name).toBe('notify_leader_nudge');
+        expect(sections[1].settings[0].helpText).toBe('rr.notify.leader_nudge.help');
     });
 
     test('registers nothing when there are no kinds, so the section stays hidden', () => {
