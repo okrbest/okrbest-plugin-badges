@@ -1,0 +1,44 @@
+# Verification: 리더 독려
+
+DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스트 DB 환경 변수는 명령줄로만 준다.
+
+## 분류와 실행 방식
+
+- 분류: 전체 결합 흐름(새 정기 알림 종류, 013 관문 계약 변경, 설정 API·DB 변경)
+- 단계: brainstorming → specify → clarify → plan → tasks → analyze → implement
+- 격리: `.worktrees/015-leader-nudge`(브랜치 `015-leader-nudge`). `.specify/feature.json`은 `specs/015-leader-nudge`
+- 실행: executing-plans(순차, 이 세션이 직접 실행), test-driven-development. 태스크별 서브에이전트는 쓰지 않는다. 최종 리뷰는 독립 서브에이전트로 받는다
+- 테스트 DB: 컨테이너 `badges-test-pg-015`(PostgreSQL 15)
+- UI 스킬: `check-ui-skills.mjs`에서 Cursor용 세 스킬 `missing` 3. 사용자가 설치하지 않기로 해(2026-12-07) 프로젝트 사본(`.claude/skills`)을 썼다
+
+## T001 기준선(구현 전, 커밋 `3bfbea7`)
+
+| 검사 | 결과 |
+|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 종료 0 |
+| `make check-style` | 0 issues, 종료 0 |
+| `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | Go PASS 517(server, i18n, sqlstore ok), jest 27 suites / 219 tests, 종료 0 |
+| `make dist` | 종료 0 |
+
+- 웹앱 의존성은 Makefile 규칙(`npm install --ignore-scripts --legacy-peer-deps`)으로 설치했다. `npm ci`는 기존 peer 충돌(`react-custom-scrollbars`)로 실패하므로 쓰지 않는다.
+
+## 태스크 기록
+
+### T002 설정 저장
+
+- RED: `LeaderNudgeEnabled` 필드만 더한 상태에서 `TestWeeklySettingsDefaults`(기본값 불일치), `TestLeaderNudgeSettingSavedAlone`(저장 안 됨), `TestLeaderNudgeMigrationRoundTrip`(마이그레이션 파일 없음) 실패
+- GREEN: 마이그레이션 `000008_leader_nudge`, 읽기·저장 SQL에 열 추가. `go test ./server/sqlstore/`(DB) ok
+- 결정: 서버 API 테스트 `TestPutSettingsSavesWeeklySettings`가 `LeaderNudgeEnabled:true`로 실패했다. PUT이 리더 독려 값을 보내지 않으면 저장된 값을 유지하는 것이 명세(FR-012)대로이고, 테스트의 기대값이 새 필드를 몰랐던 것이다. 기대값을 고쳤다(`c80de0b`). 첫 커밋 `70e97c2`는 이 실패를 확인하기 전에 커밋되었다(파이프 뒤 종료 코드를 보지 못함). 이후 커밋은 테스트 종료 코드를 확인한 뒤에만 한다
+
+### T003 팀원 조회
+
+- RED: `NudgeMember`·`NudgeMembers` 없음(컴파일 실패)
+- GREEN: `server/sqlstore/nudge_store.go`. 테스트는 012 조직 표처럼 테스트 스키마에 호스트 표(`teammembers`·`users`·`bots`)의 필요한 열만 만든다. 활성 멤버만, 나간 멤버·비활성 사용자·게스트·봇·다른 팀 제외, `schemeguest`가 NULL이면 게스트 아님, 합류 시각 0 유지
+- 서버 테스트의 가짜 저장소는 `Store` 인터페이스를 nil로 품고 있어 새 메서드가 없어도 컴파일된다(호출 시에만 실패). 기존 방식 그대로다
+- `go test ./server/...`(DB) ok
+
+### T004 격주 일정
+
+- RED: 안쪽 일정만 따르는 `EvenWeeks`로 홀수 주 세 경우(W51, W53, 2027-W01) 실패
+- GREEN: ISO 주 번호 짝수일 때만 때. 2026년(53주)의 W52 짝수 → W53·2027-W01 홀수 → 2027-W02 짝수(3주 간격, 명세 Edge Cases)
+- `go test ./server/` ok
