@@ -260,3 +260,34 @@ func TestNotificationMigrationRoundTrip(t *testing.T) {
 	require.NoError(t, s.db.Get(&exists, "SELECT to_regclass('rr_notification_log') IS NOT NULL"))
 	require.True(t, exists)
 }
+
+func TestClaimNotificationUncappedKind(t *testing.T) {
+	s := newTestStore(t)
+	uncounted := []string{"leader_nudge"}
+	claim := func(user, team, kind string, uncapped, off bool) ClaimResult {
+		t.Helper()
+		got, err := s.ClaimNotification(NotificationClaim{
+			Key:      NotificationKey{TeamID: team, UserID: user, Kind: kind, PeriodKey: "p1"},
+			Off:      off,
+			DayStart: 1000, DayEnd: 2000, DailyCap: 2, Now: 1500,
+			Uncapped: uncapped, UncountedKinds: uncounted,
+		})
+		require.NoError(t, err)
+		return got
+	}
+
+	// u1 already got two scheduled notifications today.
+	require.Equal(t, ClaimPending, claim("u1", "t1", "weekly_summary", false, false))
+	require.Equal(t, ClaimPending, claim("u1", "t2", "weekly_summary", false, false))
+	require.Equal(t, ClaimPending, claim("u1", "t1", "leader_nudge", true, false), "the cap does not hold back the uncapped kind")
+	require.Equal(t, ClaimDuplicate, claim("u1", "t1", "leader_nudge", true, false), "it is still once per period")
+
+	// u2 got the leader nudge first; it does not count toward the day.
+	require.Equal(t, ClaimPending, claim("u2", "t1", "leader_nudge", true, false))
+	require.NoError(t, s.MarkNotificationSent(NotificationKey{TeamID: "t1", UserID: "u2", Kind: "leader_nudge", PeriodKey: "p1"}, 1600))
+	require.Equal(t, ClaimPending, claim("u2", "t1", "weekly_summary", false, false))
+	require.Equal(t, ClaimPending, claim("u2", "t2", "weekly_summary", false, false))
+	require.Equal(t, ClaimSkippedCap, claim("u2", "t1", "thanks_digest", false, false), "other kinds keep the cap")
+
+	require.Equal(t, ClaimSkippedOff, claim("u3", "t1", "leader_nudge", true, true), "the off setting still holds")
+}

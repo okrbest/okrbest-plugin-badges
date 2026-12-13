@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"github.com/lib/pq"
 	"github.com/pkg/errors"
 )
 
@@ -38,6 +39,10 @@ type NotificationClaim struct {
 	// DailyCap is the most scheduled notifications a person gets in a day, across teams.
 	DailyCap int
 	Now      int64
+	// Uncapped skips the cap for this notification (specs/015-leader-nudge/data-model.md).
+	Uncapped bool
+	// UncountedKinds are the kinds left out of today's count.
+	UncountedKinds []string
 }
 
 // ClaimNotification decides one scheduled notification under a per-person lock, so that the cap
@@ -71,12 +76,15 @@ func (s *SQLStore) ClaimNotification(c NotificationClaim) (result ClaimResult, r
 	result = ClaimPending
 	if c.Off {
 		result = ClaimSkippedOff
-	} else {
+	} else if !c.Uncapped {
+		// An empty array, never NULL, so that "<> ALL" keeps every row when nothing is left out.
+		uncounted := append([]string{}, c.UncountedKinds...)
 		var today int
 		if err := tx.Get(&today,
 			`SELECT COUNT(*) FROM rr_notification_log
-			 WHERE user_id = $1 AND status IN ('sent', 'pending') AND created_at >= $2 AND created_at < $3`,
-			c.Key.UserID, c.DayStart, c.DayEnd); err != nil {
+			 WHERE user_id = $1 AND status IN ('sent', 'pending') AND created_at >= $2 AND created_at < $3
+			   AND kind <> ALL($4)`,
+			c.Key.UserID, c.DayStart, c.DayEnd, pq.Array(uncounted)); err != nil {
 			return "", errors.Wrap(err, "failed to count today's notifications")
 		}
 		if today >= c.DailyCap {
