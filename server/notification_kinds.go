@@ -25,6 +25,7 @@ var notificationJobs = []NotificationJob{
 	thanksTimeJob("thanks_time_progress", thanksTimeProgress),
 	thanksTimeJob("thanks_time_close", thanksTimeClose),
 	weeklySummaryJob(),
+	leaderNudgeJob(),
 }
 
 var notificationKindPattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)

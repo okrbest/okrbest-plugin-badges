@@ -1,7 +1,10 @@
 package main
 
 import (
+	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -80,4 +83,166 @@ func TestLeaderNudgeListsWithoutLeaders(t *testing.T) {
 	noUnit := newOrgSnapshot([]sqlstore.OrgProfile{{UserID: "lead1", DutyID: "lead"}, {UserID: "minji", UnitID: "dev1"}},
 		[]sqlstore.OrgUnit{{ID: "dev1", Name: "개발1팀", Type: "team"}}, nil, []string{"lead"})
 	require.Empty(t, leaderNudgeLists(members, noUnit, nil), "a leader with no unit leads no one")
+}
+
+func (m *memWeeklyStore) NudgeMembers(teamID string) ([]sqlstore.NudgeMember, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.memberTeams = append(m.memberTeams, teamID)
+	if m.membersErr != nil {
+		return nil, m.membersErr
+	}
+	return append([]sqlstore.NudgeMember{}, m.members[teamID]...), nil
+}
+
+// lnID makes a 26-character user ID from a short name.
+func lnID(name string) string {
+	return name + strings.Repeat("a", 26-len(name))
+}
+
+// nudgeEnv is rrTeam on the default settings, with org data: 개발1팀 led by junho (Korean) and
+// 개발2팀 led by sora (English). The clock is Monday 2026-12-07 10:00 in Seoul, in ISO week 50.
+type nudgeEnv struct {
+	*thanksEnv
+	now time.Time
+}
+
+func newNudgeEnv(t *testing.T) *nudgeEnv {
+	t.Helper()
+	env := &nudgeEnv{thanksEnv: newThanksEnv(t)}
+	env.mem.mu.Lock()
+	env.mem.org = memOrg{
+		available: true,
+		units: []sqlstore.OrgUnit{
+			{ID: "dev1", Name: "개발1팀", Type: "team"},
+			{ID: "dev2", Name: "개발2팀", Type: "team"},
+		},
+		leaderDuties: map[string][]string{rrTeam: {"lead"}},
+	}
+	env.mem.mu.Unlock()
+	env.weekly.mu.Lock()
+	env.weekly.members = map[string][]sqlstore.NudgeMember{}
+	env.weekly.mu.Unlock()
+	env.now = time.Date(2026, 12, 7, 10, 0, 0, 0, env.seoul)
+	env.setClock(env.now)
+	env.addMember(sdJunho, "junho", "dev1", "lead", 0)
+	env.addMember(sdSora, "sora", "dev2", "lead", 0)
+	return env
+}
+
+// addMember puts the person in rrTeam with an org profile. joinedDaysAgo 0 means no join time.
+func (e *nudgeEnv) addMember(userID, username, unitID, dutyID string, joinedDaysAgo time.Duration) {
+	var joinedAt int64
+	if joinedDaysAgo > 0 {
+		joinedAt = e.now.Add(-joinedDaysAgo * 24 * time.Hour).UnixMilli()
+	}
+	e.mem.mu.Lock()
+	e.mem.org.profiles = append(e.mem.org.profiles, sqlstore.OrgProfile{UserID: userID, UnitID: unitID, DutyID: dutyID})
+	e.mem.mu.Unlock()
+	e.weekly.mu.Lock()
+	e.weekly.members[rrTeam] = append(e.weekly.members[rrTeam], sqlstore.NudgeMember{UserID: userID, Username: username, JoinedAt: joinedAt})
+	e.weekly.mu.Unlock()
+}
+
+func (e *nudgeEnv) received(userIDs ...string) {
+	e.weekly.mu.Lock()
+	defer e.weekly.mu.Unlock()
+	e.weekly.recipients = append(e.weekly.recipients, userIDs...)
+}
+
+func TestLeaderNudgeMessage(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 400)
+	env.addMember(lnID("newbie"), "newbie", "dev1", "", 12)
+	env.addMember(lnID("nojoin"), "nojoin", "dev1", "", 0)
+	env.addMember(lnID("taeho"), "taeho", "dev2", "", 12)
+	env.addMember(lnID("veteran"), "veteran", "dev2", "", 30)
+	env.addMember(lnID("sora2"), "sora2", "dev1", "", 3)
+	env.received(lnID("sora2"))
+
+	require.NoError(t, env.p.sendLeaderNudges(rrTeam, "2026-W50"))
+
+	dms := env.dmsTo(sdJunho)
+	require.Len(t, dms, 1)
+	require.Equal(t, "지난 30일 동안 칭찬을 받지 못한 팀원이 3명 있어요.\n"+
+		"- @minji (개발1팀)\n"+
+		"- @newbie (개발1팀, 합류 12일)\n"+
+		"- @nojoin (개발1팀)\n"+
+		"이번 주에 이분들의 일을 살펴보고 `/칭찬`(또는 `/kudos`)으로 알아봐 주세요.\n\n"+
+		"이 알림은 설정 > 칭찬에서 끌 수 있어요.", dms[0].Message, "no join days when the host has no join time")
+	require.Equal(t, "bot", dms[0].UserId)
+
+	dms = env.dmsTo(sdSora)
+	require.Len(t, dms, 1)
+	require.Equal(t, "Teammates with no recognition in the last 30 days: 2\n"+
+		"- @taeho (개발2팀, joined 12 days ago)\n"+
+		"- @veteran (개발2팀)\n"+
+		"Take a look at their work this week and recognize them with `/kudos`.\n\n"+
+		"You can turn off this notification in Settings > Recognition.", dms[0].Message,
+		"the leader's language; 30 days or more is no longer new")
+
+	from := env.now.Add(-30 * 24 * time.Hour).UnixMilli()
+	require.Equal(t, [][2]int64{{from, env.now.UnixMilli()}}, env.weekly.recipientRanges, "the last 30 days up to now")
+	require.Equal(t, "sent", env.notes.status(rrTeam, sdJunho, "leader_nudge", "2026-W50"))
+}
+
+func TestLeaderNudgeShowsTwentyPeople(t *testing.T) {
+	env := newNudgeEnv(t)
+	for i := 0; i < 21; i++ {
+		name := fmt.Sprintf("m%02d", i)
+		env.addMember(lnID(name), name, "dev1", "", 0)
+	}
+
+	require.NoError(t, env.p.sendLeaderNudges(rrTeam, "2026-W50"))
+	dms := env.dmsTo(sdJunho)
+	require.Len(t, dms, 1)
+	lines := strings.Split(dms[0].Message, "\n")
+	require.Equal(t, "지난 30일 동안 칭찬을 받지 못한 팀원이 21명 있어요.", lines[0], "the first line counts everyone")
+	require.Equal(t, "- @m00 (개발1팀)", lines[1])
+	require.Equal(t, "- @m19 (개발1팀)", lines[20])
+	require.Equal(t, "외 1명", lines[21])
+	require.NotContains(t, dms[0].Message, "@m20")
+}
+
+func TestLeaderNudgeSkipsLeadersWithEmptyLists(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+	env.addMember(lnID("taeho"), "taeho", "dev2", "", 0)
+	env.received(lnID("taeho"))
+
+	require.NoError(t, env.p.sendLeaderNudges(rrTeam, "2026-W50"))
+	require.Len(t, env.dmsTo(sdJunho), 1)
+	require.Empty(t, env.dmsTo(sdSora), "everyone in sora's scope was recognized (FR-004)")
+	require.Empty(t, env.notes.status(rrTeam, sdSora, "leader_nudge", "2026-W50"), "no record either")
+}
+
+func TestLeaderNudgeWithoutOrgData(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+	env.mem.mu.Lock()
+	env.mem.org.available = false
+	env.mem.mu.Unlock()
+
+	require.NoError(t, env.p.sendLeaderNudges(rrTeam, "2026-W50"), "no org data is not an error")
+	require.Empty(t, env.dmsTo(sdJunho))
+	require.Empty(t, env.weekly.recipientTeams, "nothing more is looked up")
+}
+
+func TestLeaderNudgeRespectsTheOffSetting(t *testing.T) {
+	env := newNudgeEnv(t)
+	env.addMember(lnID("minji"), "minji", "dev1", "", 0)
+	env.setPref(sdJunho, "leader_nudge", "off")
+
+	require.NoError(t, env.p.sendLeaderNudges(rrTeam, "2026-W50"))
+	require.Empty(t, env.dmsTo(sdJunho))
+	require.Equal(t, "skipped_off", env.notes.status(rrTeam, sdJunho, "leader_nudge", "2026-W50"), "SC-003")
+}
+
+func TestLeaderNudgeJobIsRegistered(t *testing.T) {
+	for _, job := range notificationJobs {
+		if job.Kind == "leader_nudge" {
+			return
+		}
+	}
+	t.Fatal("leader_nudge is not registered")
 }
