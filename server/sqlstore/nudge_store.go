@@ -6,7 +6,7 @@ import "github.com/pkg/errors"
 type NudgeMember struct {
 	UserID   string `db:"user_id"`
 	Username string `db:"username"`
-	// JoinedAt is when the person joined the team, in ms. 0 means the host has no record.
+	// JoinedAt is when the person joined the team, in ms. 0 means the host has no record (the host column is nullable).
 	JoinedAt int64 `db:"joined_at"`
 }
 
@@ -15,7 +15,7 @@ type NudgeMember struct {
 func (s *SQLStore) NudgeMembers(teamID string) ([]NudgeMember, error) {
 	members := []NudgeMember{}
 	err := s.db.Select(&members,
-		`SELECT tm.userid AS user_id, u.username, tm.createat AS joined_at
+		`SELECT tm.userid AS user_id, u.username, COALESCE(tm.createat, 0) AS joined_at
 		 FROM teammembers tm
 		 JOIN users u ON u.id = tm.userid
 		 WHERE tm.teamid = $1 AND tm.deleteat = 0 AND u.deleteat = 0
