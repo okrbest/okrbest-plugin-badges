@@ -55,8 +55,10 @@ type recognitionSettingsResponse struct {
 	LeaderDutyIDs []string             `json:"leader_duty_ids"`
 	Org           recognitionOrgDuties `json:"org"`
 	// ThanksTime and WeeklySummary are the weekly settings (specs/014-weekly-thanks/contracts/api.md).
-	ThanksTime    thanksTimeBody    `json:"thanks_time"`
-	WeeklySummary weeklySummaryBody `json:"weekly_summary"`
+	ThanksTime    thanksTimeBody `json:"thanks_time"`
+	WeeklySummary enabledBody    `json:"weekly_summary"`
+	// LeaderNudge is the leader nudge setting (specs/015-leader-nudge/contracts/api.md).
+	LeaderNudge enabledBody `json:"leader_nudge"`
 }
 
 type thanksTimeBody struct {
@@ -66,7 +68,8 @@ type thanksTimeBody struct {
 	EndMinute   int  `json:"end_minute"`
 }
 
-type weeklySummaryBody struct {
+// enabledBody is an on/off setting: the weekly summary and the leader nudge.
+type enabledBody struct {
 	Enabled bool `json:"enabled"`
 }
 
@@ -78,7 +81,8 @@ type thanksTimeRequest struct {
 	EndMinute   *int  `json:"end_minute"`
 }
 
-type weeklySummaryRequest struct {
+// enabledRequest must carry enabled when sent.
+type enabledRequest struct {
 	Enabled *bool `json:"enabled"`
 }
 
@@ -98,8 +102,10 @@ type recognitionSettingsRequest struct {
 	// LeaderDutyIDs replaces the leader duties; nil keeps them (research R9).
 	LeaderDutyIDs *[]string `json:"leader_duty_ids"`
 	// ThanksTime and WeeklySummary replace the weekly settings; nil keeps them (FR-014).
-	ThanksTime    *thanksTimeRequest    `json:"thanks_time"`
-	WeeklySummary *weeklySummaryRequest `json:"weekly_summary"`
+	ThanksTime    *thanksTimeRequest `json:"thanks_time"`
+	WeeklySummary *enabledRequest    `json:"weekly_summary"`
+	// LeaderNudge replaces the leader nudge setting; nil keeps it (015 FR-012).
+	LeaderNudge *enabledRequest `json:"leader_nudge"`
 }
 
 // applyWeeklyRequest returns the weekly settings with the request's changes, whether it changed
@@ -128,7 +134,13 @@ func applyWeeklyRequest(saved sqlstore.WeeklySettings, req recognitionSettingsRe
 		}
 		next.WeeklySummaryEnabled = *s.Enabled
 	}
-	return next, req.ThanksTime != nil || req.WeeklySummary != nil, nil
+	if n := req.LeaderNudge; n != nil {
+		if n.Enabled == nil {
+			return saved, false, &recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest}
+		}
+		next.LeaderNudgeEnabled = *n.Enabled
+	}
+	return next, req.ThanksTime != nil || req.WeeklySummary != nil || req.LeaderNudge != nil, nil
 }
 
 func validDayMinute(m int) bool {
@@ -225,7 +237,8 @@ func (p *Plugin) recognitionSettingsBody(s *sqlstore.TeamRecognitionSettings, ca
 		Enabled: w.ThanksTimeEnabled, Weekday: w.ThanksTimeWeekday,
 		StartMinute: w.ThanksTimeStartMinute, EndMinute: w.ThanksTimeEndMinute,
 	}
-	body.WeeklySummary = weeklySummaryBody{Enabled: w.WeeklySummaryEnabled}
+	body.WeeklySummary = enabledBody{Enabled: w.WeeklySummaryEnabled}
+	body.LeaderNudge = enabledBody{Enabled: w.LeaderNudgeEnabled}
 	if s.RecognitionChannelID != nil && *s.RecognitionChannelID != "" {
 		ch := p.describeRecognitionChannel(s.TeamID, *s.RecognitionChannelID)
 		// The lookup ignores the requester's permissions. A channel that is now private or in
