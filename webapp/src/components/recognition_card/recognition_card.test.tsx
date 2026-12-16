@@ -19,6 +19,9 @@ import {messages} from '../recognition_admin/test_utils';
 jest.mock('mattermost-redux/client', () => ({Client4: {getOptions: (o: unknown) => o}}));
 jest.mock('../utils/emoji', () => ({__esModule: true, default: () => null}));
 
+// The cheer dialog of the celebration card uses the host's react-bootstrap, not installed for tests.
+jest.mock('react-bootstrap', () => ({Modal: () => null}), {virtual: true});
+
 const post = {id: 'post1', message: '@minji @junho 님을 칭찬했어요', props: {rr_recognition_id: 'rec1'}} as unknown as Post;
 
 function deferred<T>() {

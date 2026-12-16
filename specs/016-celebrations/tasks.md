@@ -136,7 +136,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 **Independent Test**: 다른 구성원으로 축하하기를 보내 댓글과 축하한 사람 수를 본다(quickstart 4·5·6절).
 
 - [X] T018 [US3] 축하하기 API를 TDD로 만든다(`server/celebration_api.go`, [contracts/api.md](contracts/api.md) "6. 축하하기", research R4, FR-013·FR-014). 테스트 `server/celebration_api_test.go`: 채널 멤버 성공과 `RootId`·`UserId`, 공개 채널 비멤버는 넣고 성공, 비공개 채널 비멤버 403 `cannot_post`, 게스트·다른 팀 403 `cannot_cheer`, 본인 400 `own_card`, 공백만·201자 400 `message`, 칭찬 카드·일반 게시물·없는 게시물 404.
-- [ ] T019 [US3] 축하하기 단추와 모달을 TDD로 만든다(`webapp/src/components/celebration_card/cheer_modal.tsx`·`celebration_card.tsx`, [contracts/ui.md](contracts/ui.md) "축하하기 모달"). 본인이면 모달 대신 안내, 빈 메시지 안내, 200자 제한, 보내는 중 단추 비활성, 서버 오류 코드별 문구, 성공하면 닫힘. 문구 `rr.celebrate.cheer.*`. 테스트 `webapp/src/components/celebration_card/cheer_modal.test.tsx`.
+- [X] T019 [US3] 축하하기 단추와 모달을 TDD로 만든다(`webapp/src/components/celebration_card/cheer_modal.tsx`·`celebration_card.tsx`, [contracts/ui.md](contracts/ui.md) "축하하기 모달"). 본인이면 모달 대신 안내, 빈 메시지 안내, 200자 제한, 보내는 중 단추 비활성, 서버 오류 코드별 문구, 성공하면 닫힘. 문구 `rr.celebrate.cheer.*`. 테스트 `webapp/src/components/celebration_card/cheer_modal.test.tsx`.
 
 **Checkpoint**: US3 독립 검증 가능.
 

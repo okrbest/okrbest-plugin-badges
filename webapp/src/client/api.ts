@@ -102,6 +102,11 @@ export default class Client {
         return this.doJSON('post', `${this.url}/celebrations/import?team_id=${encodeURIComponent(teamID)}`, {csv, apply});
     }
 
+    // cheerCelebration replies to a celebration card as the current user.
+    cheerCelebration(postID: string, message: string): Promise<{post_id: string}> {
+        return this.doJSON('post', `${this.url}/celebrations/cheer`, {post_id: postID, message});
+    }
+
     getCompanyValues(teamID: string, includeInactive: boolean): Promise<CompanyValueList> {
         return this.doJSON('get', `${this.url}/values?team_id=${encodeURIComponent(teamID)}&include_inactive=${includeInactive}`);
     }

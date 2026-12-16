@@ -1,10 +1,11 @@
-import React from 'react';
+import React, {act} from 'react';
 
 import type {Post} from '@mattermost/types/posts';
 
 import {CelebrationCard} from './celebration_card';
 
 import {render} from '../recognition_admin/test_utils';
+import {mountUI} from '../recognition_card/test_mount';
 
 // card builds a celebration post the way the server posts it (specs/016-celebrations/research.md R3).
 function card(props: Record<string, unknown> = {}, extra: Partial<Post> = {}): Post {
@@ -24,11 +25,15 @@ function card(props: Record<string, unknown> = {}, extra: Partial<Post> = {}): P
     } as unknown as Post;
 }
 
-function view(post: Post, locale = 'ko', username = 'minji') {
+type Viewer = React.ComponentProps<typeof CelebrationCard>['viewer'];
+
+function view(post: Post, locale = 'ko', username = 'minji', viewer?: Viewer) {
     return render(
         <CelebrationCard
             post={post}
             username={username}
+            viewer={viewer}
+            onCheer={jest.fn()}
         />,
         locale,
     );
@@ -78,5 +83,44 @@ describe('celebration card', () => {
         expect(view(card({rr_celebration_date: 'soon'}))).toBe(message);
         expect(view(card({rr_celebration_kind: 'anniversary'}))).toBe(message);
         expect(view(card(), 'ko', '')).toBe(message);
+    });
+});
+
+describe('celebration card: cheering', () => {
+    const colleague = {id: 'me', guest: false};
+
+    test('offers a cheer button to a colleague', () => {
+        const html = view(card({}, {reply_count: 2}), 'ko', 'minji', colleague);
+        expect(html).toMatch(/<div class="CelebrationCard__footer"><button type="button" class="CelebrationCard__cheer">축하하기<\/button><span class="CelebrationCard__count">2명이 축하했어요<\/span><\/div>/);
+        expect(view(card(), 'en', 'minji', colleague)).toContain('>Celebrate</button>');
+    });
+
+    test('asks the celebrated person to reply instead', () => {
+        const html = view(card(), 'ko', 'minji', {id: 'minji_id', guest: false});
+        expect(html).not.toContain('<button');
+        expect(html).toContain('<span class="CelebrationCard__own">댓글로 인사해 보세요</span>');
+        expect(view(card(), 'en', 'minji', {id: 'minji_id', guest: false})).toContain('Say thanks in a reply');
+    });
+
+    test('shows no button to a guest or before the viewer is known', () => {
+        expect(view(card(), 'ko', 'minji', {id: 'g', guest: true})).not.toContain('CelebrationCard__footer');
+        expect(view(card())).not.toContain('<button');
+    });
+
+    test('opens the cheer dialog when pressed', () => {
+        const onCheer = jest.fn();
+        const ui = mountUI(
+            <CelebrationCard
+                post={card()}
+                username='minji'
+                viewer={colleague}
+                onCheer={onCheer}
+            />,
+        );
+        act(() => {
+            ui.buttonNamed('축하하기')?.click();
+        });
+        expect(onCheer).toHaveBeenCalledTimes(1);
+        ui.unmount();
     });
 });
