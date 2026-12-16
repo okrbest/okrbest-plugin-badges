@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 	"github.com/pkg/errors"
 )
 
@@ -164,4 +165,29 @@ func (s *SQLStore) PendingCelebrationPostsBetween(from, to int64) ([]Celebration
 func (s *SQLStore) DeleteCelebrationPostsBefore(cutoff int64) error {
 	_, err := s.db.Exec(`DELETE FROM rr_celebration_posts WHERE created_at < $1`, cutoff)
 	return errors.Wrap(err, "failed to delete old celebration cards")
+}
+
+// CelebrationManagerIDs returns the team's HR managers, sorted. They may name people who have
+// since left the team; callers check membership.
+func (s *SQLStore) CelebrationManagerIDs(teamID string) ([]string, error) {
+	ids := []string{}
+	err := s.db.Select(&ids, `SELECT user_id FROM rr_celebration_managers WHERE team_id = $1 ORDER BY user_id`, teamID)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get celebration managers")
+	}
+	return ids, nil
+}
+
+// replaceCelebrationManagers sets the team's HR managers to ids, each once.
+func replaceCelebrationManagers(tx sqlx.Execer, teamID string, ids []string) error {
+	if _, err := tx.Exec(`DELETE FROM rr_celebration_managers WHERE team_id = $1`, teamID); err != nil {
+		return errors.Wrap(err, "failed to clear celebration managers")
+	}
+	if _, err := tx.Exec(
+		`INSERT INTO rr_celebration_managers (team_id, user_id)
+		 SELECT DISTINCT $1, user_id FROM unnest($2::varchar[]) AS user_id`,
+		teamID, pq.Array(ids)); err != nil {
+		return errors.Wrap(err, "failed to save celebration managers")
+	}
+	return nil
 }

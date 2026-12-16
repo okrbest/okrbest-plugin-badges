@@ -10,6 +10,8 @@ type CelebrationStore interface {
 	CelebrationProfile(teamID, userID string) (*sqlstore.CelebrationProfile, error)
 	SaveCelebrationProfile(p sqlstore.CelebrationProfile) error
 	DeleteCelebrationProfile(teamID, userID string) error
+	// CelebrationManagerIDs lists the team's HR managers, who may have left (research R6).
+	CelebrationManagerIDs(teamID string) ([]string, error)
 	// CelebrationPeople lists the team's members who can be celebrated, with their own settings.
 	CelebrationPeople(teamID, preferenceCategory string) ([]sqlstore.CelebrationPerson, error)
 
@@ -59,4 +61,8 @@ func (s *sqlStoreAdapter) PendingCelebrationPostsBetween(from, to int64) ([]sqls
 
 func (s *sqlStoreAdapter) DeleteCelebrationPostsBefore(cutoff int64) error {
 	return s.sql.DeleteCelebrationPostsBefore(cutoff)
+}
+
+func (s *sqlStoreAdapter) CelebrationManagerIDs(teamID string) ([]string, error) {
+	return s.sql.CelebrationManagerIDs(teamID)
 }

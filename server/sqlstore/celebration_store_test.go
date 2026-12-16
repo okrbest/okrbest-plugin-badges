@@ -1,6 +1,8 @@
 package sqlstore
 
 import (
+	"strings"
+
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -235,4 +237,62 @@ func TestCelebrationPostPruneAndStale(t *testing.T) {
 	var n int
 	require.NoError(t, s.db.Get(&n, `SELECT count(*) FROM rr_celebration_posts`))
 	require.Equal(t, 2, n, "rows older than the cutoff are deleted")
+}
+
+func TestCelebrationManagersAreSavedWithTheSettings(t *testing.T) {
+	s := newTestStore(t)
+
+	ids, err := s.CelebrationManagerIDs("t1")
+	require.NoError(t, err)
+	require.Empty(t, ids)
+	require.NotNil(t, ids, "an empty list, not null")
+
+	settings := &TeamRecognitionSettings{TeamID: "t1", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: 5,
+		CelebrationManagerIDs: &[]string{"u2", "u1"}}
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, nil))
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(
+		&TeamRecognitionSettings{TeamID: "t2", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: 5, CelebrationManagerIDs: &[]string{"u9"}}, nil))
+
+	ids, err = s.CelebrationManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u2"}, ids, "sorted")
+
+	settings.CelebrationManagerIDs = nil
+	settings.Timezone = "Asia/Seoul"
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, &[]string{"d1"}))
+	ids, err = s.CelebrationManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u2"}, ids, "nil keeps the managers")
+	duties, err := s.LeaderDutyIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"d1"}, duties, "leader duties save alongside")
+
+	settings.CelebrationManagerIDs = &[]string{}
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, nil))
+	ids, err = s.CelebrationManagerIDs("t1")
+	require.NoError(t, err)
+	require.Empty(t, ids, "an empty list clears them")
+
+	other, err := s.CelebrationManagerIDs("t2")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u9"}, other, "another team keeps its own")
+}
+
+func TestCelebrationManagersRollBackWithTheSettings(t *testing.T) {
+	s := newTestStore(t)
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{TeamID: "t1", Timezone: "UTC",
+		UpdatedBy: "admin", UpdatedAt: 5, CelebrationManagerIDs: &[]string{"u1"}}, nil))
+
+	// A manager id longer than the column fails the save; the settings change rolls back too.
+	long := strings.Repeat("x", 27)
+	err := s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{TeamID: "t1", Timezone: "Asia/Seoul",
+		UpdatedBy: "admin", UpdatedAt: 6, CelebrationManagerIDs: &[]string{long}}, nil)
+	require.Error(t, err)
+
+	ids, err := s.CelebrationManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1"}, ids)
+	saved, err := s.GetTeamRecognitionSettings("t1")
+	require.NoError(t, err)
+	require.Equal(t, "UTC", saved.Timezone)
 }
