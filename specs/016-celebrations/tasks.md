@@ -167,7 +167,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 **Independent Test**: 관리자로 끄고 저장·다시 읽기, 값 없이 저장하면 유지, 구성원 거부를 본다(quickstart 4·5절).
 
 - [X] T022 [US5] 설정 API의 축하 설정을 TDD로 만든다(`server/recognition_api.go`, [contracts/api.md](contracts/api.md) "1. 칭찬 설정 확장"의 `celebrations`, [data-model.md](data-model.md) WeeklySettings.CelebrationsEnabled·WeeklySettings.AnniversaryYears, FR-017). 테스트 `server/recognition_api_test.go`: 기본 `{true, "default"}`, 끄고 `every` 저장 뒤 GET, 한 필드만 보내면 400, `anniversary_years` 다른 값 400, `celebrations`만 보내면 감사 타임·개인 요약·리더 독려·담당자 유지, 새 필드 없는 PUT이 값 유지(US5-4), 구성원 403. 꺼진 채 9시가 지난 뒤 그날 다시 켜면 다음 사이클에 게시되는지 `server/celebration_test.go`에서 확인(US5-3).
-- [ ] T023 [US5] 설정 탭의 축하 묶음을 TDD로 만든다(`webapp/src/components/recognition_admin/celebration_fields.tsx`·`settings_tab.tsx`, [contracts/ui.md](contracts/ui.md) "1."·"2."). "축하 카드" `fieldset`(체크박스, 연차 라디오 둘, 도움말), 구성원 읽기 전용 줄, 필드 없는 응답이면 묶음 없음·PUT에서 뺌. 문구 `rr.settings.celebrations.*`. 테스트 `webapp/src/components/recognition_admin/settings_tab.test.tsx`.
+- [X] T023 [US5] 설정 탭의 축하 묶음을 TDD로 만든다(`webapp/src/components/recognition_admin/celebration_fields.tsx`·`settings_tab.tsx`, [contracts/ui.md](contracts/ui.md) "1."·"2."). "축하 카드" `fieldset`(체크박스, 연차 라디오 둘, 도움말), 구성원 읽기 전용 줄, 필드 없는 응답이면 묶음 없음·PUT에서 뺌. 문구 `rr.settings.celebrations.*`. 테스트 `webapp/src/components/recognition_admin/settings_tab.test.tsx`.
 
 **Checkpoint**: US5 독립 검증 가능.
 

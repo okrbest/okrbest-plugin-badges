@@ -755,3 +755,137 @@ describe('settings tab: HR managers', () => {
         ui.unmount();
     });
 });
+
+describe('settings form: celebrations', () => {
+    const celebrations = (more: Partial<NonNullable<FormProps['celebrations']>> = {}) => ({
+        value: {enabled: true, anniversary_years: 'default' as const},
+        onChange: jest.fn(),
+        ...more,
+    });
+    const nudge = {enabled: true, onChange: jest.fn(), noLeaders: false};
+    const managers = {chosen: [], options: [], onQuery: jest.fn(), onAdd: jest.fn(), onRemove: jest.fn()};
+
+    test('an admin gets a fieldset with a checkbox, help and two year choices between the nudge and the managers', () => {
+        const html = form({nudge, celebrations: celebrations(), managers});
+        expect(html).toMatch(/<fieldset class="RecognitionAdmin__field"[^>]*><legend class="RecognitionAdmin__label">생일·입사기념일 축하<\/legend>/);
+        expect(html).toContain('그날 오전 9시에 칭찬 채널에 축하 카드 올리기');
+        expect(html).toContain('주말이면 금요일에 미리 올려요. 생일은 본인이 설정에서 켠 사람만 축하해요.');
+        expect(html).toMatch(/<input id="rr-settings-celebrations-enabled" type="checkbox"[^>]*aria-describedby="rr-settings-celebrations-help"[^>]*checked=""/);
+        expect(html).toMatch(/<fieldset class="RecognitionAdmin__field"><legend class="RecognitionAdmin__timeLabel">축하할 입사 연차<\/legend>/);
+        expect(html).toMatch(/<label class="RecognitionAdmin__check"><input id="rr-settings-celebrations-years-default" type="radio" name="rr-settings-celebrations-years" checked="" value="default"\/>1·3·5·10주년, 그 뒤 5년마다<\/label>/);
+        expect(html).toMatch(/<input id="rr-settings-celebrations-years-every" type="radio" name="rr-settings-celebrations-years" value="every"\/>매년/);
+        expect(html.indexOf('리더 독려')).toBeLessThan(html.indexOf('생일·입사기념일 축하'));
+        expect(html.indexOf('생일·입사기념일 축하')).toBeLessThan(html.indexOf('인사 담당자'));
+    });
+
+    test('marks the chosen choices', () => {
+        const html = form({celebrations: celebrations({value: {enabled: false, anniversary_years: 'every'}})});
+        expect(html).toMatch(/<input id="rr-settings-celebrations-enabled" type="checkbox"(?![^>]*checked)[^>]*>/);
+        expect(html).toMatch(/<input id="rr-settings-celebrations-years-every" type="radio" name="rr-settings-celebrations-years" checked="" value="every"\/>/);
+        expect(html).toMatch(/<input id="rr-settings-celebrations-years-default" type="radio" name="rr-settings-celebrations-years" value="default"\/>/);
+    });
+
+    test('a member reads whether it is on and which years', () => {
+        let html = form({canManage: false, celebrations: celebrations()});
+        expect(html).toContain('생일·입사기념일 축하');
+        expect(html).toContain('켜짐 (1·3·5·10주년, 그 뒤 5년마다)');
+        expect(html).not.toContain('type="checkbox"');
+        expect(html).not.toContain('type="radio"');
+        html = form({canManage: false, celebrations: celebrations({value: {enabled: true, anniversary_years: 'every'}})});
+        expect(html).toContain('켜짐 (매년)');
+        html = form({canManage: false, celebrations: celebrations({value: {enabled: false, anniversary_years: 'every'}})});
+        expect(html).toMatch(/<p class="RecognitionAdmin__value">꺼짐<\/p>/);
+    });
+
+    test('shows nothing without the prop, as with an older server', () => {
+        expect(form({nudge})).not.toContain('생일·입사기념일 축하');
+        expect(form({canManage: false, nudge})).not.toContain('생일·입사기념일 축하');
+    });
+
+    test('renders in English', () => {
+        let html = form({celebrations: celebrations()}, 'en');
+        expect(html).toContain('Birthday and work anniversary celebrations');
+        expect(html).toContain('Post a celebration card in the recognition channel at 9:00 on the day');
+        expect(html).toContain('Every year');
+        html = form({canManage: false, celebrations: celebrations({value: {enabled: true, anniversary_years: 'every'}})}, 'en');
+        expect(html).toContain('On (every year)');
+    });
+});
+
+describe('settings tab: celebrations', () => {
+    const settings = {
+        team_id: 'team1',
+        recognition_channel: null,
+        timezone: 'Asia/Seoul',
+        updated_by: '',
+        updated_at: 0,
+        can_manage: true,
+        leader_duty_ids: [],
+        org: {available: false, duties: []},
+        celebrations: {enabled: true, anniversary_years: 'default'},
+    };
+
+    function mountTab(save: jest.Mock, given: Record<string, unknown> = settings) {
+        const client = {saveTeamRecognitionSettings: save} as unknown as React.ComponentProps<typeof SettingsTab>['client'];
+        const ui = mountUI(
+            <SettingsTab
+                client={client}
+                settings={given as React.ComponentProps<typeof SettingsTab>['settings']}
+                orgEnabled={false}
+                onSaved={jest.fn()}
+            />,
+        );
+        const submit = () => act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        const box = () => ui.container.querySelector<HTMLInputElement>('#rr-settings-celebrations-enabled');
+        const every = () => ui.container.querySelector<HTMLInputElement>('#rr-settings-celebrations-years-every');
+        const blocked = () => ui.container.querySelector('button[type="submit"]')?.getAttribute('aria-disabled') === 'true';
+        return {...ui, submit, box, every, blocked};
+    }
+
+    test('turning it off and choosing every year makes the form dirty and saves both', async () => {
+        const saved = {enabled: false, anniversary_years: 'every'};
+        const save = jest.fn().mockResolvedValue({...settings, celebrations: saved});
+        const ui = mountTab(save);
+        expect(ui.box()?.checked).toBe(true);
+        expect(ui.blocked()).toBe(true);
+        act(() => ui.box()?.click());
+        expect(ui.blocked()).toBe(false);
+        act(() => ui.every()?.click());
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', celebrations: saved});
+        expect(ui.box()?.checked).toBe(false);
+        expect(ui.every()?.checked).toBe(true);
+        ui.unmount();
+    });
+
+    test('choosing the years alone makes the form dirty, and choosing back makes it clean', () => {
+        const ui = mountTab(jest.fn());
+        act(() => ui.every()?.click());
+        expect(ui.blocked()).toBe(false);
+        act(() => ui.container.querySelector<HTMLInputElement>('#rr-settings-celebrations-years-default')?.click());
+        expect(ui.blocked()).toBe(true);
+        ui.unmount();
+    });
+
+    test('an older server without the field shows nothing and saves without it', async () => {
+        const older: Record<string, unknown> = {...settings, leader_nudge: {enabled: true}};
+        delete older.celebrations;
+        const save = jest.fn().mockResolvedValue(older);
+        const ui = mountTab(save, older);
+        expect(ui.box()).toBeNull();
+        expect(ui.container.textContent).not.toContain('생일·입사기념일 축하');
+        act(() => ui.container.querySelector<HTMLInputElement>(`#${weeklyIds.nudgeEnabled}`)?.click());
+        await ui.submit();
+        expect(save.mock.calls[0][1]).not.toHaveProperty('celebrations');
+        ui.unmount();
+    });
+
+    test('a member reads the setting without controls', () => {
+        const ui = mountTab(jest.fn(), {...settings, can_manage: false});
+        expect(ui.box()).toBeNull();
+        expect(ui.container.textContent).toContain('켜짐 (1·3·5·10주년, 그 뒤 5년마다)');
+        ui.unmount();
+    });
+});

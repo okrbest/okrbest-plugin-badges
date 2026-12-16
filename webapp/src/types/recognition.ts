@@ -32,6 +32,10 @@ export type TeamRecognitionSettings = {
     // An older server leaves it out.
     leader_nudge?: LeaderNudgeSetting;
 
+    // celebrations is whether the team posts celebration cards and which work anniversaries it
+    // marks (specs/016-celebrations/contracts/api.md §1). An older server leaves it out.
+    celebrations?: CelebrationsSetting;
+
     // celebration_managers and can_manage_celebrations are the HR managers; an older server sends
     // neither (specs/016-celebrations/contracts/api.md §1).
     celebration_managers?: CelebrationManager[];
@@ -52,6 +56,15 @@ export type WeeklySummarySetting = {
 
 export type LeaderNudgeSetting = {
     enabled: boolean;
+};
+
+// AnniversaryYears is which work anniversaries are celebrated: 'default' is 1, 3, 5 and 10 years,
+// then every 5; 'every' is every year.
+export type AnniversaryYears = 'default' | 'every';
+
+export type CelebrationsSetting = {
+    enabled: boolean;
+    anniversary_years: AnniversaryYears;
 };
 
 export type WeeklySettings = {
@@ -79,6 +92,9 @@ export type SaveTeamRecognitionSettings = {
 
     // leader_nudge replaces the leader nudge setting; left out, the saved one stays.
     leader_nudge?: LeaderNudgeSetting;
+
+    // celebrations replaces the celebration card setting; left out, the saved one stays.
+    celebrations?: CelebrationsSetting;
 
     // celebration_manager_ids replaces the HR managers; left out, the saved ones stay.
     celebration_manager_ids?: string[];

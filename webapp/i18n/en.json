@@ -296,5 +296,14 @@
     "rr.notify.celebrate.dates.none": "Nothing on file yet.",
     "rr.notify.celebrate.dates.ask": "If something is wrong, tell your HR manager.",
     "rr.notify.celebrate.dates.loading": "Loading…",
-    "rr.notify.celebrate.dates.error": "Can't load this right now."
+    "rr.notify.celebrate.dates.error": "Can't load this right now.",
+    "rr.settings.celebrations.legend": "Birthday and work anniversary celebrations",
+    "rr.settings.celebrations.enable": "Post a celebration card in the recognition channel at 9:00 on the day",
+    "rr.settings.celebrations.help": "On a weekend it goes up early on Friday. Birthdays are celebrated only for people who turn them on in Settings.",
+    "rr.settings.celebrations.years": "Work anniversaries to celebrate",
+    "rr.settings.celebrations.years_default": "1, 3, 5 and 10 years, then every 5 years",
+    "rr.settings.celebrations.years_every": "Every year",
+    "rr.settings.celebrations.years_every_lower": "every year",
+    "rr.settings.celebrations.on": "On ({years})",
+    "rr.settings.celebrations.off": "Off"
 }
