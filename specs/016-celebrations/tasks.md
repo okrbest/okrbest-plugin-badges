@@ -49,7 +49,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - `server/sqlstore/migrations/000009_celebrations.{up,down}.sql`: [data-model.md](data-model.md)의 표 셋(CelebrationProfile, CelebrationManager, CelebrationPost)과 CHECK, 팀 설정 열 둘
   - `server/sqlstore/recognition_store.go`: [data-model.md](data-model.md) WeeklySettings.CelebrationsEnabled·WeeklySettings.AnniversaryYears, `DefaultWeeklySettings()`, 읽기·저장 SQL. `Weekly == nil` 저장은 두 열을 바꾸지 않는다. `server/sqlstore/org_store.go`의 함께 저장 경로도 같은 규칙인지 확인한다
   - 테스트 `server/sqlstore/recognition_store_test.go`(실제 DB): 행 없는 팀은 `true`·`"default"`, `false`·`"every"` 저장·읽기, `nil` 저장이 값 유지, `anniversary_years` CHECK 위반 거부, down→up 왕복
-- [ ] T003 [P] 축하 정보 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationProfile.TeamID·CelebrationProfile.UserID·CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate·CelebrationProfile.UpdatedBy·CelebrationProfile.UpdatedAt, research R7).
+- [ ] T003 [P] 축하 정보 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationProfile.TeamID·CelebrationProfile.UserID·CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate·CelebrationProfile.UpdatedBy·CelebrationProfile.UpdatedAt, research R7, FR-003).
   - `server/sqlstore/celebration_store.go`: 팀 프로필 전체 읽기, 한 사람 읽기, 한 사람 저장(upsert), 생일·입사일이 모두 없어지면 행 삭제, 한 사람 삭제
   - `server/celebration_store.go`: `CelebrationStore` 인터페이스와 어댑터 위임(`RecognitionStore`에 포함, 015 `weekly_store.go` 방식)
   - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 저장·읽기 왕복, 생일만·입사일만, 둘 다 지우면 행 없음, 생일 월·일 한쪽만 NULL은 CHECK로 거부, 다른 팀 행과 섞이지 않음, `updated_by`·`updated_at` 갱신
@@ -183,7 +183,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T025 [P] 웹앱 i18n 키 일치와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
+- [ ] T025 [P] 웹앱 i18n 키 일치(FR-018)와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
 - [ ] T026 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `cd webapp && npx jest src/styles`. 기준선 대비 새 실패 0(SC-008)
 - [ ] T027 독립 코드 리뷰(Opus)를 받고 중요 지적을 해결한다. Review Focus는 [plan.md](plan.md) "프로젝트 검토"의 목록이다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [ ] T028 web-design-guidelines로 설정 탭·축하 탭·모달 둘·카드·설정 창 변경 파일과 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
