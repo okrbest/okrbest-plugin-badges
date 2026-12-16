@@ -32,6 +32,7 @@ const (
 
 func (p *Plugin) initializeCelebrationAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/celebrations", p.extractUserMiddleWare(p.getCelebrations, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/celebrations/me", p.extractUserMiddleWare(p.getOwnCelebrationDates, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/celebrations/cheer", p.extractUserMiddleWare(p.cheerCelebration, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/celebrations/import", p.extractUserMiddleWare(p.importCelebrations, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/celebrations/{user_id}", p.extractUserMiddleWare(p.putCelebrationProfile, ResponseTypeJSON)).Methods(http.MethodPut)
@@ -426,4 +427,30 @@ func (p *Plugin) canCheerIn(ch *model.Channel, userID string) bool {
 		return false
 	}
 	return true
+}
+
+type ownCelebrationBody struct {
+	Birthday *birthdayBody `json:"birthday"`
+	HireDate *string       `json:"hire_date"`
+}
+
+// getOwnCelebrationDates answers the requester's own dates in the team, for the settings window
+// (specs/016-celebrations/contracts/api.md §5). It never answers anyone else's.
+func (p *Plugin) getOwnCelebrationDates(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	if teamID == "" {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	if !p.recognitionAccessFor(userID, teamID).member {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	saved, err := p.store.CelebrationProfile(teamID, userID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	mine := celebrationMemberOf(userID, saved)
+	writeRecognitionJSON(w, http.StatusOK, ownCelebrationBody{Birthday: mine.Birthday, HireDate: mine.HireDate})
 }
