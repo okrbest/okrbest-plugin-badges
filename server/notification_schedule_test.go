@@ -166,3 +166,71 @@ func TestEvenWeeksInsideWhenEnabled(t *testing.T) {
 	_, due = schedule.Due(anyTeam, now)
 	require.False(t, due, "a team that turned it off is not due")
 }
+
+func TestDailyDue(t *testing.T) {
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	nine := Daily{Hour: 9}
+	at := func(m time.Month, d, h, mi int) time.Time { return time.Date(2026, m, d, h, mi, 0, 0, seoul) }
+
+	for _, tc := range []struct {
+		name string
+		now  time.Time
+		key  string
+		due  bool
+	}{
+		{"before the time", at(12, 16, 8, 59), "", false},
+		{"at the time", at(12, 16, 9, 0), "2026-12-16", true},
+		{"last minute of the day", at(12, 16, 23, 59), "2026-12-16", true},
+		{"the next day before the time", at(12, 17, 0, 0), "", false},
+		{"the next day", at(12, 17, 9, 0), "2026-12-17", true},
+		{"a Saturday", at(12, 19, 9, 0), "2026-12-19", true},
+		{"the first day of the year", at(1, 1, 9, 30), "2026-01-01", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key, due := nine.Due(anyTeam, tc.now)
+			require.Equal(t, tc.key, key)
+			require.Equal(t, tc.due, due)
+		})
+	}
+
+	half := Daily{Hour: 9, Minute: 30}
+	_, due := half.Due(anyTeam, at(12, 16, 9, 29))
+	require.False(t, due)
+	_, due = half.Due(anyTeam, at(12, 16, 9, 30))
+	require.True(t, due)
+}
+
+func TestDailyFollowsTheTeamTimeZone(t *testing.T) {
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	newYork, err := time.LoadLocation("America/New_York")
+	require.NoError(t, err)
+	nine := Daily{Hour: 9}
+
+	// 09:00 in Seoul on Dec 16 is 19:00 the day before in New York.
+	instant := time.Date(2026, 12, 16, 9, 0, 0, 0, seoul)
+	key, due := nine.Due(anyTeam, instant.In(seoul))
+	require.True(t, due)
+	require.Equal(t, "2026-12-16", key)
+	key, due = nine.Due(anyTeam, instant.In(newYork))
+	require.True(t, due, "19:00 in New York is past its 09:00")
+	require.Equal(t, "2026-12-15", key, "the period is the team's own date")
+}
+
+func TestDailyInsideWhenEnabled(t *testing.T) {
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	now := time.Date(2026, 12, 16, 10, 0, 0, 0, seoul)
+	off := sqlstore.DefaultWeeklySettings()
+	off.CelebrationsEnabled = false
+	on := sqlstore.DefaultWeeklySettings()
+
+	s := WhenEnabled{Schedule: Daily{Hour: 9}, Enabled: func(team *sqlstore.TeamRecognitionSettings) bool {
+		return weeklySettings(team).CelebrationsEnabled
+	}}
+	_, due := s.Due(&sqlstore.TeamRecognitionSettings{Weekly: &off}, now)
+	require.False(t, due, "a team with celebrations off is not due")
+	_, due = s.Due(&sqlstore.TeamRecognitionSettings{Weekly: &on}, now)
+	require.True(t, due)
+}

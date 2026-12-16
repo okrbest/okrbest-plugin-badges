@@ -57,7 +57,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - `server/sqlstore/celebration_store.go`: `CelebrationPeople(teamID)` — 팀 활성 멤버(015 `NudgeMembers` 규칙: 팀을 나간 멤버·비활성 사용자·게스트·봇 제외)와 사용자 이름, `preferences`의 `celebrate_birthday`·`celebrate_anniversary`를 한 번에 SELECT(`userid = ANY(...)`)
   - 생일 켜기는 값이 `on`일 때만 참, 기념일 켜기는 값이 `off`가 아니면 참
   - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 멤버 규칙, 설정 없음 → 생일 꺼짐·기념일 켜짐, `on`/`off` 각각, 다른 범주·이름의 설정 무시
-- [ ] T005 [P] 하루 일정을 TDD로 만든다([contracts/schedule.md](contracts/schedule.md) "일정 `Daily`", research R1).
+- [X] T005 [P] 하루 일정을 TDD로 만든다([contracts/schedule.md](contracts/schedule.md) "일정 `Daily`", research R1).
   - `server/notification_schedule.go`: `Daily{Hour, Minute}`
   - 테스트 `server/notification_schedule_test.go`: 9:00·23:59는 때(키 `YYYY-MM-DD`), 8:59는 때가 아님, 다음 날 0시는 새 키, `WhenEnabled`로 감싸 꺼지면 때가 아님, 시간대가 다른 팀은 팀 시각 기준
 

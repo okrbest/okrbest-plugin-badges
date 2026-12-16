@@ -74,3 +74,18 @@ func (e EvenWeeks) Due(team *sqlstore.TeamRecognitionSettings, localNow time.Tim
 	_, week := localNow.ISOWeek()
 	return key, due && week%2 == 0
 }
+
+// Daily runs once a day, from Hour:Minute in the team's time zone until the end of that day. Its
+// period keys are the team's dates, like "2026-12-16" (specs/016-celebrations/contracts/schedule.md).
+type Daily struct {
+	Hour   int
+	Minute int
+}
+
+// Due implements NotificationSchedule.
+func (d Daily) Due(_ *sqlstore.TeamRecognitionSettings, localNow time.Time) (string, bool) {
+	if localNow.Hour()*60+localNow.Minute() < d.Hour*60+d.Minute {
+		return "", false
+	}
+	return localNow.Format("2006-01-02"), true
+}
