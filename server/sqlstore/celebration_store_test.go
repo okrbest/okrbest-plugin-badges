@@ -1,6 +1,9 @@
 package sqlstore
 
 import (
+	"fmt"
+	"time"
+
 	"strings"
 
 	"testing"
@@ -295,4 +298,98 @@ func TestCelebrationManagersRollBackWithTheSettings(t *testing.T) {
 	saved, err := s.GetTeamRecognitionSettings("t1")
 	require.NoError(t, err)
 	require.Equal(t, "UTC", saved.Timezone)
+}
+
+func TestCelebrationCSVUsers(t *testing.T) {
+	s := newTestStore(t)
+	createCoreMemberTables(t, s)
+	_, err := s.db.Exec(`ALTER TABLE Users ADD COLUMN Email varchar(128) NOT NULL DEFAULT ''`)
+	require.NoError(t, err)
+	yes, no := true, false
+	add := func(id, username, email string, deleteAt int64) {
+		addCoreUser(t, s, id, username, deleteAt)
+		_, err := s.db.Exec(`UPDATE users SET email = $2 WHERE id = $1`, id, email)
+		require.NoError(t, err)
+	}
+	add("minji", "Minji", "Minji@Example.com", 0)
+	addTeamMember(t, s, "team1", "minji", &no, 1000, 0)
+	add("junho", "junho", "junho@example.com", 0)
+	addTeamMember(t, s, "team1", "junho", nil, 0, 0)
+	add("left", "left", "left@example.com", 0)
+	addTeamMember(t, s, "team1", "left", &no, 1000, 5000)
+	add("guest", "guest", "guest@example.com", 0)
+	addTeamMember(t, s, "team1", "guest", &yes, 1000, 0)
+	add("bot", "helperbot", "bot@example.com", 0)
+	addTeamMember(t, s, "team1", "bot", &no, 1000, 0)
+	_, err = s.db.Exec(`INSERT INTO bots (userid) VALUES ('bot')`)
+	require.NoError(t, err)
+	add("gone", "gone", "gone@example.com", 9000)
+	addTeamMember(t, s, "team1", "gone", &no, 1000, 0)
+	add("other", "other", "other@example.com", 0)
+	addTeamMember(t, s, "team2", "other", &no, 1000, 0)
+
+	users, err := s.CelebrationCSVUsers("team1",
+		[]string{"minji", "left", "guest", "helperbot", "gone", "other", "nobody"},
+		[]string{"junho@example.com", "minji@example.com", "nobody@example.com"})
+	require.NoError(t, err)
+	require.ElementsMatch(t, []CelebrationCSVUser{
+		{UserID: "minji", Username: "minji", Email: "minji@example.com", Member: true},
+		{UserID: "junho", Username: "junho", Email: "junho@example.com", Member: true},
+		{UserID: "left", Username: "left", Email: "left@example.com"},
+		{UserID: "guest", Username: "guest", Email: "guest@example.com"},
+		{UserID: "bot", Username: "helperbot", Email: "bot@example.com"},
+		{UserID: "gone", Username: "gone", Email: "gone@example.com"},
+		{UserID: "other", Username: "other", Email: "other@example.com"},
+	}, users, "lowercase names and emails; only active members who are not guests or bots count")
+
+	none, err := s.CelebrationCSVUsers("team1", nil, nil)
+	require.NoError(t, err)
+	require.Empty(t, none)
+}
+
+func TestSaveCelebrationProfilesInOneTransaction(t *testing.T) {
+	s := newTestStore(t)
+	require.NoError(t, s.SaveCelebrationProfile(profile("team1", "junho", 5, 1, "2020-01-01")))
+
+	require.NoError(t, s.SaveCelebrationProfiles([]CelebrationProfile{
+		profile("team1", "minji", 3, 14, ""),
+		profile("team1", "junho", 5, 2, "2020-01-01"),
+	}))
+	all, err := s.CelebrationProfiles("team1")
+	require.NoError(t, err)
+	require.Equal(t, []CelebrationProfile{profile("team1", "junho", 5, 2, "2020-01-01"), profile("team1", "minji", 3, 14, "")}, all)
+
+	err = s.SaveCelebrationProfiles([]CelebrationProfile{
+		profile("team1", "sora", 7, 7, ""),
+		profile("team1", "hana", 0, 0, "1899-12-31"), // the check constraint refuses it
+	})
+	require.Error(t, err)
+	all, err = s.CelebrationProfiles("team1")
+	require.NoError(t, err)
+	require.Len(t, all, 2, "a failed import saves nothing")
+
+	require.NoError(t, s.SaveCelebrationProfiles(nil))
+}
+
+// TestCelebrationImportOfAHundredPeople times the lookup and save of a 100-person import (SC-005).
+func TestCelebrationImportOfAHundredPeople(t *testing.T) {
+	s := newTestStore(t)
+	createCoreMemberTables(t, s)
+	_, err := s.db.Exec(`ALTER TABLE Users ADD COLUMN Email varchar(128) NOT NULL DEFAULT ''`)
+	require.NoError(t, err)
+	no := false
+	names := make([]string, 100)
+	profiles := make([]CelebrationProfile, 100)
+	for i := range names {
+		names[i] = fmt.Sprintf("user%03d", i)
+		addCoreUser(t, s, names[i], names[i], 0)
+		addTeamMember(t, s, "team1", names[i], &no, 1000, 0)
+		profiles[i] = profile("team1", names[i], 1+i%12, 1+i%28, "2020-01-01")
+	}
+	start := time.Now()
+	users, err := s.CelebrationCSVUsers("team1", names, nil)
+	require.NoError(t, err)
+	require.Len(t, users, 100)
+	require.NoError(t, s.SaveCelebrationProfiles(profiles))
+	t.Logf("100-person import: lookup and save took %s", time.Since(start))
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"time"
@@ -11,6 +12,9 @@ import (
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
+
+// maxCelebrationImportBody is the largest import request the server reads (research R8).
+const maxCelebrationImportBody = 2 << 20
 
 // celebrationUpcomingDays is how far ahead the celebrations tab looks (research R9).
 const celebrationUpcomingDays = 7
@@ -23,6 +27,7 @@ const (
 
 func (p *Plugin) initializeCelebrationAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/celebrations", p.extractUserMiddleWare(p.getCelebrations, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/celebrations/import", p.extractUserMiddleWare(p.importCelebrations, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/celebrations/{user_id}", p.extractUserMiddleWare(p.putCelebrationProfile, ResponseTypeJSON)).Methods(http.MethodPut)
 }
 
@@ -255,4 +260,92 @@ func (p *Plugin) putCelebrationProfile(w http.ResponseWriter, r *http.Request, u
 		return
 	}
 	writeRecognitionJSON(w, http.StatusOK, celebrationMemberOf(target, &next))
+}
+
+type celebrationImportRequest struct {
+	CSV   *string `json:"csv"`
+	Apply bool    `json:"apply"`
+}
+
+type celebrationImportBody struct {
+	Added     int                      `json:"added"`
+	Changed   int                      `json:"changed"`
+	Unchanged int                      `json:"unchanged"`
+	Errors    []celebrationImportError `json:"errors"`
+	Applied   bool                     `json:"applied"`
+}
+
+// importCelebrations checks an import file and, with apply, saves its good lines in one
+// transaction (contracts/api.md §4).
+func (p *Plugin) importCelebrations(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	if !p.requireCelebrationManager(w, userID, teamID) {
+		return
+	}
+	csvError := func(id string) {
+		p.writeRecognitionError(w, userID, recognitionError{id: id, status: http.StatusBadRequest, field: "csv"})
+	}
+	var req celebrationImportRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxCelebrationImportBody)).Decode(&req); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			csvError(rrErrCelebrationsCSVTooLarge)
+			return
+		}
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	if req.CSV == nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest, field: "csv"})
+		return
+	}
+	existing, err := p.store.CelebrationProfiles(teamID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	plan, err := planCelebrationImport(*req.CSV, p.celebrationCSVLookup(teamID), existing)
+	switch {
+	case errors.Is(err, errCSVHeader):
+		csvError(rrErrCelebrationsCSVHeader)
+		return
+	case errors.Is(err, errCSVTooLarge):
+		csvError(rrErrCelebrationsCSVTooLarge)
+		return
+	case err != nil:
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	if req.Apply {
+		now := model.GetMillis()
+		for i := range plan.Changes {
+			plan.Changes[i].TeamID, plan.Changes[i].UpdatedBy, plan.Changes[i].UpdatedAt = teamID, userID, now
+		}
+		if err := p.store.SaveCelebrationProfiles(plan.Changes); err != nil {
+			p.writeRecognitionInternalError(w, userID, err)
+			return
+		}
+	}
+	writeRecognitionJSON(w, http.StatusOK, celebrationImportBody{
+		Added: plan.Added, Changed: plan.Changed, Unchanged: plan.Unchanged, Errors: plan.Errors, Applied: req.Apply,
+	})
+}
+
+// celebrationCSVLookup finds an import's people in one store query.
+func (p *Plugin) celebrationCSVLookup(teamID string) csvLookup {
+	return func(usernames, emails []string) (map[string]csvUser, map[string]csvUser, error) {
+		users, err := p.store.CelebrationCSVUsers(teamID, usernames, emails)
+		if err != nil {
+			return nil, nil, err
+		}
+		byUsername, byEmail := map[string]csvUser{}, map[string]csvUser{}
+		for _, u := range users {
+			found := csvUser{UserID: u.UserID, Member: u.Member}
+			byUsername[u.Username] = found
+			if u.Email != "" {
+				byEmail[u.Email] = found
+			}
+		}
+		return byUsername, byEmail, nil
+	}
 }

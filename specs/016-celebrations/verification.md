@@ -129,3 +129,16 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 테스트(`server/celebration_csv_test.go`): 영어·한국어 머리글, BOM, 열 순서·대소문자·공백, CRLF, 마지막 줄바꿈 없음, 따옴표, 머리글 오류(빈 파일·사용자 열 없음·날짜 열 없음·모르는 열·같은 열 두 번·깨진 따옴표), 날짜 열 하나만, `@` 붙은 사용자 이름·대소문자 섞인 이메일·앞뒤 공백, 한 자리 월·일, 2월 29일, 틀린 줄 12종(없는 사람·멤버 아님·게스트·연도 붙은 생일·2월 30일·1899년·없는 입사일·중복 3종·빈 이름·따옴표 안 쉼표), `empty`, 추가 1·변경 1·그대로 2와 빈 칸 유지, 5,000줄 읽음·5,001줄 `csv_too_large`, 조회 실패는 오류이고 날짜를 담지 않음(SC-004), 조회는 한 번
 - 변이 확인: 중복 검사 제거, 빈 칸이 값을 지움, 줄 제한 하나 어긋남, `@`로 시작하는 이름을 이메일로, 생일 날짜 검사 제거, 같은 열 두 번 허용 → 모두 테스트 실패
 - `go vet ./...` 0, `go test ./server ./server/i18n` ok
+
+### T014 CSV 등록 API
+
+- RED: 저장소 `CelebrationCSVUsers`·`SaveCelebrationProfiles` 없음(컴파일 실패), API 테스트 4개 실패(경로 없음)
+- GREEN:
+  - `server/sqlstore/celebration_store.go`: `CelebrationCSVUsers`(사용자 이름·이메일을 소문자로 한 번에 찾고, 축하 대상 멤버인지 `CelebrationPeople`과 같은 규칙으로 표시), `SaveCelebrationProfiles`(한 트랜잭션)
+  - `server/celebration_api.go`: `POST /celebrations/import`. 본문 2 MiB 제한(`http.MaxBytesReader`, 넘으면 `csv_too_large`), `csv` 없으면 400, `apply` 없으면 미리보기, 반영은 맞는 줄만 팀·저장한 사람·시각을 채워 한 번에 저장
+  - 오류 ID `rr.celebrations.csv_header`·`rr.celebrations.csv_too_large`와 서버 문구(ko·en). 기존 테스트 `TestRecognitionErrorIDsAllTranslate`의 개수를 20 → 22로 고쳤다
+- 테스트(실제 DB): 사용자 이름·이메일 대소문자 무시, 떠난 사람·게스트·봇·비활성·다른 팀은 `Member: false`, 빈 입력은 쿼리 없음, 묶음 저장과 실패 시 전부 되돌림(1899년 CHECK)
+- 테스트(API): 추가 3·변경 1·틀린 2 미리보기는 저장 0건, `apply: true`는 맞는 4명만 한 번에 저장(빈 칸이 기존 입사일 유지, US2-6), 저장 실패는 500이고 아무것도 바뀌지 않음, 머리글 오류·5,001줄·2 MiB 초과·`csv` 없음·문자열 아님, `apply` 기본 미리보기, 구성원·떠난 담당자·지정 안 된 사람 403
+- 변이 확인: 미리보기도 저장, 본문 제한 제거, 팀 ID 안 채움 → 모두 테스트 실패
+- SC-005 참고: 실제 DB에서 100명 CSV의 사람 찾기와 저장이 약 37 ms(`TestCelebrationImportOfAHundredPeople`, 로컬 테스트 DB 컨테이너)
+- `go vet ./...` 0, `go test ./...`(DB) ok

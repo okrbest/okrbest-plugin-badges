@@ -54,6 +54,9 @@ const (
 
 	rrErrThanksTimeInvalid = "rr.settings.thanks_time_invalid"
 	rrErrThanksTimeOrder   = "rr.settings.thanks_time_order"
+
+	rrErrCelebrationsCSVHeader   = "rr.celebrations.csv_header"
+	rrErrCelebrationsCSVTooLarge = "rr.celebrations.csv_too_large"
 )
 
 // recognitionErrorKeys maps each API error ID to its server message key.
@@ -81,6 +84,9 @@ var recognitionErrorKeys = map[string]string{
 
 	rrErrThanksTimeInvalid: "badges.server.rr.thanks_time_invalid",
 	rrErrThanksTimeOrder:   "badges.server.rr.thanks_time_order",
+
+	rrErrCelebrationsCSVHeader:   "badges.server.rr.celebrations_csv_header",
+	rrErrCelebrationsCSVTooLarge: "badges.server.rr.celebrations_csv_too_large",
 }
 
 // recognitionError is an expected failure of a recognition API request.

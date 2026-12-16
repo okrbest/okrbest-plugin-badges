@@ -194,3 +194,120 @@ func TestCelebrationAPILogsNoDates(t *testing.T) {
 		require.False(t, strings.Contains(line, "2023-") || strings.Contains(line, "12-17"), line)
 	}
 }
+
+// addImportPeople lets an import name minji, junho and sora by username, hana by email, and
+// outsider, who is not in the team.
+func (e *celebrationEnv) addImportPeople() {
+	e.cel.mu.Lock()
+	defer e.cel.mu.Unlock()
+	e.cel.csvUsers = []sqlstore.CelebrationCSVUser{
+		{UserID: "minjiid", Username: "minji", Email: "minji@example.com", Member: true},
+		{UserID: "junhoid", Username: "junho", Email: "junho@example.com", Member: true},
+		{UserID: "soraid", Username: "sora", Email: "sora@example.com", Member: true},
+		{UserID: "hanaid", Username: "hana", Email: "hana@example.com", Member: true},
+		{UserID: "outsiderid", Username: "outsider", Email: "outsider@example.com"},
+	}
+}
+
+func (e *celebrationEnv) importCSV(userID, csv string, apply bool) *httptest.ResponseRecorder {
+	return e.do(http.MethodPost, "/celebrations/import?team_id="+rrTeam, userID, map[string]any{"csv": csv, "apply": apply})
+}
+
+const importFile = "username,birthday,hire_date\n" +
+	"minji,03-14,2023-05-02\n" + // added
+	"junho,,2021-07-01\n" + // added
+	"hana@example.com,2-29,\n" + // added
+	"sora,08-15,\n" + // changed: the empty hire date keeps 2019-01-07
+	"nobody,01-01,\n" + // user_not_found
+	"outsider,01-01,\n" // not_member
+
+func TestImportPreviewSavesNothing(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	env.addImportPeople()
+	env.addPerson(rrTeam, "sora", "07-07", "2019-01-07", true, true)
+
+	rec := env.importCSV(rrHR1, importFile, false)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, map[string]any{
+		"added": float64(3), "changed": float64(1), "unchanged": float64(0),
+		"errors": []any{
+			map[string]any{"line": float64(6), "value": "nobody", "reason": "user_not_found"},
+			map[string]any{"line": float64(7), "value": "outsider", "reason": "not_member"},
+		},
+		"applied": false,
+	}, decodeJSON(t, rec))
+	profiles, err := env.cel.CelebrationProfiles(rrTeam)
+	require.NoError(t, err)
+	require.Len(t, profiles, 1, "only sora, as before")
+	require.Zero(t, env.cel.saveBatches)
+}
+
+func TestImportApplySavesTheGoodLinesTogether(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	env.addImportPeople()
+	env.addPerson(rrTeam, "sora", "07-07", "2019-01-07", true, true)
+
+	rec := env.importCSV(rrAdmin, importFile, true)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body := decodeJSON(t, rec)
+	require.Equal(t, true, body["applied"])
+	require.Equal(t, float64(3), body["added"])
+	require.Len(t, body["errors"], 2)
+	require.Equal(t, 1, env.cel.saveBatches, "one transaction")
+
+	sora, err := env.cel.CelebrationProfile(rrTeam, "soraid")
+	require.NoError(t, err)
+	require.Equal(t, 8, *sora.BirthMonth)
+	require.Equal(t, "2019-01-07", *sora.HireDate, "an empty cell keeps the saved hire date (US2-6)")
+	require.Equal(t, rrAdmin, sora.UpdatedBy)
+	require.NotZero(t, sora.UpdatedAt)
+	hana, err := env.cel.CelebrationProfile(rrTeam, "hanaid")
+	require.NoError(t, err)
+	require.Equal(t, rrTeam, hana.TeamID)
+	require.Nil(t, hana.HireDate)
+	profiles, err := env.cel.CelebrationProfiles(rrTeam)
+	require.NoError(t, err)
+	require.Len(t, profiles, 4, "the four good lines")
+
+	env.cel.failBatch = true
+	env.allowLogs()
+	rec = env.importCSV(rrAdmin, "username,birthday\nminji,12-25\n", true)
+	requireRecognitionError(t, rec, http.StatusInternalServerError, "rr.internal", "")
+	minji, err := env.cel.CelebrationProfile(rrTeam, "minjiid")
+	require.NoError(t, err)
+	require.Equal(t, 3, *minji.BirthMonth, "a failed save changes nothing")
+}
+
+func TestImportRejectsBadFiles(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	env.addImportPeople()
+
+	requireRecognitionError(t, env.importCSV(rrAdmin, "name,birthday\nminji,03-14\n", false), http.StatusBadRequest, "rr.celebrations.csv_header", "csv")
+	requireRecognitionError(t, env.importCSV(rrAdmin, "username,birthday\n"+strings.Repeat("minji,03-14\n", 5001), false),
+		http.StatusBadRequest, "rr.celebrations.csv_too_large", "csv")
+
+	big := map[string]any{"csv": "username,birthday\n" + strings.Repeat("x", 2<<20), "apply": false}
+	requireRecognitionError(t, env.do(http.MethodPost, "/celebrations/import?team_id="+rrTeam, rrAdmin, big),
+		http.StatusBadRequest, "rr.celebrations.csv_too_large", "csv")
+
+	for name, body := range map[string]any{
+		"no csv":     map[string]any{"apply": true},
+		"not a text": map[string]any{"csv": 5},
+	} {
+		require.Equal(t, http.StatusBadRequest, env.do(http.MethodPost, "/celebrations/import?team_id="+rrTeam, rrAdmin, body).Code, name)
+	}
+	rec := env.do(http.MethodPost, "/celebrations/import?team_id="+rrTeam, rrAdmin, map[string]any{"csv": "username,birthday\nminji,03-14\n"})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, false, decodeJSON(t, rec)["applied"], "apply defaults to a preview")
+}
+
+func TestImportNeedsAnAdminOrManager(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	env.addImportPeople()
+	for _, u := range []string{rrMember, rrLeftMember, rrHR2} {
+		requireRecognitionError(t, env.importCSV(u, importFile, true), http.StatusForbidden, "rr.forbidden", "")
+	}
+	profiles, err := env.cel.CelebrationProfiles(rrTeam)
+	require.NoError(t, err)
+	require.Empty(t, profiles)
+}

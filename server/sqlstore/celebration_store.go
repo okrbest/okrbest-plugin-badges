@@ -191,3 +191,54 @@ func replaceCelebrationManagers(tx sqlx.Execer, teamID string, ids []string) err
 	}
 	return nil
 }
+
+// CelebrationCSVUser is a person an import file names. Member is true for an active member of the
+// team who is not a guest or a bot, the same people CelebrationPeople lists.
+type CelebrationCSVUser struct {
+	UserID   string `db:"user_id"`
+	Username string `db:"username"`
+	Email    string `db:"email"`
+	Member   bool   `db:"member"`
+}
+
+// CelebrationCSVUsers finds people by lowercase usernames and emails in one query. Usernames and
+// emails come back lowercase.
+func (s *SQLStore) CelebrationCSVUsers(teamID string, usernames, emails []string) ([]CelebrationCSVUser, error) {
+	users := []CelebrationCSVUser{}
+	if len(usernames)+len(emails) == 0 {
+		return users, nil
+	}
+	err := s.db.Select(&users,
+		`SELECT u.id AS user_id, lower(u.username) AS username, lower(u.email) AS email,
+		        (tm.userid IS NOT NULL AND u.deleteat = 0
+		         AND NOT COALESCE(tm.schemeguest, false)
+		         AND NOT EXISTS (SELECT 1 FROM bots b WHERE b.userid = u.id)) AS member
+		 FROM users u
+		 LEFT JOIN teammembers tm ON tm.userid = u.id AND tm.teamid = $1 AND tm.deleteat = 0
+		 WHERE lower(u.username) = ANY($2::varchar[]) OR lower(u.email) = ANY($3::varchar[])
+		 ORDER BY u.id`,
+		teamID, pq.Array(usernames), pq.Array(emails))
+	return users, errors.Wrap(err, "failed to look up the people of a celebration import")
+}
+
+// SaveCelebrationProfiles saves an import in one transaction: all of it or none.
+func (s *SQLStore) SaveCelebrationProfiles(profiles []CelebrationProfile) (retErr error) {
+	if len(profiles) == 0 {
+		return nil
+	}
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() {
+		if retErr != nil {
+			_ = tx.Rollback()
+		}
+	}()
+	for _, p := range profiles {
+		if err := saveCelebrationProfile(tx, p); err != nil {
+			return err
+		}
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit transaction")
+}

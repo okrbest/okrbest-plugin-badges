@@ -640,6 +640,14 @@
         "translation": "ordinal"
     },
     {
+        "id": "badges.server.rr.celebrations_csv_header",
+        "translation": "The first line of the CSV must have a username column and a birthday or hire_date column. Check the column names."
+    },
+    {
+        "id": "badges.server.rr.celebrations_csv_too_large",
+        "translation": "The CSV is too large. Split it into files of 5,000 lines or fewer."
+    },
+    {
         "id": "badges.server.rr.channel_invalid",
         "translation": "Choose a public, unarchived channel in this team."
     },
