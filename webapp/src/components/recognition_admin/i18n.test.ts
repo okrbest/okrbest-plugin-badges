@@ -5,21 +5,25 @@ import {messages} from './test_utils';
 
 const rrKeys = (catalog: Record<string, string>) => Object.keys(catalog).filter((k) => k.startsWith('rr.')).sort();
 
-// Message ids written as literals in the recognition screens and the menu.
+// Message ids written as literals in the recognition screens, the menu, the cards and the Settings window.
 function usedKeys(): string[] {
     const dir = __dirname;
     const files = fs.readdirSync(dir).
         filter((f) => (/\.tsx?$/).test(f) && !(/\.test\.tsx?$/).test(f)).
         map((f) => path.join(dir, f));
     files.push(path.join(dir, '../../index.tsx'));
-    const sendDir = path.join(dir, '../recognition_send');
-    files.push(...fs.readdirSync(sendDir).
-        filter((f) => (/\.tsx?$/).test(f) && !(/\.test\.tsx?$/).test(f)).
-        map((f) => path.join(sendDir, f)));
+
+    // The send dialog, the cards (016 cheer dialog included) and the Settings window sections.
+    for (const other of ['../recognition_send', '../recognition_card', '../celebration_card', '../../notifications']) {
+        const otherDir = path.join(dir, other);
+        files.push(...fs.readdirSync(otherDir).
+            filter((f) => (/\.tsx?$/).test(f) && !(/\.test\.tsx?$/).test(f)).
+            map((f) => path.join(otherDir, f)));
+    }
     const found = new Set<string>();
     for (const file of files) {
         const source = fs.readFileSync(file, 'utf8');
-        for (const match of source.matchAll(/id[=:]\s*'(rr\.[a-z0-9_.]+)'/g)) {
+        for (const match of source.matchAll(/(?:id[=:]\s*|\bt\()'(rr\.[a-z0-9_.]+)'/g)) {
             found.add(match[1]);
         }
     }

@@ -276,3 +276,11 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - `server/celebration_job_test.go` `TestCelebrationCardsCarryNoOtherDates`: 12월 17일 사이클에서 생일을 켜지 않은 두 사람의 생일 카드는 없고, 올라간 카드의 props는 `from_plugin`·`rr_celebration_user_id`·`rr_celebration_kind`·`rr_celebration_date`(올해 축하일)·연차 카드의 `rr_celebration_years`뿐이며, 본문·props에 입사일·생일 원값과 다른 사람의 이름·날짜가 없다
 - 변이 확인 4개: 본인 정보가 `user_id`를 따름, 생일 꺼짐 무시, 카드에 props 하나 더, 축하 탭 권한 검사 제거 → 모두 테스트 실패
 - `go vet ./...` 0, `go test ./...`(시험 DB) ok, `golangci-lint` 0 issues
+
+### T025 문구 키 확인
+
+- 웹앱: `webapp/i18n/{ko,en}.json`의 `rr.*` 키는 서로 같다(한쪽에만 있는 키 0). 소스 전체를 훑으면 카탈로그에 없는 `rr.*` 문자열 22개는 모두 서버 오류 ID(응답 `id`와 비교하는 값)이고 메시지 키는 없다
+- 기존 검사 `webapp/src/components/recognition_admin/i18n.test.ts`는 관리 화면·메뉴·보내기 대화창만 훑었다. 016이 키를 더한 카드(`recognition_card`·`celebration_card`)와 설정 창 칸(`notifications`)까지 훑도록 넓히고, `t('rr.…')` 도우미 표기도 잡게 했다
+  - 변형 확인: `cheer_modal.tsx`·`kinds.ts`·`celebration_dates.tsx`의 키 하나를 카탈로그에 없는 이름으로 바꾸면 각각 실패
+- 서버: `server/i18n/{ko,en}.json` 267개 키가 같고, 기존 `server/i18n/catalog_test.go`(같은 키·같은 형식 동사·빈 문구 없음·코드 키와 양방향 일치)가 축하 키 13개를 포함해 통과
+- `npx jest` 324개 통과, `go test -count=1 ./server/i18n` ok
