@@ -47,3 +47,11 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - GREEN: `Daily{Hour, Minute}`. 키는 팀 날짜 `YYYY-MM-DD`. 시각 전에는 `("", false)`
 - 테스트: 8:59·9:00·23:59, 다음 날 0시와 9시, 토요일, 1월 1일, 9:30 분 단위, 서울 9시 = 뉴욕 전날 19시(팀 날짜 키), `WhenEnabled`로 감싸 축하를 끈 팀은 때가 아님
 - `go test ./server` ok
+
+### T006 축하 날짜와 대상 계산
+
+- RED: `civilDate`·`celebrationDates`·`celebrationsFor` 없음(컴파일 실패)
+- GREEN: `server/celebration.go`의 순수 함수 `celebrationDates`, `anniversaryYearCounts`, `celebrationPeopleOf`, `celebrationsFor`
+- 결정(analyze U1): `celebrationsFor`에 `includeSkipped bool` 인자를 더했다. 게시 일은 `false`, 축하 탭의 다가오는 축하는 `true`로 부른다. `dates[0]`이 회차 날짜이고 나머지는 `PostedEarly`다
+- 테스트: 생일 켜기·끄기, 기념일 끄기, 기본 연차 1·3·5·10·15·20(2·12 제외), 매년 2주년, 0주년·미래 입사일 없음, 평년 2월 29일 → 28일(윤년 28일은 아님, 29일은 둘), 금요일 묶음 `PostedEarly`, 2027-12-31(금) 회차의 2028-01-01 기념일이 새해 연차, 같은 날 생일·기념일 둘과 세 사람, `Skipped` 표시, 멤버와 프로필 합치기
+- `go test ./server` ok

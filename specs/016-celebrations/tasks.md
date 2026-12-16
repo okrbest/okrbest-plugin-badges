@@ -71,7 +71,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 
 **Independent Test**: 생일·입사일과 본인 설정이 여러 가지인 팀에서 일을 돌려 올라간 카드와 계산한 대상을 비교한다(quickstart 2절).
 
-- [ ] T006 [US1] 축하 날짜와 대상 계산을 순수 함수로 TDD로 만든다(`server/celebration.go`, [contracts/schedule.md](contracts/schedule.md) "대상 계산 `celebrationsFor`", research R1·R10, FR-007~FR-009, SC-002).
+- [X] T006 [US1] 축하 날짜와 대상 계산을 순수 함수로 TDD로 만든다(`server/celebration.go`, [contracts/schedule.md](contracts/schedule.md) "대상 계산 `celebrationsFor`", research R1·R10, FR-007~FR-009, SC-002).
   - `celebrationDates(periodKey)`: 월~목 그날, 금 금·토·일, 토·일 없음
   - `anniversaryYearCounts(years, n)`: [data-model.md](data-model.md) "연차 규칙"
   - `celebrationsFor(dates, people, years)`: [data-model.md](data-model.md) celebrationCard 필드와 정렬, 축하 탭용 `Skipped` 표시 옵션
