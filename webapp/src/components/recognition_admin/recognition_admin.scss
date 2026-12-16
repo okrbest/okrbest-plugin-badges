@@ -246,6 +246,53 @@
         }
     }
 
+    // HR managers (specs/016-celebrations/contracts/ui.md §1): one row per person, the name
+    // wrapping before the remove button does.
+    &__people {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__person {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--okr-space-2, 8px);
+        min-height: 32px;
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    &__personName {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__personNote {
+        margin-left: var(--okr-space-2, 8px);
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__textButton {
+        flex: none;
+        height: 28px;
+        padding: 0 var(--okr-space-2, 8px);
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            color: var(--center-channel-color);
+        }
+    }
+
     &__fieldError,
     &__saveError {
         display: flex;

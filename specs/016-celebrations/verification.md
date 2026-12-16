@@ -142,3 +142,18 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 변이 확인: 미리보기도 저장, 본문 제한 제거, 팀 ID 안 채움 → 모두 테스트 실패
 - SC-005 참고: 실제 DB에서 100명 CSV의 사람 찾기와 저장이 약 37 ms(`TestCelebrationImportOfAHundredPeople`, 로컬 테스트 DB 컨테이너)
 - `go vet ./...` 0, `go test ./...`(DB) ok
+
+### T015 웹앱 타입·클라이언트, 축하 탭 노출, 인사 담당자 고르기
+
+- RED: 탭 노출 테스트 3개 실패(`adminTabs`·`shownTab` 없음, `?tab=celebrations`를 설정 탭으로 읽음), 담당자 테스트는 `./celebration_fields` 모듈 없음과 5개 실패
+- GREEN:
+  - `webapp/src/types/recognition.ts`: `celebration_managers`·`can_manage_celebrations`·`celebration_manager_ids`(모두 선택 필드), 축하 탭·저장·CSV 응답 타입
+  - `webapp/src/client/api.ts`: `getCelebrations`, `saveCelebrationDates`(204면 `undefined`), `importCelebrations`
+  - `tabs.ts`: `adminTabs(canManageCelebrations)`, `shownTab`(볼 수 없는 탭이면 설정 탭), `readTab`이 `celebrations`를 읽는다. `admin_view.tsx`는 받은 탭 목록을 그리고 화살표 키도 그 목록을 따른다. `index.tsx`는 `can_manage_celebrations`로 탭을 정한다. 축하 탭 내용은 T016에서 넣는다
+  - `celebration_fields.tsx`: `ManagersFields`(fieldset·legend, 라벨 붙은 `Combobox`, 이름과 `@username`, 떠난 사람 표시, 글자 "제거" 단추와 이름 넣은 `aria-label`, 20명이면 검색 칸을 막고 이유를 보임, 서버 오류), `ManagersValue`(구성원은 이름만)
+  - `settings_tab.tsx`: 저장된 담당자 이름을 `Client4.getProfilesByIds`로 한 번에 불러오고, 검색은 `Client4.autocompleteUsers(text, 팀, '')`. 고른 사람·게스트·봇을 후보에서 뺀다. 응답에 `celebration_managers`가 없으면 칸을 숨기고 PUT에서 뺀다. 서버 오류 칸 `celebration_manager_ids`는 칸 아래에 보이고 검색 칸으로 초점을 옮긴다
+  - 스타일: `RecognitionAdmin__people`·`__person`·`__personName`·`__personNote`·`__textButton`(기존 값만 사용). 문구 `rr.admin.tab.celebrations`, `rr.settings.managers.*` 8개(ko·en)
+- 테스트: 세 번째 탭과 패널, 영어 이름, 권한 없으면 두 탭과 설정 탭으로 대체, `readTab`; 담당자 칸 표시(라벨·목록·떠남·제거 단추·도움말), 20명 막기와 이유, 빈 목록과 오류, 구성원 이름 목록, 영어; 설정 탭에서 이름 불러오기, 검색 후보에서 고른 사람·게스트·봇 제외, 추가·제거 뒤 PUT 본문, 서버 거절 오류, 구성원은 검색 칸 없음, 예전 서버는 칸 없음·이름 요청 없음·PUT에서 뺌
+- 변이 확인: 게스트를 후보에 남김, 예전 서버에도 담당자 목록을 보냄 → 모두 테스트 실패
+- `npx jest` 249개 통과, `npx jest src/styles` 통과, `npx tsc --noEmit` 0, `npx eslint`(변경 폴더) 0
+- 브라우저 확인은 T029에서 한다(아직 하지 않음)

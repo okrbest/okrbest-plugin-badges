@@ -11,7 +11,7 @@ import type {TeamRecognitionSettings} from 'types/recognition';
 import AdminView from './admin_view';
 import type {AdminStatus} from './admin_view';
 import SettingsTab from './settings_tab';
-import {readTab, writeTab} from './tabs';
+import {adminTabs, readTab, shownTab, writeTab} from './tabs';
 import type {AdminTab} from './tabs';
 import ValuesTab from './values_tab';
 
@@ -60,6 +60,8 @@ const RecognitionAdminScreen = () => {
         load();
     }, [load]);
 
+    const tabs = adminTabs(Boolean(settings?.can_manage_celebrations));
+
     const onTabChange = (next: AdminTab) => {
         setTab(next);
         replaceSearch(writeTab(window.location.search, next));
@@ -70,7 +72,8 @@ const RecognitionAdminScreen = () => {
             teamDisplayName={team?.display_name ?? ''}
             channelsPath={team ? `/${team.name}` : '/'}
             status={settings || status !== 'ready' ? status : 'loading'}
-            tab={tab}
+            tab={settings ? shownTab(tab, tabs) : tab}
+            tabs={tabs}
             onTabChange={onTabChange}
             onRetry={load}
             settingsPanel={settings && (

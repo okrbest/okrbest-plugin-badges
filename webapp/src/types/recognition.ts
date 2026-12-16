@@ -31,6 +31,11 @@ export type TeamRecognitionSettings = {
     // leader_nudge is the leader nudge setting (specs/015-leader-nudge/contracts/api.md).
     // An older server leaves it out.
     leader_nudge?: LeaderNudgeSetting;
+
+    // celebration_managers and can_manage_celebrations are the HR managers; an older server sends
+    // neither (specs/016-celebrations/contracts/api.md §1).
+    celebration_managers?: CelebrationManager[];
+    can_manage_celebrations?: boolean;
 };
 
 // ThanksTimeSetting is the weekly thanks time: weekday 0 (Sunday) to 6, minutes of the day 0-1439.
@@ -74,6 +79,9 @@ export type SaveTeamRecognitionSettings = {
 
     // leader_nudge replaces the leader nudge setting; left out, the saved one stays.
     leader_nudge?: LeaderNudgeSetting;
+
+    // celebration_manager_ids replaces the HR managers; left out, the saved ones stay.
+    celebration_manager_ids?: string[];
 };
 
 export type CompanyValue = {
@@ -196,4 +204,61 @@ export type RecognitionPanelItem = RecognitionCardState & {
 export type RecognitionPage = {
     items: RecognitionPanelItem[];
     next_cursor: string;
+};
+
+// Celebrations (specs/016-celebrations/contracts/api.md).
+
+export type CelebrationManager = {
+    user_id: string;
+
+    // active is false for someone who left the team or became a guest; they have no access.
+    active: boolean;
+};
+
+export type Birthday = {
+    month: number;
+    day: number;
+};
+
+export type CelebrationDates = {
+    birthday: Birthday | null;
+
+    // hire_date is YYYY-MM-DD.
+    hire_date: string | null;
+};
+
+export type CelebrationMember = CelebrationDates & {
+    user_id: string;
+    updated_by?: string;
+    updated_at?: number;
+};
+
+export type CelebrationKind = 'birthday' | 'anniversary';
+
+export type CelebrationUpcoming = {
+    user_id: string;
+    kind: CelebrationKind;
+    years: number;
+
+    // date is the day celebrated; post_date the day the card goes up (Friday for a weekend).
+    date: string;
+    post_date: string;
+    skipped?: 'birthday_off' | 'anniversary_off';
+};
+
+export type CelebrationsTab = {
+    members: CelebrationMember[];
+    left: CelebrationMember[];
+    upcoming: CelebrationUpcoming[];
+    paused?: 'disabled' | 'no_channel';
+};
+
+export type CelebrationImportReason = 'user_not_found' | 'not_member' | 'bad_birthday' | 'bad_hire_date' | 'duplicate' | 'empty';
+
+export type CelebrationImportResult = {
+    added: number;
+    changed: number;
+    unchanged: number;
+    errors: Array<{line: number; value: string; reason: CelebrationImportReason}>;
+    applied: boolean;
 };
