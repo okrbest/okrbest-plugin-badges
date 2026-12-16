@@ -17,7 +17,7 @@ type CelebrationStore interface {
 	ClaimCelebrationPost(key sqlstore.CelebrationPostKey, date string, now int64) (bool, error)
 	MarkCelebrationPosted(key sqlstore.CelebrationPostKey, postID string) error
 	ReleaseCelebrationPost(key sqlstore.CelebrationPostKey) error
-	PendingCelebrationPostsBefore(cutoff int64) ([]sqlstore.CelebrationPostKey, error)
+	PendingCelebrationPostsBetween(from, to int64) ([]sqlstore.CelebrationPostKey, error)
 	DeleteCelebrationPostsBefore(cutoff int64) error
 }
 
@@ -53,8 +53,8 @@ func (s *sqlStoreAdapter) ReleaseCelebrationPost(key sqlstore.CelebrationPostKey
 	return s.sql.ReleaseCelebrationPost(key)
 }
 
-func (s *sqlStoreAdapter) PendingCelebrationPostsBefore(cutoff int64) ([]sqlstore.CelebrationPostKey, error) {
-	return s.sql.PendingCelebrationPostsBefore(cutoff)
+func (s *sqlStoreAdapter) PendingCelebrationPostsBetween(from, to int64) ([]sqlstore.CelebrationPostKey, error) {
+	return s.sql.PendingCelebrationPostsBetween(from, to)
 }
 
 func (s *sqlStoreAdapter) DeleteCelebrationPostsBefore(cutoff int64) error {

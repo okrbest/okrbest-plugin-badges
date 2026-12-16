@@ -26,6 +26,7 @@ var notificationJobs = []NotificationJob{
 	thanksTimeJob("thanks_time_close", thanksTimeClose),
 	weeklySummaryJob(),
 	leaderNudgeJob(),
+	celebrationsJob(),
 }
 
 // uncappedNotificationKinds are the kinds the daily cap does not hold back and that do not count

@@ -151,6 +151,7 @@ func (m *memNotificationStore) count() int {
 type notificationStoreMix struct {
 	*memRecognitionStore
 	*memNotificationStore
+	*memCelebrationStore
 }
 
 func (s notificationStoreMix) ClaimNotification(c sqlstore.NotificationClaim) (sqlstore.ClaimResult, error) {
@@ -187,6 +188,8 @@ type gateEnv struct {
 	dmFail   map[string]bool
 	dms      map[string][]*model.Post
 	clockNow time.Time
+	// failPost, when set, makes CreatePost fail for the posts it returns true for.
+	failPost func(post *model.Post) bool
 }
 
 func newGateEnv(t *testing.T) *gateEnv {
@@ -200,7 +203,7 @@ func newGateEnv(t *testing.T) *gateEnv {
 		dms:      map[string][]*model.Post{},
 		clockNow: time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC),
 	}
-	env.p.store = notificationStoreMix{memRecognitionStore: env.mem, memNotificationStore: env.notes}
+	env.p.store = notificationStoreMix{memRecognitionStore: env.mem, memNotificationStore: env.notes, memCelebrationStore: newMemCelebrationStore()}
 
 	nadia := &model.User{Id: ntNadia, Username: "nadia", Locale: "en", Roles: model.SystemUserRoleId}
 	env.api.On("GetUser", ntNadia).Return(nadia, nil).Maybe()
@@ -232,7 +235,7 @@ func newGateEnv(t *testing.T) *gateEnv {
 			env.mu.Lock()
 			defer env.mu.Unlock()
 			user := strings.TrimPrefix(post.ChannelId, "dm-")
-			if !env.dmFail[user] {
+			if !env.dmFail[user] && (env.failPost == nil || !env.failPost(post)) {
 				env.dms[user] = append(env.dms[user], post.Clone())
 			}
 			// pluginapi copies the result into the post, so it must be another object.
@@ -241,7 +244,7 @@ func newGateEnv(t *testing.T) *gateEnv {
 		func(post *model.Post) *model.AppError {
 			env.mu.Lock()
 			defer env.mu.Unlock()
-			if env.dmFail[strings.TrimPrefix(post.ChannelId, "dm-")] {
+			if env.dmFail[strings.TrimPrefix(post.ChannelId, "dm-")] || (env.failPost != nil && env.failPost(post)) {
 				return model.NewAppError("CreatePost", "app.post.save.app_error", nil, "", http.StatusInternalServerError)
 			}
 			return nil

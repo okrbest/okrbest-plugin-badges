@@ -61,3 +61,13 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: `CelebrationPostKey` 없음(컴파일 실패)
 - GREEN: `ClaimCelebrationPost`(INSERT … ON CONFLICT DO NOTHING, 영향 행 수로 차지 여부), `MarkCelebrationPosted`, `ReleaseCelebrationPost`(`pending`만 지움), `PendingCelebrationPostsBefore`, `DeleteCelebrationPostsBefore`
 - 테스트(실제 DB, `-race`): 두 번째 차지 실패, 게시된 카드는 새 날짜로도 그해 다시 차지 못함, 실패 뒤 해제하면 다시 차지, 다른 연도·종류·팀은 따로, 8개 동시 차지 중 하나만 성공, 오래된 `pending`만 목록, 기준 이전 행 삭제
+
+### T008 카드 게시와 일 `celebrations`
+
+- RED: `celebrationPostType`·`postCelebrations`·`englishOrdinal` 없음(컴파일 실패)
+- GREEN: `celebrationsJob()`(`WhenEnabled{Daily{9,0}, CelebrationsEnabled}`)을 `notificationJobs`에 등록, `postCelebrations`, `celebrationPost`, `englishOrdinal`, 실행기 정리 단계의 `cleanCelebrationPosts`(400일 정리, 오래된 `pending` 경고)
+- 결정: 서버 카탈로그 검사(`TestCatalogsHaveSameVerbs`)가 언어마다 같은 인자·순서를 요구해 계약의 ko `%[2]d`·en `%[4]s` 문구가 실패했다. 기념일 문구 인자를 `%[1]s` 이름, `%[2]s` 연차 표기, `%[3]s` 요일로 바꾸고, 연차 표기 방식은 카탈로그 키 `years_style`(ko `plain`, en `ordinal`)이 정한다. 대체 언어 규칙(지원 안 하는 언어는 영어)을 그대로 따른다. `contracts/messages.md`를 고쳤다
+- 결정(analyze U2): 오래된 `pending` 경고는 "차지한 지 1시간이 넘은 뒤 첫 사이클에 한 번"으로 정했다. 저장소 함수는 `PendingCelebrationPostsBetween(from, to)`로 바꿨다(실행기 간격만큼의 창). `contracts/schedule.md`를 고쳤다
+- 테스트 환경: 공용 `notificationStoreMix`에 메모리 축하 저장소를 넣었다(실행기 정리 단계가 모든 사이클에서 부르므로 015 사이클 테스트가 nil 저장소로 패닉했다). `gateEnv.failPost`로 게시물별 실패를 만든다
+- 테스트: 생일·기념일 문구(ko)와 props, 금요일 미리 문구(ko·en, 토·일 요일 이름, 1st), 서수 표, 채널 없음·비공개·보관·다른 팀·없음 → 게시 0과 `nil`(로그에 채널 ID), 토·일 회차는 읽지도 않음, 읽기 실패는 오류(재시도), 등록과 일정(9시 전·끔)
+- `go test ./server ./server/i18n` ok

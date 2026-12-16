@@ -86,7 +86,7 @@ func newThanksEnv(t *testing.T) *thanksEnv {
 		stats:     sqlstore.ThanksTimeStats{TopValues: []string{}},
 		summaries: map[string]*sqlstore.WeeklySummary{}, summaryErr: map[string]error{},
 	}
-	env.p.store = weeklyStoreMix{notificationStoreMix{memRecognitionStore: env.mem, memNotificationStore: env.notes}, weekly}
+	env.p.store = weeklyStoreMix{env.p.store.(notificationStoreMix), weekly}
 	seoul, err := time.LoadLocation("Asia/Seoul")
 	require.NoError(t, err)
 	e := &thanksEnv{gateEnv: env, weekly: weekly, seoul: seoul}

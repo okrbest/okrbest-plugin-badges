@@ -224,9 +224,12 @@ func TestCelebrationPostPruneAndStale(t *testing.T) {
 	}
 	require.NoError(t, s.MarkCelebrationPosted(old, "p"))
 
-	pending, err := s.PendingCelebrationPostsBefore(6000)
+	pending, err := s.PendingCelebrationPostsBetween(0, 6000)
 	require.NoError(t, err)
-	require.Equal(t, []CelebrationPostKey{stale}, pending, "only pending rows older than the cutoff")
+	require.Equal(t, []CelebrationPostKey{stale}, pending, "only pending rows in the window")
+	pending, err = s.PendingCelebrationPostsBetween(5001, 9001)
+	require.NoError(t, err)
+	require.Equal(t, []CelebrationPostKey{fresh}, pending, "the window's start is included and its end is not")
 
 	require.NoError(t, s.DeleteCelebrationPostsBefore(1000))
 	var n int

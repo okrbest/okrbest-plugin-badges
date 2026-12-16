@@ -77,6 +77,7 @@ func (p *Plugin) runNotificationCycle(jobs []NotificationJob, now time.Time) {
 	if err := p.store.DeleteNotificationRecordsBefore(now.Add(-notificationRetention).UnixMilli()); err != nil {
 		p.API.LogError("Failed to delete old scheduled notification records", "error", err.Error())
 	}
+	p.cleanCelebrationPosts(now)
 }
 
 func (p *Plugin) runNotificationJob(job NotificationJob, teamID string, now time.Time) {
