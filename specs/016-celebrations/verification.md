@@ -284,3 +284,16 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
   - 변형 확인: `cheer_modal.tsx`·`kinds.ts`·`celebration_dates.tsx`의 키 하나를 카탈로그에 없는 이름으로 바꾸면 각각 실패
 - 서버: `server/i18n/{ko,en}.json` 267개 키가 같고, 기존 `server/i18n/catalog_test.go`(같은 키·같은 형식 동사·빈 문구 없음·코드 키와 양방향 일치)가 축하 키 13개를 포함해 통과
 - `npx jest` 324개 통과, `go test -count=1 ./server/i18n` ok
+
+### T026 품질 게이트(커밋 `a3ad5da`, 작업 트리 깨끗한 상태)
+
+| 검사 | 기준선(T001) | 지금 |
+|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 종료 0 | 종료 0 |
+| `make check-style` | 0 issues, 종료 0 | 0 issues, 종료 0 |
+| `make test`(시험 DB, `BADGES_TEST_REQUIRE_DB=true`) | Go ok 3개, jest 27 suites / 228 tests | Go ok 3개(server, i18n, sqlstore), jest 35 suites / 324 tests, 종료 0 |
+| `make dist` | 종료 0 | 종료 0(`dist/com.okrbest.badges-0.3.0.tar.gz`) |
+| `cd webapp && npx jest src/styles` | 26 tests | 26 tests, 종료 0 |
+
+- 기준선 대비 새 실패 0(SC-008). jest는 016 테스트 8개 묶음·96개가 늘었다
+- `npx eslint src`의 경고 14개는 원본 소유 파일의 기존 경고이고 오류는 0이다(check-style에 포함)
