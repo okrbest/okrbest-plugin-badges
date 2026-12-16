@@ -149,13 +149,14 @@ func (s *SQLStore) ReleaseCelebrationPost(key CelebrationPostKey) error {
 	return errors.Wrap(err, "failed to release a celebration card")
 }
 
-// PendingCelebrationPostsBefore lists claims made before cutoff (ms) that were never posted nor
-// released: a post that may or may not have gone out.
-func (s *SQLStore) PendingCelebrationPostsBefore(cutoff int64) ([]CelebrationPostKey, error) {
+// PendingCelebrationPostsBetween lists claims made from `from` up to `to` (ms) that were never
+// posted nor released: a post that may or may not have gone out.
+func (s *SQLStore) PendingCelebrationPostsBetween(from, to int64) ([]CelebrationPostKey, error) {
 	keys := []CelebrationPostKey{}
 	err := s.db.Select(&keys,
 		`SELECT team_id, user_id, kind, year FROM rr_celebration_posts
-		 WHERE status = 'pending' AND created_at < $1 ORDER BY team_id, user_id, kind, year`, cutoff)
+		 WHERE status = 'pending' AND created_at >= $1 AND created_at < $2
+		 ORDER BY team_id, user_id, kind, year`, from, to)
 	return keys, errors.Wrap(err, "failed to list pending celebration cards")
 }
 

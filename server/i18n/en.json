@@ -612,6 +612,34 @@
         "translation": "You can have up to 20 values in use."
     },
     {
+        "id": "badges.server.rr.celebrate.anniversary_ahead",
+        "translation": "This %[3]s marks @%[1]s's %[2]s work anniversary! Thanks for being with us."
+    },
+    {
+        "id": "badges.server.rr.celebrate.anniversary_today",
+        "translation": "Today marks @%[1]s's %[2]s work anniversary! Thanks for being with us."
+    },
+    {
+        "id": "badges.server.rr.celebrate.birthday_ahead",
+        "translation": "This %[2]s is @%[1]s's birthday! Let's celebrate early."
+    },
+    {
+        "id": "badges.server.rr.celebrate.birthday_today",
+        "translation": "Today is @%[1]s's birthday! Let's celebrate together."
+    },
+    {
+        "id": "badges.server.rr.celebrate.saturday",
+        "translation": "Saturday"
+    },
+    {
+        "id": "badges.server.rr.celebrate.sunday",
+        "translation": "Sunday"
+    },
+    {
+        "id": "badges.server.rr.celebrate.years_style",
+        "translation": "ordinal"
+    },
+    {
         "id": "badges.server.rr.channel_invalid",
         "translation": "Choose a public, unarchived channel in this team."
     },

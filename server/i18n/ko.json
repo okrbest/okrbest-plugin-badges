@@ -612,6 +612,34 @@
         "translation": "사용 중인 가치는 20개까지예요."
     },
     {
+        "id": "badges.server.rr.celebrate.anniversary_ahead",
+        "translation": "이번 %[3]s은 @%[1]s 님의 입사 %[2]s주년이에요! 함께해 줘서 고마워요."
+    },
+    {
+        "id": "badges.server.rr.celebrate.anniversary_today",
+        "translation": "오늘은 @%[1]s 님의 입사 %[2]s주년이에요! 함께해 줘서 고마워요."
+    },
+    {
+        "id": "badges.server.rr.celebrate.birthday_ahead",
+        "translation": "이번 %[2]s은 @%[1]s 님의 생일이에요! 미리 축하해 주세요."
+    },
+    {
+        "id": "badges.server.rr.celebrate.birthday_today",
+        "translation": "오늘은 @%[1]s 님의 생일이에요! 모두 함께 축하해 주세요."
+    },
+    {
+        "id": "badges.server.rr.celebrate.saturday",
+        "translation": "토요일"
+    },
+    {
+        "id": "badges.server.rr.celebrate.sunday",
+        "translation": "일요일"
+    },
+    {
+        "id": "badges.server.rr.celebrate.years_style",
+        "translation": "plain"
+    },
+    {
         "id": "badges.server.rr.channel_invalid",
         "translation": "같은 팀의 보관되지 않은 공개 채널만 칭찬 채널로 고를 수 있어요."
     },

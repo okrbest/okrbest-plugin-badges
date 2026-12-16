@@ -42,4 +42,4 @@ func celebrationsFor(dates []civilDate, people []celebrationPerson, years string
 ## 보관
 
 - `rr_celebration_posts`에서 `created_at`이 400일 넘은 행을 013 보관 정리 때 함께 지운다.
-- 01:00(팀 시각)이 지나도 `pending`인 행은 다음 사이클에 경고 로그를 남긴다. 다시 게시하지는 않는다(중복보다 누락을 고름, research R2).
+- 차지한 지 1시간이 지나도 `pending`인 행(차지와 게시 사이에 서버가 멈춤)은 1시간이 넘은 뒤 첫 사이클에 한 번 경고 로그를 남긴다(실행기 간격만큼의 창으로 찾는다). 다시 게시하지는 않는다(중복보다 누락을 고름, research R2).

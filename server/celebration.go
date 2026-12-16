@@ -2,10 +2,14 @@ package main
 
 import (
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/pkg/errors"
 
+	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -187,4 +191,183 @@ func celebrationsFor(dates []civilDate, people []celebrationPerson, years string
 		return a.UserID < b.UserID
 	})
 	return cards
+}
+
+// celebrationPostType is the post type of a celebration card, drawn by the webapp.
+const celebrationPostType = "custom_rr_celebration"
+
+// celebrationsKind is the scheduled job's kind. Its cards are channel posts, not personal
+// notifications, so they do not go through sendPeriodicNotification or the daily cap.
+const celebrationsKind = "celebrations"
+
+// celebrationPostRetention is how long card records are kept: past a year, so a card is never
+// posted twice in one year (data-model.md).
+const celebrationPostRetention = 400 * 24 * time.Hour
+
+// celebrationPendingWarnAfter is how old an unfinished claim must be to be reported. A claim
+// stays pending only when the server stopped between claiming and posting a card; it is not
+// posted again, since a missed card is better than a doubled one (research R2).
+const celebrationPendingWarnAfter = time.Hour
+
+// celebrationsJob posts the day's cards from 09:00 in teams with celebrations on.
+func celebrationsJob() NotificationJob {
+	return NotificationJob{
+		Kind: celebrationsKind,
+		Schedule: WhenEnabled{Schedule: Daily{Hour: 9}, Enabled: func(team *sqlstore.TeamRecognitionSettings) bool {
+			return weeklySettings(team).CelebrationsEnabled
+		}},
+		Run: func(p *Plugin, teamID, periodKey string) error {
+			return p.postCelebrations(teamID, periodKey)
+		},
+	}
+}
+
+// postCelebrations posts the run day's cards in the team's recognition channel
+// (specs/016-celebrations/contracts/schedule.md). A channel that is not set or cannot be used ends
+// the day. Each card is claimed before it is posted, so it goes out once a year; a failed card is
+// released and the error makes the next cycle try again. Errors and logs never name a date.
+func (p *Plugin) postCelebrations(teamID, periodKey string) error {
+	dates, err := celebrationDates(periodKey)
+	if err != nil || len(dates) == 0 {
+		return err
+	}
+	settings, err := p.store.GetTeamRecognitionSettings(teamID)
+	if err != nil {
+		return err
+	}
+	if settings.RecognitionChannelID == nil || *settings.RecognitionChannelID == "" {
+		return nil
+	}
+	channelID := *settings.RecognitionChannelID
+	usable, err := p.thanksTimeChannelUsable(teamID, channelID)
+	if err != nil {
+		return err
+	}
+	if !usable {
+		p.API.LogError("Skipped the celebration cards: the recognition channel cannot be used",
+			"team_id", teamID, "channel_id", channelID)
+		return nil
+	}
+
+	members, err := p.store.CelebrationPeople(teamID, notificationPreferenceCategory())
+	if err != nil {
+		return err
+	}
+	profiles, err := p.store.CelebrationProfiles(teamID)
+	if err != nil {
+		return err
+	}
+	cards := celebrationsFor(dates, celebrationPeopleOf(members, profiles), weeklySettings(settings).AnniversaryYears, false)
+
+	now := notificationNow().UnixMilli()
+	var failed []string
+	for _, c := range cards {
+		key := sqlstore.CelebrationPostKey{TeamID: teamID, UserID: c.UserID, Kind: c.Kind, Year: c.Date.Year}
+		claimed, err := p.store.ClaimCelebrationPost(key, c.Date.String(), now)
+		if err != nil {
+			failed = append(failed, c.UserID)
+			continue
+		}
+		if !claimed {
+			continue
+		}
+		post := p.celebrationPost(channelID, c)
+		if err := p.mm.Post.CreatePost(post); err != nil {
+			if relErr := p.store.ReleaseCelebrationPost(key); relErr != nil {
+				p.API.LogError("Failed to release a celebration card; it will not be posted again",
+					"team_id", teamID, "user_id", c.UserID, "kind", c.Kind, "error", relErr.Error())
+			}
+			failed = append(failed, c.UserID)
+			continue
+		}
+		if err := p.store.MarkCelebrationPosted(key, post.Id); err != nil {
+			p.API.LogError("Failed to record a posted celebration card",
+				"team_id", teamID, "user_id", c.UserID, "kind", c.Kind, "error", err.Error())
+		}
+	}
+	if len(failed) > 0 {
+		first := failed
+		if len(first) > 5 {
+			first = first[:5]
+		}
+		return errors.Errorf("%d of %d celebration cards failed (first: %s)", len(failed), len(cards), strings.Join(first, ", "))
+	}
+	return nil
+}
+
+// celebrationPost builds a card in the server's language. The webapp draws it from the props in
+// the viewer's language; the message is for mobile, notifications and search.
+func (p *Plugin) celebrationPost(channelID string, c celebrationCard) *model.Post {
+	t := p.serverT()
+	weekday := ""
+	switch c.Date.time().Weekday() {
+	case time.Saturday:
+		weekday = t("badges.server.rr.celebrate.saturday")
+	case time.Sunday:
+		weekday = t("badges.server.rr.celebrate.sunday")
+	}
+	var message string
+	switch {
+	case c.Kind == celebrationBirthday && c.PostedEarly:
+		message = t("badges.server.rr.celebrate.birthday_ahead", c.Username, weekday)
+	case c.Kind == celebrationBirthday:
+		message = t("badges.server.rr.celebrate.birthday_today", c.Username)
+	case c.PostedEarly:
+		message = t("badges.server.rr.celebrate.anniversary_ahead", c.Username, celebrationYearsLabel(t, c.Years), weekday)
+	default:
+		message = t("badges.server.rr.celebrate.anniversary_today", c.Username, celebrationYearsLabel(t, c.Years))
+	}
+
+	post := &model.Post{UserId: p.BotUserID, ChannelId: channelID, Type: celebrationPostType, Message: message}
+	post.AddProp("from_plugin", true)
+	post.AddProp("rr_celebration_user_id", c.UserID)
+	post.AddProp("rr_celebration_kind", c.Kind)
+	post.AddProp("rr_celebration_date", c.Date.String())
+	if c.Kind == celebrationAnniversary {
+		post.AddProp("rr_celebration_years", c.Years)
+	}
+	return post
+}
+
+// celebrationYearsLabel writes an anniversary's years the way the language says them: the plain
+// number ("3주년") or an English ordinal ("3rd work anniversary"). The catalog picks the style, so
+// both languages take the same message arguments.
+func celebrationYearsLabel(t i18n.Func, n int) string {
+	if t("badges.server.rr.celebrate.years_style") == "ordinal" {
+		return englishOrdinal(n)
+	}
+	return strconv.Itoa(n)
+}
+
+// englishOrdinal writes n as an English ordinal: 1st, 2nd, 3rd, 4th, 11th, 21st.
+func englishOrdinal(n int) string {
+	suffix := "th"
+	if n%100 < 11 || n%100 > 13 {
+		switch n % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+	return strconv.Itoa(n) + suffix
+}
+
+// cleanCelebrationPosts deletes old card records and reports claims that never finished, once,
+// at the first cycle after they are an hour old.
+func (p *Plugin) cleanCelebrationPosts(now time.Time) {
+	to := now.Add(-celebrationPendingWarnAfter).UnixMilli()
+	stuck, err := p.store.PendingCelebrationPostsBetween(to-notificationRunnerInterval.Milliseconds(), to)
+	if err != nil {
+		p.API.LogError("Failed to check unfinished celebration cards", "error", err.Error())
+	}
+	for _, k := range stuck {
+		p.API.LogWarn("A celebration card may not have been posted; it will not be tried again",
+			"team_id", k.TeamID, "user_id", k.UserID, "kind", k.Kind)
+	}
+	if err := p.store.DeleteCelebrationPostsBefore(now.Add(-celebrationPostRetention).UnixMilli()); err != nil {
+		p.API.LogError("Failed to delete old celebration card records", "error", err.Error())
+	}
 }

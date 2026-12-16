@@ -79,7 +79,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 - [X] T007 [P] [US1] 게시 기록 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationPost.TeamID·CelebrationPost.UserID·CelebrationPost.Kind·CelebrationPost.Year·CelebrationPost.Status·CelebrationPost.PostID·CelebrationPost.CelebrationDate·CelebrationPost.CreatedAt, research R2).
   - `server/sqlstore/celebration_store.go`: `ClaimCelebrationPost`(INSERT … ON CONFLICT DO NOTHING, 차지했는지 돌려줌), `MarkCelebrationPosted`, `ReleaseCelebrationPost`(`pending`만 지움), `PruneCelebrationPosts(before)`, 오래된 `pending` 찾기. `server/celebration_store.go` 어댑터에 더한다
   - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 같은 키 두 번째 차지 실패, 동시 차지 하나만 성공, `posted` 행은 Release가 지우지 않음, 다른 연도·종류·팀은 따로, 400일 정리
-- [ ] T008 [US1] 카드 게시와 일 `celebrations`를 TDD로 만들고 `server/notification_kinds.go`의 `notificationJobs`에 등록한다([contracts/schedule.md](contracts/schedule.md) "일 `celebrations`"·"보관", [contracts/messages.md](contracts/messages.md) "서버 문구", research R3, FR-007·FR-010·FR-011).
+- [X] T008 [US1] 카드 게시와 일 `celebrations`를 TDD로 만들고 `server/notification_kinds.go`의 `notificationJobs`에 등록한다([contracts/schedule.md](contracts/schedule.md) "일 `celebrations`"·"보관", [contracts/messages.md](contracts/messages.md) "서버 문구", research R3, FR-007·FR-010·FR-011).
   - `server/celebration.go`: 일정 `WhenEnabled{Daily{9, 0}, CelebrationsEnabled}`. 축하 날짜 → 칭찬 채널 확인(014 `postThanksTime` 규칙) → `CelebrationPeople`·팀 프로필 → `celebrationsFor` → 카드마다 차지·게시·기록. 게시물 형식 `custom_rr_celebration`과 props(research R3), `Message`는 서버 언어 문구(영어 서수 포함)
   - 보관 정리에 `PruneCelebrationPosts`를 더하고 01:00이 지난 `pending`은 경고 로그만 남긴다
   - 서버 문구 `badges.server.rr.celebrate.*`를 `server/i18n/{ko,en}.json`에 더한다
