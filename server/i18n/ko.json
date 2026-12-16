@@ -648,6 +648,26 @@
         "translation": "CSV가 너무 커요. 5,000줄 이하로 나눠서 올려 주세요."
     },
     {
+        "id": "badges.server.rr.not_found",
+        "translation": "축하 카드를 찾을 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.celebrations_cannot_cheer",
+        "translation": "이 팀 구성원만 축하할 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.celebrations_own_card",
+        "translation": "내 축하 카드에는 댓글로 인사를 남겨 주세요."
+    },
+    {
+        "id": "badges.server.rr.celebrations_message",
+        "translation": "축하 메시지는 1~200자로 써 주세요."
+    },
+    {
+        "id": "badges.server.rr.celebrations_cannot_post",
+        "translation": "이 채널에 글을 쓸 수 없어 축하를 남기지 못했어요."
+    },
+    {
         "id": "badges.server.rr.channel_invalid",
         "translation": "같은 팀의 보관되지 않은 공개 채널만 칭찬 채널로 고를 수 있어요."
     },
