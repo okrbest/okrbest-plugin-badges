@@ -597,6 +597,148 @@
     }
 
     // Keyboard focus only (DESIGN.md §8, §9.2).
+    // Celebrations tab (specs/016-celebrations/contracts/ui.md 3).
+    &__upcoming {
+        margin: var(--okr-space-2, 8px) 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__upcomingItem {
+        display: flex;
+        align-items: baseline;
+        gap: var(--okr-space-2, 8px);
+        min-height: 28px;
+        font-size: 13px;
+        line-height: 20px;
+
+        &.is-skipped {
+            color: rgba(var(--center-channel-color-rgb), 0.64);
+        }
+    }
+
+    &__upcomingDay {
+        flex: none;
+        min-width: 96px;
+        font-variant-numeric: tabular-nums;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__upcomingEmoji {
+        flex: none;
+    }
+
+    &__upcomingItem.is-skipped &__upcomingEmoji {
+        opacity: 0.5;
+    }
+
+    &__celebrationsMembers {
+        margin-top: var(--okr-space-6, 24px);
+    }
+
+    &__celebrationsMembers + &__count {
+        display: block;
+        margin: var(--okr-space-1, 4px) 0 var(--okr-space-3, 12px);
+    }
+
+    &__toolbar {
+        display: flex;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+        margin-bottom: var(--okr-space-3, 12px);
+
+        .form-control {
+            max-width: 320px;
+        }
+    }
+
+    &__table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        line-height: 20px;
+
+        th {
+            padding: var(--okr-space-2, 8px);
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+            font-weight: 600;
+            text-align: left;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
+        }
+
+        td {
+            padding: var(--okr-space-1, 4px) var(--okr-space-2, 8px);
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+            vertical-align: middle;
+        }
+
+        .RecognitionAdmin__personNote {
+            margin-left: var(--okr-space-1, 4px);
+        }
+    }
+
+    &__tableNumber {
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__tableAction {
+        width: 1%;
+        white-space: nowrap;
+        text-align: right;
+    }
+
+    &__left {
+        margin-top: var(--okr-space-6, 24px);
+
+        summary {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 20px;
+            cursor: pointer;
+        }
+    }
+
+    &__leftPerson {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+        min-height: 32px;
+        font-size: 13px;
+        line-height: 20px;
+
+        .RecognitionAdmin__personNote {
+            margin-left: var(--okr-space-1, 4px);
+        }
+    }
+
+    &__confirm {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__dateRow {
+        display: flex;
+        align-items: center;
+        gap: var(--okr-space-2, 8px);
+
+        .form-control {
+            flex: 1;
+        }
+    }
+
+    &__paused {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--okr-space-1, 4px);
+        margin: var(--okr-space-2, 8px) 0 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
     button:focus-visible,
     input:focus-visible,
     textarea:focus-visible,
@@ -625,7 +767,8 @@
 
     button:focus-visible,
     input:focus-visible,
-    textarea:focus-visible {
+    textarea:focus-visible,
+    select:focus-visible {
         outline: 2px solid var(--button-bg);
         outline-offset: 2px;
     }

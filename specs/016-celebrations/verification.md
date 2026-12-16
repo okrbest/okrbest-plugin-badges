@@ -157,3 +157,17 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 변이 확인: 게스트를 후보에 남김, 예전 서버에도 담당자 목록을 보냄 → 모두 테스트 실패
 - `npx jest` 249개 통과, `npx jest src/styles` 통과, `npx tsc --noEmit` 0, `npx eslint`(변경 폴더) 0
 - 브라우저 확인은 T029에서 한다(아직 하지 않음)
+
+### T016 축하 탭 화면과 한 사람 편집 모달
+
+- RED: `celebration_modal.test.tsx`·`celebrations_tab.test.tsx` 모두 모듈 없음으로 실패. 이후 모달 테스트 1개(저장 중 문구를 "저장하는 중…"으로 잘못 기대)를 기존 문구 "저장 중…"으로 고침. 탭 테스트 1개(취소 뒤 초점)는 상태 반영 전에 초점을 옮겨 실패 → 그림이 바뀐 뒤 effect에서 초점을 옮기도록 고침
+- GREEN:
+  - `celebration_modal.tsx`: 제목 "{이름} 님의 축하 정보", 생일은 fieldset·legend와 월·일 선택 칸(라벨 있음, 달마다 날 수, 2월 29일), 입사일은 `type="date"`·`min="1900-01-01"`, 칸마다 "비우기"(이름 넣은 `aria-label`). 보내기 전 검사 `checkDraft`(월·일 한쪽만, 그 달에 없는 날, 형식·실제 날짜·1900년 이전) → 칸 옆 문구와 첫 오류 칸 초점. 달을 바꿔 그 날이 없으면 일을 비운다. 저장 중에는 저장 단추를 막는다
+  - `celebrations_tab.tsx`: 다가오는 축하(게시일과 요일, 🎂·🎉는 `aria-hidden`, 토·일 축하는 "이번 토요일 생일", 본인 설정으로 빠지면 흐린 글씨와 이유, 7일 안에 없을 때 문구, `paused` 안내), 등록 인원 줄, 이름·사용자 이름 찾기(브라우저 안), 이름순 표(`th scope="col"`, 빈 값은 "—"와 화면 낭독기용 "등록 안 됨", 이름 넣은 편집 단추), 떠난 사람은 접힌 `details`에 수와 함께, 삭제는 줄 안 확인(초점은 "취소", Esc로 닫힘, 취소하면 그 줄 삭제 단추로 초점), 결과는 `aria-live="polite"`, 삭제 실패는 `role="status"`
+  - 이름은 `Client4.getProfilesByIds`를 100명씩 나눠 부른다. 이미 받은 이름은 다시 부르지 않는다
+  - `index.tsx`: `can_manage_celebrations`일 때 `celebrationsPanel`로 연결. `settings_tab.tsx`의 `displayName`을 내보내 같이 쓴다
+  - 스타일: `RecognitionAdmin__upcoming*`·`__celebrationsMembers`·`__toolbar`·`__table*`·`__left*`·`__confirm`·`__dateRow`·`__paused`(기존 값과 토큰만), 모달의 `select:focus-visible`. 문구 `rr.celebrations.modal.*` 12개, `rr.celebrations.*` 35개(ko·en)
+- 테스트 35개: 모달 13개(라벨·월 12개·달마다 날 수·오류 연결·저장 오류 alert·저장 중·영어·달 바꾸기·비우기·보내기 전 검사·맞는 값 저장·`draftOf`/`datesOf`·`daysIn`·`checkDraft`), 탭 22개(다가오는 축하·빠지는 사람·빈 목록·`paused` 둘·등록 인원·표와 "—"·찾기·이름순과 모르는 이름은 끝·떠난 사람·삭제 확인·알림·영어, 불러오기와 이름, 100명씩 나눠 부르기, 저장 뒤 다시 읽기와 알림, 서버 거절 칸 표시와 초점, 저장 실패 alert, 보내기 전 오류 초점, 삭제 확인 뒤 저장·다시 읽기·초점, 취소·Esc, 삭제 실패 알림, 불러오기 실패와 다시 시도)
+- 변이 확인 9개: 이름 나눠 부르기 1000명, 주말 앞당김 무시, 빠짐 표시 제거, 모르는 이름 앞으로, 사용자 이름 찾기 제거, 그 달에 없는 날 허용, 1900년 이전 허용, 달 바꿔도 일 유지, 서버 거절 칸 무시 → 모두 테스트 실패
+- `npx jest` 284개 통과(32개 묶음, 스타일 규칙 포함), `npx tsc --noEmit` 0, `npx eslint src` 오류 0(경고 14개는 원본 소유 파일의 기존 경고)
+- CSV 단추와 모달은 T017에서 넣는다. 브라우저 확인은 T029에서 한다(아직 하지 않음)
