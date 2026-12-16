@@ -40,3 +40,10 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - `hire_date`는 `to_char(..., 'YYYY-MM-DD')`로 읽고 `$n::date`로 쓴다
 - 본인 설정 범주(`pp_<plugin ID>`)는 저장소가 manifest를 모르므로 인자로 받는다. 조회는 `preferences` LEFT JOIN 두 번으로 한 쿼리에 끝낸다(data-model의 "한 번에 SELECT"와 같은 효과)
 - 테스트: 저장·읽기 왕복, 생일만·입사일만, 둘 다 비우면 행 삭제, 다른 팀 분리, CHECK(월·일 짝, 13월, 32일, 1899-12-31), 멤버 규칙, 설정 없음·on·off·다른 범주
+
+### T005 하루 일정
+
+- RED: `Daily` 없음(컴파일 실패)
+- GREEN: `Daily{Hour, Minute}`. 키는 팀 날짜 `YYYY-MM-DD`. 시각 전에는 `("", false)`
+- 테스트: 8:59·9:00·23:59, 다음 날 0시와 9시, 토요일, 1월 1일, 9:30 분 단위, 서울 9시 = 뉴욕 전날 19시(팀 날짜 키), `WhenEnabled`로 감싸 축하를 끈 팀은 때가 아님
+- `go test ./server` ok
