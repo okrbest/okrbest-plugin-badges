@@ -111,7 +111,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - GET: `members`(활성 멤버 전원, 정보 없으면 null), `left`, `upcoming`(7일, `post_date`, `skipped`, `paused`). `upcoming`은 T006의 `celebrationsFor`를 쓴다
   - PUT: 생일·입사일 검사([data-model.md](data-model.md) CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate). 검사 함수는 T013의 CSV 검사와 같이 쓴다. 둘 다 null이면 204와 행 삭제, 대상은 활성 멤버 또는 `left`의 사람
   - 테스트 `server/celebration_api_test.go`: 팀 관리자·담당자 200, 구성원·떠난 담당자 403, 정보 없는 멤버 포함, 떠난 사람 `left`, 생일 꺼진 사람 `skipped: birthday_off`, 팀 꺼짐 `paused: disabled`, 채널 없음 `paused: no_channel`, 2월 30일·13월·1899년 입사일 400, 다른 팀 사람 400/404
-- [ ] T013 [P] [US2] CSV 읽기·검사를 순수 함수로 TDD로 만든다(`server/celebration_csv.go`, [contracts/api.md](contracts/api.md) "4. CSV 등록", research R8, FR-005).
+- [X] T013 [P] [US2] CSV 읽기·검사를 순수 함수로 TDD로 만든다(`server/celebration_csv.go`, [contracts/api.md](contracts/api.md) "4. CSV 등록", research R8, FR-005).
   - 입력: CSV 문자열, 사용자 이름·이메일 → 사용자와 팀 멤버 여부 조회 함수, 기존 프로필. 출력: 추가·변경·그대로 수, 틀린 줄(줄 번호, 값, 이유 코드), 반영할 변경 목록
   - 테스트 `server/celebration_csv_test.go`: BOM, 영어·한국어 머리글, 열 순서·대소문자·공백, 머리글 오류, `@` 붙은 사용자 이름과 이메일, 한 자리 월·일, 연도 붙은 생일 `bad_birthday`, 1899-12-31 입사일 `bad_hire_date`([data-model.md](data-model.md) CelebrationProfile.HireDate), 빈 칸은 그대로 두기, `user_not_found`·`not_member`·`bad_hire_date`·`duplicate`·`empty`, 5,001줄 `csv_too_large`, 따옴표 안 쉼표
 - [ ] T014 [US2] CSV 등록 API를 TDD로 만든다(`server/celebration_api.go`, `server/sqlstore/celebration_store.go`의 묶음 반영, [contracts/api.md](contracts/api.md) "4. CSV 등록"). 사용자 조회는 사용자 이름·이메일 묶음 한 번. 본문 2 MiB 제한. 테스트 `server/celebration_api_test.go`: 추가 3·변경 1·틀린 2의 미리보기가 저장 0건, `apply: true`가 맞는 4명만 한 트랜잭션으로 저장, 빈 칸이 기존 입사일 유지(US2-6), 구성원 403. 100명 CSV 처리 시간을 verification.md에 적는다(SC-005 참고).
