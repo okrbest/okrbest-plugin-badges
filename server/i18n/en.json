@@ -648,6 +648,26 @@
         "translation": "The CSV is too large. Split it into files of 5,000 lines or fewer."
     },
     {
+        "id": "badges.server.rr.not_found",
+        "translation": "Can't find this celebration card."
+    },
+    {
+        "id": "badges.server.rr.celebrations_cannot_cheer",
+        "translation": "Only members of this team can send congratulations."
+    },
+    {
+        "id": "badges.server.rr.celebrations_own_card",
+        "translation": "This is your own card. Reply to it to thank everyone."
+    },
+    {
+        "id": "badges.server.rr.celebrations_message",
+        "translation": "Write a message of 1 to 200 characters."
+    },
+    {
+        "id": "badges.server.rr.celebrations_cannot_post",
+        "translation": "You can't post in this channel, so the message wasn't sent."
+    },
+    {
         "id": "badges.server.rr.channel_invalid",
         "translation": "Choose a public, unarchived channel in this team."
     },

@@ -183,3 +183,16 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 변이 확인 6개: 크기 검사 제거, 오래된 답 반영, 0명이어도 반영 허용, 그대로인 사람도 셈, 반영을 미리보기로 보냄, 반영 뒤 다시 읽지 않음 → 모두 테스트 실패
 - `npx jest` 296개 통과(33개 묶음, 스타일 규칙 포함), `npx tsc --noEmit` 0, `npx eslint src` 오류 0(경고 14개는 원본 소유 파일의 기존 경고)
 - 브라우저 확인(실제 파일 선택 창, 키보드 초점)은 T029에서 한다(아직 하지 않음)
+
+### T018 축하하기 API
+
+- RED: `server/celebration_cheer_test.go` 8개 테스트가 경로 없음(404)과 빈 응답으로 실패
+- GREEN:
+  - `server/celebration_api.go`: `POST /celebrations/cheer`. 순서: 본문(`post_id` 없음·JSON 아님 400 `rr.request.invalid`) → 게시물이 없거나 `custom_rr_celebration`이 아니거나 지워짐, 채널 없음 404 `rr.not_found` → 채널 팀의 활성 멤버가 아니거나 게스트·봇·비활성 403 `rr.celebrations.cannot_cheer`(`activeCelebrationMember` 재사용) → 축하받는 본인 400 `rr.celebrations.own_card` → 앞뒤 공백을 지운 메시지가 1~200자(문자 수)가 아니면 400 `rr.celebrations.message`(field `message`) → 보관된 채널, 멤버인데 글쓰기 권한 없음, 비공개 채널 비멤버, 공개 채널 넣기 실패는 403 `rr.celebrations.cannot_post` → 누른 사람 이름으로 `RootId`=카드인 댓글을 만들고 `{"post_id"}` 200
+  - 공개 채널 비멤버는 `AddChannelMember`로 넣는다(칭찬 보내기와 같은 규칙). 멤버 여부는 기존 `isChannelMember` 재사용(파일 변경 없음)
+  - 오류 ID 5개(`rr.not_found`, `rr.celebrations.cannot_cheer`·`own_card`·`message`·`cannot_post`)와 서버 문구(ko·en). `TestRecognitionErrorIDsAllTranslate`의 개수를 22 → 27로 바꿈
+  - 로그에는 게시물·사용자 ID와 오류만 남기고 메시지·날짜는 남기지 않는다(SC-004)
+- 테스트 8개(하위 4개 포함): 멤버 댓글(`UserId`·`ChannelId`·`RootId`·공백 지움, 채널에 넣지 않음), 공개 채널 비멤버 넣고 성공, 넣기 실패·비공개 비멤버(넣기 시도 없음)·권한 없는 멤버·보관 채널 403, 게스트·다른 팀·떠난 사람·봇 403, 본인 400, 빈 값·공백·201자 400과 200자 성공, 칭찬 카드·일반 게시물·없는 게시물 404, 본문 없음 400
+- 변이 확인 11개(컴파일되지 않은 2개는 컴파일되는 형태로 다시 실행): 본인 검사, 팀 멤버 검사, 글쓰기 권한, 비공개 채널 넣기, 201자 허용, 게시물 종류, 공백 지우기, 보관 채널, `RootId` → 모두 테스트 실패
+- `go vet ./...` 0, `go test ./...`(시험 DB) ok, `make check-style` 0 issues
+- 테스트는 `celebration_api_test.go` 대신 새 파일 `celebration_cheer_test.go`에 두었다(축하 탭 테스트와 분리)

@@ -57,6 +57,11 @@ const (
 
 	rrErrCelebrationsCSVHeader   = "rr.celebrations.csv_header"
 	rrErrCelebrationsCSVTooLarge = "rr.celebrations.csv_too_large"
+	rrErrNotFound                = "rr.not_found"
+	rrErrCelebrationsCannotCheer = "rr.celebrations.cannot_cheer"
+	rrErrCelebrationsOwnCard     = "rr.celebrations.own_card"
+	rrErrCelebrationsMessage     = "rr.celebrations.message"
+	rrErrCelebrationsCannotPost  = "rr.celebrations.cannot_post"
 )
 
 // recognitionErrorKeys maps each API error ID to its server message key.
@@ -87,6 +92,11 @@ var recognitionErrorKeys = map[string]string{
 
 	rrErrCelebrationsCSVHeader:   "badges.server.rr.celebrations_csv_header",
 	rrErrCelebrationsCSVTooLarge: "badges.server.rr.celebrations_csv_too_large",
+	rrErrNotFound:                "badges.server.rr.not_found",
+	rrErrCelebrationsCannotCheer: "badges.server.rr.celebrations_cannot_cheer",
+	rrErrCelebrationsOwnCard:     "badges.server.rr.celebrations_own_card",
+	rrErrCelebrationsMessage:     "badges.server.rr.celebrations_message",
+	rrErrCelebrationsCannotPost:  "badges.server.rr.celebrations_cannot_post",
 }
 
 // recognitionError is an expected failure of a recognition API request.

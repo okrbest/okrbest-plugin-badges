@@ -5,7 +5,9 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -15,6 +17,9 @@ import (
 
 // maxCelebrationImportBody is the largest import request the server reads (research R8).
 const maxCelebrationImportBody = 2 << 20
+
+// maxCheerMessage is the longest cheer message, in characters (research R4).
+const maxCheerMessage = 200
 
 // celebrationUpcomingDays is how far ahead the celebrations tab looks (research R9).
 const celebrationUpcomingDays = 7
@@ -27,6 +32,7 @@ const (
 
 func (p *Plugin) initializeCelebrationAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/celebrations", p.extractUserMiddleWare(p.getCelebrations, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/celebrations/cheer", p.extractUserMiddleWare(p.cheerCelebration, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/celebrations/import", p.extractUserMiddleWare(p.importCelebrations, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/celebrations/{user_id}", p.extractUserMiddleWare(p.putCelebrationProfile, ResponseTypeJSON)).Methods(http.MethodPut)
 }
@@ -348,4 +354,76 @@ func (p *Plugin) celebrationCSVLookup(teamID string) csvLookup {
 		}
 		return byUsername, byEmail, nil
 	}
+}
+
+type cheerRequest struct {
+	PostID  string `json:"post_id"`
+	Message string `json:"message"`
+}
+
+// cheerCelebration replies to a celebration card as the person who pressed "축하하기"
+// (specs/016-celebrations/contracts/api.md §6, research R4).
+func (p *Plugin) cheerCelebration(w http.ResponseWriter, r *http.Request, userID string) {
+	fail := func(id string, status int, field string) {
+		p.writeRecognitionError(w, userID, recognitionError{id: id, status: status, field: field})
+	}
+	var req cheerRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.PostID == "" {
+		fail(rrErrRequestInvalid, http.StatusBadRequest, "")
+		return
+	}
+	card, appErr := p.API.GetPost(req.PostID)
+	if appErr != nil || card == nil || card.Type != celebrationPostType || card.DeleteAt != 0 {
+		fail(rrErrNotFound, http.StatusNotFound, "")
+		return
+	}
+	ch, appErr := p.API.GetChannel(card.ChannelId)
+	if appErr != nil || ch == nil {
+		fail(rrErrNotFound, http.StatusNotFound, "")
+		return
+	}
+	if !p.activeCelebrationMember(ch.TeamId, userID) {
+		fail(rrErrCelebrationsCannotCheer, http.StatusForbidden, "")
+		return
+	}
+	if celebrated, _ := card.GetProp("rr_celebration_user_id").(string); celebrated == userID {
+		fail(rrErrCelebrationsOwnCard, http.StatusBadRequest, "")
+		return
+	}
+	message := strings.TrimSpace(req.Message)
+	if message == "" || utf8.RuneCountInString(message) > maxCheerMessage {
+		fail(rrErrCelebrationsMessage, http.StatusBadRequest, "message")
+		return
+	}
+	if !p.canCheerIn(ch, userID) {
+		fail(rrErrCelebrationsCannotPost, http.StatusForbidden, "")
+		return
+	}
+	reply, appErr := p.API.CreatePost(&model.Post{UserId: userID, ChannelId: ch.Id, RootId: card.Id, Message: message})
+	if appErr != nil {
+		p.mm.Log.Error("Failed to post a cheer", "post_id", card.Id, "user_id", userID, "error", appErr.Error())
+		fail(rrErrInternal, http.StatusInternalServerError, "")
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, map[string]string{"post_id": reply.Id})
+}
+
+// canCheerIn reports whether userID may reply in the card's channel, adding them to it when it
+// is public and they are not a member yet.
+func (p *Plugin) canCheerIn(ch *model.Channel, userID string) bool {
+	if ch.DeleteAt != 0 {
+		return false
+	}
+	if p.isChannelMember(ch.Id, userID) {
+		return p.API.HasPermissionToChannel(userID, ch.Id, model.PermissionCreatePost)
+	}
+	if ch.Type != model.ChannelTypeOpen {
+		return false
+	}
+	if _, appErr := p.API.AddChannelMember(ch.Id, userID); appErr != nil {
+		p.mm.Log.Warn("Failed to add a member to the channel of a celebration card",
+			"channel_id", ch.Id, "user_id", userID, "error", appErr.Error())
+		return false
+	}
+	return true
 }
