@@ -1,0 +1,104 @@
+package sqlstore
+
+import (
+	"database/sql"
+
+	"github.com/jmoiron/sqlx"
+	"github.com/pkg/errors"
+)
+
+// CelebrationProfile is a team member's birthday and hire date (specs/016-celebrations/data-model.md).
+// BirthMonth and BirthDay are both set or both nil. HireDate is YYYY-MM-DD.
+type CelebrationProfile struct {
+	TeamID     string  `db:"team_id"`
+	UserID     string  `db:"user_id"`
+	BirthMonth *int    `db:"birth_month"`
+	BirthDay   *int    `db:"birth_day"`
+	HireDate   *string `db:"hire_date"`
+	UpdatedBy  string  `db:"updated_by"`
+	UpdatedAt  int64   `db:"updated_at"`
+}
+
+const celebrationProfileColumns = `team_id, user_id, birth_month, birth_day,
+	to_char(hire_date, 'YYYY-MM-DD') AS hire_date, updated_by, updated_at`
+
+// CelebrationProfiles lists the team's profiles by user ID, including people who left the team.
+func (s *SQLStore) CelebrationProfiles(teamID string) ([]CelebrationProfile, error) {
+	profiles := []CelebrationProfile{}
+	err := s.db.Select(&profiles,
+		`SELECT `+celebrationProfileColumns+` FROM rr_celebration_profiles WHERE team_id = $1 ORDER BY user_id`, teamID)
+	return profiles, errors.Wrap(err, "failed to list celebration profiles")
+}
+
+// CelebrationProfile returns one person's profile in the team, or nil when there is none.
+func (s *SQLStore) CelebrationProfile(teamID, userID string) (*CelebrationProfile, error) {
+	var p CelebrationProfile
+	err := s.db.Get(&p,
+		`SELECT `+celebrationProfileColumns+` FROM rr_celebration_profiles WHERE team_id = $1 AND user_id = $2`, teamID, userID)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get a celebration profile")
+	}
+	return &p, nil
+}
+
+// SaveCelebrationProfile stores the profile, replacing the person's saved one. A profile with no
+// birthday and no hire date deletes the row.
+func (s *SQLStore) SaveCelebrationProfile(p CelebrationProfile) error {
+	return saveCelebrationProfile(s.db, p)
+}
+
+func saveCelebrationProfile(db sqlx.Execer, p CelebrationProfile) error {
+	if p.BirthMonth == nil && p.BirthDay == nil && p.HireDate == nil {
+		_, err := db.Exec(`DELETE FROM rr_celebration_profiles WHERE team_id = $1 AND user_id = $2`, p.TeamID, p.UserID)
+		return errors.Wrap(err, "failed to delete a celebration profile")
+	}
+	_, err := db.Exec(
+		`INSERT INTO rr_celebration_profiles (team_id, user_id, birth_month, birth_day, hire_date, updated_by, updated_at)
+		 VALUES ($1, $2, $3, $4, $5::date, $6, $7)
+		 ON CONFLICT (team_id, user_id) DO UPDATE SET
+		     birth_month = EXCLUDED.birth_month,
+		     birth_day = EXCLUDED.birth_day,
+		     hire_date = EXCLUDED.hire_date,
+		     updated_by = EXCLUDED.updated_by,
+		     updated_at = EXCLUDED.updated_at`,
+		p.TeamID, p.UserID, p.BirthMonth, p.BirthDay, p.HireDate, p.UpdatedBy, p.UpdatedAt)
+	return errors.Wrap(err, "failed to save a celebration profile")
+}
+
+// DeleteCelebrationProfile deletes one person's profile in the team, if there is one.
+func (s *SQLStore) DeleteCelebrationProfile(teamID, userID string) error {
+	_, err := s.db.Exec(`DELETE FROM rr_celebration_profiles WHERE team_id = $1 AND user_id = $2`, teamID, userID)
+	return errors.Wrap(err, "failed to delete a celebration profile")
+}
+
+// CelebrationPerson is a team member who can be celebrated, with their own celebration settings.
+type CelebrationPerson struct {
+	UserID   string `db:"user_id"`
+	Username string `db:"username"`
+	// BirthdayOn is true only when the person turned birthday cards on.
+	BirthdayOn bool `db:"birthday_on"`
+	// AnniversaryOn is true unless the person turned anniversary cards off.
+	AnniversaryOn bool `db:"anniversary_on"`
+}
+
+// CelebrationPeople lists the team's active members who are not guests, bots or deactivated users,
+// ordered by username, with their settings in the preference category. It only reads the host tables.
+func (s *SQLStore) CelebrationPeople(teamID, preferenceCategory string) ([]CelebrationPerson, error) {
+	people := []CelebrationPerson{}
+	err := s.db.Select(&people,
+		`SELECT tm.userid AS user_id, u.username,
+		        COALESCE(pb.value = 'on', false) AS birthday_on,
+		        COALESCE(pa.value <> 'off', true) AS anniversary_on
+		 FROM teammembers tm
+		 JOIN users u ON u.id = tm.userid
+		 LEFT JOIN preferences pb ON pb.userid = tm.userid AND pb.category = $2 AND pb.name = 'celebrate_birthday'
+		 LEFT JOIN preferences pa ON pa.userid = tm.userid AND pa.category = $2 AND pa.name = 'celebrate_anniversary'
+		 WHERE tm.teamid = $1 AND tm.deleteat = 0 AND u.deleteat = 0
+		   AND NOT COALESCE(tm.schemeguest, false)
+		   AND NOT EXISTS (SELECT 1 FROM bots b WHERE b.userid = tm.userid)
+		 ORDER BY u.username, tm.userid`, teamID, preferenceCategory)
+	return people, errors.Wrap(err, "failed to list the team's members for celebrations")
+}

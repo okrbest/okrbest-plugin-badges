@@ -1,0 +1,42 @@
+# Verification: 생일·입사기념일 축하
+
+DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스트 DB 환경 변수는 명령줄로만 준다.
+
+## 분류와 실행 방식
+
+- 분류: 전체 결합 흐름(새 기능, 새 표·API·화면, 설정 계약 확장)
+- 단계: brainstorming → specify → plan → tasks → analyze(상위 4건 반영) → implement. clarify는 설계 단계에서 질문을 마쳐 건너뛰었다
+- 격리: `.worktrees/016-celebrations`(브랜치 `016-celebrations`). `.specify/feature.json`은 `specs/016-celebrations`
+- 실행: executing-plans(순차, 이 세션이 직접 실행), test-driven-development. 태스크별 서브에이전트는 쓰지 않는다. 최종 리뷰는 독립 서브에이전트로 받는다
+- 테스트 DB: 컨테이너 `badges-test-pg-016`(PostgreSQL 15)
+- UI 스킬: `check-ui-skills.mjs`에서 Cursor용 세 스킬 `missing` 3. 사용자가 설치하지 않기로 해(2026-12-07) 프로젝트 사본(`.claude/skills`)을 쓴다
+
+## T001 기준선(구현 전, 커밋 `508aae8`)
+
+| 검사 | 결과 |
+|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 종료 0 |
+| `make check-style` | 0 issues, 종료 0 |
+| `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | Go ok(server, i18n, sqlstore), jest 27 suites / 228 tests, 종료 0 |
+| `make dist` | 종료 0 |
+| `cd webapp && npx jest src/styles` | 26 tests, 종료 0 |
+
+- 웹앱 의존성은 Makefile 규칙(`npm install --ignore-scripts --legacy-peer-deps`)으로 설치했다.
+- 처음 잰 기준선은 T002 테스트 파일을 쓰는 동안 같은 worktree에서 돌아 그 파일의 컴파일 오류(`check-style`·`make test` 실패)가 섞였다. 버리고 `508aae8`의 별도 detached worktree에서 다시 쟀다(위 표). 이후 기준선·게이트는 편집과 겹치지 않게 돌린다.
+
+## 태스크 기록
+
+### T002 마이그레이션과 팀 설정 열
+
+- RED: `CelebrationsEnabled`·`AnniversaryYears`·`AnniversaryYearsDefault` 없음(컴파일 실패)
+- GREEN: `000009_celebrations`(표 셋, 팀 설정 열 둘, CHECK), 읽기·저장 SQL. 새 테스트 `TestCelebrationSettings*`, `TestCelebrationsMigrationRoundTrip` 통과
+- 014 테스트 두 곳(`TestWeeklySettingsDefaults`·`TestWeeklySettingsSaveAndKeep`, `TestPutSettingsSavesWeeklySettings`)의 `WeeklySettings` 리터럴이 새 필드를 몰라 실패했다. 기본값이 바뀐 것이고 저장된 값 유지 규칙은 그대로이므로 기대값에 새 필드의 기본값을 더했다. 운영 코드는 `DefaultWeeklySettings()`로만 구조체를 만든다
+- `go test ./server/sqlstore`(DB) ok, `go test -run 'Weekly|Settings' ./server` ok
+
+### T003·T004 축하 정보 저장소와 축하 대상 사람
+
+- RED: `CelebrationProfile`·`CelebrationPeople` 없음(컴파일 실패)
+- GREEN: `server/sqlstore/celebration_store.go`, `server/celebration_store.go`(인터페이스·어댑터, `RecognitionStore`에 포함)
+- `hire_date`는 `to_char(..., 'YYYY-MM-DD')`로 읽고 `$n::date`로 쓴다
+- 본인 설정 범주(`pp_<plugin ID>`)는 저장소가 manifest를 모르므로 인자로 받는다. 조회는 `preferences` LEFT JOIN 두 번으로 한 쿼리에 끝낸다(data-model의 "한 번에 SELECT"와 같은 효과)
+- 테스트: 저장·읽기 왕복, 생일만·입사일만, 둘 다 비우면 행 삭제, 다른 팀 분리, CHECK(월·일 짝, 13월, 32일, 1899-12-31), 멤버 규칙, 설정 없음·on·off·다른 범주
