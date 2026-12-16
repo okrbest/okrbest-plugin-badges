@@ -253,3 +253,14 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 변이 확인 8개: 연차를 변경으로 치지 않음, PUT에서 뺌, 예전 서버에도 보냄, 구성원 줄 빠짐, 라디오가 값을 바꾸지 않음, 구성원 연차 문구 틀림, 도움말 연결 빠짐, 라디오 표시 안 함 → 모두 테스트 실패(처음에 컴파일되지 않은 2개는 컴파일되는 형태로 다시 돌림)
 - `npx jest` 324개 통과(35개 묶음, 스타일 규칙 포함), `npx tsc --noEmit` 0, `npx eslint src` 오류 0(경고 14개는 원본 소유 파일의 기존 경고)
 - 실제 설정 탭 모습·저장은 T029 브라우저 확인에서 본다(아직 하지 않음)
+
+### T024 기존 동작 확인
+
+- 성격: 기존 동작을 고정하는 테스트라 처음부터 통과한다. 대신 각 테스트가 변화를 잡는지 변형으로 확인했다. 모자란 곳은 없어 제품 코드는 바꾸지 않았다
+- 구조 확인: `server/recognition_send*.go`·`recognition_card*.go`·`recognition_panel*.go`·`weekly_*.go`·`leader_nudge.go`·`notification_gate.go`에는 축하 코드 참조가 없다(`grep -i celebrat`). 칭찬 수·감사 타임·주간 요약·리더 독려는 `rr_recognitions` 계열 표와 호스트 멤버 표만 읽고, 축하는 `rr_celebration_*` 표와 일반 게시물을 쓴다. 칭찬 보내기는 예약 일과 다른 실행 경로(HTTP·대화창)라 축하 일 실패가 닿지 않는다
+- `server/sqlstore/celebration_isolation_test.go` `TestCelebrationsLeaveRecognitionCountsAlone`(시험 DB): 칭찬 하나로 감사 타임 통계, 주간 요약 대상·내용, 리더 독려 대상, 받은 칭찬·전체 목록을 잰 뒤 두 사람의 생일·입사일, 게시된 축하 카드 기록 둘, 실패한 기록 하나를 더해도 모두 같다. 변형 확인: 칭찬 하나를 더하면 실패
+- `server/celebration_job_test.go` `TestCelebrationFailureLeavesTheOtherJobsAlone`: 등록된 일 목록 그대로, 축하 읽기가 실패하는 동안 금요일 감사 타임 게시와 월요일 주간 요약 DM이 나가고 축하 일은 끝나지 않은 채 남는다. 회복 뒤 다음 사이클에 카드가 올라가고 요약은 두 번 가지 않는다. 변이 확인: 실행기의 복구를 없애고 실패 시 panic → 테스트 실패
+- 축하 카드 댓글: 축하하기는 카드에 일반 댓글(`RootId`)을 달 뿐이고 칭찬 표에 쓰지 않는다(T018). 위 DB 테스트의 측정값은 게시물 표를 읽지 않는다
+- 새 필드 없는 설정 저장: 서버는 T022 `TestPutSettingsCelebrationsKeepsTheOtherSettings`(US5-4), 웹앱은 기존 "an older server ..." 테스트들의 저장 본문 정확 비교가 그대로 통과
+- 기존 알림 설정 섹션: T021 `register.test.ts`의 "기존 알림 섹션 그대로" 테스트
+- `go vet ./...` 0, `go test -count=1 ./...`(시험 DB) ok, `golangci-lint` 0 issues

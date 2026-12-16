@@ -595,3 +595,33 @@ func TestCelebrationStalePendingIsReportedOnce(t *testing.T) {
 	env.cel.mu.Unlock()
 	require.Equal(t, env.seoulAt(12, 17, 11, 0).Add(-400*24*time.Hour).UnixMilli(), last, "records older than 400 days are deleted")
 }
+
+// A failing celebration job leaves the weekly thanks time and the personal weekly summary alone, and
+// posts once it recovers (016 FR-019, SC-008).
+func TestCelebrationFailureLeavesTheOtherJobsAlone(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "minji", "12-14", "", true, true)
+	env.setSummary(sdJunho, &sqlstore.WeeklySummary{Count: 1, TopValues: []string{},
+		Recent: []sqlstore.WeeklySummaryItem{{SenderID: sdSora, Message: "m"}}})
+	env.cel.mu.Lock()
+	env.cel.peopleErr = errors.New("database is down")
+	env.cel.mu.Unlock()
+
+	env.celebrationCycle(12, 11, 15, 0)
+	require.Len(t, env.posts(), 1, "the Friday thanks time opens")
+	require.Empty(t, env.cards())
+	env.celebrationCycle(12, 14, 9, 0)
+	require.Len(t, env.dmsTo(sdJunho), 1, "the Monday summary goes out")
+	require.Empty(t, env.cards())
+	done, err := env.p.store.NotificationRunFinished("celebrations", rrTeam, "2026-12-14")
+	require.NoError(t, err)
+	require.False(t, done, "the failed day is tried again")
+
+	env.cel.mu.Lock()
+	env.cel.peopleErr = nil
+	env.cel.mu.Unlock()
+	env.celebrationCycle(12, 14, 9, 5)
+	require.Equal(t, 1, env.cardsFor("minji"), "the next cycle posts")
+	require.Len(t, env.dmsTo(sdJunho), 1, "the summary is not sent twice")
+	require.Len(t, env.posts(), 2, "the thanks time post and the card")
+}
