@@ -10,6 +10,10 @@ type CelebrationStore interface {
 	CelebrationProfile(teamID, userID string) (*sqlstore.CelebrationProfile, error)
 	SaveCelebrationProfile(p sqlstore.CelebrationProfile) error
 	DeleteCelebrationProfile(teamID, userID string) error
+	// SaveCelebrationProfiles saves an import in one transaction.
+	SaveCelebrationProfiles(profiles []sqlstore.CelebrationProfile) error
+	// CelebrationCSVUsers finds the people an import names, by lowercase username and email.
+	CelebrationCSVUsers(teamID string, usernames, emails []string) ([]sqlstore.CelebrationCSVUser, error)
 	// CelebrationManagerIDs lists the team's HR managers, who may have left (research R6).
 	CelebrationManagerIDs(teamID string) ([]string, error)
 	// CelebrationPeople lists the team's members who can be celebrated, with their own settings.
@@ -65,4 +69,12 @@ func (s *sqlStoreAdapter) DeleteCelebrationPostsBefore(cutoff int64) error {
 
 func (s *sqlStoreAdapter) CelebrationManagerIDs(teamID string) ([]string, error) {
 	return s.sql.CelebrationManagerIDs(teamID)
+}
+
+func (s *sqlStoreAdapter) SaveCelebrationProfiles(profiles []sqlstore.CelebrationProfile) error {
+	return s.sql.SaveCelebrationProfiles(profiles)
+}
+
+func (s *sqlStoreAdapter) CelebrationCSVUsers(teamID string, usernames, emails []string) ([]sqlstore.CelebrationCSVUser, error) {
+	return s.sql.CelebrationCSVUsers(teamID, usernames, emails)
 }

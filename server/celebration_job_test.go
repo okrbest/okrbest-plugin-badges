@@ -17,12 +17,17 @@ import (
 
 // memCelebrationStore keeps celebration data in memory with the semantics of the SQL store.
 type memCelebrationStore struct {
-	mu        sync.Mutex
-	people    map[string][]sqlstore.CelebrationPerson
-	profiles  map[string][]sqlstore.CelebrationProfile
-	posts     map[sqlstore.CelebrationPostKey]memCelebrationPost
-	peopleErr error
-	pruned    []int64
+	mu     sync.Mutex
+	people map[string][]sqlstore.CelebrationPerson
+	// csvUsers are the people an import can name, in every team.
+	csvUsers []sqlstore.CelebrationCSVUser
+	// saveBatches counts SaveCelebrationProfiles calls; failBatch makes the next one fail.
+	saveBatches int
+	failBatch   bool
+	profiles    map[string][]sqlstore.CelebrationProfile
+	posts       map[sqlstore.CelebrationPostKey]memCelebrationPost
+	peopleErr   error
+	pruned      []int64
 }
 
 type memCelebrationPost struct {
@@ -72,6 +77,39 @@ func (m *memCelebrationStore) SaveCelebrationProfile(p sqlstore.CelebrationProfi
 	}
 	m.profiles[p.TeamID] = kept
 	return nil
+}
+
+func (m *memCelebrationStore) SaveCelebrationProfiles(profiles []sqlstore.CelebrationProfile) error {
+	m.mu.Lock()
+	m.saveBatches++
+	fail := m.failBatch
+	m.failBatch = false
+	m.mu.Unlock()
+	if fail {
+		return errors.New("batch failed")
+	}
+	for _, p := range profiles {
+		if err := m.SaveCelebrationProfile(p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (m *memCelebrationStore) CelebrationCSVUsers(teamID string, usernames, emails []string) ([]sqlstore.CelebrationCSVUser, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	want := map[string]bool{}
+	for _, v := range append(append([]string{}, usernames...), emails...) {
+		want[v] = true
+	}
+	out := []sqlstore.CelebrationCSVUser{}
+	for _, u := range m.csvUsers {
+		if want[u.Username] || want[u.Email] {
+			out = append(out, u)
+		}
+	}
+	return out, nil
 }
 
 func (m *memCelebrationStore) DeleteCelebrationProfile(teamID, userID string) error {
