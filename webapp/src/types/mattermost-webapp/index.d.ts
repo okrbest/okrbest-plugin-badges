@@ -38,6 +38,11 @@ export type PluginUserSettings = {
             default: string;
             options: Array<{value: string; text: string; helpText?: string}>;
         }>;
+    } | {
+
+        // A section the plugin draws itself; the host draws no title for it.
+        title: string;
+        component: React.ComponentType;
     }>;
 }
 

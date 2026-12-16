@@ -284,5 +284,17 @@
     "rr.celebrate.cheer.error.own_card": "This is your card. Say thanks in a reply.",
     "rr.celebrate.cheer.error.message": "Write a note of 1 to 200 characters.",
     "rr.celebrate.cheer.error.not_found": "Can't find this celebration card.",
-    "rr.celebrate.cheer.error.failed": "Couldn't send the note. Try again."
+    "rr.celebrate.cheer.error.failed": "Couldn't send the note. Try again.",
+    "rr.notify.celebrate.birthday.title": "My birthday card",
+    "rr.notify.celebrate.birthday.help": "Celebrate my birthday in the recognition channel. HR enters the date.",
+    "rr.notify.celebrate.anniversary.title": "My work anniversary card",
+    "rr.notify.celebrate.anniversary.help": "Celebrate my work anniversary in the recognition channel.",
+    "rr.notify.celebrate.dates.title": "Dates on file",
+    "rr.notify.celebrate.dates.birthday": "Birthday: {date}",
+    "rr.notify.celebrate.dates.hire_date": "Hire date: {date}",
+    "rr.notify.celebrate.dates.missing": "not entered",
+    "rr.notify.celebrate.dates.none": "Nothing on file yet.",
+    "rr.notify.celebrate.dates.ask": "If something is wrong, tell your HR manager.",
+    "rr.notify.celebrate.dates.loading": "Loading…",
+    "rr.notify.celebrate.dates.error": "Can't load this right now."
 }

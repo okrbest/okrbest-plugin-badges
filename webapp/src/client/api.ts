@@ -102,6 +102,11 @@ export default class Client {
         return this.doJSON('post', `${this.url}/celebrations/import?team_id=${encodeURIComponent(teamID)}`, {csv, apply});
     }
 
+    // getMyCelebrations answers the current user's own dates in the team.
+    getMyCelebrations(teamID: string): Promise<CelebrationDates> {
+        return this.doJSON('get', `${this.url}/celebrations/me?team_id=${encodeURIComponent(teamID)}`);
+    }
+
     // cheerCelebration replies to a celebration card as the current user.
     cheerCelebration(postID: string, message: string): Promise<{post_id: string}> {
         return this.doJSON('post', `${this.url}/celebrations/cheer`, {post_id: postID, message});

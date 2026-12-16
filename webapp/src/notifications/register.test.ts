@@ -1,6 +1,6 @@
 import type {PluginRegistry} from 'types/mattermost-webapp';
 
-import {NOTIFICATION_KINDS, type NotificationKind} from './kinds';
+import {CELEBRATION_CHOICES, NOTIFICATION_KINDS, type NotificationKind} from './kinds';
 import {registerNotificationSettings} from './register';
 
 const names: Record<string, string> = {
@@ -93,5 +93,46 @@ describe('notification settings registration', () => {
         const sections = registry.registerUserSettings.mock.calls[0][0].sections;
         expect(sections.map((s: {title: string}) => s.title)).toEqual(['주간 요약', 'test.kind2.title']);
         expect(sections.map((s: {settings: Array<{name: string}>}) => s.settings.map((x) => x.name))).toEqual([['notify_weekly_test'], ['notify_leader_nudge']]);
+    });
+});
+
+describe('celebration settings registration', () => {
+    const Dates = () => null;
+
+    test('adds the two card choices and the dates after the notification kinds', () => {
+        const registry = registryWithSettings();
+        registerNotificationSettings(registry, NOTIFICATION_KINDS, ({id}) => id, 'http://site/icon.png', {
+            choices: CELEBRATION_CHOICES,
+            custom: [{title: 'rr.notify.celebrate.dates.title', component: Dates}],
+        });
+
+        const sections = registry.registerUserSettings.mock.calls[0][0].sections;
+        expect(sections.map((s: {title: string}) => s.title)).toEqual([
+            'rr.notify.weekly_summary.title',
+            'rr.notify.leader_nudge.title',
+            'rr.notify.celebrate.birthday.title',
+            'rr.notify.celebrate.anniversary.title',
+            'rr.notify.celebrate.dates.title',
+        ]);
+        expect(sections[2].settings[0]).toEqual({
+            type: 'radio',
+            name: 'celebrate_birthday',
+            title: 'rr.notify.celebrate.birthday.title',
+            helpText: 'rr.notify.celebrate.birthday.help',
+            default: 'off',
+            options: [{value: 'on', text: 'rr.notify.settings.on'}, {value: 'off', text: 'rr.notify.settings.off'}],
+        });
+        expect(sections[3].settings[0]).toMatchObject({name: 'celebrate_anniversary', default: 'on', helpText: 'rr.notify.celebrate.anniversary.help'});
+        expect(sections[4]).toEqual({title: 'rr.notify.celebrate.dates.title', component: Dates});
+    });
+
+    test('keeps the notification kinds as they were', () => {
+        const registry = registryWithSettings();
+        registerNotificationSettings(registry, NOTIFICATION_KINDS, ({id}) => id, 'http://site/icon.png', {choices: CELEBRATION_CHOICES});
+        const sections = registry.registerUserSettings.mock.calls[0][0].sections;
+        expect(sections.slice(0, 2).map((s: {settings: Array<{name: string; default: string}>}) => [s.settings[0].name, s.settings[0].default])).toEqual([
+            ['notify_weekly_summary', 'on'],
+            ['notify_leader_nudge', 'on'],
+        ]);
     });
 });
