@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -348,4 +349,67 @@ func TestCelebrationMeNeedsATeamMember(t *testing.T) {
 		requireRecognitionError(t, env.mine(u, rrTeam), http.StatusForbidden, "rr.forbidden", "")
 	}
 	requireRecognitionError(t, env.do(http.MethodGet, "/celebrations/me", rrMember, nil), http.StatusBadRequest, "rr.request.invalid", "")
+}
+
+// requireNoDates checks a response body names none of the given dates or date fields (SC-004).
+func requireNoDates(t *testing.T, what, body string, dates ...string) {
+	t.Helper()
+	for _, part := range append([]string{`"birthday"`, `"hire_date"`, `"month"`, `"day"`, "birth_", "hire"}, dates...) {
+		require.NotContains(t, body, part, "%s: %s", what, body)
+	}
+}
+
+// Birthdays and hire dates leave the server only through the celebrations tab and a member's own
+// dates (016 FR-016, SC-004).
+func TestCelebrationDatesStayInTheirAPIs(t *testing.T) {
+	env := newCheerEnv(t)
+	env.allowLogs()
+	hr2Month, hr2Day, hr2Hire := 3, 14, "2019-05-02"
+	require.NoError(t, env.cel.SaveCelebrationProfile(sqlstore.CelebrationProfile{TeamID: rrTeam, UserID: rrHR2, BirthMonth: &hr2Month, BirthDay: &hr2Day, HireDate: &hr2Hire, UpdatedBy: rrHR1, UpdatedAt: 3}))
+	myMonth, myDay, myHire := 7, 21, "2018-11-30"
+	require.NoError(t, env.cel.SaveCelebrationProfile(sqlstore.CelebrationProfile{TeamID: rrTeam, UserID: rrMember, BirthMonth: &myMonth, BirthDay: &myDay, HireDate: &myHire, UpdatedBy: rrHR1, UpdatedAt: 3}))
+	dates := []string{"2019", "2018", "05-02", "11-30", "03-14", "07-21"}
+
+	for _, u := range []string{rrMember, rrAdmin, rrHR1, rrHR2} {
+		rec := env.do(http.MethodGet, "/settings?team_id="+rrTeam, u, nil)
+		require.Equal(t, http.StatusOK, rec.Code)
+		requireNoDates(t, "settings for "+u, rec.Body.String(), dates...)
+	}
+	rec := env.putSettings(map[string]any{"celebrations": map[string]any{"enabled": true, "anniversary_years": "every"}, "celebration_manager_ids": []any{rrHR1}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	requireNoDates(t, "settings saved", rec.Body.String(), dates...)
+
+	rec = env.cheer(rrMember, cheerCard, "축하해요")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	requireNoDates(t, "cheer", rec.Body.String(), dates...)
+	for _, reply := range env.replies() {
+		requireNoDates(t, "cheer reply", reply.Message+fmt.Sprint(reply.GetProps()), dates...)
+	}
+
+	// The own dates cannot be asked for someone else.
+	rec = env.do(http.MethodGet, "/celebrations/me?team_id="+rrTeam+"&user_id="+rrHR2, rrMember, nil)
+	require.Equal(t, map[string]any{"birthday": map[string]any{"month": float64(7), "day": float64(21)}, "hire_date": "2018-11-30"}, decodeJSON(t, rec))
+	require.NotContains(t, rec.Body.String(), "2019")
+
+	// A member, a manager who left and someone outside the team get no dates from the tab's requests.
+	saveBody := map[string]any{"birthday": map[string]any{"month": 1, "day": 1}, "hire_date": nil}
+	for _, u := range []string{rrMember, rrLeftMember, rrOutsider, rrGuest} {
+		for name, rec := range map[string]*httptest.ResponseRecorder{
+			"tab":    env.tab(u),
+			"save":   env.saveOne(u, rrHR2, saveBody),
+			"import": env.importCSV(u, "username,birthday\nhrtwo,01-01\n", false),
+		} {
+			require.Equal(t, http.StatusForbidden, rec.Code, "%s by %s", name, u)
+			requireNoDates(t, name+" by "+u, rec.Body.String(), dates...)
+		}
+	}
+	saved, err := env.cel.CelebrationProfile(rrTeam, rrHR2)
+	require.NoError(t, err)
+	require.Equal(t, 3, *saved.BirthMonth, "nothing was saved")
+
+	for _, line := range append(env.loggedErrors(), env.loggedWarnings()...) {
+		for _, d := range dates {
+			require.NotContains(t, line, d)
+		}
+	}
 }

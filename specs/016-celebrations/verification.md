@@ -264,3 +264,15 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 새 필드 없는 설정 저장: 서버는 T022 `TestPutSettingsCelebrationsKeepsTheOtherSettings`(US5-4), 웹앱은 기존 "an older server ..." 테스트들의 저장 본문 정확 비교가 그대로 통과
 - 기존 알림 설정 섹션: T021 `register.test.ts`의 "기존 알림 섹션 그대로" 테스트
 - `go vet ./...` 0, `go test -count=1 ./...`(시험 DB) ok, `golangci-lint` 0 issues
+
+### T033 날짜가 축하 탭 밖으로 새지 않음(SC-004)
+
+- 성격: 이미 만든 API·카드가 지키는지 확인하는 테스트라 처음부터 통과한다. 변이로 민감도를 확인했다. 제품 코드는 바꾸지 않았다
+- `server/celebration_api_test.go` `TestCelebrationDatesStayInTheirAPIs`: 두 사람(생일 꺼진 축하받는 사람, 요청하는 구성원)의 생일·입사일을 저장한 뒤
+  - 설정 GET(구성원·팀 관리자·인사 담당자·다른 사람)과 설정 PUT 응답, 축하하기 응답과 그 댓글에 날짜 필드(`birthday`·`hire_date`·`month`·`day`)도, 두 사람의 날짜 값도 없다
+  - 본인 정보 API에 `user_id`를 붙여 다른 사람을 물어도 요청한 사람 본인 값만 온다
+  - 구성원·떠난 담당자·팀 밖·게스트의 축하 탭·한 사람 저장·CSV 요청은 403이고 본문에 날짜가 없으며 아무것도 저장되지 않는다
+  - 그동안 남은 오류·경고 로그에 날짜 값이 없다
+- `server/celebration_job_test.go` `TestCelebrationCardsCarryNoOtherDates`: 12월 17일 사이클에서 생일을 켜지 않은 두 사람의 생일 카드는 없고, 올라간 카드의 props는 `from_plugin`·`rr_celebration_user_id`·`rr_celebration_kind`·`rr_celebration_date`(올해 축하일)·연차 카드의 `rr_celebration_years`뿐이며, 본문·props에 입사일·생일 원값과 다른 사람의 이름·날짜가 없다
+- 변이 확인 4개: 본인 정보가 `user_id`를 따름, 생일 꺼짐 무시, 카드에 props 하나 더, 축하 탭 권한 검사 제거 → 모두 테스트 실패
+- `go vet ./...` 0, `go test ./...`(시험 DB) ok, `golangci-lint` 0 issues

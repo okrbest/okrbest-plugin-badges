@@ -625,3 +625,37 @@ func TestCelebrationFailureLeavesTheOtherJobsAlone(t *testing.T) {
 	require.Len(t, env.dmsTo(sdJunho), 1, "the summary is not sent twice")
 	require.Len(t, env.posts(), 2, "the thanks time post and the card")
 }
+
+// A card names only its own person and kind: no hire date, no birth date, nobody else's dates, and
+// no birthday card for someone who did not turn it on (016 FR-016, SC-004).
+func TestCelebrationCardsCarryNoOtherDates(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "minji", "12-17", "2023-12-17", false, true)
+	env.addPerson(rrTeam, "junho", "12-17", "2020-03-03", true, true)
+	env.addPerson(rrTeam, "sora", "12-17", "", false, true)
+	env.addPerson(rrTeam, "hana", "05-05", "2019-06-06", true, true)
+	env.celebrationCycle(12, 17, 9, 0)
+
+	type card struct{ user, kind string }
+	var got []card
+	for _, c := range env.cards() {
+		got = append(got, card{c.GetProp("rr_celebration_user_id").(string), c.GetProp("rr_celebration_kind").(string)})
+		keys := []string{}
+		for k := range c.GetProps() {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		want := []string{"from_plugin", "rr_celebration_date", "rr_celebration_kind", "rr_celebration_user_id"}
+		if c.GetProp("rr_celebration_kind") == celebrationAnniversary {
+			want = append(want, "rr_celebration_years")
+		}
+		require.Equal(t, want, keys)
+		require.Equal(t, "2026-12-17", c.GetProp("rr_celebration_date"), "only the celebrated day of this year")
+		text := c.Message + fmt.Sprint(c.GetProps())
+		for _, d := range []string{"2023", "2020", "2019", "03-03", "06-06", "05-05", "hana", "sora"} {
+			require.NotContains(t, text, d)
+		}
+	}
+	require.ElementsMatch(t, []card{{"minjiid", celebrationAnniversary}, {"junhoid", celebrationBirthday}}, got,
+		"minji's and sora's birthdays are off; junho's anniversary is not a marked year")
+}
