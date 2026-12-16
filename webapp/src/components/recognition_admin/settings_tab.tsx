@@ -497,7 +497,7 @@ type TabProps = {
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
-function displayName(user: {username: string; nickname?: string; first_name?: string; last_name?: string}): string {
+export function displayName(user: {username: string; nickname?: string; first_name?: string; last_name?: string}): string {
     const full = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim();
     return user.nickname || full || user.username;
 }

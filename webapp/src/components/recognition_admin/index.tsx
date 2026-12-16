@@ -10,6 +10,7 @@ import type {TeamRecognitionSettings} from 'types/recognition';
 
 import AdminView from './admin_view';
 import type {AdminStatus} from './admin_view';
+import CelebrationsTab from './celebrations_tab';
 import SettingsTab from './settings_tab';
 import {adminTabs, readTab, shownTab, writeTab} from './tabs';
 import type {AdminTab} from './tabs';
@@ -91,6 +92,13 @@ const RecognitionAdminScreen = () => {
                     client={client}
                     teamID={settings.team_id}
                     canManage={settings.can_manage}
+                />
+            )}
+            celebrationsPanel={settings?.can_manage_celebrations && (
+                <CelebrationsTab
+                    key={settings.team_id}
+                    client={client}
+                    teamID={settings.team_id}
                 />
             )}
         />
