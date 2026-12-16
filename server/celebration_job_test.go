@@ -351,3 +351,209 @@ func messageHasNoDates(t *testing.T, s string) {
 		require.False(t, strings.Contains(s, part), "%q names a date", s)
 	}
 }
+
+// celebrationCycle runs the registered jobs at the given Seoul time, as the runner would.
+func (e *celebrationEnv) celebrationCycle(m time.Month, d, h, mi int) {
+	e.cycle(e.seoulAt(m, d, h, mi))
+}
+
+func (e *celebrationEnv) cardsFor(user string) int {
+	n := 0
+	for _, c := range e.cards() {
+		if c.GetProp("rr_celebration_user_id") == user+"id" {
+			n++
+		}
+	}
+	return n
+}
+
+func TestCelebrationCycleRunsOncePerDay(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "minji", "12-17", "2023-12-17", true, true)
+
+	for _, step := range []struct {
+		h, m  int
+		cards int
+	}{{8, 55, 0}, {9, 0, 2}, {9, 5, 2}, {14, 0, 2}, {23, 55, 2}} {
+		env.celebrationCycle(12, 17, step.h, step.m)
+		require.Len(t, env.cards(), step.cards, "after the cycle at %02d:%02d", step.h, step.m)
+	}
+	require.Empty(t, env.dmsTo(chOther), "the team without a recognition channel posts nothing")
+}
+
+func TestCelebrationOverlappingCyclesPostOnce(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "minji", "12-17", "", true, true)
+	env.addPerson(rrTeam, "junho", "12-17", "", true, true)
+	at := env.seoulAt(12, 17, 9, 0)
+	env.setClock(at)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = env.p.postCelebrations(rrTeam, "2026-12-17")
+		}()
+	}
+	wg.Wait()
+	require.Equal(t, 1, env.cardsFor("minji"))
+	require.Equal(t, 1, env.cardsFor("junho"))
+}
+
+func TestCelebrationWeekendCardsAreNotPostedAgain(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "sat", "12-19", "", true, true)
+	env.celebrationCycle(12, 18, 9, 0)
+	require.Equal(t, 1, env.cardsFor("sat"), "posted early on Friday")
+	env.celebrationCycle(12, 19, 9, 0)
+	env.celebrationCycle(12, 20, 9, 0)
+	require.Equal(t, 1, env.cardsFor("sat"), "not again at the weekend")
+}
+
+func TestCelebrationNotPostedAgainAfterADateChange(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "minji", "12-17", "", true, true)
+	env.celebrationCycle(12, 17, 9, 0)
+	require.Equal(t, 1, env.cardsFor("minji"))
+
+	m, d := 12, 22
+	require.NoError(t, env.cel.SaveCelebrationProfile(sqlstore.CelebrationProfile{
+		TeamID: rrTeam, UserID: "minjiid", BirthMonth: &m, BirthDay: &d, UpdatedBy: "hr", UpdatedAt: 2,
+	}))
+	env.celebrationCycle(12, 22, 9, 0)
+	require.Equal(t, 1, env.cardsFor("minji"), "one birthday card a year, even after the date is changed (US1-9)")
+}
+
+func TestCelebrationFailedCardIsRetriedAlone(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "minji", "12-17", "2023-12-17", true, true)
+	env.addPerson(rrTeam, "junho", "12-17", "", true, true)
+	failing := true
+	env.mu.Lock()
+	env.failPost = func(post *model.Post) bool {
+		return failing && post.GetProp("rr_celebration_user_id") == "minjiid"
+	}
+	env.mu.Unlock()
+	env.setClock(env.seoulAt(12, 17, 9, 0))
+
+	err := env.p.postCelebrations(rrTeam, "2026-12-17")
+	require.EqualError(t, err, "2 of 3 celebration cards failed (first: minjiid, minjiid)")
+	messageHasNoDates(t, err.Error())
+	require.Equal(t, 1, env.cardsFor("junho"), "one failed card does not hold back the others")
+	require.Equal(t, 0, env.cardsFor("minji"))
+	require.Empty(t, env.cel.status(rrTeam, "minjiid", "birthday", 2026), "the failed claim is released")
+
+	env.mu.Lock()
+	failing = false
+	env.mu.Unlock()
+	env.celebrationCycle(12, 17, 9, 5)
+	require.Equal(t, 2, env.cardsFor("minji"), "the next cycle posts the failed cards")
+	require.Equal(t, 1, env.cardsFor("junho"), "and only them")
+	for _, line := range append(env.loggedErrors(), env.loggedWarnings()...) {
+		messageHasNoDates(t, line)
+	}
+}
+
+func TestCelebrationFailureErrorNamesFiveAtMost(t *testing.T) {
+	env := newCelebrationEnv(t)
+	for _, u := range []string{"a", "b", "c", "d", "e", "f"} {
+		env.addPerson(rrTeam, u, "12-17", "", true, true)
+	}
+	env.mu.Lock()
+	env.failPost = func(*model.Post) bool { return true }
+	env.mu.Unlock()
+	env.setClock(env.seoulAt(12, 17, 9, 0))
+	require.EqualError(t, env.p.postCelebrations(rrTeam, "2026-12-17"), "6 of 6 celebration cards failed (first: aid, bid, cid, did, eid)")
+}
+
+func TestCelebrationDayIsNotPostedLate(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "thu", "12-17", "", true, true)
+	env.addPerson(rrTeam, "fri", "12-18", "", true, true)
+	// The server was down all Thursday.
+	env.celebrationCycle(12, 18, 0, 5)
+	env.celebrationCycle(12, 18, 9, 0)
+	require.Equal(t, 0, env.cardsFor("thu"), "a missed day is not posted the next day")
+	require.Equal(t, 1, env.cardsFor("fri"))
+}
+
+func TestCelebrationChannelSetLateInTheDay(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "wed", "12-16", "", true, true)
+	env.addPerson(rrTeam, "thu", "12-17", "", true, true)
+	env.mem.mu.Lock()
+	s := env.mem.settings[rrTeam]
+	s.RecognitionChannelID = nil
+	env.mem.settings[rrTeam] = s
+	env.mem.mu.Unlock()
+
+	env.celebrationCycle(12, 16, 9, 0)
+	env.setThanksTeam(chPublic, sqlstore.DefaultWeeklySettings())
+	env.celebrationCycle(12, 16, 10, 0)
+	require.Equal(t, 0, env.cardsFor("wed"), "a channel set later in the day does not bring that day back (US1-10)")
+	env.celebrationCycle(12, 17, 9, 0)
+	require.Equal(t, 1, env.cardsFor("thu"), "cards start on the next day")
+}
+
+func TestCelebrationTurnedOnAgainTheSameDay(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "minji", "12-17", "", true, true)
+	env.setWeekly(func(w *sqlstore.WeeklySettings) { w.CelebrationsEnabled = false })
+	env.celebrationCycle(12, 17, 9, 0)
+	require.Empty(t, env.cards(), "a team with celebrations off posts nothing")
+
+	env.setWeekly(func(w *sqlstore.WeeklySettings) {})
+	env.celebrationCycle(12, 17, 15, 0)
+	require.Equal(t, 1, env.cardsFor("minji"), "turned on again the same day, the next cycle posts (US5-3)")
+}
+
+func TestCelebrationAnniversaryYearsFollowTheTeam(t *testing.T) {
+	env := newCelebrationEnv(t)
+	env.addPerson(rrTeam, "two", "", "2024-12-17", false, true)
+	env.celebrationCycle(12, 17, 9, 0)
+	require.Equal(t, 0, env.cardsFor("two"), "2 years are not marked by default")
+
+	env2 := newCelebrationEnv(t)
+	env2.addPerson(rrTeam, "two", "", "2024-12-17", false, true)
+	env2.setWeekly(func(w *sqlstore.WeeklySettings) { w.AnniversaryYears = sqlstore.AnniversaryYearsEvery })
+	env2.celebrationCycle(12, 17, 9, 0)
+	require.Equal(t, 1, env2.cardsFor("two"), "every year")
+}
+
+func TestCelebrationStalePendingIsReportedOnce(t *testing.T) {
+	env := newCelebrationEnv(t)
+	claimedAt := env.seoulAt(12, 17, 9, 2)
+	key := sqlstore.CelebrationPostKey{TeamID: rrTeam, UserID: "minjiid", Kind: "birthday", Year: 2026}
+	ok, err := env.cel.ClaimCelebrationPost(key, "2026-12-17", claimedAt.UnixMilli())
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	stale := func() int {
+		n := 0
+		for _, w := range env.loggedWarnings() {
+			if strings.Contains(w, "may not have been posted") {
+				n++
+			}
+		}
+		return n
+	}
+	for _, mi := range []int{5, 30, 55, 60} {
+		env.celebrationCycle(12, 17, 9, mi)
+	}
+	require.Equal(t, 0, stale(), "not before an hour")
+	env.celebrationCycle(12, 17, 10, 5)
+	require.Equal(t, 1, stale())
+	env.celebrationCycle(12, 17, 10, 10)
+	env.celebrationCycle(12, 17, 11, 0)
+	require.Equal(t, 1, stale(), "reported once")
+	require.Equal(t, "pending", env.cel.status(rrTeam, "minjiid", "birthday", 2026), "not posted again")
+	for _, w := range env.loggedWarnings() {
+		messageHasNoDates(t, w)
+	}
+
+	env.cel.mu.Lock()
+	last := env.cel.pruned[len(env.cel.pruned)-1]
+	env.cel.mu.Unlock()
+	require.Equal(t, env.seoulAt(12, 17, 11, 0).Add(-400*24*time.Hour).UnixMilli(), last, "records older than 400 days are deleted")
+}
