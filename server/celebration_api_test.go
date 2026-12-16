@@ -311,3 +311,41 @@ func TestImportNeedsAnAdminOrManager(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, profiles)
 }
+
+func (e *celebrationEnv) mine(userID, teamID string) *httptest.ResponseRecorder {
+	return e.do(http.MethodGet, "/celebrations/me?team_id="+teamID, userID, nil)
+}
+
+func TestCelebrationMeReturnsOnlyTheOwnDates(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	month, day, hire := 3, 14, "2023-05-02"
+	require.NoError(t, env.cel.SaveCelebrationProfile(sqlstore.CelebrationProfile{TeamID: rrTeam, UserID: rrMember, BirthMonth: &month, BirthDay: &day, HireDate: &hire, UpdatedBy: rrHR1, UpdatedAt: 3}))
+	other := "2010-01-01"
+	require.NoError(t, env.cel.SaveCelebrationProfile(sqlstore.CelebrationProfile{TeamID: rrTeam, UserID: rrHR2, HireDate: &other, UpdatedBy: rrHR1, UpdatedAt: 3}))
+
+	rec := env.mine(rrMember, rrTeam)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, map[string]any{"birthday": map[string]any{"month": float64(3), "day": float64(14)}, "hire_date": "2023-05-02"}, decodeJSON(t, rec),
+		"only the two dates, without who changed them")
+	require.Equal(t, map[string]any{"birthday": nil, "hire_date": "2010-01-01"}, decodeJSON(t, env.mine(rrHR2, rrTeam)))
+}
+
+func TestCelebrationMeIsEmptyWithoutDates(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	require.Equal(t, map[string]any{"birthday": nil, "hire_date": nil}, decodeJSON(t, env.mine(rrAdmin, rrTeam)))
+}
+
+func TestCelebrationMeKeepsTeamsApart(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	hire := "2020-02-02"
+	require.NoError(t, env.cel.SaveCelebrationProfile(sqlstore.CelebrationProfile{TeamID: rrOtherTeamID, UserID: rrMember, HireDate: &hire, UpdatedBy: "hr", UpdatedAt: 1}))
+	require.Equal(t, map[string]any{"birthday": nil, "hire_date": nil}, decodeJSON(t, env.mine(rrMember, rrTeam)))
+}
+
+func TestCelebrationMeNeedsATeamMember(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	for _, u := range []string{rrOutsider, rrLeftMember} {
+		requireRecognitionError(t, env.mine(u, rrTeam), http.StatusForbidden, "rr.forbidden", "")
+	}
+	requireRecognitionError(t, env.do(http.MethodGet, "/celebrations/me", rrMember, nil), http.StatusBadRequest, "rr.request.invalid", "")
+}

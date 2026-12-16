@@ -210,3 +210,11 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 변이 확인 8개: 게스트에게 단추, 본인 판별 제거, 빈 메시지 허용, 공백 그대로 보냄, 성공해도 닫지 않음, 오류 문구 대응 제거, 보내는 중 단추 허용, 게스트 판별 → 모두 테스트 실패
 - `npx jest` 308개 통과(34개 묶음, 스타일 규칙 포함), `npx tsc --noEmit` 0, `npx eslint src` 오류 0
 - 브라우저 확인(채널의 카드에서 모달·댓글·수 증가)은 T029에서 한다(아직 하지 않음)
+
+### T020 본인 정보 API
+
+- RED: `server/celebration_api_test.go`에 더한 4개 테스트가 경로 없음으로 실패
+- GREEN: `server/celebration_api.go`에 `GET /celebrations/me?team_id=`. `team_id` 없음 400 `rr.request.invalid`, 팀 멤버(`recognitionAccessFor`)가 아니면 403 `rr.forbidden`, 그 팀의 요청한 사람 본인 줄만 읽어 `{"birthday", "hire_date"}`만 돌려준다(누가 언제 바꿨는지는 빼고, 없으면 둘 다 `null`). 요청에 다른 사람 ID를 넣을 길이 없다(SC-004)
+- 테스트 4개: 본인 값만·바꾼 사람 정보 없음·다른 사람은 자기 값, 정보 없으면 null, 다른 팀 값이 섞이지 않음, 팀 밖·떠난 사람 403과 `team_id` 없음 400
+- 변이 확인: 권한 검사 제거, 바꾼 사람 정보까지 돌려줌 → 테스트 실패. 팀을 바꿔 읽는 변이는 컴파일되는 형태를 만들지 못해 실행하지 않음(팀 구분은 저장소 조회의 `team_id` 조건이고 저장소 테스트가 다룬다)
+- `go vet ./...` 0, `go test ./...`(시험 DB) ok, `golangci-lint` 0 issues
