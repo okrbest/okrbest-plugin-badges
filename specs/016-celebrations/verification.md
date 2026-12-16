@@ -231,3 +231,12 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 변이 확인 6개: 생일 기본 켜짐, 날짜 섹션 빠짐, 섹션 기본값 무시, 한쪽만 있을 때 없음 처리, 팀 없음 검사 제거, 실패 처리 제거 → 모두 테스트 실패
 - `npx jest` 315개 통과(35개 묶음), `npx tsc --noEmit` 0, `npx eslint src` 오류 0(import 순서 1건 고침)
 - 호스트 설정 창에서의 실제 모습·저장은 T029 브라우저 확인에서 본다(아직 하지 않음)
+
+### T022 설정 API의 축하 설정
+
+- RED: `server/recognition_api_test.go`에 더한 4개 테스트가 `celebrations` 필드 없음(GET에 없음, 잘못 보내도 200)으로 실패
+- GREEN: `server/recognition_api.go`의 응답에 `celebrations{enabled, anniversary_years}`, 요청에 `celebrations`(nil이면 유지). 보내면 두 필드가 다 있어야 하고 `anniversary_years`는 `default`·`every`만, 어기면 400 `rr.request.invalid`(field `celebrations`). 저장은 기존 주간 설정 묶음(`WeeklySettings.CelebrationsEnabled`·`AnniversaryYears`)과 같은 경로라 팀 관리자만 바꾼다
+- 테스트 4개: 기본 `{true, "default"}`와 끄고 `every` 저장 뒤 GET·다시 켬, `celebrations`만 보내면 감사 타임·개인 요약·리더 독려·담당자 유지와 새 필드 없는 PUT·`null`이 값 유지(US5-4), 잘못된 값 6종 400·저장 안 됨, 구성원·인사 담당자 403
+- US5-3(꺼진 채 9시가 지난 뒤 그날 다시 켜면 다음 사이클에 게시)은 T011의 `server/celebration_job_test.go` `TestCelebrationTurnedOnAgainTheSameDay`가 이미 확인한다. 같은 내용을 `server/celebration_test.go`에 다시 쓰지 않았다
+- 변이 확인 7개: 연차 값 검사 제거, enabled 검사 제거, 변경으로 치지 않음, field 빠짐, 연차 저장 안 함, 켬/끔 저장 안 함, 응답의 연차 고정 → 모두 테스트 실패
+- `go vet ./...` 0, `go test ./...`(시험 DB) ok, `golangci-lint` 0 issues

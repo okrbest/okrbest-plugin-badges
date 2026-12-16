@@ -858,3 +858,88 @@ func (m *memRecognitionStore) CelebrationManagerIDs(teamID string) ([]string, er
 	defer m.mu.Unlock()
 	return append([]string{}, m.managers[teamID]...), nil
 }
+
+func TestSettingsCelebrationsDefaultAndSave(t *testing.T) {
+	env := newRecognitionEnv(t)
+
+	body := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrMember, nil))
+	require.Equal(t, map[string]any{"enabled": true, "anniversary_years": "default"}, body["celebrations"], "a team never saved gets the defaults")
+
+	off := map[string]any{"enabled": false, "anniversary_years": "every"}
+	rec := env.putSettings(map[string]any{"celebrations": off})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, off, decodeJSON(t, rec)["celebrations"])
+	body = decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrMember, nil))
+	require.Equal(t, off, body["celebrations"])
+	w := env.mem.settings[rrTeam].Weekly
+	require.False(t, w.CelebrationsEnabled)
+	require.Equal(t, sqlstore.AnniversaryYearsEvery, w.AnniversaryYears)
+
+	on := map[string]any{"enabled": true, "anniversary_years": "default"}
+	rec = env.putSettings(map[string]any{"celebrations": on})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, on, decodeJSON(t, rec)["celebrations"], "turned back on")
+}
+
+func TestPutSettingsCelebrationsKeepsTheOtherSettings(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+	thanks := map[string]any{"enabled": true, "weekday": 3, "start_minute": 600, "end_minute": 720}
+	require.Equal(t, http.StatusOK, env.putSettings(map[string]any{
+		"thanks_time": thanks, "weekly_summary": map[string]any{"enabled": false},
+		"leader_nudge": map[string]any{"enabled": false}, "celebration_manager_ids": []any{rrHR1},
+	}).Code)
+
+	rec := env.putSettings(map[string]any{"celebrations": map[string]any{"enabled": false, "anniversary_years": "every"}})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, &sqlstore.WeeklySettings{
+		ThanksTimeEnabled: true, ThanksTimeWeekday: 3, ThanksTimeStartMinute: 600, ThanksTimeEndMinute: 720,
+		WeeklySummaryEnabled: false, LeaderNudgeEnabled: false,
+		CelebrationsEnabled: false, AnniversaryYears: sqlstore.AnniversaryYearsEvery,
+	}, env.mem.settings[rrTeam].Weekly)
+	require.Equal(t, []string{rrHR1}, env.mem.managers[rrTeam], "the HR managers stay")
+
+	// A client that knows nothing of celebrations keeps them (US5-4).
+	for _, req := range []map[string]any{
+		{"weekly_summary": map[string]any{"enabled": true}},
+		{"recognition_channel_id": chPublic, "timezone": "UTC"},
+		{"celebrations": nil},
+	} {
+		rec = env.putSettings(req)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, map[string]any{"enabled": false, "anniversary_years": "every"}, decodeJSON(t, rec)["celebrations"], "%v", req)
+	}
+}
+
+func TestPutSettingsRejectsBadCelebrations(t *testing.T) {
+	for name, sent := range map[string]any{
+		"empty":            map[string]any{},
+		"only enabled":     map[string]any{"enabled": false},
+		"only years":       map[string]any{"anniversary_years": "every"},
+		"other years":      map[string]any{"enabled": true, "anniversary_years": "yearly"},
+		"empty years":      map[string]any{"enabled": true, "anniversary_years": ""},
+		"years upper case": map[string]any{"enabled": true, "anniversary_years": "EVERY"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newRecognitionEnv(t)
+			rec := env.putSettings(map[string]any{"celebrations": sent, "weekly_summary": map[string]any{"enabled": false}})
+			requireRecognitionError(t, rec, http.StatusBadRequest, "rr.request.invalid", "celebrations")
+			_, saved := env.mem.settings[rrTeam]
+			require.False(t, saved, "nothing is saved")
+		})
+	}
+}
+
+func TestPutCelebrationsSettingNeedsAnAdmin(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+	env.mem.managers = map[string][]string{rrTeam: {rrHR1}}
+	for _, user := range []string{rrMember, rrHR1} {
+		rec := env.do(http.MethodPut, "/settings?team_id="+rrTeam, user, map[string]any{
+			"timezone": "Asia/Seoul", "celebrations": map[string]any{"enabled": false, "anniversary_years": "every"},
+		})
+		requireRecognitionError(t, rec, http.StatusForbidden, "rr.forbidden", "")
+	}
+	_, saved := env.mem.settings[rrTeam]
+	require.False(t, saved, "an HR manager cannot change the team setting either")
+}

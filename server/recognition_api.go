@@ -59,6 +59,8 @@ type recognitionSettingsResponse struct {
 	WeeklySummary enabledBody    `json:"weekly_summary"`
 	// LeaderNudge is the leader nudge setting (specs/015-leader-nudge/contracts/api.md).
 	LeaderNudge enabledBody `json:"leader_nudge"`
+	// Celebrations is the team's celebration card setting (specs/016-celebrations/contracts/api.md §1).
+	Celebrations celebrationsBody `json:"celebrations"`
 	// CelebrationManagers and CanManageCelebrations are the HR managers
 	// (specs/016-celebrations/contracts/api.md §1).
 	CelebrationManagers   []celebrationManagerBody `json:"celebration_managers"`
@@ -75,6 +77,18 @@ type thanksTimeBody struct {
 // enabledBody is an on/off setting: the weekly summary and the leader nudge.
 type enabledBody struct {
 	Enabled bool `json:"enabled"`
+}
+
+// celebrationsBody is whether the team posts celebration cards and which work anniversaries it marks.
+type celebrationsBody struct {
+	Enabled          bool   `json:"enabled"`
+	AnniversaryYears string `json:"anniversary_years"`
+}
+
+// celebrationsRequest must carry both fields when sent.
+type celebrationsRequest struct {
+	Enabled          *bool   `json:"enabled"`
+	AnniversaryYears *string `json:"anniversary_years"`
 }
 
 // thanksTimeRequest must carry all four fields when sent.
@@ -110,6 +124,8 @@ type recognitionSettingsRequest struct {
 	WeeklySummary *enabledRequest    `json:"weekly_summary"`
 	// LeaderNudge replaces the leader nudge setting; nil keeps it (015 FR-012).
 	LeaderNudge *enabledRequest `json:"leader_nudge"`
+	// Celebrations replaces the celebration card setting; nil keeps it (016 FR-017).
+	Celebrations *celebrationsRequest `json:"celebrations"`
 	// CelebrationManagerIDs replaces the HR managers; nil keeps them (016 research R6).
 	CelebrationManagerIDs *[]string `json:"celebration_manager_ids"`
 }
@@ -146,7 +162,16 @@ func applyWeeklyRequest(saved sqlstore.WeeklySettings, req recognitionSettingsRe
 		}
 		next.LeaderNudgeEnabled = *n.Enabled
 	}
-	return next, req.ThanksTime != nil || req.WeeklySummary != nil || req.LeaderNudge != nil, nil
+	if c := req.Celebrations; c != nil {
+		if c.Enabled == nil || c.AnniversaryYears == nil ||
+			(*c.AnniversaryYears != sqlstore.AnniversaryYearsDefault && *c.AnniversaryYears != sqlstore.AnniversaryYearsEvery) {
+			return saved, false, &recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest, field: "celebrations"}
+		}
+		next.CelebrationsEnabled = *c.Enabled
+		next.AnniversaryYears = *c.AnniversaryYears
+	}
+	changed := req.ThanksTime != nil || req.WeeklySummary != nil || req.LeaderNudge != nil || req.Celebrations != nil
+	return next, changed, nil
 }
 
 func validDayMinute(m int) bool {
@@ -245,6 +270,7 @@ func (p *Plugin) recognitionSettingsBody(s *sqlstore.TeamRecognitionSettings, ca
 	}
 	body.WeeklySummary = enabledBody{Enabled: w.WeeklySummaryEnabled}
 	body.LeaderNudge = enabledBody{Enabled: w.LeaderNudgeEnabled}
+	body.Celebrations = celebrationsBody{Enabled: w.CelebrationsEnabled, AnniversaryYears: w.AnniversaryYears}
 	if s.RecognitionChannelID != nil && *s.RecognitionChannelID != "" {
 		ch := p.describeRecognitionChannel(s.TeamID, *s.RecognitionChannelID)
 		// The lookup ignores the requester's permissions. A channel that is now private or in
