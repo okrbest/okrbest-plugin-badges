@@ -149,7 +149,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 **Independent Test**: 설정 창에서 기본값과 등록된 날짜를 보고, 생일을 켠 뒤 그날 카드가 올라가는지 본다(quickstart 5·6절).
 
 - [X] T020 [US4] 본인 정보 API를 TDD로 만든다(`server/celebration_api.go`, [contracts/api.md](contracts/api.md) "5. 본인 정보", FR-016, SC-004). 테스트 `server/celebration_api_test.go`: 본인 값만 돌려줌, 정보 없으면 둘 다 null, 다른 팀의 값 섞이지 않음, 팀 멤버가 아니면 403.
-- [ ] T021 [US4] 설정 창 칸을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "5. 설정 창", [data-model.md](data-model.md) "본인 축하 설정", research R5, FR-015·FR-016).
+- [X] T021 [US4] 설정 창 칸을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "5. 설정 창", [data-model.md](data-model.md) "본인 축하 설정", research R5, FR-015·FR-016).
   - `webapp/src/types/mattermost-webapp/index.d.ts`: 사용자 정의 섹션과 섹션별 기본값 타입
   - `webapp/src/notifications/register.ts`·`kinds.ts`: 섹션별 기본값(기존 알림 종류는 지금처럼 `on`), `celebrate_birthday`(기본 `off`)·`celebrate_anniversary`(기본 `on`) 섹션, 읽기 전용 "등록된 날짜" 사용자 정의 섹션
   - `webapp/src/notifications/celebration_dates.tsx`: 지금 팀으로 `GET /celebrations/me`, 없음 안내, 문의 안내, 오류 시 안내

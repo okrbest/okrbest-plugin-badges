@@ -218,3 +218,16 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 테스트 4개: 본인 값만·바꾼 사람 정보 없음·다른 사람은 자기 값, 정보 없으면 null, 다른 팀 값이 섞이지 않음, 팀 밖·떠난 사람 403과 `team_id` 없음 400
 - 변이 확인: 권한 검사 제거, 바꾼 사람 정보까지 돌려줌 → 테스트 실패. 팀을 바꿔 읽는 변이는 컴파일되는 형태를 만들지 못해 실행하지 않음(팀 구분은 저장소 조회의 `team_id` 조건이고 저장소 테스트가 다룬다)
 - `go vet ./...` 0, `go test ./...`(시험 DB) ok, `golangci-lint` 0 issues
+
+### T021 설정 창 칸
+
+- RED: `celebration_dates.test.tsx` 모듈 없음, 등록 테스트 1개 실패(축하 섹션 없음)
+- GREEN:
+  - `notifications/kinds.ts`: `SettingChoice`(이름·제목·도움말·기본값)와 `CELEBRATION_CHOICES` — `celebrate_birthday`(기본 `off`), `celebrate_anniversary`(기본 `on`). 이름과 범주 `pp_com.okrbest.badges`는 서버 조회(`sqlstore/celebration_store.go`)와 같다
+  - `notifications/register.ts`: `registerNotificationSettings`가 다섯 번째 인자로 더할 섹션(선택 칸·사용자 정의 섹션)을 받는다. 알림 종류는 지금처럼 `notify_<종류>`·기본 `on`, 그 뒤에 축하 섹션 둘과 "등록된 날짜". 섹션이 하나도 없으면 등록하지 않는 규칙은 유지. 원본 소유 `webapp/src/index.tsx`는 바꾸지 않았다(같은 함수를 그대로 부름)
+  - `notifications/celebration_dates.tsx`: 호스트의 닫힌 섹션 모양(`section-min`)으로 제목을 직접 그림(호스트가 사용자 정의 섹션의 제목은 그리지 않음). 지금 팀으로 `GET /celebrations/me`, 생일 "3월 14일"·입사일 "2023년 5월 2일"(`Intl`, 사용자 언어), 한쪽만 있으면 "등록되지 않음", 둘 다 없으면 "아직 등록되지 않았어요.", 끝에 문의 안내, 불러오는 중·실패(팀 없음 포함) 안내, `aria-live="polite"`. 플러그인 문구를 쓰도록 `IntlProviderWrapper`로 감쌈
+  - `types/mattermost-webapp/index.d.ts`: 사용자 정의 섹션 형식, `client/api.ts`: `getMyCelebrations`. 문구 `rr.notify.celebrate.*` 12개(ko·en)
+- 테스트 7개 추가: 섹션 순서·축하 칸의 이름·기본값·도움말·사용자 정의 섹션, 기존 알림 섹션 그대로, 날짜 표시(ko·en), 한쪽 없음·둘 다 없음, 실패·불러오는 중, 지금 팀으로 요청, 실패·팀 없음
+- 변이 확인 6개: 생일 기본 켜짐, 날짜 섹션 빠짐, 섹션 기본값 무시, 한쪽만 있을 때 없음 처리, 팀 없음 검사 제거, 실패 처리 제거 → 모두 테스트 실패
+- `npx jest` 315개 통과(35개 묶음), `npx tsc --noEmit` 0, `npx eslint src` 오류 0(import 순서 1건 고침)
+- 호스트 설정 창에서의 실제 모습·저장은 T029 브라우저 확인에서 본다(아직 하지 않음)

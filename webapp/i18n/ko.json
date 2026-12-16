@@ -284,5 +284,17 @@
     "rr.celebrate.cheer.error.own_card": "내 카드에는 댓글로 인사해 보세요.",
     "rr.celebrate.cheer.error.message": "축하 메시지는 1~200자로 써 주세요.",
     "rr.celebrate.cheer.error.not_found": "축하 카드를 찾을 수 없어요.",
-    "rr.celebrate.cheer.error.failed": "보내지 못했어요. 다시 시도해 주세요."
+    "rr.celebrate.cheer.error.failed": "보내지 못했어요. 다시 시도해 주세요.",
+    "rr.notify.celebrate.birthday.title": "내 생일 축하 카드",
+    "rr.notify.celebrate.birthday.help": "생일에 칭찬 채널에서 축하해요. 생일은 인사 담당자가 등록해요.",
+    "rr.notify.celebrate.anniversary.title": "내 입사기념일 축하 카드",
+    "rr.notify.celebrate.anniversary.help": "입사기념일에 칭찬 채널에서 축하해요.",
+    "rr.notify.celebrate.dates.title": "등록된 날짜",
+    "rr.notify.celebrate.dates.birthday": "생일: {date}",
+    "rr.notify.celebrate.dates.hire_date": "입사일: {date}",
+    "rr.notify.celebrate.dates.missing": "등록되지 않음",
+    "rr.notify.celebrate.dates.none": "아직 등록되지 않았어요.",
+    "rr.notify.celebrate.dates.ask": "틀렸다면 인사 담당자에게 알려 주세요.",
+    "rr.notify.celebrate.dates.loading": "불러오는 중…",
+    "rr.notify.celebrate.dates.error": "지금은 불러올 수 없어요."
 }
