@@ -37,7 +37,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree(`.worktrees/016-celebrations`)를 준비하고 `.specify/feature.json`이 `specs/016-celebrations`를 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-016`(postgres:15-alpine)을 띄우고 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`, `cd webapp && npx jest src/styles`)을 잰 뒤 `specs/016-celebrations/verification.md`를 시작한다.
+- [X] T001 worktree(`.worktrees/016-celebrations`)를 준비하고 `.specify/feature.json`이 `specs/016-celebrations`를 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-016`(postgres:15-alpine)을 띄우고 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`, `cd webapp && npx jest src/styles`)을 잰 뒤 `specs/016-celebrations/verification.md`를 시작한다.
 
 ---
 
@@ -45,15 +45,15 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 
 **Purpose**: 표, 팀 설정, 축하 정보, 대상 사람, 하루 일정
 
-- [ ] T002 마이그레이션과 팀 설정 열을 TDD로 만든다(research R7·R11).
+- [X] T002 마이그레이션과 팀 설정 열을 TDD로 만든다(research R7·R11).
   - `server/sqlstore/migrations/000009_celebrations.{up,down}.sql`: [data-model.md](data-model.md)의 표 셋(CelebrationProfile, CelebrationManager, CelebrationPost)과 CHECK, 팀 설정 열 둘
   - `server/sqlstore/recognition_store.go`: [data-model.md](data-model.md) WeeklySettings.CelebrationsEnabled·WeeklySettings.AnniversaryYears, `DefaultWeeklySettings()`, 읽기·저장 SQL. `Weekly == nil` 저장은 두 열을 바꾸지 않는다. `server/sqlstore/org_store.go`의 함께 저장 경로도 같은 규칙인지 확인한다
   - 테스트 `server/sqlstore/recognition_store_test.go`(실제 DB): 행 없는 팀은 `true`·`"default"`, `false`·`"every"` 저장·읽기, `nil` 저장이 값 유지, `anniversary_years` CHECK 위반 거부, down→up 왕복
-- [ ] T003 [P] 축하 정보 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationProfile.TeamID·CelebrationProfile.UserID·CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate·CelebrationProfile.UpdatedBy·CelebrationProfile.UpdatedAt, research R7, FR-003).
+- [X] T003 [P] 축하 정보 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationProfile.TeamID·CelebrationProfile.UserID·CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate·CelebrationProfile.UpdatedBy·CelebrationProfile.UpdatedAt, research R7, FR-003).
   - `server/sqlstore/celebration_store.go`: 팀 프로필 전체 읽기, 한 사람 읽기, 한 사람 저장(upsert), 생일·입사일이 모두 없어지면 행 삭제, 한 사람 삭제
   - `server/celebration_store.go`: `CelebrationStore` 인터페이스와 어댑터 위임(`RecognitionStore`에 포함, 015 `weekly_store.go` 방식)
   - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 저장·읽기 왕복, 생일만·입사일만, 둘 다 지우면 행 없음, 생일 월·일 한쪽만 NULL과 1899-12-31 입사일은 CHECK로 거부, 다른 팀 행과 섞이지 않음, `updated_by`·`updated_at` 갱신
-- [ ] T004 [P] 축하 대상 사람 조회를 TDD로 만든다([data-model.md](data-model.md) "본인 축하 설정"·"계산 값" celebrationPerson, research R5).
+- [X] T004 [P] 축하 대상 사람 조회를 TDD로 만든다([data-model.md](data-model.md) "본인 축하 설정"·"계산 값" celebrationPerson, research R5).
   - `server/sqlstore/celebration_store.go`: `CelebrationPeople(teamID)` — 팀 활성 멤버(015 `NudgeMembers` 규칙: 팀을 나간 멤버·비활성 사용자·게스트·봇 제외)와 사용자 이름, `preferences`의 `celebrate_birthday`·`celebrate_anniversary`를 한 번에 SELECT(`userid = ANY(...)`)
   - 생일 켜기는 값이 `on`일 때만 참, 기념일 켜기는 값이 `off`가 아니면 참
   - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 멤버 규칙, 설정 없음 → 생일 꺼짐·기념일 켜짐, `on`/`off` 각각, 다른 범주·이름의 설정 무시
