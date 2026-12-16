@@ -134,7 +134,7 @@
 - **상한 예외:** 하루 상한에서 빠지는 종류는 서버 `uncappedNotificationKinds`(`server/notification_kinds.go`) 한 곳에 둔다. 관문은 이 종류의 청구에 `Uncapped`를 켜고, 모든 청구에 `UncountedKinds`로 이 목록을 넘겨 하루 건수에서 뺀다. 대상 확인·개인 끄기·중복 방지는 그대로다. 016 축하 카드처럼 채널 게시물은 관문을 거치지 않으므로 상관없다. 계약: `specs/013-notification-foundation/contracts/notification.md` 판정 순서 5와 상한 절.
 - **격주 일정:** `EvenWeeks{Schedule}`는 안의 일정이 때이고 ISO 주 번호가 짝수일 때만 때다. 53주가 있는 해는 W52 다음 회차가 이듬해 W02라 3주 간격이 된다.
 - **팀 구성원 읽기:** `NudgeMembers(teamID)`는 코어 `teammembers`·`users`·`bots`를 읽기만 한다(탈퇴·비활성·게스트·봇 제외). 합류 시각은 `teammembers.createat`이며 호스트에서 NULL이 될 수 있어 0(모름)으로 읽는다. 016 입사기념일은 이 값이 아니라 조직 프로필이나 축하 정보를 써야 한다.
-- **로컬 시험 흔적:** 015 시험 팀의 `rr_team_settings` 행 1개는 사용자 승인 뒤 지운다(`specs/015-leader-nudge/verification.md` T019 절).
+- **로컬 시험 흔적:** 015 시험 팀의 `rr_team_settings` 행은 사용자 승인을 받아 지웠다. 이전 기능 시험의 팀 없는 설정 행 7개는 로컬 DB에 남아 있다(`specs/015-leader-nudge/verification.md` T019 절).
 - **미룬 작은 개선:** 한 리더 DM이 계속 실패하면 그날 주기마다 팀 계산을 반복함, 설정 탭이 바뀌지 않은 `leader_nudge`·`weekly`도 보냄(동시 수정 시 마지막 저장이 이김), 영어 DM "joined 1 days ago". 기록: `specs/015-leader-nudge/verification.md` T017·T018 절.
 - **미검증:** 실제 서버에서 격주 월요일 10시 리더 독려 DM 수신(서버 테스트로 대신), 로컬에 조직 데이터를 넣은 리더 목록(서버 테스트로 대신), 팀 관리자 역할만 가진 사람의 실제 저장, 모바일 앱.
 
