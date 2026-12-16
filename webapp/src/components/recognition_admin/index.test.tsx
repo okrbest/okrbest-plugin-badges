@@ -1,7 +1,7 @@
 import React from 'react';
 
 import AdminView from './admin_view';
-import {readTab} from './tabs';
+import {adminTabs, readTab, shownTab} from './tabs';
 import {render} from './test_utils';
 
 function view(props: Partial<React.ComponentProps<typeof AdminView>> = {}) {
@@ -87,8 +87,42 @@ describe('recognition admin shell', () => {
     });
 });
 
+describe('celebrations tab', () => {
+    test('is a third tab when the team lets the person manage celebrations', () => {
+        const html = view({tabs: adminTabs(true), tab: 'celebrations', celebrationsPanel: <p>{'celebrations-panel'}</p>});
+        expect(html.match(/role="tab"/g)).toHaveLength(3);
+        expect(html).toMatch(/aria-selected="true"[^>]*>축하<\/button>/);
+        expect(html).toContain('celebrations-panel');
+        expect(html).not.toContain('settings-panel');
+        expect(render(
+            <AdminView
+                teamDisplayName='Dev'
+                channelsPath='/dev'
+                status='ready'
+                tab='celebrations'
+                tabs={adminTabs(true)}
+                onTabChange={jest.fn()}
+                onRetry={jest.fn()}
+                settingsPanel={null}
+                valuesPanel={null}
+            />,
+            'en',
+        )).toContain('>Celebrations</button>');
+    });
+
+    test('is hidden from everyone else, who land on the settings tab instead', () => {
+        expect(adminTabs(false)).toEqual(['settings', 'values']);
+        expect(adminTabs(true)).toEqual(['settings', 'values', 'celebrations']);
+        expect(view({tabs: adminTabs(false)}).match(/role="tab"/g)).toHaveLength(2);
+        expect(shownTab('celebrations', adminTabs(false))).toBe('settings');
+        expect(shownTab('celebrations', adminTabs(true))).toBe('celebrations');
+        expect(shownTab('values', adminTabs(false))).toBe('values');
+    });
+});
+
 describe('readTab', () => {
     test('reads the tab from the query and defaults to settings', () => {
+        expect(readTab('?tab=celebrations')).toBe('celebrations');
         expect(readTab('?tab=values')).toBe('values');
         expect(readTab('?tab=settings')).toBe('settings');
         expect(readTab('')).toBe('settings');

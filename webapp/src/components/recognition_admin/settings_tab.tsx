@@ -7,6 +7,8 @@ import {Client4} from 'mattermost-redux/client';
 
 import type {OrgDuty, RecognitionChannel, TeamRecognitionSettings, WeeklySettings} from 'types/recognition';
 
+import {ManagersFields, ManagersValue, managerIds} from './celebration_fields';
+import type {ManagerChoice, ManagersField} from './celebration_fields';
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
@@ -25,6 +27,7 @@ type FieldErrors = {
     timezone?: string;
     leader?: string;
     thanks?: string;
+    managers?: string;
 };
 
 // LeaderField is the leader roles field (specs/012-org-adapter/contracts/ui.md "리더 직책").
@@ -135,6 +138,9 @@ type FormProps = {
 
     // nudge is the leader nudge; without it, as with an older server, it is not shown.
     nudge?: NudgeField;
+
+    // managers are the HR managers; without them, as with an older server, they are not shown.
+    managers?: ManagersField;
 };
 
 const ids = {
@@ -239,6 +245,7 @@ export const SettingsForm = (props: FormProps) => {
                 {props.leader && <LeaderRoles leader={props.leader}/>}
                 {props.weekly && <WeeklyValues value={props.weekly.value}/>}
                 {props.nudge && <NudgeValue enabled={props.nudge.enabled}/>}
+                {props.managers && <ManagersValue chosen={props.managers.chosen}/>}
             </>
         );
     }
@@ -420,6 +427,12 @@ export const SettingsForm = (props: FormProps) => {
                 />
             )}
             {props.nudge && <NudgeFields nudge={props.nudge}/>}
+            {props.managers && (
+                <ManagersFields
+                    managers={props.managers}
+                    error={props.fieldErrors.managers}
+                />
+            )}
 
             {props.lastChanged && (
                 <p className='RecognitionAdmin__caption'>
@@ -489,6 +502,20 @@ function displayName(user: {username: string; nickname?: string; first_name?: st
     return user.nickname || full || user.username;
 }
 
+type UserLike = {id: string; username: string; nickname?: string; first_name?: string; last_name?: string; roles?: string; is_bot?: boolean};
+
+function managerChoice(user: UserLike, active: boolean): ManagerChoice {
+    const name = displayName(user);
+    return {id: user.id, name, label: `${name} (@${user.username})`, active};
+}
+
+// managerOptions keeps the people who can be named: not chosen yet, not guests or bots.
+export function managerOptions(users: UserLike[], chosen: string[]): ComboboxOption[] {
+    return users.
+        filter((u) => !chosen.includes(u.id) && !u.is_bot && !(u.roles ?? '').split(' ').includes('system_guest')).
+        map((u) => ({value: u.id, label: displayName(u), detail: `@${u.username}`}));
+}
+
 // savedWeekly reads the weekly settings from the server's answer; an older server has none.
 function savedWeekly(settings: TeamRecognitionSettings): WeeklySettings | null {
     if (!settings.thanks_time || !settings.weekly_summary) {
@@ -517,6 +544,12 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const [nudge, setNudge] = useState<boolean | null>(() => settings.leader_nudge?.enabled ?? null);
     const [timezone, setTimezone] = useState(settings.timezone);
     const [leaders, setLeaders] = useState<string[]>(() => settings.leader_duty_ids ?? []);
+
+    // managers is null when the server does not know HR managers (an older server).
+    const savedManagers = settings.celebration_managers;
+    const [managers, setManagers] = useState<ManagerChoice[] | null>(() => savedManagers?.map((m) => ({id: m.user_id, name: m.user_id, label: m.user_id, active: m.active})) ?? null);
+    const [managerSearch, setManagerSearch] = useState<UserLike[]>([]);
+    const managerQuery = useRef(0);
     const org = settings.org ?? {available: false, duties: []};
     const showLeaders = orgEnabled;
     const editLeaders = showLeaders && org.available && org.duties.length > 0;
@@ -528,6 +561,30 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const allChannels = useRef<ChannelLike[]>([]);
 
     const timezoneChoices = useMemo(() => timezoneOptions(settings.timezone, browserTimezones()), [settings.timezone]);
+
+    // Name the saved managers; until then the list shows their ids.
+    useEffect(() => {
+        const ids = savedManagers?.map((m) => m.user_id) ?? [];
+        if (ids.length === 0) {
+            return undefined;
+        }
+        let live = true;
+        Client4.getProfilesByIds(ids).
+            then((users) => {
+                if (!live) {
+                    return;
+                }
+                const byID = new Map(users.map((u) => [u.id, u]));
+                setManagers((now) => now && now.map((m) => {
+                    const user = byID.get(m.id);
+                    return user ? managerChoice(user, m.active) : m;
+                }));
+            }).
+            catch(() => undefined);
+        return () => {
+            live = false;
+        };
+    }, [savedManagers]);
 
     useEffect(() => {
         let live = true;
@@ -546,7 +603,8 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
         (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
         (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!)) ||
-        (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled);
+        (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled) ||
+        (managers !== null && !sameSet(managers.map((m) => m.id), savedManagers?.map((m) => m.user_id) ?? []));
 
     const edited = () => {
         setSaveState('idle');
@@ -596,12 +654,17 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 ...(editLeaders ? {leader_duty_ids: leaders} : {}),
                 ...(toSave ?? {}),
                 ...(nudge === null ? {} : {leader_nudge: {enabled: nudge}}),
+                ...(managers === null ? {} : {celebration_manager_ids: managers.map((m) => m.id)}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
             setLeaders(next.leader_duty_ids ?? []);
             setWeekly(savedWeekly(next));
             setNudge(next.leader_nudge?.enabled ?? null);
+            if (managers && next.celebration_managers) {
+                const known = new Map(managers.map((m) => [m.id, m]));
+                setManagers(next.celebration_managers.map((m) => ({...(known.get(m.user_id) ?? {id: m.user_id, name: m.user_id, label: m.user_id}), active: m.active})));
+            }
             setSaveState('saved');
             onSaved(next);
         } catch (err) {
@@ -617,6 +680,10 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 setFieldErrors({leader: err.body.message});
                 setSaveState('idle');
                 focusLater(ids.leaderFirst);
+            } else if (err instanceof RecognitionApiError && err.body.field === 'celebration_manager_ids') {
+                setFieldErrors({managers: err.body.message});
+                setSaveState('idle');
+                focusLater(managerIds.search);
             } else if (err instanceof RecognitionApiError && err.body.field === 'thanks_time') {
                 setFieldErrors({thanks: err.body.message});
                 setSaveState('idle');
@@ -673,6 +740,34 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 noLeaders: !showLeaders || !org.available || leaders.length === 0,
                 onChange: (enabled) => {
                     setNudge(enabled);
+                    edited();
+                },
+            }}
+            managers={managers === null ? undefined : {
+                chosen: managers,
+                options: managerOptions(managerSearch, managers.map((m) => m.id)),
+                onQuery: async (text) => {
+                    const n = ++managerQuery.current;
+                    try {
+                        const found = await Client4.autocompleteUsers(text, settings.team_id, '');
+                        if (n === managerQuery.current) {
+                            setManagerSearch(found.users ?? []);
+                        }
+                    } catch {
+                        if (n === managerQuery.current) {
+                            setManagerSearch([]);
+                        }
+                    }
+                },
+                onAdd: (option) => {
+                    const user = managerSearch.find((u) => u.id === option.value);
+                    if (user) {
+                        setManagers((now) => (now && !now.some((m) => m.id === user.id) ? [...now, managerChoice(user, true)] : now));
+                        edited();
+                    }
+                },
+                onRemove: (id) => {
+                    setManagers((now) => now && now.filter((m) => m.id !== id));
                     edited();
                 },
             }}

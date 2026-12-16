@@ -19,11 +19,16 @@ type Props = {
     onRetry: () => void;
     settingsPanel: React.ReactNode;
     valuesPanel: React.ReactNode;
+
+    // tabs are the tabs to show, in order; the celebrations tab is shown only to some.
+    tabs?: AdminTab[];
+    celebrationsPanel?: React.ReactNode;
 };
 
 const TAB_LABELS: Record<AdminTab, {id: string; defaultMessage: string}> = {
     settings: {id: 'rr.admin.tab.settings', defaultMessage: 'Settings'},
     values: {id: 'rr.admin.tab.values', defaultMessage: 'Company values'},
+    celebrations: {id: 'rr.admin.tab.celebrations', defaultMessage: 'Celebrations'},
 };
 
 const tabID = (tab: AdminTab) => `rr-admin-tab-${tab}`;
@@ -31,27 +36,27 @@ const PANEL_ID = 'rr-admin-panel';
 
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
-const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel}: Props) => {
-    const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null});
+const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel}: Props) => {
+    const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null});
 
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') {
             return;
         }
         e.preventDefault();
-        const i = ADMIN_TABS.indexOf(tab);
+        const i = tabs.indexOf(tab);
         let next = i;
         if (e.key === 'ArrowLeft') {
-            next = ((i + ADMIN_TABS.length) - 1) % ADMIN_TABS.length;
+            next = ((i + tabs.length) - 1) % tabs.length;
         } else if (e.key === 'ArrowRight') {
-            next = (i + 1) % ADMIN_TABS.length;
+            next = (i + 1) % tabs.length;
         } else if (e.key === 'Home') {
             next = 0;
         } else {
-            next = ADMIN_TABS.length - 1;
+            next = tabs.length - 1;
         }
-        onTabChange(ADMIN_TABS[next]);
-        tabRefs.current[ADMIN_TABS[next]]?.focus();
+        onTabChange(tabs[next]);
+        tabRefs.current[tabs[next]]?.focus();
     };
 
     let body: React.ReactNode;
@@ -99,7 +104,7 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
                 </div>
             );
         } else {
-            panel = tab === 'settings' ? settingsPanel : valuesPanel;
+            panel = {settings: settingsPanel, values: valuesPanel, celebrations: celebrationsPanel}[tab];
         }
 
         body = (
@@ -108,7 +113,7 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
                     className='RecognitionAdmin__tabs'
                     role='tablist'
                 >
-                    {ADMIN_TABS.map((t) => (
+                    {tabs.map((t) => (
                         <button
                             key={t}
                             ref={(el) => {

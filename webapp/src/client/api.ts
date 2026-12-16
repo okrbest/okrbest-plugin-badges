@@ -9,6 +9,10 @@ import {Client4} from 'mattermost-redux/client';
 
 import type {AllBadgesBadge, BadgeDetails, BadgeID, UserBadge} from 'types/badges';
 import type {
+    CelebrationDates,
+    CelebrationImportResult,
+    CelebrationMember,
+    CelebrationsTab,
     CompanyValue,
     CompanyValueList,
     CompanyValuePatch,
@@ -83,6 +87,19 @@ export default class Client {
 
     saveTeamRecognitionSettings(teamID: string, settings: SaveTeamRecognitionSettings): Promise<TeamRecognitionSettings> {
         return this.doJSON('put', `${this.url}/settings?team_id=${encodeURIComponent(teamID)}`, settings);
+    }
+
+    getCelebrations(teamID: string): Promise<CelebrationsTab> {
+        return this.doJSON('get', `${this.url}/celebrations?team_id=${encodeURIComponent(teamID)}`);
+    }
+
+    // saveCelebrationDates answers the saved row, or undefined when both dates were cleared.
+    saveCelebrationDates(teamID: string, userID: string, dates: CelebrationDates): Promise<CelebrationMember | undefined> {
+        return this.doJSON('put', `${this.url}/celebrations/${encodeURIComponent(userID)}?team_id=${encodeURIComponent(teamID)}`, dates);
+    }
+
+    importCelebrations(teamID: string, csv: string, apply: boolean): Promise<CelebrationImportResult> {
+        return this.doJSON('post', `${this.url}/celebrations/import?team_id=${encodeURIComponent(teamID)}`, {csv, apply});
     }
 
     getCompanyValues(teamID: string, includeInactive: boolean): Promise<CompanyValueList> {

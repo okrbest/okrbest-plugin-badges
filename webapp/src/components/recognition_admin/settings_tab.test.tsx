@@ -3,10 +3,18 @@ import React, {act} from 'react';
 
 import SettingsTab, {SettingsForm, filterChannels, matchTimezones, timezoneLabel, timezoneOptions} from './settings_tab';
 import {render} from './test_utils';
+import {weeklyIds} from './weekly_fields';
 
 import {mountUI} from '../recognition_card/test_mount';
 
-jest.mock('mattermost-redux/client', () => ({Client4: {getUser: jest.fn(), autocompleteChannels: jest.fn()}}));
+const mockGetProfilesByIds = jest.fn();
+const mockAutocompleteUsers = jest.fn();
+jest.mock('mattermost-redux/client', () => ({Client4: {
+    getUser: jest.fn(),
+    autocompleteChannels: jest.fn(),
+    getProfilesByIds: (ids: string[]) => mockGetProfilesByIds(ids),
+    autocompleteUsers: (name: string, teamId: string, channelId: string) => mockAutocompleteUsers(name, teamId, channelId),
+}}));
 
 type FormProps = React.ComponentProps<typeof SettingsForm>;
 
@@ -623,6 +631,127 @@ describe('settings tab: leader nudge', () => {
         act(() => ui.container.querySelector<HTMLInputElement>('input[type="checkbox"][value="lead"]')?.click());
         await ui.submit();
         expect(save.mock.calls[0][1]).not.toHaveProperty('leader_nudge');
+        ui.unmount();
+    });
+});
+
+describe('settings tab: HR managers', () => {
+    const settings = {
+        team_id: 'team1',
+        recognition_channel: null,
+        timezone: 'Asia/Seoul',
+        updated_by: '',
+        updated_at: 0,
+        can_manage: true,
+        leader_duty_ids: [],
+        org: {available: false, duties: []},
+        celebration_managers: [{user_id: 'u1', active: true}, {user_id: 'u2', active: false}],
+        can_manage_celebrations: true,
+    };
+    const profiles = [
+        {id: 'u1', username: 'minji', first_name: '민지', last_name: '김', nickname: '', roles: 'system_user'},
+        {id: 'u2', username: 'junho', first_name: '', last_name: '', nickname: '', roles: 'system_user'},
+    ];
+
+    beforeAll(() => {
+        Element.prototype.scrollIntoView = jest.fn();
+    });
+
+    beforeEach(() => {
+        mockGetProfilesByIds.mockReset().mockResolvedValue(profiles);
+        mockAutocompleteUsers.mockReset().mockResolvedValue({users: [
+            profiles[0],
+            {id: 'u3', username: 'sora', first_name: '', last_name: '', nickname: '소라', roles: 'system_user'},
+            {id: 'g1', username: 'guest', first_name: '', last_name: '', nickname: '', roles: 'system_guest'},
+            {id: 'b1', username: 'helper', first_name: '', last_name: '', nickname: '', roles: 'system_user', is_bot: true},
+        ]});
+    });
+
+    async function mountTab(save: jest.Mock, given: Record<string, unknown> = settings) {
+        const client = {saveTeamRecognitionSettings: save} as unknown as React.ComponentProps<typeof SettingsTab>['client'];
+        let ui!: ReturnType<typeof mountUI>;
+        await act(async () => {
+            ui = mountUI(
+                <SettingsTab
+                    client={client}
+                    settings={given as React.ComponentProps<typeof SettingsTab>['settings']}
+                    orgEnabled={false}
+                    onSaved={jest.fn()}
+                />,
+            );
+        });
+        const submit = () => act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        return {...ui, submit};
+    }
+
+    test('names the saved managers and marks who left', async () => {
+        const ui = await mountTab(jest.fn());
+        expect(mockGetProfilesByIds).toHaveBeenCalledWith(['u1', 'u2']);
+        const text = ui.container.textContent;
+        expect(text).toContain('민지 김 (@minji)');
+        expect(text).toContain('junho (@junho)');
+        expect(text).toContain('팀을 떠났어요');
+        ui.unmount();
+    });
+
+    test('adds a person found in the team, leaving out the chosen, guests and bots, and saves the list', async () => {
+        const save = jest.fn().mockResolvedValue({...settings, celebration_managers: [{user_id: 'u1', active: true}, {user_id: 'u2', active: false}, {user_id: 'u3', active: true}]});
+        const ui = await mountTab(save);
+        const input = ui.container.querySelector<HTMLInputElement>('#rr-settings-managers')!;
+        await act(async () => {
+            input.focus();
+            input.click();
+        });
+        expect(mockAutocompleteUsers).toHaveBeenCalledWith('', 'team1', '');
+        const options = () => Array.from(ui.container.querySelectorAll<HTMLElement>('#rr-settings-managers-listbox [role="option"]'));
+        expect(options().map((o) => o.textContent)).toEqual(['소라@sora']);
+        await act(async () => options()[0].click());
+        expect(ui.container.textContent).toContain('소라 (@sora)');
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', celebration_manager_ids: ['u1', 'u2', 'u3']});
+        ui.unmount();
+    });
+
+    test('removes a person and saves without them', async () => {
+        const save = jest.fn().mockResolvedValue({...settings, celebration_managers: [{user_id: 'u1', active: true}]});
+        const ui = await mountTab(save);
+        await act(async () => ui.container.querySelector<HTMLButtonElement>('button[aria-label="junho 제거"]')!.click());
+        expect(ui.container.textContent).not.toContain('junho (@junho)');
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', celebration_manager_ids: ['u1']});
+        ui.unmount();
+    });
+
+    test('shows a refused list under the field', async () => {
+        const save = jest.fn().mockRejectedValue(new RecognitionApiError({id: 'rr.request.invalid', message: '요청이 올바르지 않아요.', status_code: 400, field: 'celebration_manager_ids'}));
+        const ui = await mountTab(save);
+        await act(async () => ui.container.querySelector<HTMLButtonElement>('button[aria-label="junho 제거"]')!.click());
+        await ui.submit();
+        expect(ui.container.querySelector('.RecognitionAdmin__fieldError')?.textContent).toContain('요청이 올바르지 않아요.');
+        ui.unmount();
+    });
+
+    test('a member reads the names only', async () => {
+        const ui = await mountTab(jest.fn(), {...settings, can_manage: false, can_manage_celebrations: false});
+        expect(ui.container.querySelector('#rr-settings-managers')).toBeNull();
+        expect(ui.container.textContent).toContain('민지 김, junho');
+        ui.unmount();
+    });
+
+    test('an older server without the field shows nothing and saves without it', async () => {
+        const old: Record<string, unknown> = {...settings};
+        delete old.celebration_managers;
+        delete old.can_manage_celebrations;
+        const given = {...old, leader_nudge: {enabled: true}};
+        const save = jest.fn().mockResolvedValue(given);
+        const ui = await mountTab(save, given);
+        expect(ui.container.textContent).not.toContain('인사 담당자');
+        expect(mockGetProfilesByIds).not.toHaveBeenCalled();
+        await act(async () => ui.container.querySelector<HTMLInputElement>(`#${weeklyIds.nudgeEnabled}`)!.click());
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', leader_nudge: {enabled: false}});
         ui.unmount();
     });
 });
