@@ -52,7 +52,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 - [ ] T003 [P] 축하 정보 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationProfile.TeamID·CelebrationProfile.UserID·CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate·CelebrationProfile.UpdatedBy·CelebrationProfile.UpdatedAt, research R7, FR-003).
   - `server/sqlstore/celebration_store.go`: 팀 프로필 전체 읽기, 한 사람 읽기, 한 사람 저장(upsert), 생일·입사일이 모두 없어지면 행 삭제, 한 사람 삭제
   - `server/celebration_store.go`: `CelebrationStore` 인터페이스와 어댑터 위임(`RecognitionStore`에 포함, 015 `weekly_store.go` 방식)
-  - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 저장·읽기 왕복, 생일만·입사일만, 둘 다 지우면 행 없음, 생일 월·일 한쪽만 NULL은 CHECK로 거부, 다른 팀 행과 섞이지 않음, `updated_by`·`updated_at` 갱신
+  - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 저장·읽기 왕복, 생일만·입사일만, 둘 다 지우면 행 없음, 생일 월·일 한쪽만 NULL과 1899-12-31 입사일은 CHECK로 거부, 다른 팀 행과 섞이지 않음, `updated_by`·`updated_at` 갱신
 - [ ] T004 [P] 축하 대상 사람 조회를 TDD로 만든다([data-model.md](data-model.md) "본인 축하 설정"·"계산 값" celebrationPerson, research R5).
   - `server/sqlstore/celebration_store.go`: `CelebrationPeople(teamID)` — 팀 활성 멤버(015 `NudgeMembers` 규칙: 팀을 나간 멤버·비활성 사용자·게스트·봇 제외)와 사용자 이름, `preferences`의 `celebrate_birthday`·`celebrate_anniversary`를 한 번에 SELECT(`userid = ANY(...)`)
   - 생일 켜기는 값이 `on`일 때만 참, 기념일 켜기는 값이 `off`가 아니면 참
@@ -84,7 +84,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - 보관 정리에 `PruneCelebrationPosts`를 더하고 01:00이 지난 `pending`은 경고 로그만 남긴다
   - 서버 문구 `badges.server.rr.celebrate.*`를 `server/i18n/{ko,en}.json`에 더한다
   - 테스트 `server/celebration_test.go`: 문구(ko·en, 오늘·금요일 미리, 1st·2nd·3rd·11th·12th·13th·21st), props 값, 멘션, 칭찬 채널 없음·404·보관·비공개 → 게시 0과 `nil`, 다른 오류는 돌려줌, 토·일 회차 0건
-- [ ] T009 [US1] 실행기 사이클로 중복 없음과 부분 실패를 TDD로 확인한다(`server/celebration_test.go`, FR-010·FR-011, SC-001·SC-003): 같은 날 여러 사이클·겹친 사이클에서 카드당 1건, 금요일에 올린 토요일 카드가 토요일에 다시 안 올라감, 카드가 올라간 뒤 날짜를 고쳐도 그해 다시 안 올라감(US1-9), 한 카드 실패에도 다른 카드 게시, 다음 사이클에 실패한 카드만 재시도, 오류 문자열은 실패 수와 처음 5개 ID만(날짜 없음), 그날을 넘기면 0건.
+- [ ] T009 [US1] 실행기 사이클로 중복 없음과 부분 실패를 TDD로 확인한다(`server/celebration_test.go`, FR-010·FR-011, SC-001·SC-003): 같은 날 여러 사이클·겹친 사이클에서 카드당 1건, 금요일에 올린 토요일 카드가 토요일에 다시 안 올라감, 카드가 올라간 뒤 날짜를 고쳐도 그해 다시 안 올라감(US1-9), 한 카드 실패에도 다른 카드 게시, 다음 사이클에 실패한 카드만 재시도, 오류 문자열과 로그에 생일·입사일이 없음(실패 수와 처음 5개 ID만, SC-004), 그날을 넘기면 0건, 칭찬 채널 없이 9시가 지난 뒤 그날 채널을 정해도 그날 0건(US1-10).
 - [ ] T010 [US1] 축하 카드를 웹앱에 TDD로 그린다([contracts/ui.md](contracts/ui.md) "4. 축하 카드", [contracts/messages.md](contracts/messages.md) "웹앱 카드 문구", research R3).
   - `webapp/src/components/celebration_card/register.tsx`(유형 `custom_rr_celebration` 등록), `celebration_card.tsx`, `celebration_card.scss`
   - `webapp/src/components/recognition_card/register.tsx`의 `registerRecognitionCards`에서 축하 카드 등록 함수를 부른다(`index.tsx`는 바꾸지 않는다)
@@ -109,11 +109,11 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - 테스트 `server/sqlstore/recognition_store_test.go`·`server/recognition_api_test.go`: 두 명 지정 뒤 GET, 빈 배열 해제, 필드 없는 PUT이 유지, 21명·게스트·다른 팀 사람·중복 400, 구성원 PUT 403, 팀을 떠난 담당자는 `active: false`·`can_manage_celebrations: false`
 - [ ] T012 [US2] 축하 탭 API와 한 사람 저장을 TDD로 만든다(`server/celebration_api.go`, `server/api.go` 등록 한 줄, [contracts/api.md](contracts/api.md) "2. 축하 탭"·"3. 한 사람 저장", research R9, FR-002~FR-004·FR-006).
   - GET: `members`(활성 멤버 전원, 정보 없으면 null), `left`, `upcoming`(7일, `post_date`, `skipped`, `paused`). `upcoming`은 T006의 `celebrationsFor`를 쓴다
-  - PUT: 생일·입사일 검사([data-model.md](data-model.md) CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate에 더해 입사일 1900년 이후), 둘 다 null이면 204와 행 삭제, 대상은 활성 멤버 또는 `left`의 사람
+  - PUT: 생일·입사일 검사([data-model.md](data-model.md) CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate). 검사 함수는 T013의 CSV 검사와 같이 쓴다. 둘 다 null이면 204와 행 삭제, 대상은 활성 멤버 또는 `left`의 사람
   - 테스트 `server/celebration_api_test.go`: 팀 관리자·담당자 200, 구성원·떠난 담당자 403, 정보 없는 멤버 포함, 떠난 사람 `left`, 생일 꺼진 사람 `skipped: birthday_off`, 팀 꺼짐 `paused: disabled`, 채널 없음 `paused: no_channel`, 2월 30일·13월·1899년 입사일 400, 다른 팀 사람 400/404
 - [ ] T013 [P] [US2] CSV 읽기·검사를 순수 함수로 TDD로 만든다(`server/celebration_csv.go`, [contracts/api.md](contracts/api.md) "4. CSV 등록", research R8, FR-005).
   - 입력: CSV 문자열, 사용자 이름·이메일 → 사용자와 팀 멤버 여부 조회 함수, 기존 프로필. 출력: 추가·변경·그대로 수, 틀린 줄(줄 번호, 값, 이유 코드), 반영할 변경 목록
-  - 테스트 `server/celebration_csv_test.go`: BOM, 영어·한국어 머리글, 열 순서·대소문자·공백, 머리글 오류, `@` 붙은 사용자 이름과 이메일, 한 자리 월·일, 연도 붙은 생일 `bad_birthday`, 빈 칸은 그대로 두기, `user_not_found`·`not_member`·`bad_hire_date`·`duplicate`·`empty`, 5,001줄 `csv_too_large`, 따옴표 안 쉼표
+  - 테스트 `server/celebration_csv_test.go`: BOM, 영어·한국어 머리글, 열 순서·대소문자·공백, 머리글 오류, `@` 붙은 사용자 이름과 이메일, 한 자리 월·일, 연도 붙은 생일 `bad_birthday`, 1899-12-31 입사일 `bad_hire_date`([data-model.md](data-model.md) CelebrationProfile.HireDate), 빈 칸은 그대로 두기, `user_not_found`·`not_member`·`bad_hire_date`·`duplicate`·`empty`, 5,001줄 `csv_too_large`, 따옴표 안 쉼표
 - [ ] T014 [US2] CSV 등록 API를 TDD로 만든다(`server/celebration_api.go`, `server/sqlstore/celebration_store.go`의 묶음 반영, [contracts/api.md](contracts/api.md) "4. CSV 등록"). 사용자 조회는 사용자 이름·이메일 묶음 한 번. 본문 2 MiB 제한. 테스트 `server/celebration_api_test.go`: 추가 3·변경 1·틀린 2의 미리보기가 저장 0건, `apply: true`가 맞는 4명만 한 트랜잭션으로 저장, 빈 칸이 기존 입사일 유지(US2-6), 구성원 403. 100명 CSV 처리 시간을 verification.md에 적는다(SC-005 참고).
 - [ ] T015 [US2] 웹앱 타입·클라이언트와 축하 탭 노출을 TDD로 만든다([contracts/ui.md](contracts/ui.md) "1. 칭찬 관리 > 설정 탭(팀 관리자)"의 인사 담당자 칸·"3. 축하 탭" 노출 조건).
   - `webapp/src/types/recognition.ts`: `celebration_managers`·`can_manage_celebrations`·축하 탭 응답 타입(모두 선택 필드, 예전 서버 응답 대비)
@@ -178,6 +178,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 **Goal**: 기존 칭찬 흐름, 013~015 알림과 집계가 바뀌지 않는다.
 
 - [ ] T024 [US6] 기존 동작을 테스트로 확인한다(FR-012·FR-019, SC-008): 축하 카드·댓글이 있어도 칭찬 수·주간 감사 타임·개인 주간 요약·리더 독려의 "받음"이 같음(`server/celebration_test.go` 또는 기존 테스트 파일), 축하 일 실패 중에도 칭찬 보내기와 다른 알림 일 성공, 기존 설정 탭 저장이 새 필드 없이 같은 결과, 기존 알림 설정 섹션 그대로. 모자란 곳이 있으면 고친다.
+- [ ] T033 [US6] 생일이 축하 탭 밖으로 새지 않는지 테스트로 확인한다(SC-004, FR-016, `server/celebration_api_test.go`·`server/celebration_test.go`): 설정 GET·PUT 응답, 축하하기 응답, 본인 정보 API의 다른 사람 요청, 축하 카드 props와 `Message`(생일을 켜지 않은 사람의 카드는 없음)에 다른 구성원의 생일·입사일이 없다. 구성원 권한으로 축하 탭·한 사람 저장·CSV 요청이 403이고 응답 본문에 날짜가 없다.
 
 ---
 
@@ -201,7 +202,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 - T010(카드 화면)은 T008의 props 계약만 따르고 서버 태스크와 무관하다. T019는 T010·T018 뒤에 한다
 - T011 → T012 → T014. T013은 T014 앞에 한다. T015는 T011의 계약을 따르고 T016·T017은 T012·T014의 계약을 따른다
 - T020 → T021. T022 → T023(T015와 같은 `settings_tab.tsx`·`celebration_fields.tsx`이므로 T015 뒤에 한다)
-- T024는 T023 뒤에 한다. T025~T032는 순서대로 한다
+- T024·T033은 T023 뒤에 한다(T033은 T008·T012·T018·T020에 기댄다). T025~T032는 순서대로 한다
 
 ## Parallel Opportunities
 

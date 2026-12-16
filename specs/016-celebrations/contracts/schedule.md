@@ -20,7 +20,7 @@ type Daily struct {
 - 종류 ID `celebrations`. 일정 `WhenEnabled{Daily{9, 0}, func(team) bool { return team.Weekly.CelebrationsEnabled }}`.
 - `Run(p, teamID, periodKey)`:
   1. 회차 날짜로 축하 날짜 집합을 만든다(월~목: 그날, 금: 금·토·일, 토·일: 없음 → 바로 `nil`).
-  2. 칭찬 채널을 확인한다. 정해지지 않았으면 `nil`(회차 끝). 404면 로그를 남기고 `nil`. 공개 채널이 아니거나 보관됐으면 로그를 남기고 `nil`. 다른 오류는 돌려준다(다음 사이클에 다시).
+  2. 칭찬 채널을 확인한다. 정해지지 않았으면 `nil`(회차 끝, 그날 늦게 채널을 정해도 그날은 다시 돌지 않는다). 404면 로그를 남기고 `nil`. 공개 채널이 아니거나 보관됐으면 로그를 남기고 `nil`. 다른 오류는 돌려준다(다음 사이클에 다시).
   3. 팀 활성 멤버, 축하 정보, 본인 설정을 읽어 `celebrationsFor`로 카드 목록을 만든다.
   4. 카드마다 `rr_celebration_posts`를 차지한다. 이미 행이 있으면 건너뛴다. 차지하면 봇으로 게시하고, 성공하면 `posted`·`post_id`를 쓰고, 실패하면 행을 지운다.
   5. 실패가 하나라도 있으면 `"<n> of <m> celebration cards failed (first: <ids up to 5>)"` 오류를 돌려준다. 실행기는 그 회차를 끝내지 않고 다음 사이클에 다시 돈다. 이미 `posted`인 카드는 건너뛴다.

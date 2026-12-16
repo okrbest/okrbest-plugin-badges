@@ -10,12 +10,12 @@
 | `user_id` | `varchar(26) NOT NULL` | 기본 키 일부 |
 | `birth_month` | `smallint NULL` | 1~12 |
 | `birth_day` | `smallint NULL` | 그 달의 날짜. 2월은 29까지 |
-| `hire_date` | `date NULL` | 미래 날짜 허용 |
+| `hire_date` | `date NULL` | 1900-01-01 이후. 미래 날짜 허용 |
 | `updated_by` | `varchar(26) NOT NULL` | 마지막으로 고친 사람 |
 | `updated_at` | `bigint NOT NULL` | ms |
 
 - 기본 키 `(team_id, user_id)`.
-- CHECK: `birth_month`와 `birth_day`는 함께 NULL이거나 함께 값이 있다. 월·일 범위는 서버에서 검사하고 CHECK로도 막는다(`birth_month BETWEEN 1 AND 12`, `birth_day BETWEEN 1 AND 31`).
+- CHECK: `birth_month`와 `birth_day`는 함께 NULL이거나 함께 값이 있다. 월·일 범위는 서버에서 검사하고 CHECK로도 막는다(`birth_month BETWEEN 1 AND 12`, `birth_day BETWEEN 1 AND 31`). `hire_date`도 서버에서 검사하고 CHECK `hire_date >= DATE '1900-01-01'`로 막는다. 화면 저장과 CSV는 같은 검사 함수를 쓴다.
 - 생일과 입사일이 모두 NULL이 되는 저장은 행을 지운다.
 - 팀을 떠난 사람의 행도 남는다. 축하 탭의 `left` 목록에서 지운다.
 - Go: `sqlstore.CelebrationProfile{TeamID, UserID string; BirthMonth, BirthDay *int; HireDate *string /* YYYY-MM-DD */; UpdatedBy string; UpdatedAt int64}`.
