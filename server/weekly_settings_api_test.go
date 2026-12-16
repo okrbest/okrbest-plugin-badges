@@ -43,6 +43,7 @@ func TestPutSettingsSavesWeeklySettings(t *testing.T) {
 	require.Equal(t, &sqlstore.WeeklySettings{
 		ThanksTimeEnabled: false, ThanksTimeWeekday: 4, ThanksTimeStartMinute: 960, ThanksTimeEndMinute: 1050,
 		WeeklySummaryEnabled: false, LeaderNudgeEnabled: true,
+		CelebrationsEnabled: true, AnniversaryYears: sqlstore.AnniversaryYearsDefault,
 	}, env.mem.settings[rrTeam].Weekly, "the leader nudge keeps its saved value when not sent")
 }
 

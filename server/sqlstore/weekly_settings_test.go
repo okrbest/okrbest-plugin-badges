@@ -12,6 +12,7 @@ func TestWeeklySettingsDefaults(t *testing.T) {
 	want := WeeklySettings{
 		ThanksTimeEnabled: true, ThanksTimeWeekday: 5, ThanksTimeStartMinute: 900, ThanksTimeEndMinute: 1080,
 		WeeklySummaryEnabled: true, LeaderNudgeEnabled: true,
+		CelebrationsEnabled: true, AnniversaryYears: AnniversaryYearsDefault,
 	}
 	require.Equal(t, want, DefaultWeeklySettings())
 
@@ -31,6 +32,7 @@ func TestWeeklySettingsSaveAndKeep(t *testing.T) {
 	custom := WeeklySettings{
 		ThanksTimeEnabled: false, ThanksTimeWeekday: 4, ThanksTimeStartMinute: 960, ThanksTimeEndMinute: 1050,
 		WeeklySummaryEnabled: false, LeaderNudgeEnabled: false,
+		CelebrationsEnabled: true, AnniversaryYears: AnniversaryYearsDefault,
 	}
 
 	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{
