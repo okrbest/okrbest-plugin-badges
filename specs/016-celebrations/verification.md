@@ -78,3 +78,15 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - T008 구현을 검증하는 테스트라 처음부터 통과했다. 실패를 잡는지 변이로 확인했다: 차지 여부 무시 → 동시 실행·날짜 변경 테스트 실패, 해제 생략 → 재시도 테스트 실패, 경고 창을 0부터로 → 1회 경고 테스트 실패. 하루 여러 사이클·주말 테스트는 실행기 완료 기록과 주말 빈 날짜 집합이 먼저 막아 차지 변이에 실패하지 않는다(다른 층을 지키는 테스트)
 - 테스트 도움 함수 `allowLogs`가 경고 로그도 모으게 했다(`loggedWarnings`)
 - `go test ./server ./server/i18n` ok
+
+### T010 웹앱 축하 카드
+
+- RED: `celebration_card` 모듈 없음(테스트 묶음 실패)
+- GREEN: `webapp/src/components/celebration_card/celebration_card.tsx`(카드), `celebration_card.scss`(칭찬 카드와 같은 테두리·여백·글자 값, 강조는 이모지), `register.tsx`(`custom_rr_celebration` 등록). `recognition_card/register.tsx`의 `registerRecognitionCards`가 등록 함수를 부른다(`index.tsx`는 그대로). 문구 `rr.celebrate.card.*` 7개를 `webapp/i18n/{ko,en}.json`에 더했다(기존 순서는 유지)
+- 결정: 금요일에 미리 올린 카드인지는 `rr_celebration_date`가 토·일인지로 정한다. 주말에는 카드가 올라가지 않으므로 시간대 계산이 필요 없다. 요일 이름은 `Intl.DateTimeFormat(사용자 언어, UTC)`로 만든다
+- 결정: 게시물 props에는 사용자 ID만 있다(R3). 사용자 이름은 호스트가 불러 둔 사용자에서 찾고, 없으면 `Client4.getUser`로 불러온다. 찾기 전이거나 못 찾으면 게시물 `Message`를 그대로 보인다. `mattermost-redux/actions/users`는 ESM 의존성 때문에 Jest에서 불러올 수 없고 번들도 커져서 쓰지 않았다
+- "축하하기" 단추와 본인 안내 문구, `rr.celebrate.card.cheer`는 T019에서 더한다
+- 테스트(`celebration_card.test.tsx`): 생일·기념일 당일 문장(ko·en, 3rd·11th·21st), 금요일 미리 문장(토·일, ko·en), `@username` 멘션, 이모지는 `aria-hidden`, 축하한 사람 수(`reply_count` 0이면 숨김·1·여럿, en 단수·복수), props가 빠지거나 틀리면(종류 없음·모르는 종류·날짜 형식·기념일 연차 없음·이름 모름) `Message`로 대체
+- 테스트(`register.test.tsx`): 불러 둔 사용자 이름 사용(서버 요청 없음), 모르는 사용자는 불러올 때까지 `Message` 뒤 카드, 불러오기 실패면 `Message` 유지. 구현 뒤 쓴 테스트라 변이로 확인했다: 불러온 이름 무시 → 둘째 테스트 실패, 불러 둔 사용자도 요청 → 첫째 테스트 실패
+- `recognition_card.test.tsx` 등록 테스트에 `custom_rr_celebration` 등록 확인을 더했다(등록 호출을 빼면 실패함을 확인)
+- `cd webapp && npx jest` 29 묶음 236개 통과(기준 228개 + 8), `npx jest src/styles` 통과, `npx tsc --noEmit` 0, `npx eslint`(변경 파일) 0
