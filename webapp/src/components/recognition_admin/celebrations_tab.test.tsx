@@ -63,6 +63,7 @@ function viewElement(props: Partial<ViewProps> = {}) {
             onAskDelete={jest.fn()}
             onKeep={jest.fn()}
             onDelete={jest.fn()}
+            onImport={jest.fn()}
             {...props}
         />
     );
@@ -144,6 +145,13 @@ describe('celebrations view: members', () => {
     });
 });
 
+describe('celebrations view: import', () => {
+    test('offers to import a CSV next to the search', () => {
+        const html = view();
+        expect(html).toMatch(/RecognitionAdmin__toolbar[^]*type="search"[^]*<button[^>]*>CSV로 등록<\/button>/);
+    });
+});
+
 describe('celebrations view: people who left', () => {
     test('groups them when there are any', () => {
         const html = view();
@@ -177,12 +185,15 @@ describe('celebrations view', () => {
     });
 });
 
-function fakeClient(overrides: Partial<Record<'getCelebrations' | 'saveCelebrationDates', jest.Mock>> = {}) {
+type Calls = 'getCelebrations' | 'saveCelebrationDates' | 'importCelebrations';
+
+function fakeClient(overrides: Partial<Record<Calls, jest.Mock>> = {}) {
     return {
         getCelebrations: jest.fn().mockResolvedValue(DATA),
         saveCelebrationDates: jest.fn().mockResolvedValue(undefined),
+        importCelebrations: jest.fn().mockResolvedValue({added: 3, changed: 1, unchanged: 0, errors: [], applied: false}),
         ...overrides,
-    } as unknown as Client & Record<'getCelebrations' | 'saveCelebrationDates', jest.Mock>;
+    } as unknown as Client & Record<Calls, jest.Mock>;
 }
 
 const flush = () => act(async () => {
@@ -258,7 +269,7 @@ describe('celebrations tab', () => {
         await flush();
         expect(client.saveCelebrationDates).toHaveBeenCalledWith('t1', 'u2', {birthday: {month: 7, day: 4}, hire_date: null});
         expect(client.getCelebrations).toHaveBeenCalledTimes(2);
-        expect(ui.container.querySelector('[aria-live="polite"]')?.textContent).toBe('이준호 님의 축하 정보를 저장했어요.');
+        expect(ui.container.querySelector('[aria-live="polite"].sr-only')?.textContent).toBe('이준호 님의 축하 정보를 저장했어요.');
         expect(ui.container.querySelector('[data-modal]')).toBeNull();
     });
 
@@ -311,7 +322,7 @@ describe('celebrations tab', () => {
         await flush();
         expect(client.saveCelebrationDates).toHaveBeenCalledWith('t1', 'u7', {birthday: null, hire_date: null});
         expect(client.getCelebrations).toHaveBeenCalledTimes(2);
-        expect(ui.container.querySelector('[aria-live="polite"]')?.textContent).toBe('박지호 님의 정보를 지웠어요.');
+        expect(ui.container.querySelector('[aria-live="polite"].sr-only')?.textContent).toBe('박지호 님의 정보를 지웠어요.');
         expect(document.activeElement?.id).toBe('rr-celebrations-members');
     });
 
@@ -337,6 +348,27 @@ describe('celebrations tab', () => {
         click(ui.buttonNamed('지우기'));
         await flush();
         expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('지우지 못했어요. 다시 시도해 주세요.');
+    });
+
+    test('imports a CSV, says how many were saved and reads the list again', async () => {
+        const client = fakeClient();
+        await mount(client);
+        click(ui.buttonNamed('CSV로 등록'));
+        expect(ui.container.querySelector('#rr-celebration-import-title')?.textContent).toBe('CSV로 등록');
+        await act(async () => {
+            const input = ui.container.querySelector('input[type="file"]') as HTMLInputElement;
+            Object.defineProperty(input, 'files', {value: [new File(['username,birthday\nminji,03-14\n'], 'a.csv')], configurable: true});
+            input.dispatchEvent(new Event('change', {bubbles: true}));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        await flush();
+        click(ui.buttonNamed('맞는 4명 반영'));
+        await flush();
+        await flush();
+        expect(client.importCelebrations).toHaveBeenLastCalledWith('t1', 'username,birthday\nminji,03-14\n', true);
+        expect(ui.container.querySelector('[aria-live="polite"].sr-only')?.textContent).toBe('4명을 반영했어요.');
+        expect(client.getCelebrations).toHaveBeenCalledTimes(2);
+        expect(ui.container.querySelector('#rr-celebration-import-title')).toBeNull();
     });
 
     test('offers to try again when the list does not load', async () => {

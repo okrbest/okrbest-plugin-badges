@@ -8,6 +8,7 @@ import {Client4} from 'mattermost-redux/client';
 
 import type {Birthday, CelebrationMember, CelebrationUpcoming, CelebrationsTab as TabData} from 'types/recognition';
 
+import CelebrationImport from './celebration_import';
 import CelebrationModal, {datesOf, draftOf, errorFieldID} from './celebration_modal';
 import type {DatesDraft, DatesErrors} from './celebration_modal';
 import Icon from './icons';
@@ -156,6 +157,7 @@ type ViewProps = {
     onAskDelete: (member: CelebrationMember) => void;
     onKeep: () => void;
     onDelete: (member: CelebrationMember) => void;
+    onImport: () => void;
 };
 
 // CelebrationsView shows the celebrations tab (contracts/ui.md 3). It holds no data of its own.
@@ -261,6 +263,17 @@ export const CelebrationsView = (props: ViewProps) => {
                     value={props.query}
                     onChange={(e) => props.onQuery(e.target.value)}
                 />
+                <button
+                    type='button'
+                    className='btn btn-tertiary'
+                    disabled={props.busy}
+                    onClick={props.onImport}
+                >
+                    <FormattedMessage
+                        id='rr.celebrations.import.open'
+                        defaultMessage='Import CSV'
+                    />
+                </button>
             </div>
             {members.length === 0 ? (
                 <p className='RecognitionAdmin__help'>
@@ -403,6 +416,9 @@ const CelebrationsTab = ({client, teamID}: TabProps) => {
     const [notice, setNotice] = useState('');
     const [confirming, setConfirming] = useState<string | null>(null);
     const [modal, setModal] = useState<ModalState>(CLOSED_MODAL);
+
+    // importing counts the import dialogs opened, so each one starts empty.
+    const [importing, setImporting] = useState({show: false, key: 0});
     const opener = useRef<HTMLElement | null>(null);
 
     // focusNext names the element to focus once the screen has drawn the change.
@@ -569,6 +585,23 @@ const CelebrationsTab = ({client, teamID}: TabProps) => {
                     }
                 }}
                 onDelete={onDelete}
+                onImport={() => {
+                    opener.current = document.activeElement as HTMLElement | null;
+                    setImporting((i) => ({show: true, key: i.key + 1}));
+                }}
+            />
+            <CelebrationImport
+                key={importing.key}
+                show={importing.show}
+                client={client}
+                teamID={teamID}
+                onApplied={(count) => {
+                    setAnnouncement(intl.formatMessage({id: 'rr.celebrations.import.done', defaultMessage: 'Applied {count, plural, one {# person} other {# people}}.'}, {count}));
+                    setImporting((i) => ({...i, show: false}));
+                    load();
+                }}
+                onCancel={() => setImporting((i) => ({...i, show: false}))}
+                onExited={() => opener.current?.focus()}
             />
             <CelebrationModal
                 show={modal.show}

@@ -729,6 +729,50 @@
         }
     }
 
+    &__fileRow {
+        display: flex;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+
+        label {
+            margin: 0;
+        }
+    }
+
+    &__fileInput:focus-visible + label {
+        outline: 2px solid var(--button-bg);
+        outline-offset: 2px;
+    }
+
+    &__fileName {
+        min-width: 0;
+        font-size: 13px;
+        line-height: 18px;
+        overflow-wrap: anywhere;
+    }
+
+    &__importPreview {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+
+        p {
+            margin: 0;
+        }
+    }
+
+    &__importErrors {
+        max-height: 240px;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        list-style: none;
+        font-size: 13px;
+        line-height: 20px;
+        font-variant-numeric: tabular-nums;
+    }
+
     &__paused {
         display: flex;
         align-items: flex-start;

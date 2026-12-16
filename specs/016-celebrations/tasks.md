@@ -123,7 +123,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - 문구 `rr.settings.managers.*`를 `webapp/i18n/{ko,en}.json`에 더한다
   - 테스트 `webapp/src/components/recognition_admin/*.test.tsx`: 탭 노출 조건, 담당자 추가·삭제 후 PUT 본문, 필드 없는 응답이면 칸 없음과 PUT에서 뺌
 - [X] T016 [US2] 축하 탭 화면과 한 사람 편집 모달을 TDD로 만든다(`webapp/src/components/recognition_admin/celebrations_tab.tsx`·`celebration_modal.tsx`, [contracts/ui.md](contracts/ui.md) "3. 축하 탭"). 다가오는 축하(빠지는 사람 흐리게와 이유, `paused` 안내), 등록 인원 줄, 찾기, 이름순 표와 빈 값 "—", 떠난 사람 묶음과 삭제 확인, 모달(월·일 선택, `type=date`, 지우기, 저장 오류 표시), `aria-live` 알림. 문구 `rr.celebrations.*`. 테스트 `webapp/src/components/recognition_admin/celebrations_tab.test.tsx`·`celebration_modal.test.tsx`.
-- [ ] T017 [US2] CSV 모달을 TDD로 만든다(`webapp/src/components/recognition_admin/celebration_import.tsx`, [contracts/ui.md](contracts/ui.md) "3. 축하 탭"의 CSV). 파일 선택 → 텍스트로 읽어 미리보기 요청 → 수와 틀린 줄(줄 번호, 값, 이유 문구) → "맞는 N명 반영" → 목록 새로고침. 맞는 줄이 0이면 반영 단추 비활성. 테스트 `webapp/src/components/recognition_admin/celebration_import.test.tsx`.
+- [X] T017 [US2] CSV 모달을 TDD로 만든다(`webapp/src/components/recognition_admin/celebration_import.tsx`, [contracts/ui.md](contracts/ui.md) "3. 축하 탭"의 CSV). 파일 선택 → 텍스트로 읽어 미리보기 요청 → 수와 틀린 줄(줄 번호, 값, 이유 문구) → "맞는 N명 반영" → 목록 새로고침. 맞는 줄이 0이면 반영 단추 비활성. 테스트 `webapp/src/components/recognition_admin/celebration_import.test.tsx`.
 
 **Checkpoint**: US2 독립 검증 가능. US1과 합치면 등록한 날짜로 카드가 올라간다.
 
