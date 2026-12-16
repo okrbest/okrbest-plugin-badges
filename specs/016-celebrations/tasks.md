@@ -84,7 +84,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - 보관 정리에 `PruneCelebrationPosts`를 더하고 01:00이 지난 `pending`은 경고 로그만 남긴다
   - 서버 문구 `badges.server.rr.celebrate.*`를 `server/i18n/{ko,en}.json`에 더한다
   - 테스트 `server/celebration_test.go`: 문구(ko·en, 오늘·금요일 미리, 1st·2nd·3rd·11th·12th·13th·21st), props 값, 멘션, 칭찬 채널 없음·404·보관·비공개 → 게시 0과 `nil`, 다른 오류는 돌려줌, 토·일 회차 0건
-- [ ] T009 [US1] 실행기 사이클로 중복 없음과 부분 실패를 TDD로 확인한다(`server/celebration_test.go`, FR-010·FR-011, SC-001·SC-003): 같은 날 여러 사이클·겹친 사이클에서 카드당 1건, 금요일에 올린 토요일 카드가 토요일에 다시 안 올라감, 카드가 올라간 뒤 날짜를 고쳐도 그해 다시 안 올라감(US1-9), 한 카드 실패에도 다른 카드 게시, 다음 사이클에 실패한 카드만 재시도, 오류 문자열과 로그에 생일·입사일이 없음(실패 수와 처음 5개 ID만, SC-004), 그날을 넘기면 0건, 칭찬 채널 없이 9시가 지난 뒤 그날 채널을 정해도 그날 0건(US1-10).
+- [X] T009 [US1] 실행기 사이클로 중복 없음과 부분 실패를 TDD로 확인한다(`server/celebration_test.go`, FR-010·FR-011, SC-001·SC-003): 같은 날 여러 사이클·겹친 사이클에서 카드당 1건, 금요일에 올린 토요일 카드가 토요일에 다시 안 올라감, 카드가 올라간 뒤 날짜를 고쳐도 그해 다시 안 올라감(US1-9), 한 카드 실패에도 다른 카드 게시, 다음 사이클에 실패한 카드만 재시도, 오류 문자열과 로그에 생일·입사일이 없음(실패 수와 처음 5개 ID만, SC-004), 그날을 넘기면 0건, 칭찬 채널 없이 9시가 지난 뒤 그날 채널을 정해도 그날 0건(US1-10).
 - [ ] T010 [US1] 축하 카드를 웹앱에 TDD로 그린다([contracts/ui.md](contracts/ui.md) "4. 축하 카드", [contracts/messages.md](contracts/messages.md) "웹앱 카드 문구", research R3).
   - `webapp/src/components/celebration_card/register.tsx`(유형 `custom_rr_celebration` 등록), `celebration_card.tsx`, `celebration_card.scss`
   - `webapp/src/components/recognition_card/register.tsx`의 `registerRecognitionCards`에서 축하 카드 등록 함수를 부른다(`index.tsx`는 바꾸지 않는다)

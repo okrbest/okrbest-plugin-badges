@@ -78,6 +78,7 @@ type flowEnv struct {
 
 	mu       sync.Mutex
 	errorLog []string
+	warnLog  []string
 }
 
 func newFlowEnv(t *testing.T, serverLocale string) *flowEnv {
@@ -113,7 +114,8 @@ func (e *flowEnv) allowLogs() {
 				args[i] = mock.Anything
 			}
 			call := e.api.On(level, args...).Maybe()
-			if level == "LogError" {
+			if level == "LogError" || level == "LogWarn" {
+				warn := level == "LogWarn"
 				call.Run(func(a mock.Arguments) {
 					e.mu.Lock()
 					defer e.mu.Unlock()
@@ -121,7 +123,11 @@ func (e *flowEnv) allowLogs() {
 					for _, v := range a {
 						parts = append(parts, fmt.Sprint(v))
 					}
-					e.errorLog = append(e.errorLog, strings.Join(parts, " "))
+					if warn {
+						e.warnLog = append(e.warnLog, strings.Join(parts, " "))
+					} else {
+						e.errorLog = append(e.errorLog, strings.Join(parts, " "))
+					}
 				})
 			}
 		}
@@ -132,6 +138,12 @@ func (e *flowEnv) loggedErrors() []string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return append([]string(nil), e.errorLog...)
+}
+
+func (e *flowEnv) loggedWarnings() []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return append([]string(nil), e.warnLog...)
 }
 
 // addUser registers a user reachable by ID and username.
