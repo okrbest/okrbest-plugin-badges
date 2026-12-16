@@ -11,6 +11,10 @@ type Props = {
     // username is the celebrated person's current username; the card falls back to the posted
     // message until it is known.
     username?: string;
+
+    // viewer is the person looking at the card, once known.
+    viewer?: {id: string; guest: boolean};
+    onCheer: () => void;
 };
 
 type Celebration = {
@@ -63,7 +67,7 @@ const cardText = {
     }),
 };
 
-export function CelebrationCard({post, username}: Props) {
+export function CelebrationCard({post, username, viewer, onCheer}: Props) {
     const intl = useIntl();
     const celebration = celebrationOf(post);
     if (!celebration || !username) {
@@ -76,6 +80,21 @@ export function CelebrationCard({post, username}: Props) {
     const headline = intl.formatMessage(postedEarly(date) ? text.ahead : text.today, {name, weekday, years});
     const sub = intl.formatMessage(text.sub);
     const count = post.reply_count ?? 0;
+    const own = Boolean(viewer) && viewer?.id === post.props?.rr_celebration_user_id;
+    let cheer: React.ReactNode = null;
+    if (own) {
+        cheer = <span className='CelebrationCard__own'>{intl.formatMessage({id: 'rr.celebrate.card.own', defaultMessage: 'Say thanks in a reply'})}</span>;
+    } else if (viewer && !viewer.guest) {
+        cheer = (
+            <button
+                type='button'
+                className='CelebrationCard__cheer'
+                onClick={onCheer}
+            >
+                {intl.formatMessage({id: 'rr.celebrate.card.cheer', defaultMessage: 'Celebrate'})}
+            </button>
+        );
+    }
     return (
         <article
             className='CelebrationCard'
@@ -91,11 +110,14 @@ export function CelebrationCard({post, username}: Props) {
                 <span>{headline}</span>
             </div>
             <p className='CelebrationCard__sub'>{sub}</p>
-            {count > 0 && (
+            {(cheer || count > 0) && (
                 <div className='CelebrationCard__footer'>
-                    <span className='CelebrationCard__count'>
-                        {intl.formatMessage({id: 'rr.celebrate.card.count', defaultMessage: '{count, plural, one {# person celebrated} other {# people celebrated}}'}, {count})}
-                    </span>
+                    {cheer}
+                    {count > 0 && (
+                        <span className='CelebrationCard__count'>
+                            {intl.formatMessage({id: 'rr.celebrate.card.count', defaultMessage: '{count, plural, one {# person celebrated} other {# people celebrated}}'}, {count})}
+                        </span>
+                    )}
                 </div>
             )}
         </article>

@@ -47,4 +47,80 @@
         line-height: 18px;
         color: rgba(var(--center-channel-color-rgb), 0.72);
     }
+
+    // Same pill as the recognition card's cosign button (recognition_card.scss).
+    &__cheer {
+        display: inline-flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+        border-radius: 14px; // pill: height 28
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+        cursor: pointer;
+        transition: background-color 80ms linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
+    &__own {
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__cheer {
+            transition: none;
+        }
+    }
+}
+
+// The cheer dialog renders in the host modal layer.
+.CheerModal {
+    .modal-content {
+        border-radius: 8px;
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        .form-control {
+            flex: 1;
+        }
+    }
+
+    &__count {
+        flex: none;
+        font-size: 12px;
+        line-height: 16px;
+        font-variant-numeric: tabular-nums;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__error {
+        margin: 8px 0 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--error-text);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+        outline: 2px solid var(--button-bg);
+        outline-offset: 2px;
+    }
 }

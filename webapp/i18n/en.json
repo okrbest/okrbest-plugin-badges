@@ -269,5 +269,20 @@
     "rr.celebrations.import.too_large": "Files over 1 MiB can't be uploaded. Split the file and upload each part.",
     "rr.celebrations.import.check_error": "Couldn't check the file. Try again.",
     "rr.celebrations.import.apply_error": "Couldn't apply the file. Try again.",
-    "rr.celebrations.import.done": "Applied {count, plural, one {# person} other {# people}}."
+    "rr.celebrations.import.done": "Applied {count, plural, one {# person} other {# people}}.",
+    "rr.celebrate.card.cheer": "Celebrate",
+    "rr.celebrate.card.own": "Say thanks in a reply",
+    "rr.celebrate.cheer.title": "A note for {name}",
+    "rr.celebrate.cheer.label": "Note",
+    "rr.celebrate.cheer.placeholder": "Happy birthday! 🎉",
+    "rr.celebrate.cheer.empty": "Write a note first.",
+    "rr.celebrate.cheer.cancel": "Cancel",
+    "rr.celebrate.cheer.send": "Send",
+    "rr.celebrate.cheer.sending": "Sending…",
+    "rr.celebrate.cheer.error.cannot_post": "You can't post in this channel, so the note wasn't sent.",
+    "rr.celebrate.cheer.error.cannot_cheer": "Only members of this team can celebrate.",
+    "rr.celebrate.cheer.error.own_card": "This is your card. Say thanks in a reply.",
+    "rr.celebrate.cheer.error.message": "Write a note of 1 to 200 characters.",
+    "rr.celebrate.cheer.error.not_found": "Can't find this celebration card.",
+    "rr.celebrate.cheer.error.failed": "Couldn't send the note. Try again."
 }

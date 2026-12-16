@@ -269,5 +269,20 @@
     "rr.celebrations.import.too_large": "1 MiB가 넘는 파일은 올릴 수 없어요. 나눠서 올려 주세요.",
     "rr.celebrations.import.check_error": "파일을 확인하지 못했어요. 다시 시도해 주세요.",
     "rr.celebrations.import.apply_error": "반영하지 못했어요. 다시 시도해 주세요.",
-    "rr.celebrations.import.done": "{count}명을 반영했어요."
+    "rr.celebrations.import.done": "{count}명을 반영했어요.",
+    "rr.celebrate.card.cheer": "축하하기",
+    "rr.celebrate.card.own": "댓글로 인사해 보세요",
+    "rr.celebrate.cheer.title": "{name} 님에게 축하 한마디",
+    "rr.celebrate.cheer.label": "축하 메시지",
+    "rr.celebrate.cheer.placeholder": "생일 축하해요! 🎉",
+    "rr.celebrate.cheer.empty": "축하 메시지를 써 주세요.",
+    "rr.celebrate.cheer.cancel": "취소",
+    "rr.celebrate.cheer.send": "보내기",
+    "rr.celebrate.cheer.sending": "보내는 중…",
+    "rr.celebrate.cheer.error.cannot_post": "이 채널에 글을 쓸 수 없어 보내지 못했어요.",
+    "rr.celebrate.cheer.error.cannot_cheer": "이 팀 구성원만 축하할 수 있어요.",
+    "rr.celebrate.cheer.error.own_card": "내 카드에는 댓글로 인사해 보세요.",
+    "rr.celebrate.cheer.error.message": "축하 메시지는 1~200자로 써 주세요.",
+    "rr.celebrate.cheer.error.not_found": "축하 카드를 찾을 수 없어요.",
+    "rr.celebrate.cheer.error.failed": "보내지 못했어요. 다시 시도해 주세요."
 }

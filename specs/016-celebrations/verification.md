@@ -196,3 +196,17 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 변이 확인 11개(컴파일되지 않은 2개는 컴파일되는 형태로 다시 실행): 본인 검사, 팀 멤버 검사, 글쓰기 권한, 비공개 채널 넣기, 201자 허용, 게시물 종류, 공백 지우기, 보관 채널, `RootId` → 모두 테스트 실패
 - `go vet ./...` 0, `go test ./...`(시험 DB) ok, `make check-style` 0 issues
 - 테스트는 `celebration_api_test.go` 대신 새 파일 `celebration_cheer_test.go`에 두었다(축하 탭 테스트와 분리)
+
+### T019 축하하기 단추와 모달
+
+- RED: 카드 테스트 3개 실패(단추·본인 안내 없음), `cheer_modal.test.tsx`는 모듈 없음, 등록 테스트 2개 실패(단추로 모달을 열 수 없음, 본인 안내 없음)
+- GREEN:
+  - `celebration_card.tsx`: `viewer`(지금 보는 사람 ID·게스트 여부)와 `onCheer`. 축하받는 본인에게는 단추 대신 "댓글로 인사해 보세요", 게스트와 아직 모르는 사람에게는 단추 없음, 그 밖에는 "축하하기" `button`. 축하한 사람 수는 그대로(0이면 없음)
+  - `cheer_modal.tsx`: 제목 "@이름 님에게 축하 한마디", 라벨 붙은 한 줄 `input`(`maxLength=200`), 글자 수 "n/200"(이모지 1자), 빈 메시지는 보내지 않고 칸 아래 안내·`aria-invalid`·초점, 앞뒤 공백을 지워 보냄, 보내는 중 "보내는 중…"과 막힌 단추(두 번 보내지 않음), 서버 오류 ID별 문구 5종과 그 밖의 실패 문구를 `role="alert"`로 보이고 닫지 않음, 성공하면 닫음
+  - `register.tsx`: 현재 사용자로 `viewer`를 만들고(역할에 `system_guest`면 게스트), 단추를 누르면 매번 새 모달을 열어 `client.cheerCelebration(post.id, message)`를 부른다. 닫히면 연 단추로 초점을 돌린다. `client/api.ts`에 `cheerCelebration` 추가
+  - 스타일: `CelebrationCard__cheer`(칭찬 카드 함께 칭찬 단추와 같은 알약 모양 값), `__own`, `CheerModal__*`. 문구 `rr.celebrate.card.cheer`·`own`, `rr.celebrate.cheer.*` 13개(ko·en)
+  - `recognition_card.test.tsx`: 등록 경로가 모달을 불러오게 되어 호스트 제공 `react-bootstrap`의 가상 mock 한 줄을 더함(테스트만 변경)
+- 테스트 15개 추가: 카드 4개(동료에게 단추와 수, 본인 안내, 게스트·모르는 사람 단추 없음, 누르면 `onCheer`), 모달 5개(제목·라벨·제한·영어, 글자 수, 빈 메시지, 공백 지움·보내는 중·한 번만·닫힘, 오류 6종과 네트워크 실패), 등록 3개(보내기와 닫힘, 본인, 게스트) 외 기존 유지
+- 변이 확인 8개: 게스트에게 단추, 본인 판별 제거, 빈 메시지 허용, 공백 그대로 보냄, 성공해도 닫지 않음, 오류 문구 대응 제거, 보내는 중 단추 허용, 게스트 판별 → 모두 테스트 실패
+- `npx jest` 308개 통과(34개 묶음, 스타일 규칙 포함), `npx tsc --noEmit` 0, `npx eslint src` 오류 0
+- 브라우저 확인(채널의 카드에서 모달·댓글·수 증가)은 T029에서 한다(아직 하지 않음)
