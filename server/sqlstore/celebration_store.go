@@ -102,3 +102,65 @@ func (s *SQLStore) CelebrationPeople(teamID, preferenceCategory string) ([]Celeb
 		 ORDER BY u.username, tm.userid`, teamID, preferenceCategory)
 	return people, errors.Wrap(err, "failed to list the team's members for celebrations")
 }
+
+// CelebrationPostKey names one card: a person's birthday or anniversary in a team in a year.
+type CelebrationPostKey struct {
+	TeamID string `db:"team_id"`
+	UserID string `db:"user_id"`
+	Kind   string `db:"kind"`
+	Year   int    `db:"year"`
+}
+
+// ClaimCelebrationPost records that the card is about to be posted for the celebrated date
+// (YYYY-MM-DD). It returns false when the card was already claimed or posted that year, so that
+// overlapping cycles post it once (research R2).
+func (s *SQLStore) ClaimCelebrationPost(key CelebrationPostKey, date string, now int64) (bool, error) {
+	res, err := s.db.Exec(
+		`INSERT INTO rr_celebration_posts (team_id, user_id, kind, year, status, celebration_date, created_at)
+		 VALUES ($1, $2, $3, $4, 'pending', $5::date, $6)
+		 ON CONFLICT (team_id, user_id, kind, year) DO NOTHING`,
+		key.TeamID, key.UserID, key.Kind, key.Year, date, now)
+	if err != nil {
+		return false, errors.Wrap(err, "failed to claim a celebration card")
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, errors.Wrap(err, "failed to claim a celebration card")
+	}
+	return n == 1, nil
+}
+
+// MarkCelebrationPosted records the claimed card's post.
+func (s *SQLStore) MarkCelebrationPosted(key CelebrationPostKey, postID string) error {
+	_, err := s.db.Exec(
+		`UPDATE rr_celebration_posts SET status = 'posted', post_id = $5
+		 WHERE team_id = $1 AND user_id = $2 AND kind = $3 AND year = $4`,
+		key.TeamID, key.UserID, key.Kind, key.Year, postID)
+	return errors.Wrap(err, "failed to record a celebration card")
+}
+
+// ReleaseCelebrationPost drops a claim whose post failed, so that the next cycle tries again.
+// A posted card is left alone.
+func (s *SQLStore) ReleaseCelebrationPost(key CelebrationPostKey) error {
+	_, err := s.db.Exec(
+		`DELETE FROM rr_celebration_posts
+		 WHERE team_id = $1 AND user_id = $2 AND kind = $3 AND year = $4 AND status = 'pending'`,
+		key.TeamID, key.UserID, key.Kind, key.Year)
+	return errors.Wrap(err, "failed to release a celebration card")
+}
+
+// PendingCelebrationPostsBefore lists claims made before cutoff (ms) that were never posted nor
+// released: a post that may or may not have gone out.
+func (s *SQLStore) PendingCelebrationPostsBefore(cutoff int64) ([]CelebrationPostKey, error) {
+	keys := []CelebrationPostKey{}
+	err := s.db.Select(&keys,
+		`SELECT team_id, user_id, kind, year FROM rr_celebration_posts
+		 WHERE status = 'pending' AND created_at < $1 ORDER BY team_id, user_id, kind, year`, cutoff)
+	return keys, errors.Wrap(err, "failed to list pending celebration cards")
+}
+
+// DeleteCelebrationPostsBefore deletes card records made before cutoff (ms).
+func (s *SQLStore) DeleteCelebrationPostsBefore(cutoff int64) error {
+	_, err := s.db.Exec(`DELETE FROM rr_celebration_posts WHERE created_at < $1`, cutoff)
+	return errors.Wrap(err, "failed to delete old celebration cards")
+}

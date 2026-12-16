@@ -76,7 +76,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - `anniversaryYearCounts(years, n)`: [data-model.md](data-model.md) "연차 규칙"
   - `celebrationsFor(dates, people, years)`: [data-model.md](data-model.md) celebrationCard 필드와 정렬, 축하 탭용 `Skipped` 표시 옵션
   - 테스트 `server/celebration_test.go`의 표: 생일 켜기·끄기, 기념일 끄기, "기본" 1·2·3·5·10·15·20·12주년, "매년" 2주년, 0주년·미래 입사일 없음, 평년 2월 29일 → 2월 28일, 윤년 2월 29일, 토·일 축하가 금요일에 `PostedEarly`, 1월 1일(일) 기념일이 전해 12월 30일(금) 회차에서 새해 연차, 생일과 기념일 같은 날 카드 둘, 같은 날 셋
-- [ ] T007 [P] [US1] 게시 기록 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationPost.TeamID·CelebrationPost.UserID·CelebrationPost.Kind·CelebrationPost.Year·CelebrationPost.Status·CelebrationPost.PostID·CelebrationPost.CelebrationDate·CelebrationPost.CreatedAt, research R2).
+- [X] T007 [P] [US1] 게시 기록 저장소를 TDD로 만든다([data-model.md](data-model.md) CelebrationPost.TeamID·CelebrationPost.UserID·CelebrationPost.Kind·CelebrationPost.Year·CelebrationPost.Status·CelebrationPost.PostID·CelebrationPost.CelebrationDate·CelebrationPost.CreatedAt, research R2).
   - `server/sqlstore/celebration_store.go`: `ClaimCelebrationPost`(INSERT … ON CONFLICT DO NOTHING, 차지했는지 돌려줌), `MarkCelebrationPosted`, `ReleaseCelebrationPost`(`pending`만 지움), `PruneCelebrationPosts(before)`, 오래된 `pending` 찾기. `server/celebration_store.go` 어댑터에 더한다
   - 테스트 `server/sqlstore/celebration_store_test.go`(실제 DB): 같은 키 두 번째 차지 실패, 동시 차지 하나만 성공, `posted` 행은 Release가 지우지 않음, 다른 연도·종류·팀은 따로, 400일 정리
 - [ ] T008 [US1] 카드 게시와 일 `celebrations`를 TDD로 만들고 `server/notification_kinds.go`의 `notificationJobs`에 등록한다([contracts/schedule.md](contracts/schedule.md) "일 `celebrations`"·"보관", [contracts/messages.md](contracts/messages.md) "서버 문구", research R3, FR-007·FR-010·FR-011).

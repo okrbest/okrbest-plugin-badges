@@ -55,3 +55,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 결정(analyze U1): `celebrationsFor`에 `includeSkipped bool` 인자를 더했다. 게시 일은 `false`, 축하 탭의 다가오는 축하는 `true`로 부른다. `dates[0]`이 회차 날짜이고 나머지는 `PostedEarly`다
 - 테스트: 생일 켜기·끄기, 기념일 끄기, 기본 연차 1·3·5·10·15·20(2·12 제외), 매년 2주년, 0주년·미래 입사일 없음, 평년 2월 29일 → 28일(윤년 28일은 아님, 29일은 둘), 금요일 묶음 `PostedEarly`, 2027-12-31(금) 회차의 2028-01-01 기념일이 새해 연차, 같은 날 생일·기념일 둘과 세 사람, `Skipped` 표시, 멤버와 프로필 합치기
 - `go test ./server` ok
+
+### T007 게시 기록 저장소
+
+- RED: `CelebrationPostKey` 없음(컴파일 실패)
+- GREEN: `ClaimCelebrationPost`(INSERT … ON CONFLICT DO NOTHING, 영향 행 수로 차지 여부), `MarkCelebrationPosted`, `ReleaseCelebrationPost`(`pending`만 지움), `PendingCelebrationPostsBefore`, `DeleteCelebrationPostsBefore`
+- 테스트(실제 DB, `-race`): 두 번째 차지 실패, 게시된 카드는 새 날짜로도 그해 다시 차지 못함, 실패 뒤 해제하면 다시 차지, 다른 연도·종류·팀은 따로, 8개 동시 차지 중 하나만 성공, 오래된 `pending`만 목록, 기준 이전 행 삭제

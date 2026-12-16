@@ -147,3 +147,89 @@ func TestCelebrationPeople(t *testing.T) {
 	require.NotNil(t, empty)
 	require.Empty(t, empty)
 }
+
+func TestCelebrationPostClaim(t *testing.T) {
+	s := newTestStore(t)
+	key := CelebrationPostKey{TeamID: "team1", UserID: "minji", Kind: "birthday", Year: 2026}
+
+	ok, err := s.ClaimCelebrationPost(key, "2026-12-19", 1000)
+	require.NoError(t, err)
+	require.True(t, ok, "the first claim wins")
+	ok, err = s.ClaimCelebrationPost(key, "2026-12-19", 2000)
+	require.NoError(t, err)
+	require.False(t, ok, "a pending card is not claimed again")
+
+	require.NoError(t, s.MarkCelebrationPosted(key, "post1"))
+	require.NoError(t, s.ReleaseCelebrationPost(key), "releasing a posted card does nothing")
+	ok, err = s.ClaimCelebrationPost(key, "2026-12-26", 3000)
+	require.NoError(t, err)
+	require.False(t, ok, "a posted card is not claimed again that year, even for a new date")
+
+	var status, postID, date string
+	require.NoError(t, s.db.QueryRow(`SELECT status, post_id, to_char(celebration_date, 'YYYY-MM-DD') FROM rr_celebration_posts
+		WHERE team_id = 'team1' AND user_id = 'minji' AND kind = 'birthday' AND year = 2026`).Scan(&status, &postID, &date))
+	require.Equal(t, []string{"posted", "post1", "2026-12-19"}, []string{status, postID, date})
+
+	// A failed post releases its claim, and the next cycle claims it again.
+	failed := CelebrationPostKey{TeamID: "team1", UserID: "junho", Kind: "anniversary", Year: 2026}
+	ok, err = s.ClaimCelebrationPost(failed, "2026-12-19", 1000)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NoError(t, s.ReleaseCelebrationPost(failed))
+	ok, err = s.ClaimCelebrationPost(failed, "2026-12-19", 1500)
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	// Other years, kinds and teams are separate cards.
+	for _, other := range []CelebrationPostKey{
+		{TeamID: "team1", UserID: "minji", Kind: "birthday", Year: 2027},
+		{TeamID: "team1", UserID: "minji", Kind: "anniversary", Year: 2026},
+		{TeamID: "team2", UserID: "minji", Kind: "birthday", Year: 2026},
+	} {
+		ok, err = s.ClaimCelebrationPost(other, "2026-12-19", 1000)
+		require.NoError(t, err)
+		require.True(t, ok, "%+v", other)
+	}
+}
+
+func TestCelebrationPostClaimRace(t *testing.T) {
+	s := newTestStore(t)
+	key := CelebrationPostKey{TeamID: "team1", UserID: "minji", Kind: "birthday", Year: 2026}
+	const n = 8
+	wins := make(chan bool, n)
+	for i := 0; i < n; i++ {
+		go func() {
+			ok, err := s.ClaimCelebrationPost(key, "2026-12-19", 1000)
+			wins <- err == nil && ok
+		}()
+	}
+	won := 0
+	for i := 0; i < n; i++ {
+		if <-wins {
+			won++
+		}
+	}
+	require.Equal(t, 1, won, "only one of the overlapping cycles claims the card")
+}
+
+func TestCelebrationPostPruneAndStale(t *testing.T) {
+	s := newTestStore(t)
+	old := CelebrationPostKey{TeamID: "team1", UserID: "a", Kind: "birthday", Year: 2025}
+	stale := CelebrationPostKey{TeamID: "team1", UserID: "b", Kind: "birthday", Year: 2026}
+	fresh := CelebrationPostKey{TeamID: "team1", UserID: "c", Kind: "birthday", Year: 2026}
+	for k, at := range map[CelebrationPostKey]int64{old: 100, stale: 5000, fresh: 9000} {
+		ok, err := s.ClaimCelebrationPost(k, "2026-01-01", at)
+		require.NoError(t, err)
+		require.True(t, ok)
+	}
+	require.NoError(t, s.MarkCelebrationPosted(old, "p"))
+
+	pending, err := s.PendingCelebrationPostsBefore(6000)
+	require.NoError(t, err)
+	require.Equal(t, []CelebrationPostKey{stale}, pending, "only pending rows older than the cutoff")
+
+	require.NoError(t, s.DeleteCelebrationPostsBefore(1000))
+	var n int
+	require.NoError(t, s.db.Get(&n, `SELECT count(*) FROM rr_celebration_posts`))
+	require.Equal(t, 2, n, "rows older than the cutoff are deleted")
+}

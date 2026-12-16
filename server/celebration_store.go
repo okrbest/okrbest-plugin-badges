@@ -12,6 +12,13 @@ type CelebrationStore interface {
 	DeleteCelebrationProfile(teamID, userID string) error
 	// CelebrationPeople lists the team's members who can be celebrated, with their own settings.
 	CelebrationPeople(teamID, preferenceCategory string) ([]sqlstore.CelebrationPerson, error)
+
+	// Card records: one card per person, kind and year in a team (research R2).
+	ClaimCelebrationPost(key sqlstore.CelebrationPostKey, date string, now int64) (bool, error)
+	MarkCelebrationPosted(key sqlstore.CelebrationPostKey, postID string) error
+	ReleaseCelebrationPost(key sqlstore.CelebrationPostKey) error
+	PendingCelebrationPostsBefore(cutoff int64) ([]sqlstore.CelebrationPostKey, error)
+	DeleteCelebrationPostsBefore(cutoff int64) error
 }
 
 func (s *sqlStoreAdapter) CelebrationProfiles(teamID string) ([]sqlstore.CelebrationProfile, error) {
@@ -32,4 +39,24 @@ func (s *sqlStoreAdapter) DeleteCelebrationProfile(teamID, userID string) error 
 
 func (s *sqlStoreAdapter) CelebrationPeople(teamID, preferenceCategory string) ([]sqlstore.CelebrationPerson, error) {
 	return s.sql.CelebrationPeople(teamID, preferenceCategory)
+}
+
+func (s *sqlStoreAdapter) ClaimCelebrationPost(key sqlstore.CelebrationPostKey, date string, now int64) (bool, error) {
+	return s.sql.ClaimCelebrationPost(key, date, now)
+}
+
+func (s *sqlStoreAdapter) MarkCelebrationPosted(key sqlstore.CelebrationPostKey, postID string) error {
+	return s.sql.MarkCelebrationPosted(key, postID)
+}
+
+func (s *sqlStoreAdapter) ReleaseCelebrationPost(key sqlstore.CelebrationPostKey) error {
+	return s.sql.ReleaseCelebrationPost(key)
+}
+
+func (s *sqlStoreAdapter) PendingCelebrationPostsBefore(cutoff int64) ([]sqlstore.CelebrationPostKey, error) {
+	return s.sql.PendingCelebrationPostsBefore(cutoff)
+}
+
+func (s *sqlStoreAdapter) DeleteCelebrationPostsBefore(cutoff int64) error {
+	return s.sql.DeleteCelebrationPostsBefore(cutoff)
 }
