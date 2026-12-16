@@ -5,10 +5,10 @@ import {FormattedDate, FormattedMessage, FormattedTime, useIntl} from 'react-int
 
 import {Client4} from 'mattermost-redux/client';
 
-import type {OrgDuty, RecognitionChannel, TeamRecognitionSettings, WeeklySettings} from 'types/recognition';
+import type {CelebrationsSetting, OrgDuty, RecognitionChannel, TeamRecognitionSettings, WeeklySettings} from 'types/recognition';
 
-import {ManagersFields, ManagersValue, managerIds} from './celebration_fields';
-import type {ManagerChoice, ManagersField} from './celebration_fields';
+import {CelebrationsFields, CelebrationsValue, ManagersFields, ManagersValue, managerIds} from './celebration_fields';
+import type {CelebrationsField, ManagerChoice, ManagersField} from './celebration_fields';
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
@@ -139,6 +139,9 @@ type FormProps = {
     // nudge is the leader nudge; without it, as with an older server, it is not shown.
     nudge?: NudgeField;
 
+    // celebrations is the celebration card setting; without it, as with an older server, it is not shown.
+    celebrations?: CelebrationsField;
+
     // managers are the HR managers; without them, as with an older server, they are not shown.
     managers?: ManagersField;
 };
@@ -245,6 +248,7 @@ export const SettingsForm = (props: FormProps) => {
                 {props.leader && <LeaderRoles leader={props.leader}/>}
                 {props.weekly && <WeeklyValues value={props.weekly.value}/>}
                 {props.nudge && <NudgeValue enabled={props.nudge.enabled}/>}
+                {props.celebrations && <CelebrationsValue value={props.celebrations.value}/>}
                 {props.managers && <ManagersValue chosen={props.managers.chosen}/>}
             </>
         );
@@ -427,6 +431,7 @@ export const SettingsForm = (props: FormProps) => {
                 />
             )}
             {props.nudge && <NudgeFields nudge={props.nudge}/>}
+            {props.celebrations && <CelebrationsFields celebrations={props.celebrations}/>}
             {props.managers && (
                 <ManagersFields
                     managers={props.managers}
@@ -542,6 +547,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const [channel, setChannel] = useState<ChannelChoice | null>(() => channelChoice(settings.recognition_channel));
     const [weekly, setWeekly] = useState<WeeklySettings | null>(() => savedWeekly(settings));
     const [nudge, setNudge] = useState<boolean | null>(() => settings.leader_nudge?.enabled ?? null);
+    const [celebrations, setCelebrations] = useState<CelebrationsSetting | null>(() => settings.celebrations ?? null);
     const [timezone, setTimezone] = useState(settings.timezone);
     const [leaders, setLeaders] = useState<string[]>(() => settings.leader_duty_ids ?? []);
 
@@ -604,6 +610,8 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
         (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
         (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!)) ||
         (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled) ||
+        (celebrations !== null && settings.celebrations !== undefined &&
+            (celebrations.enabled !== settings.celebrations.enabled || celebrations.anniversary_years !== settings.celebrations.anniversary_years)) ||
         (managers !== null && !sameSet(managers.map((m) => m.id), savedManagers?.map((m) => m.user_id) ?? []));
 
     const edited = () => {
@@ -654,6 +662,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 ...(editLeaders ? {leader_duty_ids: leaders} : {}),
                 ...(toSave ?? {}),
                 ...(nudge === null ? {} : {leader_nudge: {enabled: nudge}}),
+                ...(celebrations === null ? {} : {celebrations}),
                 ...(managers === null ? {} : {celebration_manager_ids: managers.map((m) => m.id)}),
             });
             setChannel(channelChoice(next.recognition_channel));
@@ -661,6 +670,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
             setLeaders(next.leader_duty_ids ?? []);
             setWeekly(savedWeekly(next));
             setNudge(next.leader_nudge?.enabled ?? null);
+            setCelebrations(next.celebrations ?? null);
             if (managers && next.celebration_managers) {
                 const known = new Map(managers.map((m) => [m.id, m]));
                 setManagers(next.celebration_managers.map((m) => ({...(known.get(m.user_id) ?? {id: m.user_id, name: m.user_id, label: m.user_id}), active: m.active})));
@@ -740,6 +750,13 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 noLeaders: !showLeaders || !org.available || leaders.length === 0,
                 onChange: (enabled) => {
                     setNudge(enabled);
+                    edited();
+                },
+            }}
+            celebrations={celebrations === null ? undefined : {
+                value: celebrations,
+                onChange: (next) => {
+                    setCelebrations(next);
                     edited();
                 },
             }}

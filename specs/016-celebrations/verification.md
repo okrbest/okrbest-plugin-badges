@@ -240,3 +240,16 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - US5-3(꺼진 채 9시가 지난 뒤 그날 다시 켜면 다음 사이클에 게시)은 T011의 `server/celebration_job_test.go` `TestCelebrationTurnedOnAgainTheSameDay`가 이미 확인한다. 같은 내용을 `server/celebration_test.go`에 다시 쓰지 않았다
 - 변이 확인 7개: 연차 값 검사 제거, enabled 검사 제거, 변경으로 치지 않음, field 빠짐, 연차 저장 안 함, 켬/끔 저장 안 함, 응답의 연차 고정 → 모두 테스트 실패
 - `go vet ./...` 0, `go test ./...`(시험 DB) ok, `golangci-lint` 0 issues
+
+### T023 설정 탭의 축하 묶음
+
+- RED: `webapp/src/components/recognition_admin/settings_tab.test.tsx`에 더한 9개 중 7개 실패(묶음 없음). 구 서버 경우 2개는 묶음이 없으니 처음부터 통과
+- GREEN:
+  - `types/recognition.ts`: `AnniversaryYears`·`CelebrationsSetting`, 응답·저장 요청의 `celebrations`(선택)
+  - `celebration_fields.tsx`: `CelebrationsFields` — "생일·입사기념일 축하" `fieldset`, 감싼 `label`의 체크박스(`aria-describedby`로 도움말), 도움말, 안쪽 `fieldset`·`legend` "축하할 입사 연차"의 라디오 둘(같은 `name`). `CelebrationsValue` — 구성원에게 "켜짐 (1·3·5·10주년, 그 뒤 5년마다)"·"켜짐 (매년)"·"꺼짐"
+  - `settings_tab.tsx`: 리더 독려 아래, 인사 담당자 위에 둔다(contracts/ui.md §1). 켬/끔이나 연차가 저장값과 다르면 저장 가능, 되돌리면 다시 막힘. 응답에 `celebrations`가 없으면(예전 서버) 묶음·읽기 줄을 보이지 않고 PUT에서 뺀다. 저장 뒤 응답 값으로 맞춘다
+  - 문구 `rr.settings.celebrations.*` 9개(ko·en). 새 스타일 없음(기존 `__field`·`__check`·`__timeLabel`)
+- 테스트 9개: 폼 5개(구조·순서·도움말 연결, 고른 값 표시, 구성원 읽기 줄 3가지, 필드 없으면 없음, 영어), 탭 4개(끄고 매년으로 저장, 연차만 바꿔도 저장 가능·되돌리면 막힘, 예전 서버는 없음·PUT에서 뺌, 구성원은 조작 없음)
+- 변이 확인 8개: 연차를 변경으로 치지 않음, PUT에서 뺌, 예전 서버에도 보냄, 구성원 줄 빠짐, 라디오가 값을 바꾸지 않음, 구성원 연차 문구 틀림, 도움말 연결 빠짐, 라디오 표시 안 함 → 모두 테스트 실패(처음에 컴파일되지 않은 2개는 컴파일되는 형태로 다시 돌림)
+- `npx jest` 324개 통과(35개 묶음, 스타일 규칙 포함), `npx tsc --noEmit` 0, `npx eslint src` 오류 0(경고 14개는 원본 소유 파일의 기존 경고)
+- 실제 설정 탭 모습·저장은 T029 브라우저 확인에서 본다(아직 하지 않음)

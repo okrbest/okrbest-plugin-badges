@@ -1,6 +1,8 @@
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import type {AnniversaryYears, CelebrationsSetting} from 'types/recognition';
+
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
@@ -14,6 +16,122 @@ export const managerIds = {
     limit: 'rr-settings-managers-limit',
     error: 'rr-settings-managers-error',
 };
+
+export const celebrationIds = {
+    enabled: 'rr-settings-celebrations-enabled',
+    help: 'rr-settings-celebrations-help',
+    years: 'rr-settings-celebrations-years',
+};
+
+export type CelebrationsField = {
+    value: CelebrationsSetting;
+    onChange: (next: CelebrationsSetting) => void;
+};
+
+const celebrationsLegend = (
+    <FormattedMessage
+        id='rr.settings.celebrations.legend'
+        defaultMessage='Birthday and work anniversary celebrations'
+    />
+);
+
+const yearsText: Record<AnniversaryYears, React.ReactNode> = {
+    default: (
+        <FormattedMessage
+            id='rr.settings.celebrations.years_default'
+            defaultMessage='1, 3, 5 and 10 years, then every 5 years'
+        />
+    ),
+    every: (
+        <FormattedMessage
+            id='rr.settings.celebrations.years_every'
+            defaultMessage='Every year'
+        />
+    ),
+};
+
+// CelebrationsFields lets a team admin turn celebration cards on or off and pick the work
+// anniversaries to mark (contracts/ui.md §1).
+export const CelebrationsFields = ({celebrations}: {celebrations: CelebrationsField}) => {
+    const {value, onChange} = celebrations;
+    return (
+        <fieldset className='RecognitionAdmin__field'>
+            <legend className='RecognitionAdmin__label'>{celebrationsLegend}</legend>
+            <label className='RecognitionAdmin__check'>
+                <input
+                    id={celebrationIds.enabled}
+                    type='checkbox'
+                    checked={value.enabled}
+                    aria-describedby={celebrationIds.help}
+                    onChange={(e) => onChange({...value, enabled: e.target.checked})}
+                />
+                <FormattedMessage
+                    id='rr.settings.celebrations.enable'
+                    defaultMessage='Post a celebration card in the recognition channel at 9:00 on the day'
+                />
+            </label>
+            <p
+                id={celebrationIds.help}
+                className='RecognitionAdmin__help'
+            >
+                <FormattedMessage
+                    id='rr.settings.celebrations.help'
+                    defaultMessage='On a weekend it goes up early on Friday. Birthdays are celebrated only for people who turn them on in Settings.'
+                />
+            </p>
+            <fieldset className='RecognitionAdmin__field'>
+                <legend className='RecognitionAdmin__timeLabel'>
+                    <FormattedMessage
+                        id='rr.settings.celebrations.years'
+                        defaultMessage='Work anniversaries to celebrate'
+                    />
+                </legend>
+                {(['default', 'every'] as const).map((years) => (
+                    <label
+                        key={years}
+                        className='RecognitionAdmin__check'
+                    >
+                        <input
+                            id={`${celebrationIds.years}-${years}`}
+                            type='radio'
+                            name={celebrationIds.years}
+                            value={years}
+                            checked={value.anniversary_years === years}
+                            onChange={() => onChange({...value, anniversary_years: years})}
+                        />
+                        {yearsText[years]}
+                    </label>
+                ))}
+            </fieldset>
+        </fieldset>
+    );
+};
+
+// CelebrationsValue shows a member whether celebration cards are on and which years (contracts/ui.md §2).
+export const CelebrationsValue = ({value}: {value: CelebrationsSetting}) => (
+    <div className='RecognitionAdmin__field'>
+        <p className='RecognitionAdmin__label'>{celebrationsLegend}</p>
+        <p className='RecognitionAdmin__value'>
+            {value.enabled ? (
+                <FormattedMessage
+                    id='rr.settings.celebrations.on'
+                    defaultMessage='On ({years})'
+                    values={{years: value.anniversary_years === 'every' ? (
+                        <FormattedMessage
+                            id='rr.settings.celebrations.years_every_lower'
+                            defaultMessage='every year'
+                        />
+                    ) : yearsText.default}}
+                />
+            ) : (
+                <FormattedMessage
+                    id='rr.settings.celebrations.off'
+                    defaultMessage='Off'
+                />
+            )}
+        </p>
+    </div>
+);
 
 export type ManagerChoice = {
     id: string;
