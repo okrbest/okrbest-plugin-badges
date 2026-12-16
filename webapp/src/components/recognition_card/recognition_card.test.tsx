@@ -142,6 +142,7 @@ describe('recognition card registration', () => {
         registerRecognitionCards(registry, store);
 
         expect(registry.registerPostTypeComponent).toHaveBeenCalledWith('custom_rr_recognition', expect.any(Function));
+        expect(registry.registerPostTypeComponent).toHaveBeenCalledWith('custom_rr_celebration', expect.any(Function));
         const [event, handler] = (registry.registerWebSocketEventHandler as jest.Mock).mock.calls[0];
         expect(event).toBe('custom_com.okrbest.badges_rr_recognition_changed');
         handler({event, data: {recognition_id: 'rec1'}});

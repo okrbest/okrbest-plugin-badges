@@ -1,0 +1,50 @@
+// Celebration card. Same frame, spacing and type as the recognition card
+// (recognition_card.scss); the one accent is the emoji (specs/016-celebrations/contracts/ui.md §4).
+
+.CelebrationCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 100%;
+    margin: 4px 0;
+    padding: 12px 16px;
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    border-radius: 8px;
+    background: var(--center-channel-bg);
+    color: var(--center-channel-color);
+
+    // The emoji stays on the first line when the headline wraps.
+    &__headline {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 15px;
+        line-height: 22px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    &__emoji {
+        flex: none;
+    }
+
+    &__sub {
+        margin: 0;
+        font-size: 15px;
+        line-height: 22px;
+    }
+
+    &__footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-height: 28px;
+    }
+
+    &__count {
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+}
