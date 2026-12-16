@@ -28,16 +28,16 @@ func (p *Plugin) celebrationAccessFor(userID, teamID string) (celebrationAccess,
 	for _, id := range ids {
 		if id == userID {
 			// The same rule as naming one: a guest or deactivated person has no access.
-			access.manage = p.canBeCelebrationManager(teamID, userID)
+			access.manage = p.activeCelebrationMember(teamID, userID)
 			break
 		}
 	}
 	return access, nil
 }
 
-// canBeCelebrationManager reports whether the person is an active member of the team who may be
-// named an HR manager: not a guest or a bot, and not deactivated.
-func (p *Plugin) canBeCelebrationManager(teamID, userID string) bool {
+// activeCelebrationMember reports whether the person is an active member of the team who can be
+// celebrated or named an HR manager: not a guest or a bot, and not deactivated.
+func (p *Plugin) activeCelebrationMember(teamID, userID string) bool {
 	if userID == "" {
 		return false
 	}
@@ -60,7 +60,7 @@ func (p *Plugin) validCelebrationManagers(teamID string, ids []string) bool {
 	}
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
-		if seen[id] || !p.canBeCelebrationManager(teamID, id) {
+		if seen[id] || !p.activeCelebrationMember(teamID, id) {
 			return false
 		}
 		seen[id] = true
@@ -83,7 +83,7 @@ func (p *Plugin) withCelebrationManagers(body recognitionSettingsResponse, userI
 	body.CelebrationManagers = make([]celebrationManagerBody, 0, len(ids))
 	body.CanManageCelebrations = admin
 	for _, id := range ids {
-		active := p.canBeCelebrationManager(body.TeamID, id)
+		active := p.activeCelebrationMember(body.TeamID, id)
 		body.CelebrationManagers = append(body.CelebrationManagers, celebrationManagerBody{UserID: id, Active: active})
 		if active && id == userID {
 			body.CanManageCelebrations = true

@@ -107,7 +107,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
   - `server/recognition.go` 또는 `server/celebration_api.go`: `celebrationAccessFor(userID, teamID)` — 팀 관리자이거나 (활성 멤버이고 지정된 사람)
   - `server/recognition_api.go`: GET에 `celebration_managers`(`active` 포함)·`can_manage_celebrations`, PUT의 `celebration_manager_ids`(활성 멤버만·게스트·봇 제외·중복 없음·20명까지, 빈 배열은 해제, 빠지거나 null이면 유지)
   - 테스트 `server/sqlstore/recognition_store_test.go`·`server/recognition_api_test.go`: 두 명 지정 뒤 GET, 빈 배열 해제, 필드 없는 PUT이 유지, 21명·게스트·다른 팀 사람·중복 400, 구성원 PUT 403, 팀을 떠난 담당자는 `active: false`·`can_manage_celebrations: false`
-- [ ] T012 [US2] 축하 탭 API와 한 사람 저장을 TDD로 만든다(`server/celebration_api.go`, `server/api.go` 등록 한 줄, [contracts/api.md](contracts/api.md) "2. 축하 탭"·"3. 한 사람 저장", research R9, FR-002~FR-004·FR-006).
+- [X] T012 [US2] 축하 탭 API와 한 사람 저장을 TDD로 만든다(`server/celebration_api.go`, `server/api.go` 등록 한 줄, [contracts/api.md](contracts/api.md) "2. 축하 탭"·"3. 한 사람 저장", research R9, FR-002~FR-004·FR-006).
   - GET: `members`(활성 멤버 전원, 정보 없으면 null), `left`, `upcoming`(7일, `post_date`, `skipped`, `paused`). `upcoming`은 T006의 `celebrationsFor`를 쓴다
   - PUT: 생일·입사일 검사([data-model.md](data-model.md) CelebrationProfile.BirthMonth·CelebrationProfile.BirthDay·CelebrationProfile.HireDate). 검사 함수는 T013의 CSV 검사와 같이 쓴다. 둘 다 null이면 204와 행 삭제, 대상은 활성 멤버 또는 `left`의 사람
   - 테스트 `server/celebration_api_test.go`: 팀 관리자·담당자 200, 구성원·떠난 담당자 403, 정보 없는 멤버 포함, 떠난 사람 `left`, 생일 꺼진 사람 `skipped: birthday_off`, 팀 꺼짐 `paused: disabled`, 채널 없음 `paused: no_channel`, 2월 30일·13월·1899년 입사일 400, 다른 팀 사람 400/404

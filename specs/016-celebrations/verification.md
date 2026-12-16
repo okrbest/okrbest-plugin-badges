@@ -105,3 +105,17 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 테스트(API): 빈 목록·구성원 `false`·팀 관리자 `true`, 두 명 지정 뒤 구성원도 목록을 읽음, 담당자는 `can_manage_celebrations: true`이지만 `can_manage: false`, 필드 없음·null 유지, 빈 배열 해제, 21명·중복·게스트·봇·팀 밖·떠난 사람·없는 사람·빈 ID·팀 밖 시스템 관리자 400(저장 그대로), 20명 200, 구성원·담당자 PUT 403, 떠난 사람·팀 밖·게스트가 된 담당자 `active: false`이고 권한 없음, 떠난 사람 GET 403
 - 변이 확인: 게스트 검사 제거, 중복 검사 제거, 저장된 담당자를 모두 활성으로, 게스트가 된 담당자에게 권한 → 모두 테스트 실패
 - `go vet ./...` 0, `go test ./...`(DB) ok
+
+### T012 축하 탭 API와 한 사람 저장
+
+- RED: 테스트 8개 중 7개 실패(경로 없음 404). 로그 검사 테스트는 경로가 없어도 통과하는 지킴 테스트다
+- GREEN: `server/celebration_api.go`
+  - `GET /celebrations`: `members`(축하 대상 멤버 전원, 정보 없으면 `null`이고 `updated_*` 없음), `left`, `upcoming`(팀 시각 오늘부터 7일, 회차 날짜마다 `celebrationDates`·`celebrationsFor(…, true)`), `paused`(`disabled`·`no_channel`)
+  - `PUT /celebrations/{user_id}`: 두 키 필수, `null`은 지움, 둘 다 `null`이면 204와 행 삭제. 대상은 팀 활성 멤버이거나 정보가 남아 있는 떠난 사람
+  - 검사 함수 `validBirthday`(2월 29일 허용), `validHireDate`(`YYYY-MM-DD`, 실제 날짜, 1900-01-01 이후). T013 CSV 검사가 같이 쓴다
+  - `server/api.go`에 `p.initializeCelebrationAPI(apiRouter)` 한 줄
+- 결정: 틀린 값은 400 `rr.request.invalid`에 칸 이름(`birthday`·`hire_date`·`user_id`)을 붙인다. 계약에 새 오류 ID가 없어 기존 ID와 칸으로 웹앱이 문구를 고른다. 대상이 팀 밖이면 404 대신 400 `user_id`다(tasks의 "400/404" 중 하나)
+- 결정: `activeCelebrationMember`(T011의 담당자 검사 이름을 바꿈)를 축하 대상 검사에도 쓴다. 게스트·봇·비활성은 대상이 아니다
+- 테스트(`server/celebration_api_test.go`): 팀 관리자·시스템 관리자·담당자 200, 구성원·지정 안 된 사람·떠난 담당자·팀 밖·게스트 403, `team_id` 없음 400, 정보 없는 멤버 포함, 다른 팀 정보 제외, 떠난 사람 `left`, 7일 목록(오늘 생일 꺼짐 `birthday_off`, 목요일 3주년, 금요일 5주년, 토요일 생일의 `post_date` 금요일, 다음 주 화요일 1주년 꺼짐 `anniversary_off`, 어제·8일째 제외, 매년 규칙의 2주년), 팀 꺼짐 `disabled`, 채널 빈 값·비공개·보관·다른 팀·없음·설정 없음 `no_channel`, 저장과 응답, `null`로 생일만 지움, 둘 다 `null` 204·행 삭제, 2월 30일·13월·0일·4월 31일·일 없음·1899년·2월 30일 입사·한 자리·시각 붙은 값 400(응답에 날짜 없음), 키 없음·배열 400, 1900-01-01 허용, 팀 밖·게스트·봇 400 `user_id`, 떠난 사람 삭제 204, 구성원·떠난 담당자·지정 안 된 사람 403, 로그에 날짜 없음
+- 변이 확인: 1900 하한 제거, 게시 날짜를 축하 날짜로, 채널 사용 가능 여부 무시, 떠난 사람 편집 막기, 2월 29일 거절 → 모두 테스트 실패(컴파일되는 변이로 확인)
+- `go vet ./...` 0, `go test ./...`(DB) ok
