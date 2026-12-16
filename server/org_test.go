@@ -186,9 +186,9 @@ func (m *memRecognitionStore) SaveTeamRecognitionSettingsWithLeaders(s *sqlstore
 	if err := m.SaveTeamRecognitionSettings(s); err != nil {
 		return err
 	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if dutyIDs != nil {
-		m.mu.Lock()
-		defer m.mu.Unlock()
 		if m.org.leaderDuties == nil {
 			m.org.leaderDuties = map[string][]string{}
 		}
@@ -203,6 +203,22 @@ func (m *memRecognitionStore) SaveTeamRecognitionSettingsWithLeaders(s *sqlstore
 		}
 		sort.Strings(ids)
 		m.org.leaderDuties[s.TeamID] = ids
+	}
+	if s.CelebrationManagerIDs != nil {
+		if m.managers == nil {
+			m.managers = map[string][]string{}
+		}
+		// Like the SQL store: each person once, sorted.
+		ids := []string{}
+		seen := map[string]bool{}
+		for _, id := range *s.CelebrationManagerIDs {
+			if !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+		sort.Strings(ids)
+		m.managers[s.TeamID] = ids
 	}
 	return nil
 }

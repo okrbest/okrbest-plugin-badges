@@ -102,7 +102,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 
 **Independent Test**: 팀 관리자로 인사 담당자를 지정하고, 그 사람으로 한 명 입력·CSV 미리보기·반영을 하고, 구성원은 탭과 API가 막히는지 본다(quickstart 4·5절).
 
-- [ ] T011 [US2] 인사 담당자 저장과 권한을 TDD로 만든다([data-model.md](data-model.md) CelebrationManager.TeamID·CelebrationManager.UserID, [contracts/api.md](contracts/api.md) "1. 칭찬 설정 확장"의 `celebration_managers`·`can_manage_celebrations`·`celebration_manager_ids`, research R6, FR-001·FR-002).
+- [X] T011 [US2] 인사 담당자 저장과 권한을 TDD로 만든다([data-model.md](data-model.md) CelebrationManager.TeamID·CelebrationManager.UserID, [contracts/api.md](contracts/api.md) "1. 칭찬 설정 확장"의 `celebration_managers`·`can_manage_celebrations`·`celebration_manager_ids`, research R6, FR-001·FR-002).
   - `server/sqlstore/celebration_store.go`·`server/sqlstore/recognition_store.go`: 담당자 목록 읽기, 팀 설정 저장과 한 트랜잭션으로 통째 바꾸기(nil이면 그대로)
   - `server/recognition.go` 또는 `server/celebration_api.go`: `celebrationAccessFor(userID, teamID)` — 팀 관리자이거나 (활성 멤버이고 지정된 사람)
   - `server/recognition_api.go`: GET에 `celebration_managers`(`active` 포함)·`can_manage_celebrations`, PUT의 `celebration_manager_ids`(활성 멤버만·게스트·봇 제외·중복 없음·20명까지, 빈 배열은 해제, 빠지거나 null이면 유지)

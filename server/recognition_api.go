@@ -59,6 +59,10 @@ type recognitionSettingsResponse struct {
 	WeeklySummary enabledBody    `json:"weekly_summary"`
 	// LeaderNudge is the leader nudge setting (specs/015-leader-nudge/contracts/api.md).
 	LeaderNudge enabledBody `json:"leader_nudge"`
+	// CelebrationManagers and CanManageCelebrations are the HR managers
+	// (specs/016-celebrations/contracts/api.md §1).
+	CelebrationManagers   []celebrationManagerBody `json:"celebration_managers"`
+	CanManageCelebrations bool                     `json:"can_manage_celebrations"`
 }
 
 type thanksTimeBody struct {
@@ -106,6 +110,8 @@ type recognitionSettingsRequest struct {
 	WeeklySummary *enabledRequest    `json:"weekly_summary"`
 	// LeaderNudge replaces the leader nudge setting; nil keeps it (015 FR-012).
 	LeaderNudge *enabledRequest `json:"leader_nudge"`
+	// CelebrationManagerIDs replaces the HR managers; nil keeps them (016 research R6).
+	CelebrationManagerIDs *[]string `json:"celebration_manager_ids"`
 }
 
 // applyWeeklyRequest returns the weekly settings with the request's changes, whether it changed
@@ -287,6 +293,9 @@ func (p *Plugin) getRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	body, err := p.withLeaderDuties(p.recognitionSettingsBody(settings, access.admin), duties)
+	if err == nil {
+		body, err = p.withCelebrationManagers(body, userID, access.admin)
+	}
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
@@ -347,13 +356,18 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrLeaderDutyInvalid, status: http.StatusBadRequest, field: "leader_duty_ids"})
 		return
 	}
+	if req.CelebrationManagerIDs != nil && !p.validCelebrationManagers(teamID, *req.CelebrationManagerIDs) {
+		p.writeRecognitionError(w, userID, errCelebrationManagersInvalid)
+		return
+	}
 
 	next := &sqlstore.TeamRecognitionSettings{
-		TeamID:               teamID,
-		RecognitionChannelID: channelID,
-		Timezone:             req.Timezone,
-		UpdatedBy:            userID,
-		UpdatedAt:            model.GetMillis(),
+		TeamID:                teamID,
+		RecognitionChannelID:  channelID,
+		Timezone:              req.Timezone,
+		UpdatedBy:             userID,
+		UpdatedAt:             model.GetMillis(),
+		CelebrationManagerIDs: req.CelebrationManagerIDs,
 	}
 	if weeklyChanged {
 		next.Weekly = &weekly
@@ -365,6 +379,9 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	saved := *next
 	saved.Weekly = &weekly
 	body, err := p.withLeaderDuties(p.recognitionSettingsBody(&saved, true), duties)
+	if err == nil {
+		body, err = p.withCelebrationManagers(body, userID, true)
+	}
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return

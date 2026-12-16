@@ -25,6 +25,7 @@ type memRecognitionStore struct {
 	settings map[string]sqlstore.TeamRecognitionSettings
 	values   []*sqlstore.CompanyValue
 	org      memOrg
+	managers map[string][]string
 }
 
 func (m *memRecognitionStore) teamValues(teamID string, includeInactive bool) []*sqlstore.CompanyValue {
@@ -713,4 +714,147 @@ func TestPutSettingsRejectsUnusableLeaderDuties(t *testing.T) {
 
 	rec = env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrMember, map[string]any{"timezone": "UTC", "leader_duty_ids": []any{}})
 	requireRecognitionError(t, rec, http.StatusForbidden, "rr.forbidden", "")
+}
+
+// HR managers (specs/016-celebrations/contracts/api.md §1).
+const (
+	rrHR1   = "hroneaaaaaaaaaaaaaaaaaaaaa"
+	rrHR2   = "hrtwoaaaaaaaaaaaaaaaaaaaaa"
+	rrGuest = "guestaaaaaaaaaaaaaaaaaaaaa"
+	rrBotID = "botaaaaaaaaaaaaaaaaaaaaaaa"
+)
+
+// addCelebrationPeople adds two members who can be HR managers, a guest and a bot of the team.
+func (e *recognitionEnv) addCelebrationPeople() {
+	e.addUser(rrHR1, "hrone", "ko", model.SystemUserRoleId)
+	e.addUser(rrHR2, "hrtwo", "ko", model.SystemUserRoleId)
+	e.addUser(rrGuest, "guest", "ko", model.SystemGuestRoleId)
+	bot := e.addUser(rrBotID, "helperbot", "ko", model.SystemUserRoleId)
+	bot.IsBot = true
+	notFound := model.NewAppError("GetTeamMember", "app.team.get_member.missing.app_error", nil, "", http.StatusNotFound)
+	for _, u := range []string{rrHR1, rrHR2, rrGuest, rrBotID} {
+		e.api.On("GetTeamMember", rrTeam, u).Return(&model.TeamMember{TeamId: rrTeam, UserId: u}, nil).Maybe()
+		e.api.On("GetTeamMember", rrOtherTeamID, u).Return(nil, notFound).Maybe()
+		e.api.On("HasPermissionToTeam", u, rrTeam, model.PermissionManageTeam).Return(false).Maybe()
+	}
+}
+
+func (e *recognitionEnv) putManagers(userID string, ids any) *httptest.ResponseRecorder {
+	return e.do(http.MethodPut, "/settings?team_id="+rrTeam, userID, map[string]any{"timezone": "UTC", "celebration_manager_ids": ids})
+}
+
+func TestSettingsListCelebrationManagers(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+
+	body := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrMember, nil))
+	require.Equal(t, []any{}, body["celebration_managers"])
+	require.Equal(t, false, body["can_manage_celebrations"])
+	require.Equal(t, true, decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrAdmin, nil))["can_manage_celebrations"],
+		"a team admin manages celebrations")
+
+	rec := env.putManagers(rrAdmin, []any{rrHR2, rrHR1})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	want := []any{
+		map[string]any{"user_id": rrHR1, "active": true},
+		map[string]any{"user_id": rrHR2, "active": true},
+	}
+	require.Equal(t, want, decodeJSON(t, rec)["celebration_managers"])
+
+	body = decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrMember, nil))
+	require.Equal(t, want, body["celebration_managers"], "members can read who the managers are")
+	require.Equal(t, false, body["can_manage_celebrations"])
+	body = decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrHR1, nil))
+	require.Equal(t, true, body["can_manage_celebrations"])
+	require.Equal(t, false, body["can_manage"], "a manager is not a team admin")
+}
+
+func TestPutSettingsKeepsOrClearsCelebrationManagers(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+	require.Equal(t, http.StatusOK, env.putManagers(rrAdmin, []any{rrHR1}).Code)
+
+	rec := env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrAdmin, map[string]any{"timezone": "UTC"})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, []string{rrHR1}, env.mem.managers[rrTeam], "a missing field keeps them")
+	require.Equal(t, http.StatusOK, env.putManagers(rrAdmin, nil).Code)
+	require.Equal(t, []string{rrHR1}, env.mem.managers[rrTeam], "null keeps them")
+
+	rec = env.putManagers(rrAdmin, []any{})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Empty(t, env.mem.managers[rrTeam], "an empty list clears them")
+	require.Equal(t, []any{}, decodeJSON(t, rec)["celebration_managers"])
+}
+
+func TestPutSettingsRejectsUnusableCelebrationManagers(t *testing.T) {
+	tooMany := []any{}
+	for i := 0; i < 21; i++ {
+		tooMany = append(tooMany, rrHR1)
+	}
+	for name, ids := range map[string][]any{
+		"21 people":                       tooMany,
+		"a duplicate":                     {rrHR1, rrHR1},
+		"a guest":                         {rrHR1, rrGuest},
+		"a bot":                           {rrBotID},
+		"not in the team":                 {rrOutsider},
+		"left the team":                   {rrLeftMember},
+		"no such person":                  {"nobodyaaaaaaaaaaaaaaaaaaaa"},
+		"an empty id":                     {""},
+		"a system admin outside the team": {rrMember, rrSysadmin},
+	} {
+		env := newRecognitionEnv(t)
+		env.addCelebrationPeople()
+		env.api.On("GetUser", "nobodyaaaaaaaaaaaaaaaaaaaa").Return(nil, model.NewAppError("GetUser", "app.user.missing_account.const", nil, "", http.StatusNotFound)).Maybe()
+		env.api.On("GetTeamMember", rrTeam, "nobodyaaaaaaaaaaaaaaaaaaaa").Return(nil, model.NewAppError("GetTeamMember", "missing", nil, "", http.StatusNotFound)).Maybe()
+		env.mem.managers = map[string][]string{rrTeam: {rrHR2}}
+		rec := env.putManagers(rrAdmin, ids)
+		requireRecognitionError(t, rec, http.StatusBadRequest, "rr.request.invalid", "celebration_manager_ids")
+		require.Equal(t, []string{rrHR2}, env.mem.managers[rrTeam], name)
+	}
+
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+	twenty := []any{}
+	for i := 0; i < 20; i++ {
+		id := fmt.Sprintf("hr%024d", i)
+		env.addUser(id, fmt.Sprintf("hr%d", i), "ko", model.SystemUserRoleId)
+		env.api.On("GetTeamMember", rrTeam, id).Return(&model.TeamMember{TeamId: rrTeam, UserId: id}, nil).Maybe()
+		twenty = append(twenty, id)
+	}
+	rec := env.putManagers(rrAdmin, twenty)
+	require.Equal(t, http.StatusOK, rec.Code, "20 people is the limit: %s", rec.Body.String())
+
+	requireRecognitionError(t, env.putManagers(rrMember, []any{rrHR1}), http.StatusForbidden, "rr.forbidden", "")
+	requireRecognitionError(t, env.putManagers(rrHR1, []any{rrHR1}), http.StatusForbidden, "rr.forbidden", "")
+}
+
+func TestCelebrationManagerWhoLeftHasNoAccess(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+	// A guest here was named before becoming a guest.
+	env.mem.managers = map[string][]string{rrTeam: {rrGuest, rrHR1, rrLeftMember, rrOutsider}}
+
+	body := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrAdmin, nil))
+	require.Equal(t, []any{
+		map[string]any{"user_id": rrGuest, "active": false},
+		map[string]any{"user_id": rrHR1, "active": true},
+		map[string]any{"user_id": rrLeftMember, "active": false},
+		map[string]any{"user_id": rrOutsider, "active": false},
+	}, body["celebration_managers"], "still listed, so the admin can remove them")
+
+	for _, c := range []struct {
+		user   string
+		manage bool
+	}{{rrAdmin, true}, {rrSysadmin, true}, {rrHR1, true}, {rrHR2, false}, {rrGuest, false}, {rrMember, false}, {rrLeftMember, false}, {rrOutsider, false}} {
+		access, err := env.p.celebrationAccessFor(c.user, rrTeam)
+		require.NoError(t, err)
+		require.Equal(t, c.manage, access.manage, c.user)
+	}
+	requireRecognitionError(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrLeftMember, nil), http.StatusForbidden, "rr.forbidden", "")
+}
+
+func (m *memRecognitionStore) CelebrationManagerIDs(teamID string) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]string{}, m.managers[teamID]...), nil
 }

@@ -23,6 +23,10 @@ type TeamRecognitionSettings struct {
 	// Weekly holds the weekly thanks time and summary settings (specs/014-weekly-thanks/data-model.md).
 	// Reads always fill it. A save with nil leaves the saved values alone.
 	Weekly *WeeklySettings `db:"-"`
+	// CelebrationManagerIDs replaces the team's HR managers when saved through
+	// SaveTeamRecognitionSettingsWithLeaders; nil keeps them. Reads leave it nil
+	// (specs/016-celebrations/data-model.md CelebrationManager).
+	CelebrationManagerIDs *[]string `db:"-"`
 }
 
 // WeeklySettings are a team's weekly thanks time and personal weekly summary settings.

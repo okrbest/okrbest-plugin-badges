@@ -117,7 +117,8 @@ func (s *SQLStore) LeaderDutyIDs(teamID string) ([]string, error) {
 }
 
 // SaveTeamRecognitionSettingsWithLeaders saves the settings and, unless dutyIDs is nil, replaces
-// the team's leader duties in the same transaction (research R9).
+// the team's leader duties in the same transaction (research R9). Its HR managers are replaced
+// the same way unless settings.CelebrationManagerIDs is nil (016 research R6).
 func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognitionSettings, dutyIDs *[]string) (retErr error) {
 	tx, err := s.db.Beginx()
 	if err != nil {
@@ -140,6 +141,11 @@ func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognit
 			 SELECT DISTINCT $1, duty_id FROM unnest($2::varchar[]) AS duty_id`,
 			settings.TeamID, pq.Array(*dutyIDs)); err != nil {
 			return errors.Wrap(err, "failed to save leader duties")
+		}
+	}
+	if settings.CelebrationManagerIDs != nil {
+		if err := replaceCelebrationManagers(tx, settings.TeamID, *settings.CelebrationManagerIDs); err != nil {
+			return err
 		}
 	}
 	return errors.Wrap(tx.Commit(), "failed to commit transaction")

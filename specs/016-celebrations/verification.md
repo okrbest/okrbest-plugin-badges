@@ -90,3 +90,18 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 테스트(`register.test.tsx`): 불러 둔 사용자 이름 사용(서버 요청 없음), 모르는 사용자는 불러올 때까지 `Message` 뒤 카드, 불러오기 실패면 `Message` 유지. 구현 뒤 쓴 테스트라 변이로 확인했다: 불러온 이름 무시 → 둘째 테스트 실패, 불러 둔 사용자도 요청 → 첫째 테스트 실패
 - `recognition_card.test.tsx` 등록 테스트에 `custom_rr_celebration` 등록 확인을 더했다(등록 호출을 빼면 실패함을 확인)
 - `cd webapp && npx jest` 29 묶음 236개 통과(기준 228개 + 8), `npx jest src/styles` 통과, `npx tsc --noEmit` 0, `npx eslint`(변경 파일) 0
+
+### T011 인사 담당자 저장과 권한
+
+- RED: 저장소 `CelebrationManagerIDs`·`TeamRecognitionSettings.CelebrationManagerIDs` 없음, API 테스트의 메모리 저장소 `managers` 없음(컴파일 실패)
+- GREEN:
+  - `server/sqlstore/celebration_store.go`: `CelebrationManagerIDs`(정렬, 없으면 빈 목록), `replaceCelebrationManagers`(통째로 바꾸고 중복은 한 번)
+  - `server/sqlstore/recognition_store.go`·`org_store.go`: `TeamRecognitionSettings.CelebrationManagerIDs`(`db:"-"`)를 두고 `SaveTeamRecognitionSettingsWithLeaders`가 같은 트랜잭션에서 바꾼다. nil이면 그대로다
+  - `server/celebration_access.go`: `celebrationAccessFor`(팀 관리자, 또는 지정된 사람이면서 담당자가 될 수 있는 사람), `canBeCelebrationManager`(팀 활성 멤버, 비활성·게스트·봇 아님), `validCelebrationManagers`(20명까지, 중복 없음), `withCelebrationManagers`
+  - `server/recognition_api.go`: GET·PUT 응답에 `celebration_managers`(`active`)·`can_manage_celebrations`, PUT 요청에 `celebration_manager_ids`(틀리면 400 `rr.request.invalid`, 칸 `celebration_manager_ids`)
+- 결정: 담당자 저장은 설정 구조체의 필드로 넘긴다. `SaveTeamRecognitionSettingsWithLeaders`의 서명을 바꾸면 012 호출과 테스트를 모두 고쳐야 해서다
+- 결정: 지정된 뒤 게스트가 되거나 비활성이 된 사람은 지정할 때와 같은 규칙으로 권한이 없고 `active: false`로 남는다
+- 테스트(실제 DB): 두 명 지정 뒤 정렬된 목록, nil 유지, 빈 목록 해제, 다른 팀 따로, 리더 직책과 함께 저장, 긴 ID로 실패하면 설정 변경도 되돌림
+- 테스트(API): 빈 목록·구성원 `false`·팀 관리자 `true`, 두 명 지정 뒤 구성원도 목록을 읽음, 담당자는 `can_manage_celebrations: true`이지만 `can_manage: false`, 필드 없음·null 유지, 빈 배열 해제, 21명·중복·게스트·봇·팀 밖·떠난 사람·없는 사람·빈 ID·팀 밖 시스템 관리자 400(저장 그대로), 20명 200, 구성원·담당자 PUT 403, 떠난 사람·팀 밖·게스트가 된 담당자 `active: false`이고 권한 없음, 떠난 사람 GET 403
+- 변이 확인: 게스트 검사 제거, 중복 검사 제거, 저장된 담당자를 모두 활성으로, 게스트가 된 담당자에게 권한 → 모두 테스트 실패
+- `go vet ./...` 0, `go test ./...`(DB) ok
