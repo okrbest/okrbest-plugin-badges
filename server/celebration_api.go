@@ -1,0 +1,258 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"regexp"
+	"time"
+
+	"github.com/gorilla/mux"
+	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+)
+
+// celebrationUpcomingDays is how far ahead the celebrations tab looks (research R9).
+const celebrationUpcomingDays = 7
+
+// Why no cards will be posted (specs/016-celebrations/contracts/api.md §2).
+const (
+	celebrationPausedDisabled  = "disabled"
+	celebrationPausedNoChannel = "no_channel"
+)
+
+func (p *Plugin) initializeCelebrationAPI(apiRouter *mux.Router) {
+	apiRouter.HandleFunc("/celebrations", p.extractUserMiddleWare(p.getCelebrations, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/celebrations/{user_id}", p.extractUserMiddleWare(p.putCelebrationProfile, ResponseTypeJSON)).Methods(http.MethodPut)
+}
+
+type birthdayBody struct {
+	Month int `json:"month"`
+	Day   int `json:"day"`
+}
+
+type celebrationMemberBody struct {
+	UserID    string        `json:"user_id"`
+	Birthday  *birthdayBody `json:"birthday"`
+	HireDate  *string       `json:"hire_date"`
+	UpdatedBy string        `json:"updated_by,omitempty"`
+	UpdatedAt int64         `json:"updated_at,omitempty"`
+}
+
+type celebrationUpcomingBody struct {
+	UserID   string `json:"user_id"`
+	Kind     string `json:"kind"`
+	Years    int    `json:"years"`
+	Date     string `json:"date"`
+	PostDate string `json:"post_date"`
+	Skipped  string `json:"skipped,omitempty"`
+}
+
+type celebrationsTabBody struct {
+	Members  []celebrationMemberBody   `json:"members"`
+	Left     []celebrationMemberBody   `json:"left"`
+	Upcoming []celebrationUpcomingBody `json:"upcoming"`
+	Paused   string                    `json:"paused,omitempty"`
+}
+
+func celebrationMemberOf(userID string, p *sqlstore.CelebrationProfile) celebrationMemberBody {
+	out := celebrationMemberBody{UserID: userID}
+	if p == nil {
+		return out
+	}
+	if p.BirthMonth != nil && p.BirthDay != nil {
+		out.Birthday = &birthdayBody{Month: *p.BirthMonth, Day: *p.BirthDay}
+	}
+	out.HireDate = p.HireDate
+	out.UpdatedBy, out.UpdatedAt = p.UpdatedBy, p.UpdatedAt
+	return out
+}
+
+// validBirthday reports whether month and day name a day of the year; February 29 counts
+// (data-model.md CelebrationProfile.BirthMonth, CelebrationProfile.BirthDay).
+func validBirthday(month, day int) bool {
+	if month < 1 || month > 12 || day < 1 {
+		return false
+	}
+	return day <= time.Date(2024, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+}
+
+var hireDatePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+// minHireDate is the earliest hire date (data-model.md CelebrationProfile.HireDate).
+var minHireDate = civilDate{Year: 1900, Month: time.January, Day: 1}
+
+// validHireDate reports whether s is a real YYYY-MM-DD date on or after 1900-01-01.
+func validHireDate(s string) bool {
+	if !hireDatePattern.MatchString(s) {
+		return false
+	}
+	d, err := parseCivilDate(s)
+	return err == nil && !d.before(minHireDate)
+}
+
+// celebrationPaused says why the team's cards would not be posted, or "".
+func (p *Plugin) celebrationPaused(settings *sqlstore.TeamRecognitionSettings) (string, error) {
+	if !weeklySettings(settings).CelebrationsEnabled {
+		return celebrationPausedDisabled, nil
+	}
+	if settings.RecognitionChannelID == nil || *settings.RecognitionChannelID == "" {
+		return celebrationPausedNoChannel, nil
+	}
+	usable, err := p.thanksTimeChannelUsable(settings.TeamID, *settings.RecognitionChannelID)
+	if err != nil || usable {
+		return "", err
+	}
+	return celebrationPausedNoChannel, nil
+}
+
+// upcomingCelebrations lists the cards the next week's runs would post, starting today in the
+// team's time zone, with the ones people turned off marked (research R9).
+func upcomingCelebrations(today civilDate, people []celebrationPerson, years string) []celebrationUpcomingBody {
+	out := []celebrationUpcomingBody{}
+	for i := 0; i < celebrationUpcomingDays; i++ {
+		postDate := today.addDays(i)
+		dates, err := celebrationDates(postDate.String())
+		if err != nil {
+			continue
+		}
+		for _, c := range celebrationsFor(dates, people, years, true) {
+			out = append(out, celebrationUpcomingBody{
+				UserID: c.UserID, Kind: c.Kind, Years: c.Years,
+				Date: c.Date.String(), PostDate: postDate.String(), Skipped: c.Skipped,
+			})
+		}
+	}
+	return out
+}
+
+// requireCelebrationManager writes the error and returns false unless userID may manage the
+// team's celebrations.
+func (p *Plugin) requireCelebrationManager(w http.ResponseWriter, userID, teamID string) bool {
+	if teamID == "" {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return false
+	}
+	access, err := p.celebrationAccessFor(userID, teamID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return false
+	}
+	if !access.manage {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return false
+	}
+	return true
+}
+
+func (p *Plugin) getCelebrations(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	if !p.requireCelebrationManager(w, userID, teamID) {
+		return
+	}
+	body, err := p.celebrationsTab(teamID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, body)
+}
+
+func (p *Plugin) celebrationsTab(teamID string) (*celebrationsTabBody, error) {
+	settings, err := p.store.GetTeamRecognitionSettings(teamID)
+	if err != nil {
+		return nil, err
+	}
+	loc, err := settingsLocation(settings)
+	if err != nil {
+		return nil, err
+	}
+	members, err := p.store.CelebrationPeople(teamID, notificationPreferenceCategory())
+	if err != nil {
+		return nil, err
+	}
+	profiles, err := p.store.CelebrationProfiles(teamID)
+	if err != nil {
+		return nil, err
+	}
+	body := &celebrationsTabBody{Members: []celebrationMemberBody{}, Left: []celebrationMemberBody{}}
+	byUser := make(map[string]*sqlstore.CelebrationProfile, len(profiles))
+	for i := range profiles {
+		byUser[profiles[i].UserID] = &profiles[i]
+	}
+	isMember := make(map[string]bool, len(members))
+	for _, m := range members {
+		isMember[m.UserID] = true
+		body.Members = append(body.Members, celebrationMemberOf(m.UserID, byUser[m.UserID]))
+	}
+	for i := range profiles {
+		if !isMember[profiles[i].UserID] {
+			body.Left = append(body.Left, celebrationMemberOf(profiles[i].UserID, &profiles[i]))
+		}
+	}
+	today := civilDateOf(notificationNow().In(loc))
+	body.Upcoming = upcomingCelebrations(today, celebrationPeopleOf(members, profiles), weeklySettings(settings).AnniversaryYears)
+	if body.Paused, err = p.celebrationPaused(settings); err != nil {
+		return nil, err
+	}
+	return body, nil
+}
+
+// celebrationProfileRequest must carry both keys; null clears that value.
+type celebrationProfileRequest struct {
+	Birthday json.RawMessage `json:"birthday"`
+	HireDate json.RawMessage `json:"hire_date"`
+}
+
+func (p *Plugin) putCelebrationProfile(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	if !p.requireCelebrationManager(w, userID, teamID) {
+		return
+	}
+	target := mux.Vars(r)["user_id"]
+	invalid := func(field string) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest, field: field})
+	}
+	var req celebrationProfileRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Birthday == nil || req.HireDate == nil {
+		invalid("")
+		return
+	}
+	next := sqlstore.CelebrationProfile{TeamID: teamID, UserID: target, UpdatedBy: userID, UpdatedAt: model.GetMillis()}
+	if string(req.Birthday) != "null" {
+		var b struct{ Month, Day *int }
+		if json.Unmarshal(req.Birthday, &b) != nil || b.Month == nil || b.Day == nil || !validBirthday(*b.Month, *b.Day) {
+			invalid("birthday")
+			return
+		}
+		next.BirthMonth, next.BirthDay = b.Month, b.Day
+	}
+	if string(req.HireDate) != "null" {
+		var h string
+		if json.Unmarshal(req.HireDate, &h) != nil || !validHireDate(h) {
+			invalid("hire_date")
+			return
+		}
+		next.HireDate = &h
+	}
+
+	// The person must be in the team, or someone who left whose dates are still kept.
+	existing, err := p.store.CelebrationProfile(teamID, target)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	if existing == nil && !p.activeCelebrationMember(teamID, target) {
+		invalid("user_id")
+		return
+	}
+	if err := p.store.SaveCelebrationProfile(next); err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	if next.BirthMonth == nil && next.HireDate == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, celebrationMemberOf(target, &next))
+}
