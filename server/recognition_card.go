@@ -127,6 +127,14 @@ type recognitionStateUser struct {
 	DisplayName string `json:"display_name"`
 }
 
+// recognitionStateRecipient is a recipient with the points the card shows: a number only when
+// the team has points and card display on and the recognition gave points, null otherwise
+// (specs/017-points-foundation research R9).
+type recognitionStateRecipient struct {
+	recognitionStateUser
+	Points *int `json:"points"`
+}
+
 type recognitionStateValue struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
@@ -148,20 +156,20 @@ type recognitionStateViewer struct {
 
 // recognitionStateResponse is the body of GET /recognitions/{id} (contracts/api.md).
 type recognitionStateResponse struct {
-	ID             string                  `json:"id"`
-	Visibility     string                  `json:"visibility"`
-	TeamID         string                  `json:"team_id"`
-	ChannelID      string                  `json:"channel_id"`
-	PostID         string                  `json:"post_id"`
-	Sender         recognitionStateUser    `json:"sender"`
-	Recipients     []recognitionStateUser  `json:"recipients"`
-	Message        string                  `json:"message"`
-	Values         []recognitionStateValue `json:"values"`
-	Badge          *recognitionStateBadge  `json:"badge"`
-	SourcePostLink string                  `json:"source_post_link"`
-	CreatedAt      int64                   `json:"created_at"`
-	CosignCount    int                     `json:"cosign_count"`
-	Viewer         recognitionStateViewer  `json:"viewer"`
+	ID             string                      `json:"id"`
+	Visibility     string                      `json:"visibility"`
+	TeamID         string                      `json:"team_id"`
+	ChannelID      string                      `json:"channel_id"`
+	PostID         string                      `json:"post_id"`
+	Sender         recognitionStateUser        `json:"sender"`
+	Recipients     []recognitionStateRecipient `json:"recipients"`
+	Message        string                      `json:"message"`
+	Values         []recognitionStateValue     `json:"values"`
+	Badge          *recognitionStateBadge      `json:"badge"`
+	SourcePostLink string                      `json:"source_post_link"`
+	CreatedAt      int64                       `json:"created_at"`
+	CosignCount    int                         `json:"cosign_count"`
+	Viewer         recognitionStateViewer      `json:"viewer"`
 }
 
 func (p *Plugin) stateUser(userID string) recognitionStateUser {
@@ -179,10 +187,33 @@ type stateLookups struct {
 	users     map[string]recognitionStateUser
 	values    map[string][]*sqlstore.CompanyValue
 	teamNames map[string]string
+	// cardPoints says whether a team shows points on cards now (017 research R9).
+	cardPoints map[string]bool
 }
 
 func newStateLookups() *stateLookups {
-	return &stateLookups{users: map[string]recognitionStateUser{}, values: map[string][]*sqlstore.CompanyValue{}, teamNames: map[string]string{}}
+	return &stateLookups{
+		users: map[string]recognitionStateUser{}, values: map[string][]*sqlstore.CompanyValue{}, teamNames: map[string]string{},
+		cardPoints: map[string]bool{},
+	}
+}
+
+// lookupCardPoints returns the points each recipient's card shows, or nil.
+func (p *Plugin) lookupCardPoints(l *stateLookups, r *sqlstore.Recognition) *int {
+	if r.Points <= 0 {
+		return nil
+	}
+	shown, ok := l.cardPoints[r.TeamID]
+	if !ok {
+		onPost, _ := p.pointsShown(r.TeamID, r.Points)
+		shown = onPost > 0
+		l.cardPoints[r.TeamID] = shown
+	}
+	if !shown {
+		return nil
+	}
+	points := r.Points
+	return &points
 }
 
 func (p *Plugin) lookupUser(l *stateLookups, userID string) recognitionStateUser {
@@ -279,11 +310,12 @@ func (p *Plugin) recognitionStateWith(r *sqlstore.Recognition, v cardViewer, now
 	state := &recognitionStateResponse{
 		ID: r.ID, Visibility: r.Visibility, TeamID: r.TeamID,
 		ChannelID: derefString(r.ChannelID), PostID: derefString(r.PostID),
-		Sender: p.lookupUser(l, r.SenderID), Recipients: []recognitionStateUser{},
+		Sender: p.lookupUser(l, r.SenderID), Recipients: []recognitionStateRecipient{},
 		Message: r.Message, Values: values, CreatedAt: r.CreatedAt,
 	}
+	points := p.lookupCardPoints(l, r)
 	for _, id := range r.RecipientIDs {
-		state.Recipients = append(state.Recipients, p.lookupUser(l, id))
+		state.Recipients = append(state.Recipients, recognitionStateRecipient{recognitionStateUser: p.lookupUser(l, id), Points: points})
 	}
 	if r.SourcePostID != nil && *r.SourcePostID != "" {
 		state.SourcePostLink = p.lookupPermalink(l, r.TeamID, *r.SourcePostID)

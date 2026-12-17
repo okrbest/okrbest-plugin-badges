@@ -127,6 +127,18 @@ func (s *SQLStore) ListRecognitionPage(f RecognitionPageFilter) ([]*Recognition,
 	}); err != nil {
 		return nil, err
 	}
+	var points []struct {
+		RecognitionID string `db:"recognition_id"`
+		Points        int    `db:"points"`
+	}
+	if err := s.db.Select(&points,
+		`SELECT recognition_id, MAX(points) AS points FROM rr_recognition_recipients
+		 WHERE recognition_id = ANY($1) AND points > 0 GROUP BY recognition_id`, pq.Array(ids)); err != nil {
+		return nil, errors.Wrap(err, "failed to read recognition points")
+	}
+	for _, row := range points {
+		byID[row.RecognitionID].Points = row.Points
+	}
 	return list, nil
 }
 

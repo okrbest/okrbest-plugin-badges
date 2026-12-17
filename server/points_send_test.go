@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -258,4 +260,70 @@ func TestPointsInThankYouCards(t *testing.T) {
 	copies := f.postsIn("dm-" + rrMember)
 	require.Len(t, copies, 1)
 	require.Contains(t, copies[0].Message, ko("badges.server.rr.post.points", 10), "the sender's copy shows points with card display off")
+}
+
+func TestRecognitionStatePoints(t *testing.T) {
+	ten := 10
+	cases := map[string]struct {
+		on, showOnCard bool
+		points         int
+		want           *int
+	}{
+		"shown":            {true, true, 10, &ten},
+		"card display off": {true, false, 10, nil},
+		"points off":       {false, true, 10, nil},
+		"no points":        {true, true, 0, nil},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			env := newCardEnv(t)
+			if c.on {
+				settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+				require.NoError(t, err)
+				settings.Points.Enabled = true
+				settings.Points.ShowOnCard = c.showOnCard
+				require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+			}
+			r := publicRecognition()
+			r.Points = c.points
+			env.storeRecognition(r)
+
+			viewer := cardViewer{user: env.user(t, rrAdmin), canReadChannel: true, activeTeamMember: true}
+			state, err := env.p.recognitionState(r, viewer, cardNow)
+			require.NoError(t, err)
+
+			require.Len(t, state.Recipients, 2)
+			for _, rc := range state.Recipients {
+				require.Equal(t, c.want, rc.Points)
+			}
+			body, err := json.Marshal(state)
+			require.NoError(t, err)
+			require.Contains(t, string(body), `"points":`, "recipients always carry the field")
+			var raw struct {
+				Sender map[string]any `json:"sender"`
+			}
+			require.NoError(t, json.Unmarshal(body, &raw))
+			require.NotContains(t, raw.Sender, "points", "the sender has no points field")
+		})
+	}
+}
+
+func TestRecognitionPanelItemsCarryPoints(t *testing.T) {
+	env := newCardEnv(t)
+	env.readAccess(chPublic, rrMember, true)
+	settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+	require.NoError(t, err)
+	settings.Points.Enabled = true
+	require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+	r := publicRecognition()
+	r.Points = 10
+	env.storeRecognition(r)
+
+	rec := env.do(http.MethodGet, panelPath(rrTeam, "all", ""), rrMember, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	items := decodeJSON(t, rec)["items"].([]any)
+	require.Len(t, items, 1)
+	for _, rc := range items[0].(map[string]any)["recipients"].([]any) {
+		require.Equal(t, float64(10), rc.(map[string]any)["points"])
+	}
 }
