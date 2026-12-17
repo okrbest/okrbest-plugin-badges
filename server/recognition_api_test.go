@@ -979,3 +979,104 @@ func TestPutCelebrationsSettingNeedsAnAdmin(t *testing.T) {
 	_, saved := env.mem.settings[rrTeam]
 	require.False(t, saved, "an HR manager cannot change the team setting either")
 }
+
+// Point settings (specs/017-points-foundation/contracts/api.md §1).
+func TestSettingsPointsDefaultAndSave(t *testing.T) {
+	env := newRecognitionEnv(t)
+
+	body := decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrMember, nil))
+	require.Equal(t, map[string]any{
+		"enabled": false, "monthly_allowance": float64(100), "per_recipient_max": float64(30), "krw_value": nil, "show_on_card": true,
+	}, body["points"], "a team never saved gets the defaults")
+
+	on := map[string]any{"enabled": true, "monthly_allowance": float64(200), "per_recipient_max": float64(50), "krw_value": float64(100), "show_on_card": false}
+	rec := env.putSettings(map[string]any{"points": on})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, on, decodeJSON(t, rec)["points"])
+	require.Equal(t, on, decodeJSON(t, env.do(http.MethodGet, "/settings?team_id="+rrTeam, rrMember, nil))["points"])
+	krw := 100
+	require.Equal(t, &sqlstore.PointSettings{Enabled: true, MonthlyAllowance: 200, PerRecipientMax: 50, KRWValue: &krw}, env.mem.settings[rrTeam].Points)
+
+	// The widest values the contract allows, and no won value.
+	wide := map[string]any{"enabled": true, "monthly_allowance": float64(10000), "per_recipient_max": float64(10000), "krw_value": float64(1000000), "show_on_card": true}
+	rec = env.putSettings(map[string]any{"points": wide})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, wide, decodeJSON(t, rec)["points"])
+	narrow := map[string]any{"enabled": false, "monthly_allowance": float64(1), "per_recipient_max": float64(1), "krw_value": nil, "show_on_card": true}
+	rec = env.putSettings(map[string]any{"points": narrow})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, narrow, decodeJSON(t, rec)["points"])
+}
+
+func TestPutSettingsKeepsPointsWhenNotSent(t *testing.T) {
+	env := newRecognitionEnv(t)
+	on := map[string]any{"enabled": true, "monthly_allowance": float64(200), "per_recipient_max": float64(50), "krw_value": nil, "show_on_card": true}
+	require.Equal(t, http.StatusOK, env.putSettings(map[string]any{"points": on}).Code)
+
+	// A client that knows nothing of points keeps them.
+	for _, req := range []map[string]any{
+		{"weekly_summary": map[string]any{"enabled": false}},
+		{"recognition_channel_id": chPublic, "timezone": "UTC"},
+		{"points": nil},
+	} {
+		rec := env.putSettings(req)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, on, decodeJSON(t, rec)["points"], "%v", req)
+	}
+	require.True(t, env.mem.settings[rrTeam].Points.Enabled)
+
+	// Points sent alone keep the weekly settings.
+	require.Equal(t, http.StatusOK, env.putSettings(map[string]any{"weekly_summary": map[string]any{"enabled": false}}).Code)
+	require.Equal(t, http.StatusOK, env.putSettings(map[string]any{"points": on}).Code)
+	require.False(t, env.mem.settings[rrTeam].Weekly.WeeklySummaryEnabled)
+}
+
+func TestPutSettingsRejectsBadPoints(t *testing.T) {
+	full := func(change map[string]any) map[string]any {
+		p := map[string]any{"enabled": true, "monthly_allowance": 100, "per_recipient_max": 30, "krw_value": nil, "show_on_card": true}
+		for k, v := range change {
+			if v == "drop" {
+				delete(p, k)
+			} else {
+				p[k] = v
+			}
+		}
+		return p
+	}
+	for name, sent := range map[string]any{
+		"empty":                   map[string]any{},
+		"no enabled":              full(map[string]any{"enabled": "drop"}),
+		"no allowance":            full(map[string]any{"monthly_allowance": "drop"}),
+		"no per recipient max":    full(map[string]any{"per_recipient_max": "drop"}),
+		"no won value":            full(map[string]any{"krw_value": "drop"}),
+		"no show on card":         full(map[string]any{"show_on_card": "drop"}),
+		"allowance 0":             full(map[string]any{"monthly_allowance": 0}),
+		"allowance over 10000":    full(map[string]any{"monthly_allowance": 10001}),
+		"max 0":                   full(map[string]any{"per_recipient_max": 0}),
+		"max over the allowance":  full(map[string]any{"per_recipient_max": 101}),
+		"won value 0":             full(map[string]any{"krw_value": 0}),
+		"won value over 1000000":  full(map[string]any{"krw_value": 1000001}),
+		"enabled is not a bool":   full(map[string]any{"enabled": "yes"}),
+		"allowance is a fraction": full(map[string]any{"monthly_allowance": 10.5}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newRecognitionEnv(t)
+			rec := env.putSettings(map[string]any{"points": sent, "weekly_summary": map[string]any{"enabled": false}})
+			require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+			require.Equal(t, "rr.request.invalid", decodeJSON(t, rec)["id"])
+			_, saved := env.mem.settings[rrTeam]
+			require.False(t, saved, "nothing is saved")
+		})
+	}
+}
+
+func TestPutPointsSettingNeedsAnAdmin(t *testing.T) {
+	env := newRecognitionEnv(t)
+	rec := env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrMember, map[string]any{
+		"timezone": "Asia/Seoul",
+		"points":   map[string]any{"enabled": true, "monthly_allowance": 100, "per_recipient_max": 30, "krw_value": nil, "show_on_card": true},
+	})
+	requireRecognitionError(t, rec, http.StatusForbidden, "rr.forbidden", "")
+	_, saved := env.mem.settings[rrTeam]
+	require.False(t, saved)
+}

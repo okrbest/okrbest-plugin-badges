@@ -65,6 +65,58 @@ type recognitionSettingsResponse struct {
 	// (specs/016-celebrations/contracts/api.md §1).
 	CelebrationManagers   []celebrationManagerBody `json:"celebration_managers"`
 	CanManageCelebrations bool                     `json:"can_manage_celebrations"`
+	// Points is the team's point setting (specs/017-points-foundation/contracts/api.md §1).
+	Points pointsBody `json:"points"`
+}
+
+type pointsBody struct {
+	Enabled          bool `json:"enabled"`
+	MonthlyAllowance int  `json:"monthly_allowance"`
+	PerRecipientMax  int  `json:"per_recipient_max"`
+	KRWValue         *int `json:"krw_value"`
+	ShowOnCard       bool `json:"show_on_card"`
+}
+
+// pointsRequest must carry all five fields when sent; krw_value may be null.
+type pointsRequest struct {
+	Enabled          *bool       `json:"enabled"`
+	MonthlyAllowance *int        `json:"monthly_allowance"`
+	PerRecipientMax  *int        `json:"per_recipient_max"`
+	KRWValue         optionalInt `json:"krw_value"`
+	ShowOnCard       *bool       `json:"show_on_card"`
+}
+
+// optionalInt tells a field left out from one sent as null.
+type optionalInt struct {
+	sent  bool
+	value *int
+}
+
+func (o *optionalInt) UnmarshalJSON(data []byte) error {
+	o.sent = true
+	return json.Unmarshal(data, &o.value)
+}
+
+// Point setting limits (data-model.md, rr_team_settings points_*).
+const (
+	maxPointsAllowance = 10000
+	maxPointsKRWValue  = 1000000
+)
+
+// pointSettingsFrom checks a sent point setting and returns it, or false when a field is missing
+// or out of range.
+func pointSettingsFrom(req *pointsRequest) (sqlstore.PointSettings, bool) {
+	if req.Enabled == nil || req.MonthlyAllowance == nil || req.PerRecipientMax == nil || !req.KRWValue.sent || req.ShowOnCard == nil {
+		return sqlstore.PointSettings{}, false
+	}
+	allowance, perMax, krw := *req.MonthlyAllowance, *req.PerRecipientMax, req.KRWValue.value
+	if allowance < 1 || allowance > maxPointsAllowance || perMax < 1 || perMax > allowance ||
+		(krw != nil && (*krw < 1 || *krw > maxPointsKRWValue)) {
+		return sqlstore.PointSettings{}, false
+	}
+	return sqlstore.PointSettings{
+		Enabled: *req.Enabled, MonthlyAllowance: allowance, PerRecipientMax: perMax, KRWValue: krw, ShowOnCard: *req.ShowOnCard,
+	}, true
 }
 
 type thanksTimeBody struct {
@@ -128,6 +180,8 @@ type recognitionSettingsRequest struct {
 	Celebrations *celebrationsRequest `json:"celebrations"`
 	// CelebrationManagerIDs replaces the HR managers; nil keeps them (016 research R6).
 	CelebrationManagerIDs *[]string `json:"celebration_manager_ids"`
+	// Points replaces the point setting; nil keeps it (017 contracts/api.md §1).
+	Points *pointsRequest `json:"points"`
 }
 
 // applyWeeklyRequest returns the weekly settings with the request's changes, whether it changed
@@ -271,6 +325,14 @@ func (p *Plugin) recognitionSettingsBody(s *sqlstore.TeamRecognitionSettings, ca
 	body.WeeklySummary = enabledBody{Enabled: w.WeeklySummaryEnabled}
 	body.LeaderNudge = enabledBody{Enabled: w.LeaderNudgeEnabled}
 	body.Celebrations = celebrationsBody{Enabled: w.CelebrationsEnabled, AnniversaryYears: w.AnniversaryYears}
+	points := sqlstore.DefaultPointSettings()
+	if s.Points != nil {
+		points = *s.Points
+	}
+	body.Points = pointsBody{
+		Enabled: points.Enabled, MonthlyAllowance: points.MonthlyAllowance, PerRecipientMax: points.PerRecipientMax,
+		KRWValue: points.KRWValue, ShowOnCard: points.ShowOnCard,
+	}
 	if s.RecognitionChannelID != nil && *s.RecognitionChannelID != "" {
 		ch := p.describeRecognitionChannel(s.TeamID, *s.RecognitionChannelID)
 		// The lookup ignores the requester's permissions. A channel that is now private or in
@@ -359,6 +421,16 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		p.writeRecognitionError(w, userID, *weeklyErr)
 		return
 	}
+	points := current.Points
+	var sentPoints *sqlstore.PointSettings
+	if req.Points != nil {
+		next, ok := pointSettingsFrom(req.Points)
+		if !ok {
+			p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest, field: "points"})
+			return
+		}
+		sentPoints, points = &next, &next
+	}
 
 	var channelID *string
 	if req.RecognitionChannelID != nil && *req.RecognitionChannelID != "" {
@@ -401,6 +473,7 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		UpdatedBy:             userID,
 		UpdatedAt:             model.GetMillis(),
 		CelebrationManagerIDs: req.CelebrationManagerIDs,
+		Points:                sentPoints,
 	}
 	if weeklyChanged {
 		next.Weekly = &weekly
@@ -411,6 +484,7 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	}
 	saved := *next
 	saved.Weekly = &weekly
+	saved.Points = points
 	body, err := p.withLeaderDuties(p.recognitionSettingsBody(&saved, true), duties)
 	if err == nil {
 		body, err = p.withCelebrationManagers(body, userID, true)
