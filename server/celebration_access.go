@@ -45,11 +45,7 @@ func (p *Plugin) activeCelebrationMember(teamID, userID string) bool {
 	if appErr != nil || tm == nil || tm.DeleteAt != 0 {
 		return false
 	}
-	u, appErr := p.API.GetUser(userID)
-	if appErr != nil || u == nil {
-		return false
-	}
-	return u.DeleteAt == 0 && !u.IsBot && !u.IsGuest()
+	return p.activeUser(userID)
 }
 
 // validCelebrationManagers checks the ids a settings request names: none twice, at most
