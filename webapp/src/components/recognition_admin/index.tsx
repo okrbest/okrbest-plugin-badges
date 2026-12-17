@@ -6,11 +6,16 @@ import {replaceSearch} from 'utils/history';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 
+import {getEmojiMap} from 'selectors';
+
+import RenderEmoji from 'components/utils/emoji';
+
 import type {TeamRecognitionSettings} from 'types/recognition';
 
 import AdminView from './admin_view';
 import type {AdminStatus} from './admin_view';
 import CelebrationsTab from './celebrations_tab';
+import RewardsTab from './rewards_tab';
 import SettingsTab from './settings_tab';
 import {adminTabs, readTab, shownTab, writeTab} from './tabs';
 import type {AdminTab} from './tabs';
@@ -22,6 +27,13 @@ import './recognition_admin.scss';
 
 const client = new Client();
 
+const renderRewardEmoji = (name: string) => (
+    <RenderEmoji
+        emojiName={name}
+        size={20}
+    />
+);
+
 const RecognitionAdminScreen = () => {
     const team = useSelector(getCurrentTeam);
     const teamID = team?.id ?? '';
@@ -32,6 +44,7 @@ const RecognitionAdminScreen = () => {
     const [tab, setTab] = useState<AdminTab>(() => readTab(window.location.search));
     const [status, setStatus] = useState<AdminStatus>('loading');
     const [settings, setSettings] = useState<TeamRecognitionSettings | null>(null);
+    const emojiMap = useSelector(getEmojiMap);
 
     const latest = useRef(0);
 
@@ -61,7 +74,7 @@ const RecognitionAdminScreen = () => {
         load();
     }, [load]);
 
-    const tabs = adminTabs(Boolean(settings?.can_manage_celebrations));
+    const tabs = adminTabs(Boolean(settings?.can_manage_celebrations), Boolean(settings?.can_manage_rewards));
 
     const onTabChange = (next: AdminTab) => {
         setTab(next);
@@ -92,6 +105,16 @@ const RecognitionAdminScreen = () => {
                     client={client}
                     teamID={settings.team_id}
                     canManage={settings.can_manage}
+                />
+            )}
+            rewardsPanel={settings?.can_manage_rewards && (
+                <RewardsTab
+                    key={settings.team_id}
+                    client={client}
+                    teamID={settings.team_id}
+                    pointsEnabled={Boolean(settings.points?.enabled)}
+                    renderEmoji={renderRewardEmoji}
+                    emojiExists={(name) => emojiMap.has(name)}
                 />
             )}
             celebrationsPanel={settings?.can_manage_celebrations && (
