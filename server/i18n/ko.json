@@ -1154,5 +1154,29 @@
     {
         "id": "badges.server.rr.redemptions_note_length",
         "translation": "메모는 500자까지 쓸 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.redemptions_points_disabled",
+        "translation": "이 팀은 지금 포인트를 쓰지 않아요."
+    },
+    {
+        "id": "badges.server.rr.redemptions_sold_out",
+        "translation": "품절된 리워드예요."
+    },
+    {
+        "id": "badges.server.rr.redemptions_limit_reached",
+        "translation": "이 리워드는 이번 기간에 더 신청할 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.redemptions_not_enough_points",
+        "translation": "교환할 수 있는 포인트가 부족해요."
+    },
+    {
+        "id": "badges.server.rr.redemptions_price_changed",
+        "translation": "가격이 바뀌었어요. 새 가격을 확인하고 다시 신청해 주세요."
+    },
+    {
+        "id": "badges.server.rr.redemptions_no_handler",
+        "translation": "지금은 이 신청을 처리할 담당자가 없어요. 팀 관리자에게 문의해 주세요."
     }
 ]

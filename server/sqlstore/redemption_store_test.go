@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 )
 
@@ -275,4 +276,74 @@ func TestConcurrentRequestsShareStockAndPoints(t *testing.T) {
 	}
 	require.GreaterOrEqual(t, balanceOf(t, s, "t1", "u1"), 0)
 	requireLedgerMatchesBalances(t, s)
+}
+
+func TestListMyRedemptions(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 120, minutesAgo(60))
+	givePoints(t, s, "t1", "u2", 30, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 10, nil)
+	var ids []string
+	for _, key := range []string{"k1", "k2", "k3"} {
+		got, _, err := ask(s, "t1", "u1", coffee, key)
+		require.NoError(t, err)
+		ids = append(ids, got.ID)
+	}
+	_, _, err := ask(s, "t1", "u2", coffee, "other")
+	require.NoError(t, err)
+	// Same time for two of them: the ID breaks the tie.
+	_, err = s.db.Exec(`UPDATE rr_redemptions SET requested_at = 1000 WHERE id = ANY($1)`, pq.Array(ids[:2]))
+	require.NoError(t, err)
+
+	page, err := s.ListMyRedemptions("t1", "u1", nil, 2)
+	require.NoError(t, err)
+	require.Len(t, page, 2)
+	require.Equal(t, ids[2], page[0].ID, "newest first")
+	last := page[1]
+	rest, err := s.ListMyRedemptions("t1", "u1", &RecognitionCursor{CreatedAt: last.RequestedAt, ID: last.ID}, 2)
+	require.NoError(t, err)
+	require.Len(t, rest, 1)
+	require.ElementsMatch(t, ids[:2], []string{last.ID, rest[0].ID})
+
+	none, err := s.ListMyRedemptions("t2", "u1", nil, 20)
+	require.NoError(t, err)
+	require.Empty(t, none)
+}
+
+func TestMyRedemptionPeriodCounts(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 120, minutesAgo(60))
+	one, three, month, year := 1, 3, "month", "year"
+	m := newReward("t1", "Monthly", 10)
+	m.LimitCount, m.LimitPeriod = &three, &month
+	monthly, err := s.CreateReward(m)
+	require.NoError(t, err)
+	y := newReward("t1", "Yearly", 10)
+	y.LimitCount, y.LimitPeriod = &one, &year
+	yearly, err := s.CreateReward(y)
+	require.NoError(t, err)
+	free := stockReward(t, s, "t1", "Free", 10, nil)
+
+	starts := map[string]int64{"month": 0, "quarter": 0, "year": 0}
+	request := func(r *Reward, key string) {
+		_, _, e := s.RequestRedemption(RedemptionRequest{TeamID: "t1", UserID: "u1", RewardID: r.ID,
+			ExpectedPrice: r.Price, RequestKey: key, PeriodStarts: starts, RecentWindow: recentWindow})
+		require.NoError(t, e)
+	}
+	request(monthly, "m1")
+	request(monthly, "m2")
+	request(yearly, "y1")
+	request(free, "f1")
+	_, err = s.db.Exec(`UPDATE rr_redemptions SET status = 'rejected' WHERE request_key = 'm2'`)
+	require.NoError(t, err)
+
+	counts, err := s.MyRedemptionPeriodCounts("t1", "u1", starts)
+	require.NoError(t, err)
+	require.Equal(t, map[string]int{monthly.ID: 1, yearly.ID: 1}, counts, "rejected ones and items without a limit do not count")
+
+	// Each item counts from the start of its own period.
+	later := map[string]int64{"month": time.Now().Add(time.Hour).UnixMilli(), "quarter": 0, "year": 0}
+	counts, err = s.MyRedemptionPeriodCounts("t1", "u1", later)
+	require.NoError(t, err)
+	require.Equal(t, map[string]int{yearly.ID: 1}, counts)
 }

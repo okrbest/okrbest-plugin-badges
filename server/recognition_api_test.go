@@ -29,6 +29,7 @@ type memRecognitionStore struct {
 	// rewardManagers are the reward managers of 018, keyed by team.
 	rewardManagers map[string][]string
 	rewards        memRewards
+	redemptions    memRedemptions
 }
 
 func (m *memRecognitionStore) teamValues(teamID string, includeInactive bool) []*sqlstore.CompanyValue {

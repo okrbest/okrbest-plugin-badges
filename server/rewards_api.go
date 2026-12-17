@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -20,6 +21,8 @@ func (p *Plugin) initializeRewardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/rewards/{id}/image", p.extractUserMiddleWare(p.putRewardImage, ResponseTypeJSON)).Methods(http.MethodPut)
 	apiRouter.HandleFunc("/rewards/{id}/image", p.extractUserMiddleWare(p.deleteRewardImage, ResponseTypeJSON)).Methods(http.MethodDelete)
 	apiRouter.HandleFunc("/rewards/{id}/image", p.extractUserMiddleWare(p.getRewardImage, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/redemptions", p.extractUserMiddleWare(p.requestRedemption, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/redemptions", p.extractUserMiddleWare(p.listRedemptions, ResponseTypeJSON)).Methods(http.MethodGet)
 }
 
 // rewardUploadSlack is room for the multipart boundaries and headers around a 1MB image.
@@ -38,6 +41,9 @@ type rewardBody struct {
 	LimitPeriod *string `json:"limit_period"`
 	FulfillNote string  `json:"fulfill_note"`
 	Active      bool    `json:"active"`
+	// MyPeriodCount is how many of the requester's requests count toward the limit this period.
+	// Only the catalog list has it.
+	MyPeriodCount *int `json:"my_period_count,omitempty"`
 }
 
 type rewardListBody struct {
@@ -92,7 +98,7 @@ func (p *Plugin) listRewards(w http.ResponseWriter, r *http.Request, userID stri
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
 		return
 	}
-	ps, _, ok := p.pointsSettings(teamID)
+	ps, loc, ok := p.pointsSettings(teamID)
 	if !ok {
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrInternal, status: http.StatusInternalServerError})
 		return
@@ -105,8 +111,16 @@ func (p *Plugin) listRewards(w http.ResponseWriter, r *http.Request, userID stri
 			p.writeRecognitionInternalError(w, userID, err)
 			return
 		}
+		counts, err := p.store.MyRedemptionPeriodCounts(teamID, userID, rewardPeriodStarts(time.Now(), loc))
+		if err != nil {
+			p.writeRecognitionInternalError(w, userID, err)
+			return
+		}
 		for _, reward := range rewards {
-			body.Items = append(body.Items, newRewardBody(reward))
+			item := newRewardBody(reward)
+			count := counts[reward.ID]
+			item.MyPeriodCount = &count
+			body.Items = append(body.Items, item)
 		}
 	}
 	writeRecognitionJSON(w, http.StatusOK, body)

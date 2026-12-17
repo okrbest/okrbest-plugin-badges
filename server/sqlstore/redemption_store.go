@@ -240,3 +240,44 @@ func (s *SQLStore) GetRedemption(teamID, id string) (*Redemption, error) {
 	}
 	return &r, nil
 }
+
+// ListMyRedemptions returns the person's requests in the team, newest first, starting after
+// before when it is set.
+func (s *SQLStore) ListMyRedemptions(teamID, userID string, before *RecognitionCursor, limit int) ([]*Redemption, error) {
+	query := `SELECT ` + redemptionColumns + ` FROM rr_redemptions WHERE team_id = $1 AND user_id = $2`
+	args := []any{teamID, userID}
+	if before != nil {
+		query += ` AND (requested_at < $3 OR (requested_at = $3 AND id < $4))`
+		args = append(args, before.CreatedAt, before.ID)
+	}
+	query += fmt.Sprintf(` ORDER BY requested_at DESC, id DESC LIMIT %d`, limit)
+	out := []*Redemption{}
+	if err := s.db.Select(&out, query, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to list redemptions")
+	}
+	return out, nil
+}
+
+// MyRedemptionPeriodCounts counts, for each item with a limit, the person's requests that count
+// toward it in the item's current period (research R7). Items with none are left out.
+func (s *SQLStore) MyRedemptionPeriodCounts(teamID, userID string, periodStarts map[string]int64) (map[string]int, error) {
+	var rows []struct {
+		RewardID string `db:"reward_id"`
+		Count    int    `db:"n"`
+	}
+	err := s.db.Select(&rows, `SELECT d.reward_id, count(*) AS n FROM rr_redemptions d
+		JOIN rr_rewards w ON w.id = d.reward_id AND w.team_id = d.team_id
+		WHERE d.team_id = $1 AND d.user_id = $2 AND w.limit_period IS NOT NULL
+		  AND d.status IN ('requested', 'approved', 'fulfilled')
+		  AND d.requested_at >= CASE w.limit_period WHEN 'month' THEN $3::BIGINT WHEN 'quarter' THEN $4::BIGINT ELSE $5::BIGINT END
+		GROUP BY d.reward_id`,
+		teamID, userID, periodStarts["month"], periodStarts["quarter"], periodStarts["year"])
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to count redemptions in the period")
+	}
+	counts := make(map[string]int, len(rows))
+	for _, r := range rows {
+		counts[r.RewardID] = r.Count
+	}
+	return counts, nil
+}
