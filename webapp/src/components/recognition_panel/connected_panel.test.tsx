@@ -11,6 +11,16 @@ import {mountUI} from '../recognition_card/test_mount';
 
 import RecognitionPanel from './index';
 
+jest.mock('react-bootstrap', () => {
+    const pass = ({children}: {children?: unknown}) => children;
+    const Modal = ({show, children}: {show: boolean; children?: unknown}) => (show ? <div data-modal='true'>{children as React.ReactNode}</div> : null);
+    Modal.Header = pass;
+    Modal.Title = ({children, id}: {children?: React.ReactNode; id?: string}) => <h2 id={id}>{children}</h2>;
+    Modal.Body = pass;
+    Modal.Footer = pass;
+    return {Modal};
+}, {virtual: true});
+
 // The badge screen is the original one; the panel only decides when to show it.
 jest.mock('../rhs', () => ({__esModule: true, default: () => <p id='badge-screen'/>}));
 
@@ -18,12 +28,15 @@ jest.mock('../rhs', () => ({__esModule: true, default: () => <p id='badge-screen
 jest.mock('../intl_provider_wrapper', () => ({__esModule: true, default: ({children}: {children: unknown}) => children}));
 const mockGetOrgMe = jest.fn();
 const mockGetMyPoints = jest.fn();
+const mockRequest = {id: 'd1', reward_id: 'w1', reward_name: '커피 쿠폰', price: 50, status: 'approved', requested_at: 1, mine: true};
 jest.mock('client/api', () => ({
     __esModule: true,
     default: class {
         listRecognitions = () => Promise.resolve({items: [], next_cursor: ''});
         getOrgMe = (teamId: string) => mockGetOrgMe(teamId);
         getMyPoints = (teamId: string, cursor?: string) => mockGetMyPoints(teamId, cursor);
+        getRewards = () => Promise.resolve({krw_value: null, items: []});
+        getMyRedemptions = () => Promise.resolve({items: [mockRequest], next_cursor: ''});
     },
 }));
 jest.mock('mattermost-redux/client', () => ({Client4: {executeCommand: jest.fn()}}));
@@ -38,13 +51,13 @@ const entities = {
 const noUnit = {available: true, unit: null};
 const devUnit = {available: true, unit: {id: 'dev', name: '개발팀', type: 'department'}};
 
-const pointsOn = {enabled: true, balance: 120, allowance: 100, used: 40, remaining: 60, per_recipient_max: 30, entries: [], next_cursor: ''};
+const pointsOn = {enabled: true, balance: 120, allowance: 100, used: 40, remaining: 60, per_recipient_max: 30, redeemable: 120, pending_recent: 0, open_redemptions: 0, entries: [], next_cursor: ''};
 
 beforeEach(() => {
     mockGetOrgMe.mockReset();
     mockGetOrgMe.mockResolvedValue(noUnit);
     mockGetMyPoints.mockReset();
-    mockGetMyPoints.mockResolvedValue({enabled: false});
+    mockGetMyPoints.mockResolvedValue({enabled: false, open_redemptions: 0});
 });
 
 function newStore(config: Record<string, string>) {
@@ -210,8 +223,26 @@ describe('recognition panel points tab', () => {
         mockGetMyPoints.mockResolvedValue(pointsOn);
         const on = mountPanel();
         await act(async () => undefined);
-        expect(tabNames(on)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '포인트', '배지']);
+        expect(tabNames(on)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '포인트', '리워드', '배지']);
         on.unmount();
+    });
+
+    test('shows rewards alone with points off while a request is open (018 contracts/ui.md §1)', async () => {
+        const off = mountPanel();
+        await act(async () => undefined);
+        expect(tabNames(off)).not.toContain('리워드');
+        off.unmount();
+
+        mockGetMyPoints.mockResolvedValue({enabled: false, open_redemptions: 1});
+        const ui = mountPanel();
+        await act(async () => undefined);
+        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '리워드', '배지']);
+        act(() => ui.buttonNamed('리워드')?.click());
+        await act(async () => undefined);
+        expect(ui.selected()).toBe('리워드');
+        expect(ui.container.querySelector('.RewardsTab__summary')).toBeNull();
+        expect(ui.container.querySelector('.RewardsTab__request .RewardsTab__name')?.textContent).toBe('커피 쿠폰');
+        ui.unmount();
     });
 
     test('choosing points reads them again and shows the tab', async () => {
