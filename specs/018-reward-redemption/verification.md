@@ -23,3 +23,9 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `reward_store_test.go`의 `TestRewardsMigrationRoundTrip`(마이그레이션 파일 없음)과 `TestRewardTableRules`(`rr_rewards` 없음)가 실패했다.
 - GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. up·down·up 왕복, 017 장부 줄 보존, 새 CHECK가 `redemption`·`redemption_refund`를 받고 다른 값은 거부, down 뒤 017 두 종류로 되돌아감, 활성 이름의 대소문자 무시 유일, 가격·재고·한도 짝·기간 CHECK, 요청 키 유일, 상태 CHECK를 확인했다.
+
+## T003 장부 도우미
+
+- RED: `TestRedemptionLedgerLineIsKeyedByRedemption`·`TestDBNowMillisMovesWithinATransaction`이 컴파일되지 않았다(`pointRefRedemption`·`dbNowMillis` 없음, `addPointLine` 인자 수).
+- GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. 017 테스트를 고치지 않고 통과했다. `go vet ./server/...` 통과.
+- 키 형식은 017부터 `<kind>:<ref_id>:<user_id>`였다. 바뀐 것은 참조 종류를 인자로 받는 것뿐이다.
