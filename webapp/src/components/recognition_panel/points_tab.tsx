@@ -61,7 +61,10 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
                 setState({...firstLoad, status: 'ready'});
                 return;
             }
-            const actors = Array.from(new Set(page.entries.map((e) => e.actor_id).filter((id): id is string => Boolean(id))));
+
+            // Only recognition lines name a person; exchange lines name the item.
+            const fromPeople = page.entries.filter((e) => e.kind === 'recognition' || e.kind === 'recognition_cancel');
+            const actors = Array.from(new Set(fromPeople.map((e) => e.actor_id).filter((id): id is string => Boolean(id))));
             if (actors.length > 0) {
                 loadNames(actors);
             }
@@ -102,9 +105,23 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
     const pointsText = (n: number) => intl.formatMessage({id: 'rr.points.amount', defaultMessage: '{points}P'}, {points: intl.formatNumber(n)});
     const failed = state.status === 'failed' || state.status === 'moreFailed';
 
-    const entryRow = (e: PointEntry) => {
+    const entryText = (e: PointEntry) => {
+        // 018 contracts/ui.md §2: an exchange and its refund name the item, not a person.
+        if (e.kind === 'redemption') {
+            return intl.formatMessage({id: 'rr.points.entry_redemption', defaultMessage: 'Reward: {name}'}, {name: e.reward_name ?? ''});
+        }
+        if (e.kind === 'redemption_refund') {
+            return intl.formatMessage({id: 'rr.points.entry_refund', defaultMessage: 'Refund: {name}'}, {name: e.reward_name ?? ''});
+        }
         const name = (e.actor_id && nameOf(e.actor_id)) || intl.formatMessage({id: 'rr.points.unknown_person', defaultMessage: 'Unknown user'});
-        const what = e.kind === 'recognition_cancel' ? intl.formatMessage({id: 'rr.points.entry_cancel', defaultMessage: 'Recognition from {name} canceled'}, {name}) : intl.formatMessage({id: 'rr.points.entry_recognition', defaultMessage: 'Recognition from {name}'}, {name});
+        if (e.kind === 'recognition_cancel') {
+            return intl.formatMessage({id: 'rr.points.entry_cancel', defaultMessage: 'Recognition from {name} canceled'}, {name});
+        }
+        return intl.formatMessage({id: 'rr.points.entry_recognition', defaultMessage: 'Recognition from {name}'}, {name});
+    };
+
+    const entryRow = (e: PointEntry) => {
+        const what = entryText(e);
         const sign = e.delta < 0 ? '\u2212' : '+';
         const content = (
             <>
