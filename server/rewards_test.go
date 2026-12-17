@@ -1,6 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"encoding/binary"
+	"hash/crc32"
+	"image"
+	"image/gif"
+	"image/jpeg"
+	"image/png"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -118,4 +126,69 @@ func TestValidateRedemptionNote(t *testing.T) {
 	rErr = validateRedemptionNote(strings.Repeat("a", 501), true)
 	require.NotNil(t, rErr)
 	require.Equal(t, "rr.redemptions.note_length", rErr.id)
+}
+
+func encodedImage(t *testing.T, format string, w, h int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	var buf bytes.Buffer
+	switch format {
+	case "png":
+		require.NoError(t, png.Encode(&buf, img))
+	case "jpeg":
+		require.NoError(t, jpeg.Encode(&buf, img, nil))
+	case "gif":
+		require.NoError(t, gif.Encode(&buf, img, nil))
+	}
+	return buf.Bytes()
+}
+
+// pngHeaderSized is a PNG signature and header claiming the size, with no pixel data.
+func pngHeaderSized(w, h uint32) []byte {
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:], w)
+	binary.BigEndian.PutUint32(ihdr[4:], h)
+	ihdr[8], ihdr[9] = 8, 2 // 8-bit RGB
+	chunk := append([]byte("IHDR"), ihdr...)
+	out := []byte("\x89PNG\r\n\x1a\n")
+	out = binary.BigEndian.AppendUint32(out, 13)
+	out = append(out, chunk...)
+	return binary.BigEndian.AppendUint32(out, crc32.ChecksumIEEE(chunk))
+}
+
+func TestCheckRewardImage(t *testing.T) {
+	contentType, rErr := checkRewardImage(encodedImage(t, "png", 8, 8))
+	require.Nil(t, rErr)
+	require.Equal(t, "image/png", contentType)
+
+	contentType, rErr = checkRewardImage(encodedImage(t, "jpeg", 8, 8))
+	require.Nil(t, rErr)
+	require.Equal(t, "image/jpeg", contentType)
+
+	_, rErr = checkRewardImage(pngHeaderSized(4096, 4096))
+	require.Nil(t, rErr, "4096px is allowed")
+
+	bigButSmall := append(encodedImage(t, "png", 8, 8), make([]byte, 1_048_576)...)
+	tests := []struct {
+		name   string
+		data   []byte
+		id     string
+		status int
+	}{
+		{"over 1MB", bigButSmall, "rr.rewards.image_too_large", http.StatusRequestEntityTooLarge},
+		{"empty", nil, "rr.rewards.image_type", http.StatusUnsupportedMediaType},
+		{"text named .png", []byte("this is not a picture at all"), "rr.rewards.image_type", http.StatusUnsupportedMediaType},
+		{"gif", encodedImage(t, "gif", 8, 8), "rr.rewards.image_type", http.StatusUnsupportedMediaType},
+		{"png signature, broken body", []byte("\x89PNG\r\n\x1a\nbroken"), "rr.rewards.image_type", http.StatusUnsupportedMediaType},
+		{"too wide", pngHeaderSized(4097, 10), "rr.rewards.image_type", http.StatusUnsupportedMediaType},
+		{"too tall", pngHeaderSized(10, 4097), "rr.rewards.image_type", http.StatusUnsupportedMediaType},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, rErr := checkRewardImage(tc.data)
+			require.NotNil(t, rErr)
+			require.Equal(t, tc.id, rErr.id)
+			require.Equal(t, tc.status, rErr.status)
+		})
+	}
 }

@@ -55,3 +55,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 발견: T007 뒤 research R10을 읽다가 `contracts/api.md`의 "게스트와 비활성 사용자는 모두 403"과 T006 테스트(게스트를 구성원으로 기대)가 어긋난 것을 찾았다.
 - RED: 테스트를 계약대로 고치자(게스트·비활성 사용자는 member·manage 모두 false) `TestRewardAccess`가 실패했다(게스트 `member:true`).
 - GREEN: 관리자가 아니면 활성·비게스트·비봇 팀 멤버만 구성원으로 본다. `go test ./server/` → ok.
+
+## T008 이미지 검사
+
+- RED: `TestCheckRewardImage`가 컴파일되지 않았다(`checkRewardImage` 없음).
+- GREEN: `go test ./server/` → ok. 코드로 만든 PNG·JPEG 통과, 4,096px 헤더 통과, 1MB 초과 413, 빈 파일·텍스트·GIF·서명만 PNG인 깨진 파일·4,097px(가로·세로) 415를 확인했다.
