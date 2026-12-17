@@ -176,3 +176,35 @@ func TestHostDeletesCardWhenItCannotLock(t *testing.T) {
 	require.NotEmpty(t, env.loggedErrors())
 	require.Equal(t, []string{chPublic}, acts.scopes, "open panels drop it")
 }
+
+// Points go back through the store's CancelRecognition, which refunds them in its transaction
+// (specs/017-points-foundation FR-011, FR-012).
+func TestCardDeletionAndPoints(t *testing.T) {
+	t.Run("within 15 minutes, by anyone, also with points off", func(t *testing.T) {
+		env := newCardEnv(t)
+		r := env.freshRecognition()
+		r.Points = 10
+		env.recordPosts(t, r)
+		canceled := []string{}
+		env.store.onCancel = func(id string) { canceled = append(canceled, id) }
+
+		env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+
+		require.Equal(t, []string{r.ID}, canceled, "the refunding cancel runs")
+	})
+	t.Run("later, the points stay", func(t *testing.T) {
+		env := newCardEnv(t)
+		r := publicRecognition()
+		r.Points = 10
+		r.CreatedAt = model.GetMillis() - recognitionEditWindow
+		env.storeRecognition(r)
+		env.recordPosts(t, r)
+		canceled := []string{}
+		env.store.onCancel = func(id string) { canceled = append(canceled, id) }
+
+		env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+
+		require.Empty(t, canceled, "no cancel, so no refund")
+		require.Equal(t, 10, env.store.recognitions[r.ID].Points)
+	})
+}

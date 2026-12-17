@@ -102,3 +102,8 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - RED: `TestCancelRecognitionGivesPointsBack`(잔액 10, 기대 0), `TestCancelAcrossTheMonthLeavesThisMonthAlone`(쓴 양 50, 기대 20) 실패
 - GREEN: `CancelRecognition`이 같은 트랜잭션에서 `refundRecognitionPoints`를 먼저 부르고, 칭찬이 없으면 `ErrRecognitionNotFound`. 두 사람 환불, 포인트를 끈 뒤에도 환불, 지난달 칭찬 취소는 이번 달 쓴 양을 바꾸지 않음, 두 번째 취소는 `ErrRecognitionNotFound`이고 되돌림 줄이 늘지 않음. `go test ./server/...`(DB) ok, lint 0 issues
+
+### T015 취소 경로 확인
+
+- 코드 변경 없음. 보낸 사람 취소(`DELETE /recognitions/{id}`)와 15분 안 카드 삭제(누가 지웠든, 훅 `recognitionMessageHasBeenDeleted`)는 모두 `takeBackRecognition` → `CancelRecognition`(T014에서 환불)을 탄다. 15분 뒤 삭제는 `MarkRecognitionPostMissing`만 부른다
+- 고정 테스트: `TestCardDeletionAndPoints`(15분 안·뒤), `TestCancelRecognitionWithPointsUsesTheRefundingCancel`. 바뀐 동작이 없어 처음부터 통과한다(RED 없음). 환불 자체는 T014의 DB 테스트가 검증한다. `go test ./server/` ok, lint 0 issues
