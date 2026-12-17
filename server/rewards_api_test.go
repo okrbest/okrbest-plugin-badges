@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"sort"
 	"strings"
 	"testing"
@@ -17,7 +20,8 @@ import (
 // memRewards keeps reward items like the SQL store: active names are unique per team ignoring
 // case, and lists put active items first, then sort by price and name.
 type memRewards struct {
-	items map[string]*sqlstore.Reward
+	items  map[string]*sqlstore.Reward
+	images map[string]*sqlstore.RewardImage
 }
 
 func (m *memRecognitionStore) rewardNameTaken(r *sqlstore.Reward) bool {
@@ -283,4 +287,130 @@ func TestUpdateReward(t *testing.T) {
 	require.NoError(t, err)
 	requireRecognitionError(t, env.do(http.MethodPatch, "/rewards/"+other.ID+"?team_id="+rrTeam, rrHR2, map[string]any{"price": 1}),
 		http.StatusNotFound, "rr.rewards.not_found", "")
+}
+
+func (m *memRecognitionStore) PutRewardImage(teamID, id, contentType string, data []byte, at int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.rewards.items[id]
+	if !ok || r.TeamID != teamID {
+		return sqlstore.ErrRewardNotFound
+	}
+	if m.rewards.images == nil {
+		m.rewards.images = map[string]*sqlstore.RewardImage{}
+	}
+	m.rewards.images[id] = &sqlstore.RewardImage{ContentType: contentType, Data: append([]byte{}, data...), UpdatedAt: at}
+	r.ImageUpdatedAt = &at
+	return nil
+}
+
+func (m *memRecognitionStore) DeleteRewardImage(teamID, id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.rewards.items[id]
+	if !ok || r.TeamID != teamID {
+		return sqlstore.ErrRewardNotFound
+	}
+	delete(m.rewards.images, id)
+	r.ImageUpdatedAt = nil
+	return nil
+}
+
+func (m *memRecognitionStore) GetRewardImage(teamID, id string) (*sqlstore.RewardImage, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.rewards.items[id]
+	img, has := m.rewards.images[id]
+	if !ok || !has || r.TeamID != teamID {
+		return nil, sqlstore.ErrRewardImageNotFound
+	}
+	out := *img
+	return &out, nil
+}
+
+// putImage uploads data as the multipart field "image" with a .png name, whatever it holds.
+func (e *recognitionEnv) putImage(rewardID, teamID, userID string, data []byte) *httptest.ResponseRecorder {
+	e.t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	part, err := mw.CreateFormFile("image", "picture.png")
+	require.NoError(e.t, err)
+	_, err = part.Write(data)
+	require.NoError(e.t, err)
+	require.NoError(e.t, mw.Close())
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/rewards/"+rewardID+"/image?team_id="+teamID, &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Mattermost-User-ID", userID)
+	rec := httptest.NewRecorder()
+	e.p.router.ServeHTTP(rec, req)
+	return rec
+}
+
+func (e *recognitionEnv) newReward(name string) string {
+	e.t.Helper()
+	rec := e.do(http.MethodPost, rewardsPath(rrTeam, ""), rrHR2, map[string]any{"name": name, "price": 50})
+	require.Equal(e.t, http.StatusCreated, rec.Code, rec.Body.String())
+	return decodeJSON(e.t, rec)["id"].(string)
+}
+
+func TestRewardImageUploadAndServe(t *testing.T) {
+	env := newRewardEnv(t)
+	krw := 100
+	env.setRewardPoints(true, &krw)
+	id := env.newReward("Coffee")
+	picture := encodedImage(t, "png", 8, 8)
+
+	// US4 AC2.
+	rec := env.putImage(id, rrTeam, rrHR2, picture)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	url := decodeJSON(t, rec)["image_url"].(string)
+	require.Regexp(t, `^/plugins/[^/]+/api/v1/rewards/`+id+`/image\?team_id=`+rrTeam+`&v=\d+$`, url)
+
+	items := decodeJSON(t, env.do(http.MethodGet, rewardsPath(rrTeam, ""), rrMember, nil))["items"].([]any)
+	require.Equal(t, url, items[0].(map[string]any)["image_url"], "the catalog shows the image")
+
+	imagePath := "/rewards/" + id + "/image?team_id=" + rrTeam + "&v=1"
+	for _, user := range []string{rrMember, rrHR2, rrAdmin, rrSysadmin} {
+		rec = env.do(http.MethodGet, imagePath, user, nil)
+		require.Equal(t, http.StatusOK, rec.Code, user)
+		require.Equal(t, picture, rec.Body.Bytes())
+		require.Equal(t, "image/png", rec.Header().Get("Content-Type"))
+		require.Equal(t, "nosniff", rec.Header().Get("X-Content-Type-Options"))
+		require.Equal(t, "default-src 'none'", rec.Header().Get("Content-Security-Policy"))
+		require.Equal(t, "private, max-age=31536000, immutable", rec.Header().Get("Cache-Control"))
+	}
+	// SC-006: people of another team, guests and people who left cannot read it.
+	for _, user := range []string{rrOutsider, rrGuest, rrLeftMember} {
+		requireRecognitionError(t, env.do(http.MethodGet, imagePath, user, nil), http.StatusForbidden, "rr.forbidden", "")
+	}
+
+	rec = env.do(http.MethodDelete, "/rewards/"+id+"/image?team_id="+rrTeam, rrHR2, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.JSONEq(t, `{"image_url":null}`, rec.Body.String())
+	requireRecognitionError(t, env.do(http.MethodGet, imagePath, rrMember, nil), http.StatusNotFound, "rr.rewards.not_found", "")
+}
+
+func TestRewardImageRejects(t *testing.T) {
+	env := newRewardEnv(t)
+	id := env.newReward("Coffee")
+
+	// US4 AC3.
+	requireRecognitionError(t, env.putImage(id, rrTeam, rrHR2, append(encodedImage(t, "png", 8, 8), make([]byte, 1_048_576)...)),
+		http.StatusRequestEntityTooLarge, "rr.rewards.image_too_large", "image")
+	requireRecognitionError(t, env.putImage(id, rrTeam, rrHR2, make([]byte, 3*1_048_576)),
+		http.StatusRequestEntityTooLarge, "rr.rewards.image_too_large", "image")
+	requireRecognitionError(t, env.putImage(id, rrTeam, rrHR2, []byte("plain text renamed to png")),
+		http.StatusUnsupportedMediaType, "rr.rewards.image_type", "image")
+	requireRecognitionError(t, env.putImage(id, rrTeam, rrHR2, encodedImage(t, "gif", 8, 8)),
+		http.StatusUnsupportedMediaType, "rr.rewards.image_type", "image")
+
+	requireRecognitionError(t, env.putImage(id, rrTeam, rrMember, encodedImage(t, "png", 8, 8)), http.StatusForbidden, "rr.forbidden", "")
+	requireRecognitionError(t, env.do(http.MethodDelete, "/rewards/"+id+"/image?team_id="+rrTeam, rrMember, nil), http.StatusForbidden, "rr.forbidden", "")
+	requireRecognitionError(t, env.putImage(model.NewId(), rrTeam, rrHR2, encodedImage(t, "png", 8, 8)), http.StatusNotFound, "rr.rewards.not_found", "")
+
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/rewards/"+id+"/image?team_id="+rrTeam, strings.NewReader("{}"))
+	req.Header.Set("Mattermost-User-ID", rrHR2)
+	rec := httptest.NewRecorder()
+	env.p.router.ServeHTTP(rec, req)
+	requireRecognitionError(t, rec, http.StatusBadRequest, "rr.request.invalid", "")
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -16,7 +17,13 @@ func (p *Plugin) initializeRewardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/rewards", p.extractUserMiddleWare(p.listRewards, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/rewards", p.extractUserMiddleWare(p.createReward, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/rewards/{id}", p.extractUserMiddleWare(p.updateReward, ResponseTypeJSON)).Methods(http.MethodPatch)
+	apiRouter.HandleFunc("/rewards/{id}/image", p.extractUserMiddleWare(p.putRewardImage, ResponseTypeJSON)).Methods(http.MethodPut)
+	apiRouter.HandleFunc("/rewards/{id}/image", p.extractUserMiddleWare(p.deleteRewardImage, ResponseTypeJSON)).Methods(http.MethodDelete)
+	apiRouter.HandleFunc("/rewards/{id}/image", p.extractUserMiddleWare(p.getRewardImage, ResponseTypeJSON)).Methods(http.MethodGet)
 }
+
+// rewardUploadSlack is room for the multipart boundaries and headers around a 1MB image.
+const rewardUploadSlack = 64 * 1024
 
 // rewardBody is a reward item in API responses (contracts/api.md, catalog).
 type rewardBody struct {
@@ -282,4 +289,104 @@ func (p *Plugin) writeRewardStoreError(w http.ResponseWriter, userID string, err
 	default:
 		p.writeRecognitionInternalError(w, userID, err)
 	}
+}
+
+type rewardImageBody struct {
+	ImageURL *string `json:"image_url"`
+}
+
+func (p *Plugin) putRewardImage(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID, access, ok := p.rewardTeam(w, r, userID)
+	if !ok {
+		return
+	}
+	if !access.manage {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	data, rErr := readRewardUpload(w, r)
+	if rErr != nil {
+		p.writeRecognitionError(w, userID, *rErr)
+		return
+	}
+	contentType, rErr := checkRewardImage(data)
+	if rErr != nil {
+		p.writeRecognitionError(w, userID, *rErr)
+		return
+	}
+	id := mux.Vars(r)["id"]
+	if err := p.store.PutRewardImage(teamID, id, contentType, data, model.GetMillis()); err != nil {
+		p.writeRewardStoreError(w, userID, err)
+		return
+	}
+	reward, err := p.store.GetReward(teamID, id)
+	if err != nil {
+		p.writeRewardStoreError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, rewardImageBody{ImageURL: rewardImagePath(reward)})
+}
+
+// readRewardUpload reads the "image" file of a multipart body of at most about 1MB.
+func readRewardUpload(w http.ResponseWriter, r *http.Request) ([]byte, *recognitionError) {
+	tooLarge := &recognitionError{id: rrErrRewardImageTooLarge, status: http.StatusRequestEntityTooLarge, field: "image"}
+	invalid := &recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest}
+	r.Body = http.MaxBytesReader(w, r.Body, maxRewardImageBytes+rewardUploadSlack)
+	file, _, err := r.FormFile("image")
+	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			return nil, tooLarge
+		}
+		return nil, invalid
+	}
+	defer func() { _ = file.Close() }()
+	data, err := io.ReadAll(io.LimitReader(file, maxRewardImageBytes+1))
+	if err != nil {
+		return nil, invalid
+	}
+	return data, nil
+}
+
+func (p *Plugin) deleteRewardImage(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID, access, ok := p.rewardTeam(w, r, userID)
+	if !ok {
+		return
+	}
+	if !access.manage {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	if err := p.store.DeleteRewardImage(teamID, mux.Vars(r)["id"]); err != nil {
+		p.writeRewardStoreError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, rewardImageBody{})
+}
+
+// getRewardImage sends the stored bytes with the stored type. The address carries the version,
+// so the browser may keep it (research R10).
+func (p *Plugin) getRewardImage(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID, _, ok := p.rewardTeam(w, r, userID)
+	if !ok {
+		return
+	}
+	img, err := p.store.GetRewardImage(teamID, mux.Vars(r)["id"])
+	if errors.Is(err, sqlstore.ErrRewardImageNotFound) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRewardNotFound, status: http.StatusNotFound})
+		return
+	}
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", img.ContentType)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'")
+	h.Set("Cache-Control", "private, max-age=31536000, immutable")
+	w.WriteHeader(http.StatusOK)
+	// The bytes were checked as PNG or JPEG on upload, and nosniff and the CSP keep the browser
+	// from reading them as anything else.
+	_, _ = w.Write(img.Data) //nolint:gosec // checked image bytes, sent with nosniff and CSP
 }

@@ -72,3 +72,9 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - GREEN: `go test ./server/...` → ok, `golangci-lint run ./server/...` → 0 issues. 이름·가격만으로 만들기(AC1), 가격 0·이름 65자·같은 이름·한도 짝·잘못된 형(AC4), 담당자·팀 관리자·시스템 관리자만 쓰기(구성원·인사 담당자·게스트·떠난 사람·팀 밖 403), 다른 팀으로 쓰기 403(AC8), 잘못된 팀 ID 400, 포인트 꺼진 팀에서 구성원 빈 목록·담당자는 목록 유지, 활성만·가격순, 숨긴 항목은 담당자만(`include_inactive=1`), `krw_value` 값과 null(AC7), PATCH는 보낸 필드만·null로 재고·한도 해제·빈 이모지 해제·합친 결과 검증·다른 팀 항목 404를 확인했다.
 - 오류 문구 13개를 `recognitionErrorKeys`와 `i18n/{ko,en}.json`에 더했다(contracts/messages.md). `TestRecognitionErrorIDsAllTranslate`의 개수 27 → 40.
 - 시험 중 발견: 처음 실패 하나는 픽스처가 담당자의 다른 팀 권한 조회를 흉내 내지 않아 생긴 것이라 픽스처를 고쳤다(코드 변경 없음).
+
+## T011 이미지 API
+
+- RED: `TestRewardImageUploadAndServe`·`TestRewardImageRejects`가 실패했다(경로 없음, 404).
+- GREEN: `go test ./server/` → ok, golangci 0 issues. PNG를 올리면 버전 주소를 돌려주고 카탈로그에 보임(AC2), 구성원·담당자·팀 관리자·시스템 관리자(팀 밖)는 같은 바이트와 저장한 Content-Type·nosniff·CSP·캐시 헤더를 받음, 팀 밖·게스트·떠난 사람 403(SC-006), 지우면 `{"image_url":null}`과 이후 404, 1MB 초과(파일만 넘음·본문 전체가 넘음) 413, 확장자만 바꾼 텍스트·GIF 415(AC3), 구성원의 올리기·지우기 403, 없는 항목 404, multipart가 아닌 본문 400을 확인했다.
+- 린트: `file.Close` 반환값 무시를 명시했고, 이미지 바이트 쓰기의 gosec G705는 올릴 때 내용 검사·nosniff·CSP를 근거로 `nolint` 주석을 달았다.
