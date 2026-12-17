@@ -265,3 +265,11 @@ speckit-converge 절차로 spec의 FR-001~FR-022, SC-001~SC-007, US1~US6 수용 
 ### T033 quickstart 예시 수정
 
 문서만 고쳤다(분류: 기존 작업 재개, 문서 수정이라 자동 테스트 대신 문구 대조). quickstart 5절 6단계를 `/칭찬 @B @C +30 회의록을 깔끔하게 정리해 줘서 고마워요`로 바꿨다. 1인당 최대 30P 안이고 두 사람 합 60P가 5단계 뒤 남은 한도 50P를 넘어서, 검사 순서(`checkPoints`의 최대 검사 → 저장소의 한도 검사)상 한도 안내가 나온다. 8단계 메시지도 10자 이상으로 바꿔 포인트 꺼짐 이유만 나오게 했다. 기대 문구는 `server/i18n/ko.json`의 `points_over_allowance`·`points_disabled`와 같다. 밑줄 아이디 주의를 6단계에 한 줄 더했다.
+
+### T031 문서 갱신
+
+- `spec-docs/recognition/02-design.md`: 5.2의 1인당 최대·카드 표시(지난 칭찬 포함)·함께 칭찬 포인트 없음, 5.5의 월 한도 초기화를 팀 시간대로, 한도 범위·0P 없음·쓴 양·환불 규칙, 장부를 [결정]으로(자연 멱등 키, 사용자 ID 순서 잠금, 매일 3시 대조)
+- `spec-docs/recognition/03-roadmap.md`: 3단계 분할 결정(017→018→019)과 017 완료, 016을 PR #19 반영으로
+- `spec-docs/recognition/HANDOFF.md`: 첫머리 현재 상태, 016 표 상태(PR #19), 새 4-3절(017 표, 018로 넘기는 사항: 장부 쓰는 함수, 거래 종류 CHECK 제약 바꾸는 법, 멱등 키, 잠금 순서, 음수 잔액, 표시 규칙, 포인트 끄기, 밑줄 문제, 로컬 흔적, 미룬 개선, 미검증)
+- 넘기는 사항의 함수·제약 이름은 `server/sqlstore/points_store.go`와 `000010_points.up.sql`에서 확인했다
+- 검사: `git diff --check` 0, `node .specify/scripts/check-workflow-wiring.mjs` OK. 문서만 바꿔 코드 검사는 다시 돌리지 않았다
