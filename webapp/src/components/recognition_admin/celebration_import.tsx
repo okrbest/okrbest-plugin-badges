@@ -26,13 +26,20 @@ const reasonText = defineMessages<CelebrationImportReason>({
     empty: {id: 'rr.celebrations.import.reason.empty', defaultMessage: 'Both the birthday and the hire date are empty'},
 });
 
-function readText(file: File): Promise<string> {
+function readAs(file: File, encoding: string): Promise<string> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result ?? ''));
         reader.onerror = () => reject(reader.error);
-        reader.readAsText(file);
+        reader.readAsText(file, encoding);
     });
+}
+
+// readText reads the file as UTF-8, or as CP949 (EUC-KR), the encoding Excel in Korean saves
+// CSV in by default, when UTF-8 leaves replacement characters (research R8).
+async function readText(file: File): Promise<string> {
+    const text = await readAs(file, 'utf-8');
+    return text.includes('�') ? readAs(file, 'euc-kr') : text;
 }
 
 type Props = {
