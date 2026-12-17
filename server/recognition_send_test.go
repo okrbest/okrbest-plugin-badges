@@ -395,6 +395,21 @@ func (m *memSendStore) CreateRecognition(r sqlstore.Recognition, recipientIDs, v
 			return &sqlstore.ValueNotUsableError{ValueID: id}
 		}
 	}
+	if r.Points > 0 {
+		// Like the SQL store: the per-person maximum, then what is left of the month.
+		if r.Points > r.PointsLimit.PerRecipientMax {
+			return sqlstore.ErrPointsOverMax
+		}
+		used := 0
+		for _, o := range m.recognitions {
+			if o.TeamID == r.TeamID && o.SenderID == r.SenderID && o.CreatedAt >= r.PointsLimit.MonthStart {
+				used += o.Points * len(o.RecipientIDs)
+			}
+		}
+		if remaining := max(0, r.PointsLimit.Allowance-used); r.Points*len(recipientIDs) > remaining {
+			return &sqlstore.PointsAllowanceError{Remaining: remaining}
+		}
+	}
 	r.RecipientIDs = append([]string{}, recipientIDs...)
 	r.ValueIDs = append([]string{}, valueIDs...)
 	m.recognitions[r.ID] = &r

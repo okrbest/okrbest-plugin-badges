@@ -1056,6 +1056,26 @@
         "translation": "배지는 채널에 공개하는 칭찬에만 붙일 수 있어요."
     },
     {
+        "id": "badges.server.rr.send.points_invalid",
+        "translation": "포인트는 0 이상의 정수로 적어 주세요."
+    },
+    {
+        "id": "badges.server.rr.send.points_over_max",
+        "translation": "한 사람에게 %dP까지 줄 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.send.points_over_allowance",
+        "translation": "이번 달 남은 한도는 %[1]dP예요. 이 칭찬에는 %[2]dP가 필요해요."
+    },
+    {
+        "id": "badges.server.rr.send.points_disabled",
+        "translation": "이 팀은 포인트를 쓰지 않아요. 포인트 없이 다시 보내 주세요."
+    },
+    {
+        "id": "badges.server.rr.send.points_twice",
+        "translation": "포인트는 한 번만 적어 주세요."
+    },
+    {
         "id": "badges.server.rr.dm.private_copy",
         "translation": "%s에게 감사 메시지를 보냈어요(받는 사람에게만 보여요)"
     },

@@ -113,6 +113,10 @@ func (p *Plugin) sendOneLine(args *model.CommandArgs, sender *model.User, line o
 	for _, name := range line.unknownValues {
 		issues = append(issues, sendIssue{field: sendFieldValues, key: "badges.server.rr.send.value_not_usable", args: []any{name}})
 	}
+	points, pointsLimit, pointIssue := p.checkPoints(args.TeamId, line.points, line.pointsTwice)
+	if pointIssue != nil {
+		issues = append(issues, *pointIssue)
+	}
 	if len(issues) > 0 {
 		texts := make([]string, 0, len(issues)+1)
 		for _, issue := range issues {
@@ -131,6 +135,8 @@ func (p *Plugin) sendOneLine(args *model.CommandArgs, sender *model.User, line o
 		values:        values,
 		hereChannelID: args.ChannelId,
 		destination:   destinationOrg,
+		points:        points,
+		pointsLimit:   pointsLimit,
 	})
 	if issue != nil {
 		p.postCommandResponse(args, tr(issue.key, issue.args...))

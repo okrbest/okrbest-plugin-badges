@@ -152,16 +152,21 @@ func (m *memRecognitionStore) ReorderCompanyValues(teamID string, ids []string) 
 func (m *memRecognitionStore) GetTeamRecognitionSettings(teamID string) (*sqlstore.TeamRecognitionSettings, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	// Like the SQL store, reads always fill the weekly settings.
+	// Like the SQL store, reads always fill the weekly and point settings.
 	weekly := sqlstore.DefaultWeeklySettings()
+	points := sqlstore.DefaultPointSettings()
 	if s, ok := m.settings[teamID]; ok {
 		if s.Weekly != nil {
 			weekly = *s.Weekly
 		}
+		if s.Points != nil {
+			points = *s.Points
+		}
 		s.Weekly = &weekly
+		s.Points = &points
 		return &s, nil
 	}
-	return &sqlstore.TeamRecognitionSettings{TeamID: teamID, Timezone: sqlstore.DefaultRecognitionTimezone, Weekly: &weekly}, nil
+	return &sqlstore.TeamRecognitionSettings{TeamID: teamID, Timezone: sqlstore.DefaultRecognitionTimezone, Weekly: &weekly, Points: &points}, nil
 }
 
 func (m *memRecognitionStore) SaveTeamRecognitionSettings(s *sqlstore.TeamRecognitionSettings) error {
@@ -174,6 +179,13 @@ func (m *memRecognitionStore) SaveTeamRecognitionSettings(s *sqlstore.TeamRecogn
 	} else {
 		weekly := *saved.Weekly
 		saved.Weekly = &weekly
+	}
+	// The same goes for point settings.
+	if saved.Points == nil {
+		saved.Points = m.settings[s.TeamID].Points
+	} else {
+		points := *saved.Points
+		saved.Points = &points
 	}
 	m.settings[s.TeamID] = saved
 	return nil

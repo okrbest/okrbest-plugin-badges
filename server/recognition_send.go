@@ -25,6 +25,7 @@ const (
 	sendFieldRecipients = "recipients"
 	sendFieldMessage    = "message"
 	sendFieldValues     = "values"
+	sendFieldPoints     = "points"
 )
 
 // sendIssue is one reason a recognition cannot be sent: a message key, its arguments, and the
@@ -273,6 +274,10 @@ type sendRequest struct {
 	sourcePost *model.Post
 	// badge is given to every recipient of a public recognition, if any (009 FR-018).
 	badge *badgesmodel.Badge
+	// points go to each recipient; pointsLimit is set when the team has points on
+	// (specs/017-points-foundation).
+	points      int
+	pointsLimit *sqlstore.PointsLimit
 }
 
 func (req *sendRequest) recipientIDs() []string {
@@ -305,7 +310,18 @@ func (p *Plugin) storeRecognition(req *sendRequest, visibility string) (*sqlstor
 	}
 	r.RecipientIDs = req.recipientIDs()
 	r.RecipientOrg = p.recipientOrgRecords(req.teamID, req.sender.Id, r.RecipientIDs)
+	r.Points, r.PointsLimit = req.points, req.pointsLimit
 	err := p.store.CreateRecognition(r, r.RecipientIDs, req.valueIDs())
+	var overAllowance *sqlstore.PointsAllowanceError
+	if errors.As(err, &overAllowance) {
+		return nil, &sendIssue{
+			field: sendFieldPoints, key: "badges.server.rr.send.points_over_allowance",
+			args: []any{overAllowance.Remaining, req.points * len(r.RecipientIDs)},
+		}
+	}
+	if errors.Is(err, sqlstore.ErrPointsOverMax) && req.pointsLimit != nil {
+		return nil, &sendIssue{field: sendFieldPoints, key: "badges.server.rr.send.points_over_max", args: []any{req.pointsLimit.PerRecipientMax}}
+	}
 	var notUsable *sqlstore.ValueNotUsableError
 	if errors.As(err, &notUsable) {
 		// A value was switched off after the sender chose it.
