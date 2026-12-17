@@ -228,6 +228,32 @@ export type RecognitionPage = {
     next_cursor: string;
 };
 
+// Points (specs/017-points-foundation/contracts/api.md §2).
+
+// PointEntry is one change of the reader's balance; permalink is null when the recognition is
+// gone or the reader cannot see it.
+export type PointEntry = {
+    id: string;
+    kind: 'recognition' | 'recognition_cancel';
+    delta: number;
+    actor_id: string | null;
+    recognition_id: string | null;
+    permalink: string | null;
+    created_at: number;
+};
+
+// MyPoints is the reader's points in a team; only enabled is there when the team has points off.
+export type MyPoints = {enabled: false} | {
+    enabled: true;
+    balance: number;
+    allowance: number;
+    used: number;
+    remaining: number;
+    per_recipient_max: number;
+    entries: PointEntry[];
+    next_cursor: string;
+};
+
 // Celebrations (specs/016-celebrations/contracts/api.md).
 
 export type CelebrationManager = {

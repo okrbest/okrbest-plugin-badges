@@ -112,7 +112,7 @@ const RecognitionPanel: React.FC = () => {
                 onCompose={compose}
             >
                 {tab === 'badges' && <BadgeScreen/>}
-                {tab !== 'badges' && !departmentPending && !leaveDepartment && (
+                {tab !== 'badges' && tab !== 'points' && !departmentPending && !leaveDepartment && (
                     <RecognitionList
                         client={client}
                         teamId={teamId}

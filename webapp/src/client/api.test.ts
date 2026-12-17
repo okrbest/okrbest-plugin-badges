@@ -82,3 +82,17 @@ describe('recognition panel client', () => {
         expect(err.body.id).toBe('rr.forbidden');
     });
 });
+
+describe('points client', () => {
+    test('getMyPoints asks for the first page, escaped', async () => {
+        const fetchMock = respond(200, {enabled: false});
+        await expect(new Client().getMyPoints('team 1')).resolves.toEqual({enabled: false});
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/points/me?team_id=team%201`, expect.objectContaining({method: 'get'}));
+    });
+
+    test('getMyPoints passes the cursor, escaped', async () => {
+        const fetchMock = respond(200, {enabled: false});
+        await new Client().getMyPoints('team1', '1002_l/2');
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/points/me?team_id=team1&cursor=1002_l%2F2`, expect.anything());
+    });
+});
