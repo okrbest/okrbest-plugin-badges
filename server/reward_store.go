@@ -14,6 +14,10 @@ type RewardStore interface {
 	UpdateReward(teamID, id string, patch sqlstore.RewardPatch, at int64) (*sqlstore.Reward, error)
 	// ListRewards returns the team's items, active first, then by price and name.
 	ListRewards(teamID string, includeInactive bool) ([]*sqlstore.Reward, error)
+
+	PutRewardImage(teamID, id, contentType string, data []byte, at int64) error
+	DeleteRewardImage(teamID, id string) error
+	GetRewardImage(teamID, id string) (*sqlstore.RewardImage, error)
 }
 
 func (s *sqlStoreAdapter) RewardManagerIDs(teamID string) ([]string, error) {
@@ -34,4 +38,16 @@ func (s *sqlStoreAdapter) UpdateReward(teamID, id string, patch sqlstore.RewardP
 
 func (s *sqlStoreAdapter) ListRewards(teamID string, includeInactive bool) ([]*sqlstore.Reward, error) {
 	return s.sql.ListRewards(teamID, includeInactive)
+}
+
+func (s *sqlStoreAdapter) PutRewardImage(teamID, id, contentType string, data []byte, at int64) error {
+	return s.sql.PutRewardImage(teamID, id, contentType, data, at)
+}
+
+func (s *sqlStoreAdapter) DeleteRewardImage(teamID, id string) error {
+	return s.sql.DeleteRewardImage(teamID, id)
+}
+
+func (s *sqlStoreAdapter) GetRewardImage(teamID, id string) (*sqlstore.RewardImage, error) {
+	return s.sql.GetRewardImage(teamID, id)
 }

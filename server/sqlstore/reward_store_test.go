@@ -277,3 +277,41 @@ func TestListRewards(t *testing.T) {
 	require.NotNil(t, empty)
 	require.Empty(t, empty)
 }
+
+func TestRewardImages(t *testing.T) {
+	s := newTestStore(t)
+	r, err := s.CreateReward(newReward("t1", "Coffee", 50))
+	require.NoError(t, err)
+
+	_, err = s.GetRewardImage("t1", r.ID)
+	require.ErrorIs(t, err, ErrRewardImageNotFound)
+
+	require.NoError(t, s.PutRewardImage("t1", r.ID, "image/png", []byte{1, 2, 3}, 100))
+	img, err := s.GetRewardImage("t1", r.ID)
+	require.NoError(t, err)
+	require.Equal(t, &RewardImage{ContentType: "image/png", Data: []byte{1, 2, 3}, UpdatedAt: 100}, img)
+	got, err := s.GetReward("t1", r.ID)
+	require.NoError(t, err)
+	require.Equal(t, int64(100), *got.ImageUpdatedAt, "the item knows its image version")
+
+	require.NoError(t, s.PutRewardImage("t1", r.ID, "image/jpeg", []byte{9}, 200), "replaces the image")
+	img, err = s.GetRewardImage("t1", r.ID)
+	require.NoError(t, err)
+	require.Equal(t, &RewardImage{ContentType: "image/jpeg", Data: []byte{9}, UpdatedAt: 200}, img)
+	got, err = s.GetReward("t1", r.ID)
+	require.NoError(t, err)
+	require.Equal(t, int64(200), *got.ImageUpdatedAt)
+
+	_, err = s.GetRewardImage("t2", r.ID)
+	require.ErrorIs(t, err, ErrRewardImageNotFound, "another team's image is not found")
+	require.ErrorIs(t, s.PutRewardImage("t2", r.ID, "image/png", []byte{1}, 300), ErrRewardNotFound)
+	require.ErrorIs(t, s.DeleteRewardImage("t2", r.ID), ErrRewardNotFound)
+
+	require.NoError(t, s.DeleteRewardImage("t1", r.ID))
+	_, err = s.GetRewardImage("t1", r.ID)
+	require.ErrorIs(t, err, ErrRewardImageNotFound)
+	got, err = s.GetReward("t1", r.ID)
+	require.NoError(t, err)
+	require.Nil(t, got.ImageUpdatedAt)
+	require.NoError(t, s.DeleteRewardImage("t1", r.ID), "deleting no image is fine")
+}
