@@ -374,7 +374,8 @@ func (p *Plugin) cheerCelebration(w http.ResponseWriter, r *http.Request, userID
 		return
 	}
 	card, appErr := p.API.GetPost(req.PostID)
-	if appErr != nil || card == nil || card.Type != celebrationPostType || card.DeleteAt != 0 {
+	// Anyone can post a message of the card's type through the API; only the bot's are cards.
+	if appErr != nil || card == nil || card.Type != celebrationPostType || card.UserId != p.BotUserID || card.DeleteAt != 0 {
 		fail(rrErrNotFound, http.StatusNotFound, "")
 		return
 	}
