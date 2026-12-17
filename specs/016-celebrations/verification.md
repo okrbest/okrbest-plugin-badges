@@ -426,3 +426,10 @@ speckit-converge 절차로 spec의 FR-001~FR-019, SC-001~SC-008, US1~US6 수용 
 - `spec-docs/recognition/03-roadmap.md`: 2단계 016을 완료(PR 반영 대기)로 표시
 - `spec-docs/recognition/02-design.md` 5.8: 인사 담당자 입력과 CSV, 본인 동의(생일 기본 꺼짐), 팀 시각 9시와 금요일 주말분 게시, 축하 수, 팀 연차 선택("기본"·"매년")으로 고침. 보너스 포인트 줄은 3단계 몫이라 그대로 둠
 - 확인: 문서에 적은 이름(`rr_cheered_by`, `rr_celebration_card_`, `custom_rr_celebration`, 표 이름, `celebration_access.go`, 설정 필드)과 경로를 코드·계약에서 grep으로 대조했다. 4-2절 앵커 제목은 바뀌지 않았다. 문서만 바꿔 테스트는 다시 돌리지 않았다
+
+### T032 마무리
+
+- 방식: finishing-a-development-branch의 "push와 PR"(사용자 승인 2026-12-17). 기준 브랜치 `master`(`origin/master` `f6eeb9b`에서 갈라짐, 뒤처진 커밋 0). 015는 이미 PR #18로 반영돼 있어 HANDOFF·로드맵의 015 상태를 고쳤다(`3ceed9b`)
+- 게이트(커밋 `3ceed9b`, 작업 트리 깨끗한 상태, 테스트 캐시 비움): `go vet` 0, `make check-style` 0 issues, `make test`(시험 DB) Go ok 3개·PASS 678줄·jest 35 suites / 329 tests, `make dist` 0, `npx jest src/styles` 26 tests
+- PR #19(`016-celebrations` → `master`). CI `checks`(4분 39초)와 `Workflow wiring` 통과
+- 남은 일: rebase merge로 반영(사용자 결정) 뒤 worktree와 시험 DB 컨테이너 `badges-test-pg-016` 정리
