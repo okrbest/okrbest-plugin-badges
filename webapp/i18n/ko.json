@@ -460,5 +460,9 @@
     "rr.redeem.cancel_yes": "신청 취소",
     "rr.redeem.cancel_no": "그대로 두기",
     "rr.redeem.cancelled": "{name} 신청을 취소했어요. {points}를 돌려받았어요.",
-    "rr.redeem.cancel_failed": "신청을 취소하지 못했어요. 다시 시도해 주세요."
+    "rr.redeem.cancel_failed": "신청을 취소하지 못했어요. 다시 시도해 주세요.",
+    "rr.settings.reward_managers.legend": "리워드 담당자",
+    "rr.settings.reward_managers.add": "리워드 담당자 추가",
+    "rr.settings.reward_managers.limit": "리워드 담당자는 {count}명까지 고를 수 있어요.",
+    "rr.settings.reward_managers.help": "리워드를 관리하고 교환 신청을 처리해요. 팀 관리자는 따로 고르지 않아도 처리할 수 있어요."
 }

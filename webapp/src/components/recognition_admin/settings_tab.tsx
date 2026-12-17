@@ -12,8 +12,10 @@ import type {CelebrationsField, ManagerChoice, ManagersField} from './celebratio
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
+import {displayName, managerChoice, peopleField, usePeopleSearch} from './people_field';
 import type {PointsDraft, PointsErrors, PointsField} from './points_fields';
 import {PointsFields, PointsValue, pointsDraft, pointsIds, readPoints, samePoints} from './points_fields';
+import {RewardManagersFields, rewardManagerChoices, rewardManagerIds} from './reward_manager_fields';
 import {NudgeFields, NudgeValue, WeeklyFields, WeeklyValues, weeklyIds} from './weekly_fields';
 import type {NudgeField, WeeklyField} from './weekly_fields';
 
@@ -30,6 +32,7 @@ type FieldErrors = {
     leader?: string;
     thanks?: string;
     managers?: string;
+    rewardManagers?: string;
 };
 
 // LeaderField is the leader roles field (specs/012-org-adapter/contracts/ui.md "리더 직책").
@@ -152,6 +155,9 @@ type FormProps = {
 
     // savedPoints is the saved point setting a member reads.
     savedPoints?: PointSettings;
+
+    // rewardManagers are the reward managers; only a team admin gets them (018 contracts/ui.md §5).
+    rewardManagers?: ManagersField;
 };
 
 const ids = {
@@ -448,6 +454,12 @@ export const SettingsForm = (props: FormProps) => {
                 />
             )}
             {props.points && <PointsFields points={props.points}/>}
+            {props.rewardManagers && (
+                <RewardManagersFields
+                    managers={props.rewardManagers}
+                    error={props.fieldErrors.rewardManagers}
+                />
+            )}
 
             {props.lastChanged && (
                 <p className='RecognitionAdmin__caption'>
@@ -512,25 +524,6 @@ type TabProps = {
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
-export function displayName(user: {username: string; nickname?: string; first_name?: string; last_name?: string}): string {
-    const full = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim();
-    return user.nickname || full || user.username;
-}
-
-type UserLike = {id: string; username: string; nickname?: string; first_name?: string; last_name?: string; roles?: string; is_bot?: boolean};
-
-function managerChoice(user: UserLike, active: boolean): ManagerChoice {
-    const name = displayName(user);
-    return {id: user.id, name, label: `${name} (@${user.username})`, active};
-}
-
-// managerOptions keeps the people who can be named: not chosen yet, not guests or bots.
-export function managerOptions(users: UserLike[], chosen: string[]): ComboboxOption[] {
-    return users.
-        filter((u) => !chosen.includes(u.id) && !u.is_bot && !(u.roles ?? '').split(' ').includes('system_guest')).
-        map((u) => ({value: u.id, label: displayName(u), detail: `@${u.username}`}));
-}
-
 // savedWeekly reads the weekly settings from the server's answer; an older server has none.
 function savedWeekly(settings: TeamRecognitionSettings): WeeklySettings | null {
     if (!settings.thanks_time || !settings.weekly_summary) {
@@ -568,8 +561,12 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     // managers is null when the server does not know HR managers (an older server).
     const savedManagers = settings.celebration_managers;
     const [managers, setManagers] = useState<ManagerChoice[] | null>(() => savedManagers?.map((m) => ({id: m.user_id, name: m.user_id, label: m.user_id, active: m.active})) ?? null);
-    const [managerSearch, setManagerSearch] = useState<UserLike[]>([]);
-    const managerQuery = useRef(0);
+    const managerSearch = usePeopleSearch(settings.team_id);
+
+    // rewardManagers is null unless the server sends them, which it does for a team admin only.
+    const savedRewardManagers = settings.reward_managers;
+    const [rewardManagers, setRewardManagers] = useState<ManagerChoice[] | null>(() => (savedRewardManagers ? rewardManagerChoices(savedRewardManagers) : null));
+    const rewardManagerSearch = usePeopleSearch(settings.team_id);
     const org = settings.org ?? {available: false, duties: []};
     const showLeaders = orgEnabled;
     const editLeaders = showLeaders && org.available && org.duties.length > 0;
@@ -626,13 +623,16 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
 
     // pointsChanged leaves an unchanged setting out of the save (contracts/ui.md §5).
     const pointsChanged = points !== null && settings.points !== undefined && !samePoints(points, pointsDraft(settings.points));
+
+    // Like the HR managers, an unchanged list stays out of the save (018 contracts/ui.md §5).
+    const rewardManagersChanged = rewardManagers !== null && !sameSet(rewardManagers.map((m) => m.id), savedRewardManagers?.map((m) => m.id) ?? []);
     const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
         (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
         (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!)) ||
         (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled) ||
         (celebrations !== null && settings.celebrations !== undefined &&
             (celebrations.enabled !== settings.celebrations.enabled || celebrations.anniversary_years !== settings.celebrations.anniversary_years)) ||
-        managersChanged || pointsChanged;
+        managersChanged || pointsChanged || rewardManagersChanged;
 
     const edited = () => {
         setSaveState('idle');
@@ -698,6 +698,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 ...(celebrations === null ? {} : {celebrations}),
                 ...(managers !== null && managersChanged ? {celebration_manager_ids: managers.map((m) => m.id)} : {}),
                 ...(read.points ? {points: read.points} : {}),
+                ...(rewardManagers !== null && rewardManagersChanged ? {reward_managers: rewardManagers.map((m) => m.id)} : {}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
@@ -710,6 +711,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 const known = new Map(managers.map((m) => [m.id, m]));
                 setManagers(next.celebration_managers.map((m) => ({...(known.get(m.user_id) ?? {id: m.user_id, name: m.user_id, label: m.user_id}), active: m.active})));
             }
+            setRewardManagers(next.reward_managers ? rewardManagerChoices(next.reward_managers) : null);
             setSaveState('saved');
             onSaved(next);
         } catch (err) {
@@ -729,6 +731,10 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 setFieldErrors({managers: err.body.message});
                 setSaveState('idle');
                 focusLater(managerIds.search);
+            } else if (err instanceof RecognitionApiError && err.body.field === 'reward_managers') {
+                setFieldErrors({rewardManagers: err.body.message});
+                setSaveState('idle');
+                focusLater(rewardManagerIds.search);
             } else if (err instanceof RecognitionApiError && err.body.field === 'points') {
                 setPointsErrors({allowance: err.body.message});
                 setSaveState('idle');
@@ -809,34 +815,8 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 },
             }}
             savedPoints={settings.points}
-            managers={managers === null ? undefined : {
-                chosen: managers,
-                options: managerOptions(managerSearch, managers.map((m) => m.id)),
-                onQuery: async (text) => {
-                    const n = ++managerQuery.current;
-                    try {
-                        const found = await Client4.autocompleteUsers(text, settings.team_id, '');
-                        if (n === managerQuery.current) {
-                            setManagerSearch(found.users ?? []);
-                        }
-                    } catch {
-                        if (n === managerQuery.current) {
-                            setManagerSearch([]);
-                        }
-                    }
-                },
-                onAdd: (option) => {
-                    const user = managerSearch.find((u) => u.id === option.value);
-                    if (user) {
-                        setManagers((now) => (now && !now.some((m) => m.id === user.id) ? [...now, managerChoice(user, true)] : now));
-                        edited();
-                    }
-                },
-                onRemove: (id) => {
-                    setManagers((now) => now && now.filter((m) => m.id !== id));
-                    edited();
-                },
-            }}
+            managers={managers === null ? undefined : peopleField(managers, managerSearch, setManagers, edited)}
+            rewardManagers={rewardManagers === null ? undefined : peopleField(rewardManagers, rewardManagerSearch, setRewardManagers, edited)}
         />
     );
 };

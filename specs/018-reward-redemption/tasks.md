@@ -139,7 +139,7 @@ description: "018 리워드 교환 실행 태스크"
 **Independent Test**: 구성원 한 명을 지정하고, 그 사람이 두 탭을 쓰며 다른 설정은 바꾸지 못하는지 본다.
 
 - [X] T029 [US5] 설정 API를 넓힌다(`server/recognition_api.go`, `server/reward_access.go`, `server/sqlstore/reward_store.go`). GET `can_manage_rewards`와 팀 관리자에게만 `reward_managers`, PUT `reward_managers`(빼면 유지, 최대 20, 중복 없음, 새 사람은 활성 팀 멤버·봇·게스트 아님, data-model.md `RewardManager.user_id`), 저장은 목록 통째 교체. 016 인사 담당자 테스트 방식으로 먼저 쓴다(US5 AC1~AC5).
-- [ ] T030 [US5] 설정 탭에 "리워드 담당자" 칸을 더한다(`webapp/src/components/recognition_admin/reward_manager_fields.tsx`, `settings_tab.tsx`). 016 사용자 선택 재사용, 팀 관리자만 보이고 바뀐 경우에만 전송([contracts/ui.md](contracts/ui.md) 5절). jest를 먼저 쓴다.
+- [X] T030 [US5] 설정 탭에 "리워드 담당자" 칸을 더한다(`webapp/src/components/recognition_admin/reward_manager_fields.tsx`, `settings_tab.tsx`). 016 사용자 선택 재사용, 팀 관리자만 보이고 바뀐 경우에만 전송([contracts/ui.md](contracts/ui.md) 5절). jest를 먼저 쓴다.
 
 ---
 

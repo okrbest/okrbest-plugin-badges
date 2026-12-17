@@ -44,6 +44,10 @@ export type TeamRecognitionSettings = {
     // can_manage_rewards says the viewer may manage the team's rewards (specs/018-reward-redemption/contracts/api.md).
     can_manage_rewards?: boolean;
 
+    // reward_managers are the named reward managers; only a team admin gets them, and an older
+    // server leaves them out (specs/018-reward-redemption/contracts/api.md).
+    reward_managers?: RewardManager[];
+
     // points is the team's point setting (specs/017-points-foundation/contracts/api.md §1). An
     // older server leaves it out.
     points?: PointSettings;
@@ -117,6 +121,9 @@ export type SaveTeamRecognitionSettings = {
 
     // points replaces the point setting; left out, the saved one stays.
     points?: PointSettings;
+
+    // reward_managers replaces the reward managers; left out, the saved ones stay.
+    reward_managers?: string[];
 };
 
 export type CompanyValue = {
@@ -383,6 +390,16 @@ export type MyPoints = {enabled: false; open_redemptions: number} | {
 };
 
 // Celebrations (specs/016-celebrations/contracts/api.md).
+
+// RewardManager is a named reward manager as a team admin sees them.
+export type RewardManager = {
+    id: string;
+    username: string;
+    display_name: string;
+
+    // active is false for someone who left the team or became a guest; they have no access.
+    active: boolean;
+};
 
 export type CelebrationManager = {
     user_id: string;
