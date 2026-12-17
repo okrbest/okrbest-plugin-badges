@@ -80,7 +80,7 @@ description: "017 감사 포인트 기반 실행 태스크"
 
 **Independent Test**: 10P 칭찬을 보내고 취소하면 잔액 원상, 장부 +10·-10, 한도 원상.
 
-- [ ] T014 [US2] `CancelRecognition`이 칭찬 행을 지우기 전에 같은 트랜잭션에서 환불한다(`server/sqlstore/recognition_card_store.go`, research R3·R4). 실제 DB 테스트: 두 사람 환불, 포인트를 끈 뒤 취소해도 환불, 월 경계 취소 시 이번 달 한도 변화 없음, 두 번째 취소는 `ErrRecognitionNotFound`이고 되돌림 줄 하나(US2 AC1·AC4·AC5·AC6).
+- [X] T014 [US2] `CancelRecognition`이 칭찬 행을 지우기 전에 같은 트랜잭션에서 환불한다(`server/sqlstore/recognition_card_store.go`, research R3·R4). 실제 DB 테스트: 두 사람 환불, 포인트를 끈 뒤 취소해도 환불, 월 경계 취소 시 이번 달 한도 변화 없음, 두 번째 취소는 `ErrRecognitionNotFound`이고 되돌림 줄 하나(US2 AC1·AC4·AC5·AC6).
 - [ ] T015 [US2] 취소 경로 테스트를 더한다(`server/recognition_card_api_test.go`, `server/recognition_card_hooks_test.go`). 보낸 사람 취소, 보낸 사람이 아닌 사람의 15분 안 카드 삭제가 모두 환불 저장소 경로를 탄다. 15분 뒤 삭제는 포인트를 그대로 둔다(US2 AC2·AC3, FR-011·FR-012). 모자란 곳이 있으면 고친다.
 
 **Checkpoint**: 칭찬과 포인트가 함께 사라진다.

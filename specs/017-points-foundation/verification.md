@@ -97,3 +97,8 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - Ruling: 접근 이름용 키 `rr.card.points_one_label`·`rr.card.points_each_label`을 더했다(tasks의 두 키 외) — 보이는 글은 `aria-hidden`, 읽는 글은 `sr-only`로 나눠야 contracts/ui.md의 접근 이름을 낼 수 있어서 — 비용 없음
 - Ruling: `RecognitionCardRecipient.points`를 선택 필드(`number | null`, 생략 가능)로 두었다 — 기존 테스트 자료가 필드 없이 받는 사람을 만들므로 — 서버는 늘 보낸다
 - 웹앱 i18n 파일을 다시 쓸 때 `\u00a0` 이스케이프가 글자로 바뀌어 되돌렸다(차이는 새 키 네 줄뿐)
+
+### T014 취소 환불
+
+- RED: `TestCancelRecognitionGivesPointsBack`(잔액 10, 기대 0), `TestCancelAcrossTheMonthLeavesThisMonthAlone`(쓴 양 50, 기대 20) 실패
+- GREEN: `CancelRecognition`이 같은 트랜잭션에서 `refundRecognitionPoints`를 먼저 부르고, 칭찬이 없으면 `ErrRecognitionNotFound`. 두 사람 환불, 포인트를 끈 뒤에도 환불, 지난달 칭찬 취소는 이번 달 쓴 양을 바꾸지 않음, 두 번째 취소는 `ErrRecognitionNotFound`이고 되돌림 줄이 늘지 않음. `go test ./server/...`(DB) ok, lint 0 issues
