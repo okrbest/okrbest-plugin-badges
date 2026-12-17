@@ -148,3 +148,132 @@ func TestRewardManagerIDs(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"u1", "u2"}, ids, "sorted, this team only")
 }
+
+func newReward(teamID, name string, price int) *Reward {
+	return &Reward{TeamID: teamID, Name: name, Price: price, Active: true, CreatedAt: 10, UpdatedAt: 10}
+}
+
+func TestCreateAndGetReward(t *testing.T) {
+	s := newTestStore(t)
+
+	// US4 AC1: a name and a price are enough.
+	created, err := s.CreateReward(newReward("t1", "Coffee", 50))
+	require.NoError(t, err)
+	require.Len(t, created.ID, 26)
+
+	got, err := s.GetReward("t1", created.ID)
+	require.NoError(t, err)
+	require.Equal(t, created, got)
+	require.Nil(t, got.Stock, "unlimited stock")
+	require.Nil(t, got.LimitCount, "no limit")
+	require.Nil(t, got.ImageUpdatedAt, "no image")
+	require.True(t, got.Active)
+
+	_, err = s.GetReward("t2", created.ID)
+	require.ErrorIs(t, err, ErrRewardNotFound, "another team's item is not found")
+
+	// US4 AC4: an active item with the same name, ignoring case.
+	_, err = s.CreateReward(newReward("t1", "COFFEE", 10))
+	require.ErrorIs(t, err, ErrRewardNameTaken)
+	_, err = s.CreateReward(newReward("t2", "Coffee", 10))
+	require.NoError(t, err, "names are per team")
+}
+
+func TestUpdateRewardChangesOnlyWhatIsSent(t *testing.T) {
+	s := newTestStore(t)
+	stock, count, period, emoji := 10, 1, "month", "coffee"
+	r := newReward("t1", "Coffee", 50)
+	r.Stock, r.LimitCount, r.LimitPeriod, r.Emoji, r.FulfillNote = &stock, &count, &period, &emoji, "Ask HR"
+	created, err := s.CreateReward(r)
+	require.NoError(t, err)
+
+	price := 70
+	updated, err := s.UpdateReward("t1", created.ID, RewardPatch{Price: &price}, 20)
+	require.NoError(t, err)
+	want := *created
+	want.Price, want.UpdatedAt = 70, 20
+	require.Equal(t, &want, updated)
+
+	// Setting stock and limit to none, and the emoji to none.
+	none := ""
+	updated, err = s.UpdateReward("t1", created.ID, RewardPatch{Stock: &OptionalInt{}, Limit: &RewardLimit{}, Emoji: &none}, 30)
+	require.NoError(t, err)
+	require.Nil(t, updated.Stock)
+	require.Nil(t, updated.LimitCount)
+	require.Nil(t, updated.LimitPeriod)
+	require.Nil(t, updated.Emoji)
+	require.Equal(t, "Ask HR", updated.FulfillNote)
+
+	got, err := s.GetReward("t1", created.ID)
+	require.NoError(t, err)
+	require.Equal(t, updated, got)
+
+	_, err = s.UpdateReward("t2", created.ID, RewardPatch{Price: &price}, 40)
+	require.ErrorIs(t, err, ErrRewardNotFound)
+}
+
+func TestHiddenRewardNames(t *testing.T) {
+	s := newTestStore(t)
+	coffee, err := s.CreateReward(newReward("t1", "Coffee", 50))
+	require.NoError(t, err)
+	tea, err := s.CreateReward(newReward("t1", "Tea", 50))
+	require.NoError(t, err)
+
+	off := false
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &off}, 20)
+	require.NoError(t, err)
+
+	// A hidden item's name may be used again.
+	_, err = s.CreateReward(newReward("t1", "coffee", 60))
+	require.NoError(t, err)
+
+	// Showing the hidden one again now clashes.
+	on := true
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &on}, 30)
+	require.ErrorIs(t, err, ErrRewardNameTaken)
+
+	// Renaming into an active name clashes.
+	name := "COFFEE"
+	_, err = s.UpdateReward("t1", tea.ID, RewardPatch{Name: &name}, 30)
+	require.ErrorIs(t, err, ErrRewardNameTaken)
+}
+
+func TestListRewards(t *testing.T) {
+	s := newTestStore(t)
+	for _, r := range []*Reward{
+		newReward("t1", "Lunch", 100),
+		newReward("t1", "Coffee", 50),
+		newReward("t1", "Book", 50),
+		newReward("t2", "Other team", 1),
+	} {
+		_, err := s.CreateReward(r)
+		require.NoError(t, err)
+	}
+	hidden, err := s.CreateReward(newReward("t1", "Cheap but hidden", 1))
+	require.NoError(t, err)
+	off := false
+	_, err = s.UpdateReward("t1", hidden.ID, RewardPatch{Active: &off}, 20)
+	require.NoError(t, err)
+
+	names := func(rs []*Reward) []string {
+		out := []string{}
+		for _, r := range rs {
+			out = append(out, r.Name)
+		}
+		return out
+	}
+
+	// US4 AC5: a hidden item leaves the member list.
+	active, err := s.ListRewards("t1", false)
+	require.NoError(t, err)
+	require.Equal(t, []string{"Book", "Coffee", "Lunch"}, names(active), "by price, then name")
+
+	all, err := s.ListRewards("t1", true)
+	require.NoError(t, err)
+	require.Equal(t, []string{"Book", "Coffee", "Lunch", "Cheap but hidden"}, names(all), "active first")
+
+	empty, err := s.ListRewards("t3", true)
+	require.NoError(t, err)
+	require.NotNil(t, empty)
+	require.Empty(t, empty)
+}
