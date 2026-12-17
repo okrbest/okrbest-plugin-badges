@@ -2,7 +2,10 @@ package sqlstore
 
 import (
 	"errors"
+	"fmt"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -369,4 +372,142 @@ func TestListPointEntries(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, none)
 	require.NotNil(t, none)
+}
+
+// Concurrent requests against the real database (US5 AC1~AC3, SC-001~SC-003).
+
+// requireLedgerMatchesBalances checks that every person's balance is the sum of their ledger lines.
+func requireLedgerMatchesBalances(t *testing.T, s *SQLStore) {
+	t.Helper()
+	var off []string
+	require.NoError(t, s.db.Select(&off, `
+		SELECT COALESCE(b.user_id, l.user_id) FROM rr_point_balances b
+		FULL OUTER JOIN (SELECT team_id, user_id, SUM(delta) AS total FROM rr_point_ledger GROUP BY team_id, user_id) l
+			ON l.team_id = b.team_id AND l.user_id = b.user_id
+		WHERE COALESCE(b.balance, 0) <> COALESCE(l.total, 0)`))
+	require.Empty(t, off, "balances that differ from their ledger")
+}
+
+// runTogether starts every job at once and fails the test when they do not all end in time.
+func runTogether(t *testing.T, jobs []func() error) []error {
+	t.Helper()
+	errs := make([]error, len(jobs))
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i, job := range jobs {
+		wg.Add(1)
+		go func(i int, job func() error) {
+			defer wg.Done()
+			<-start
+			errs[i] = job()
+		}(i, job)
+	}
+	close(start)
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(30 * time.Second):
+		t.Fatal("concurrent requests did not finish: a lock is stuck")
+	}
+	return errs
+}
+
+func TestConcurrentSendsStayWithinTheAllowance(t *testing.T) {
+	s := newTestStore(t)
+	// 70 of 100 used leaves 30.
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 30, 2000), []string{"u1", "u2"}, nil))
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 10, 2000), []string{"u3"}, nil))
+
+	jobs := make([]func() error, 5)
+	for i := range jobs {
+		to := fmt.Sprintf("r%d", i)
+		jobs[i] = func() error {
+			return s.CreateRecognition(pointedRecognition("team1", "sender1", 10, 3000), []string{to}, nil)
+		}
+	}
+	ok, refused := 0, 0
+	for _, err := range runTogether(t, jobs) {
+		var allowanceErr *PointsAllowanceError
+		switch {
+		case err == nil:
+			ok++
+		case errors.As(err, &allowanceErr):
+			refused++
+		default:
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	require.Equal(t, 3, ok, "30 left fits three sends of 10")
+	require.Equal(t, 2, refused)
+	used, err := pointsUsed(s.db, "team1", "sender1", 1000)
+	require.NoError(t, err)
+	require.Equal(t, 100, used, "the allowance is never exceeded")
+	requireLedgerMatchesBalances(t, s)
+}
+
+func TestCrossSendsDoNotDeadlock(t *testing.T) {
+	s := newTestStore(t)
+	const rounds = 20
+	jobs := make([]func() error, 0, 2*rounds)
+	for i := 0; i < rounds; i++ {
+		jobs = append(jobs,
+			func() error {
+				return s.CreateRecognition(pointedRecognition("team1", "a", 1, 2000), []string{"b", "c"}, nil)
+			},
+			func() error {
+				return s.CreateRecognition(pointedRecognition("team1", "b", 1, 2000), []string{"c", "a"}, nil)
+			},
+		)
+	}
+	for _, err := range runTogether(t, jobs) {
+		require.NoError(t, err)
+	}
+	require.Equal(t, rounds, balanceOf(t, s, "team1", "a"))
+	require.Equal(t, rounds, balanceOf(t, s, "team1", "b"))
+	require.Equal(t, 2*rounds, balanceOf(t, s, "team1", "c"))
+	requireLedgerMatchesBalances(t, s)
+}
+
+func TestGrantsAndCancelsOverlap(t *testing.T) {
+	s := newTestStore(t)
+	var old []Recognition
+	for i := 0; i < 6; i++ {
+		r := pointedRecognition("team1", fmt.Sprintf("s%d", i%3), 5, 2000)
+		require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2"}, nil))
+		old = append(old, r)
+	}
+
+	var jobs []func() error
+	for i, r := range old {
+		id := r.ID
+		// Each old recognition is taken back twice at once, by a cancel and a delete or by two deletes.
+		if i%2 == 0 {
+			jobs = append(jobs, func() error { return s.CancelRecognition(id) })
+		} else {
+			jobs = append(jobs, func() error { return s.DeleteRecognition(id) })
+		}
+		jobs = append(jobs, func() error { return s.DeleteRecognition(id) })
+		sender := fmt.Sprintf("s%d", i%3)
+		jobs = append(jobs, func() error {
+			return s.CreateRecognition(pointedRecognition("team1", sender, 3, 3000), []string{"u1", "u3"}, nil)
+		})
+	}
+	for _, err := range runTogether(t, jobs) {
+		if err != nil {
+			require.ErrorIs(t, err, ErrRecognitionNotFound, "only a cancel that came second finds nothing")
+		}
+	}
+
+	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2*len(old), "each recognition is taken back once per person")
+	require.Equal(t, 6*3, balanceOf(t, s, "team1", "u1"), "only the new recognitions remain")
+	require.Equal(t, 0, balanceOf(t, s, "team1", "u2"))
+	require.Equal(t, 6*3, balanceOf(t, s, "team1", "u3"))
+	var left int
+	require.NoError(t, s.db.Get(&left, `SELECT COUNT(*) FROM rr_recognitions WHERE created_at = 2000`))
+	require.Zero(t, left, "no recognition stays without its points or the other way round")
+	requireLedgerMatchesBalances(t, s)
 }
