@@ -330,3 +330,34 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 | `cd webapp && npx jest src/styles` | 26 tests, 종료 0 |
 
 - 브라우저에서 확인하지 않았다(설정 탭 저장, 카드의 축하 수 갱신, CP949 파일 올리기). T029에서 본다
+
+### T028 UI 검토(web-design-guidelines)
+
+- UI 스킬: `check-ui-skills.mjs`에서 Cursor용 세 스킬이 `missing`이었다. 사용자가 이번에는 설치하기로 해(2026-12-17) `npx skills add … -a cursor -y -g`로 설치했다. 설치 위치가 Codex와 함께 쓰는 `~/.agents/skills`라 ui-ux-pro-max 개인 사본이 프로젝트 판과 달라졌고(`differs`, 19개 파일), 개인 사본을 프로젝트 `.agents/skills/ui-ux-pro-max`로 맞췄다. 다시 돌린 결과 "nothing missing". Cursor는 새 세션부터 읽는다
+- 스킬: 프로젝트 사본 `.claude/skills/web-design-guidelines`(고정 커밋 `434b7f9`의 규칙). frontend-design은 새 화면 설계가 아니라 쓰지 않았고, ui-ux-pro-max 검색은 필요하지 않았다
+- 방식: 규칙 대조는 서브에이전트 한 번(코드 읽기만). 결과는 이 세션이 코드와 컴파일 결과로 하나씩 확인했다
+- 범위: `celebration_card/`(카드·scss·축하하기 창·등록), `recognition_admin/`의 `celebration_fields`·`celebration_import`·`celebration_modal`·`celebrations_tab`, `settings_tab`·`recognition_admin.scss`·`admin_view`·`index`·`tabs`의 016 변경, `notifications/`의 `celebration_dates`·`kinds`·`register` 016 변경, `webapp/i18n` 축하 키. 공통 컴포넌트(Combobox, Icon, 호스트 Modal)는 판단에 필요한 만큼만 봤다
+
+| 지적 | 판단 | 처리 |
+|---|---|---|
+| (높음) 모달용 규칙이 `.RecognitionAdmin` 안에 있어 포털 모달에 적용되지 않음(파일 고르기 초점 링 등) | 오판. Sass `&__x`는 최상위 `.RecognitionAdmin__x`로 컴파일된다. 컴파일 결과에서 `.RecognitionAdmin__fileInput:focus-visible + label`, `.RecognitionAdmin__dateRow`, `.RecognitionAdmin__importErrors`가 최상위임을 확인했다 | 반영하지 않음 |
+| (보통) 같은 원인으로 날짜 행·가져오기 목록 스타일 빠짐 | 오판(위와 같음) | 반영하지 않음 |
+| (보통) 떠난 사람 삭제 확인 `role=group`에 이름 없음 | 타당 | 질문에 id를 주고 `aria-labelledby` 연결 |
+| (보통) 인사 담당자 "제거" 뒤 초점이 사라짐 | 타당 | 다음 사람의 제거 단추, 없으면 찾기 칸으로 초점 이동 |
+| (낮음) 삭제 중 `disabled`로 초점을 잃고 실패하면 복구 안 됨 | 타당 | `aria-disabled`로 바꾸고 클릭을 무시. 흐린 모양은 scss로 |
+| (낮음) 축하하기의 서버 글자 수 오류가 칸에 연결되지 않음 | 타당(`maxLength`가 있어 이모지처럼 서버와 세는 방식이 다를 때만 남) | `aria-invalid`·`aria-describedby` 연결, 칸으로 초점 |
+| (낮음) `__textButton`에 비활성 모양 없음 | 타당 | 기존 단추와 같은 `:disabled` 규칙 |
+| (낮음) `summary` 초점 링 | 타당 | 공통 `:focus-visible` 목록에 추가 |
+| (낮음) 틀린 줄의 긴 값 줄바꿈 | 타당 | `__importErrors`에 `overflow-wrap: anywhere` |
+| (낮음) `1 MiB` 줄바꿈 | 타당 | ko·en 문구와 기본 문구에 줄바꿈 없는 공백 |
+| (낮음) 20명이 차면 콤보박스 `disabled`로 초점 잃음 | 미반영. 20명은 상한이고 안내 문구가 바로 아래에 보인다 | 기록만 |
+| (낮음) 이름을 불러오기 전 사용자 ID 원문 표시 | 미반영. 불러오기 실패 때만 남는 표시 | 기록만 |
+| (낮음) CSV 반영 중 submit `disabled`로 초점 잃음 | 미반영. 실패는 `role=alert`로 읽고 모달 초점 가두기가 다음 Tab에서 되찾는다 | 기록만 |
+| (낮음) 구성원 목록 가상화 없음, 찾기 결과 수 알림 없음 | 미반영. 팀 규모에서 렌더 부담이 작고, 0명일 때 안내가 있다 | 기록만 |
+| (낮음) 영어 sentence case, 곧은 아포스트로피 | 미반영. 기존 키 전체가 같은 규약이라 016만 바꾸지 않는다 | 기록만 |
+
+- 통과(지적 없음): `celebration_card.tsx`·`.scss`(초점 링, reduced-motion, `Intl` 요일), 카드 등록(닫으면 연 단추로 초점), `celebration_modal.tsx`(라벨·legend, 첫 오류 칸 초점), 관리 화면 탭 구조, 설정 창 칸
+- 범위 밖: html `color-scheme`·theme-color·viewport·글꼴·skip link·페이지 overscroll(호스트 소관), 네이티브 select 색(호스트 `.form-control`), 입사일 `YYYY-MM-DD` 표기(contracts/ui.md §3)
+- 테스트: 삭제 확인 그룹 이름, 삭제 중 `aria-disabled`와 두 번째 클릭 무시, 담당자 제거 뒤 초점(다음 사람 → 찾기 칸), 서버 글자 수 오류의 칸 연결·초점·입력 시 해제. 처음에 jsdom은 `disabled` 단추의 초점을 빼앗지 않아 초점 단언이 통과했으므로, `aria-disabled` 속성 단언으로 바꿔 빨강을 확인했다
+- 검사(커밋 `aca728c`): `npx jest` 35 suites / 329 tests(스타일 규칙 포함), `npx tsc --noEmit` 0, `npx eslint src` 오류 0(경고 14개는 원본 소유 파일의 기존 경고)
+- 브라우저 확인과 실제 동작은 하지 않았다. T029에서 설정 탭·축하 탭·두 모달·카드·설정 창을 직접 보고 따로 적는다
