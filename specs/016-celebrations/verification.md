@@ -409,3 +409,12 @@ speckit-converge 절차로 spec의 FR-001~FR-019, SC-001~SC-008, US1~US6 수용 
 | SC-008 새 실패 0 | 충족 | T027 게이트(`2dd71dd`)와 T028 웹앱 검사(`aca728c`). T039 뒤 게이트를 다시 돌린다 |
 
 차이로 보지 않은 것(T031에서 HANDOFF에 넘김): 그날 회차 뒤 본인이 생일 축하를 켜면 그날 카드가 없는 동작(spec이 정하지 않았고 9시 게시 설계와 맞음), 리뷰 Minor 6(게시 기록 갱신 실패 때 1시간 뒤 잘못된 경고, 로그만 영향).
+
+### T039 다가오는 축하에서 이미 올라간 카드 빼기(수렴 F1)
+
+- 방식: test-driven-development. 축하 탭은 그해 게시 기록(올라갔거나 올리는 중)이 있는 카드를 "다가오는 축하"에 넣지 않는다. 7일 범위가 해를 넘을 수 있어 올해와 다음 해 기록을 읽는다. 저장소에 `CelebrationPostKeysFor(teamID, fromYear, toYear)`를 더했다. 계약 §2와 research R9에 규칙을 적었다
+- RED: `TestCelebrationTabLeavesOutCardsAlreadyPosted`가 올라간 두 카드를 목록에 남긴 채 실패, `TestCelebrationPostKeysFor`(실제 DB)는 메서드가 없어 컴파일 실패
+- GREEN: 오늘 올라간 기념일, 금요일에 미리 올라간 토요일 생일은 빠지고, 지난해 기록과 다른 팀 기록은 영향이 없다. 12월 28일부터의 주에서 2027년 기록이 있는 카드가 빠진다
+- 변이 확인 2개: 읽는 연도를 올해로만 줄임, 거르기를 끔 → 모두 실패
+- 게이트(커밋 `ed2a311`, 작업 트리 깨끗한 상태): `go vet` 0, `make check-style` 0 issues, `make test`(시험 DB) Go ok 3개(sqlstore 포함, 캐시 아님)·jest 35 suites / 329 tests, `make dist` 0, `npx jest src/styles` 26 tests. 기준선 대비 새 실패 0(SC-008)
+- 수렴 재확인: F1 말고 다른 차이가 없었으므로 남은 차이는 없다(converged). 로컬 서버에 다시 올려 화면을 보지는 않았다
