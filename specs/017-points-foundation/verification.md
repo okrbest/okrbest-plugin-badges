@@ -166,3 +166,20 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 켜진 팀: `TestCosignAndEditLeavePointsAlone`(DB)를 더했다. 함께 칭찬 추가·취소와 내용 수정 뒤 장부 줄 수·잔액·사용량·칭찬의 `Points`가 그대로다. 처음부터 통과했다(고칠 곳 없음)
 - 바뀌지 않는 경로: `master` 대비 `weekly_store.go`·`leader_nudge.go`·`celebration.go`·`weekly_summary.go` 변경 없음. `api.go`의 변경은 `initializePointsAPI` 한 줄이고 다른 플러그인용 API(`handleGetBadgeCount` 등)는 그대로다
 - `go test ./server/...`(DB) ok, golangci-lint 0 issues
+
+### T025 i18n 확인
+
+- 웹앱 `i18n/{ko,en}.json`: 키 집합 같음, en의 자리표시자가 모두 ko에 있음. 패널 키 계약 시험(`recognition_admin/i18n.test.ts`) 4/4 통과
+- 서버 `server/i18n/{ko,en}.json`: `TestCatalogsHaveSameKeys`·`TestCodeKeysMatchCatalog` 등 i18n 패키지 시험 통과
+
+### T026 품질 게이트(커밋 `4b4eda4` 기준)
+
+| 검사 | 결과 | 기준선(T001) |
+|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 종료 0 | 종료 0 |
+| `make check-style` | 0 issues, 종료 0 | 0 issues |
+| `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | Go ok(server, i18n, sqlstore), `--- PASS` 786줄(`PASS` 포함 줄 826), FAIL 0, jest 37 suites / 352 tests, 종료 0 | Go ok 3개, PASS 678줄, jest 35 / 329 |
+| `make dist` | 종료 0, `dist/com.okrbest.badges-0.3.0.tar.gz` | 종료 0 |
+| `cd webapp && npx jest src/styles` | 26/26 | 26/26 |
+
+- 기준선 대비 새 실패 0(SC-007). 기준선의 PASS 줄 수를 어떤 방식으로 셌는지 기록이 없어 두 방식으로 함께 적었다. 어느 쪽이든 늘었고 FAIL은 없다
