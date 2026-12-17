@@ -18,3 +18,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 | `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | 0 | Go 패키지 3개 ok(`server`, `server/i18n`, `server/sqlstore`), `=== RUN` 787, SKIP 0, FAIL 0. jest 37 suites / 354 tests |
 | `make dist` | 0 | 배포판 생성 |
 | `cd webapp && npx jest src/styles` | 0 | 2 suites / 26 tests |
+
+## T002 마이그레이션 `000011_rewards`
+
+- RED: `reward_store_test.go`의 `TestRewardsMigrationRoundTrip`(마이그레이션 파일 없음)과 `TestRewardTableRules`(`rr_rewards` 없음)가 실패했다.
+- GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. up·down·up 왕복, 017 장부 줄 보존, 새 CHECK가 `redemption`·`redemption_refund`를 받고 다른 값은 거부, down 뒤 017 두 종류로 되돌아감, 활성 이름의 대소문자 무시 유일, 가격·재고·한도 짝·기간 CHECK, 요청 키 유일, 상태 CHECK를 확인했다.
