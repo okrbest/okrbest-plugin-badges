@@ -121,8 +121,9 @@ func (p *Plugin) celebrationPaused(settings *sqlstore.TeamRecognitionSettings) (
 }
 
 // upcomingCelebrations lists the cards the next week's runs would post, starting today in the
-// team's time zone, with the ones people turned off marked (research R9).
-func upcomingCelebrations(today civilDate, people []celebrationPerson, years string) []celebrationUpcomingBody {
+// team's time zone, with the ones people turned off marked (research R9). Cards in posted, keyed
+// by person, kind and year, are already up or going up, and are left out (FR-006).
+func upcomingCelebrations(today civilDate, people []celebrationPerson, years string, posted map[sqlstore.CelebrationPostKey]bool) []celebrationUpcomingBody {
 	out := []celebrationUpcomingBody{}
 	for i := 0; i < celebrationUpcomingDays; i++ {
 		postDate := today.addDays(i)
@@ -131,6 +132,9 @@ func upcomingCelebrations(today civilDate, people []celebrationPerson, years str
 			continue
 		}
 		for _, c := range celebrationsFor(dates, people, years, true) {
+			if posted[sqlstore.CelebrationPostKey{UserID: c.UserID, Kind: c.Kind, Year: c.Date.Year}] {
+				continue
+			}
 			out = append(out, celebrationUpcomingBody{
 				UserID: c.UserID, Kind: c.Kind, Years: c.Years,
 				Date: c.Date.String(), PostDate: postDate.String(), Skipped: c.Skipped,
@@ -205,7 +209,16 @@ func (p *Plugin) celebrationsTab(teamID string) (*celebrationsTabBody, error) {
 		}
 	}
 	today := civilDateOf(notificationNow().In(loc))
-	body.Upcoming = upcomingCelebrations(today, celebrationPeopleOf(members, profiles), weeklySettings(settings).AnniversaryYears)
+	// The week ahead can reach into next year.
+	keys, err := p.store.CelebrationPostKeysFor(teamID, today.Year, today.addDays(celebrationUpcomingDays-1).Year)
+	if err != nil {
+		return nil, err
+	}
+	posted := make(map[sqlstore.CelebrationPostKey]bool, len(keys))
+	for _, k := range keys {
+		posted[sqlstore.CelebrationPostKey{UserID: k.UserID, Kind: k.Kind, Year: k.Year}] = true
+	}
+	body.Upcoming = upcomingCelebrations(today, celebrationPeopleOf(members, profiles), weeklySettings(settings).AnniversaryYears, posted)
 	if body.Paused, err = p.celebrationPaused(settings); err != nil {
 		return nil, err
 	}

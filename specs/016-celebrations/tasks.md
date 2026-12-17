@@ -224,4 +224,4 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 
 ## Phase 10: Convergence
 
-- [ ] T039 축하 탭 "다가오는 축하"에서 올해 게시 기록(`rr_celebration_posts`, 팀·사람·종류·연도)이 있는 카드를 "올라갈 카드"로 보이지 않게 한다(`server/celebration_api.go` `upcomingCelebrations`, 필요하면 웹앱 표시) per FR-006 (partial)
+- [X] T039 축하 탭 "다가오는 축하"에서 올해 게시 기록(`rr_celebration_posts`, 팀·사람·종류·연도)이 있는 카드를 "올라갈 카드"로 보이지 않게 한다(`server/celebration_api.go` `upcomingCelebrations`, 필요하면 웹앱 표시) per FR-006 (partial)

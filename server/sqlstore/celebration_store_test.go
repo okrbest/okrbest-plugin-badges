@@ -393,3 +393,27 @@ func TestCelebrationImportOfAHundredPeople(t *testing.T) {
 	require.NoError(t, s.SaveCelebrationProfiles(profiles))
 	t.Logf("100-person import: lookup and save took %s", time.Since(start))
 }
+
+func TestCelebrationPostKeysFor(t *testing.T) {
+	s := newTestStore(t)
+	keys := []CelebrationPostKey{
+		{TeamID: "team1", UserID: "minji", Kind: "birthday", Year: 2026},
+		{TeamID: "team1", UserID: "junho", Kind: "anniversary", Year: 2027},
+		{TeamID: "team1", UserID: "sora", Kind: "birthday", Year: 2025},
+		{TeamID: "team2", UserID: "minji", Kind: "birthday", Year: 2026},
+	}
+	for _, k := range keys {
+		ok, err := s.ClaimCelebrationPost(k, "2026-12-19", 1000)
+		require.NoError(t, err)
+		require.True(t, ok)
+	}
+	require.NoError(t, s.MarkCelebrationPosted(keys[0], "post1"))
+
+	got, err := s.CelebrationPostKeysFor("team1", 2026, 2027)
+	require.NoError(t, err)
+	require.ElementsMatch(t, keys[:2], got, "posted and pending cards of the team in those years")
+
+	got, err = s.CelebrationPostKeysFor("team3", 2026, 2027)
+	require.NoError(t, err)
+	require.Empty(t, got)
+}

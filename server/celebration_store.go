@@ -25,6 +25,7 @@ type CelebrationStore interface {
 	ReleaseCelebrationPost(key sqlstore.CelebrationPostKey) error
 	PendingCelebrationPostsBetween(from, to int64) ([]sqlstore.CelebrationPostKey, error)
 	DeleteCelebrationPostsBefore(cutoff int64) error
+	CelebrationPostKeysFor(teamID string, fromYear, toYear int) ([]sqlstore.CelebrationPostKey, error)
 }
 
 func (s *sqlStoreAdapter) CelebrationProfiles(teamID string) ([]sqlstore.CelebrationProfile, error) {
@@ -61,6 +62,10 @@ func (s *sqlStoreAdapter) ReleaseCelebrationPost(key sqlstore.CelebrationPostKey
 
 func (s *sqlStoreAdapter) PendingCelebrationPostsBetween(from, to int64) ([]sqlstore.CelebrationPostKey, error) {
 	return s.sql.PendingCelebrationPostsBetween(from, to)
+}
+
+func (s *sqlStoreAdapter) CelebrationPostKeysFor(teamID string, fromYear, toYear int) ([]sqlstore.CelebrationPostKey, error) {
+	return s.sql.CelebrationPostKeysFor(teamID, fromYear, toYear)
 }
 
 func (s *sqlStoreAdapter) DeleteCelebrationPostsBefore(cutoff int64) error {
