@@ -207,3 +207,37 @@ func (s *SQLStore) PointsSummary(teamID, userID string, monthStart int64) (*Poin
 	}
 	return &out, nil
 }
+
+// PointEntry is one ledger line that changed a person's balance.
+type PointEntry struct {
+	ID            string  `db:"id"`
+	Kind          string  `db:"kind"`
+	Delta         int     `db:"delta"`
+	ActorID       *string `db:"actor_id"`
+	RecognitionID *string `db:"ref_id"`
+	CreatedAt     int64   `db:"created_at"`
+}
+
+// PointCursor is where a page of ledger lines ends: the last line's time and ID.
+type PointCursor struct {
+	CreatedAt int64
+	ID        string
+}
+
+// ListPointEntries returns the person's ledger lines in the team, newest first, starting after
+// before when it is set (specs/017-points-foundation research R10).
+func (s *SQLStore) ListPointEntries(teamID, userID string, before *PointCursor, limit int) ([]*PointEntry, error) {
+	query := `SELECT id, kind, delta, actor_id, ref_id, created_at FROM rr_point_ledger
+		WHERE team_id = $1 AND user_id = $2`
+	args := []any{teamID, userID}
+	if before != nil {
+		query += ` AND (created_at < $3 OR (created_at = $3 AND id < $4))`
+		args = append(args, before.CreatedAt, before.ID)
+	}
+	query += fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT %d`, limit)
+	out := []*PointEntry{}
+	if err := s.db.Select(&out, query, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to list point entries")
+	}
+	return out, nil
+}

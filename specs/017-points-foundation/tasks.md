@@ -93,7 +93,7 @@ description: "017 감사 포인트 기반 실행 태스크"
 
 **Independent Test**: 두 번 받고 한 번 취소된 사람이 탭에서 잔액과 세 줄 내역을 본다.
 
-- [ ] T016 [US3] 저장소 `PointsSummary(teamID, userID, monthStart)`(잔액·쓴 양)와 `ListPointEntries(teamID, userID, cursor, limit)`(`(created_at, id)` 내림차순)를 만든다(`server/sqlstore/points_store.go`). 실제 DB 테스트를 먼저 쓴다.
+- [X] T016 [US3] 저장소 `PointsSummary(teamID, userID, monthStart)`(잔액·쓴 양)와 `ListPointEntries(teamID, userID, cursor, limit)`(`(created_at, id)` 내림차순)를 만든다(`server/sqlstore/points_store.go`). 실제 DB 테스트를 먼저 쓴다.
 - [ ] T017 [US3] `GET /points/me`를 만든다(`server/points_api.go`, `server/api.go`에 `initializePointsAPI(apiRouter)` 한 줄). contracts/api.md §2: 꺼진 팀 `{enabled:false}`, 요약, 20개 커서, 잘못된 커서 400, `permalink`는 남아 있고 볼 수 있는 칭찬만(010 보기 판정), 게스트·비멤버 403. 테스트 `server/points_api_test.go`를 먼저 쓴다(US3 AC3~AC7, SC-006).
 - [ ] T018 [P] [US3] 웹앱 클라이언트와 형식을 더한다(`webapp/src/client/api.ts` `getMyPoints`, `webapp/src/types/recognition.ts` `MyPoints`, `webapp/src/types/general.ts` `PanelTab`에 `points`).
 - [ ] T019 [US3] 패널 "포인트" 탭을 만든다(`webapp/src/components/recognition_panel/points_tab.tsx`, `panel_tabs.tsx`, `panel.tsx`, `recognition_panel.scss`, `webapp/i18n/{ko,en}.json` `rr.panel.tab_points`·`rr.points.*`). contracts/ui.md §4: `enabled`일 때만 탭, 요약·내역·링크 있는 줄과 없는 줄·더 보기·빈 화면·오류·키보드 탭 이동, 색으로 구분하지 않음, `tabular-nums`. jest를 먼저 쓴다(US3 AC1·AC2·AC5·AC6). 스타일 규칙 검사를 돌린다.

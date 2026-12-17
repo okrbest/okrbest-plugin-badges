@@ -107,3 +107,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - 코드 변경 없음. 보낸 사람 취소(`DELETE /recognitions/{id}`)와 15분 안 카드 삭제(누가 지웠든, 훅 `recognitionMessageHasBeenDeleted`)는 모두 `takeBackRecognition` → `CancelRecognition`(T014에서 환불)을 탄다. 15분 뒤 삭제는 `MarkRecognitionPostMissing`만 부른다
 - 고정 테스트: `TestCardDeletionAndPoints`(15분 안·뒤), `TestCancelRecognitionWithPointsUsesTheRefundingCancel`. 바뀐 동작이 없어 처음부터 통과한다(RED 없음). 환불 자체는 T014의 DB 테스트가 검증한다. `go test ./server/` ok, lint 0 issues
+
+### T016 요약·내역 저장소
+
+- `PointsSummary`는 T010에서 먼저 만들었다(`TestPointsSummary`)
+- RED: `TestListPointEntries`가 `ListPointEntries` 없음으로 컴파일 실패
+- GREEN: 내 팀의 장부 줄만 `(created_at, id)` 내림차순, `PointCursor` 다음부터, 없으면 빈 목록. 취소 줄이 가장 최근, 다른 팀·다른 사람 줄 없음, 커서가 이어짐. `PointsStore`·어댑터에 더했다. sqlstore·server 테스트 ok, lint 0 issues
