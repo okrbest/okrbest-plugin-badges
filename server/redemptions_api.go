@@ -84,6 +84,17 @@ func (p *Plugin) requestRedemption(w http.ResponseWriter, r *http.Request, userI
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
 		return
 	}
+	// A retry of a stored request gets it back before the checks below: its points are already
+	// taken, whatever changed since.
+	stored, err := p.store.RedemptionByKey(teamID, userID, in.RequestKey)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	if stored != nil {
+		p.writeRequestedRedemption(w, stored, http.StatusOK)
+		return
+	}
 	ps, loc, ok := p.pointsSettings(teamID)
 	if !ok {
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrInternal, status: http.StatusInternalServerError})
@@ -113,19 +124,28 @@ func (p *Plugin) requestRedemption(w http.ResponseWriter, r *http.Request, userI
 		p.writeRedemptionStoreError(w, userID, err)
 		return
 	}
-	points, err := p.store.RedeemablePoints(teamID, userID, recognitionEditWindow)
-	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
+	if !created {
+		p.writeRequestedRedemption(w, redemption, http.StatusOK)
 		return
 	}
-	status := http.StatusOK
-	if created {
-		status = http.StatusCreated
+	points := p.writeRequestedRedemption(w, redemption, http.StatusCreated)
+	if points != nil {
 		p.notifyRedemptionRequested(redemption, points.Redeemable, handlers)
 	}
+}
+
+// writeRequestedRedemption answers with the request and what the person may spend now. It
+// returns the points it read, or nil after answering with an error.
+func (p *Plugin) writeRequestedRedemption(w http.ResponseWriter, redemption *sqlstore.Redemption, status int) *sqlstore.RedeemablePoints {
+	points, err := p.store.RedeemablePoints(redemption.TeamID, redemption.UserID, recognitionEditWindow)
+	if err != nil {
+		p.writeRecognitionInternalError(w, redemption.UserID, err)
+		return nil
+	}
 	writeRecognitionJSON(w, status, requestRedemptionBody{
-		Redemption: newRedemptionBody(redemption, userID), Redeemable: points.Redeemable,
+		Redemption: newRedemptionBody(redemption, redemption.UserID), Redeemable: points.Redeemable,
 	})
+	return points
 }
 
 // writeRedemptionStoreError answers a refused request. The error carries what the person may

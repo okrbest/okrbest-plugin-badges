@@ -195,6 +195,11 @@ func checkRedemptionOf(tx *sqlx.Tx, reward *Reward, req RedemptionRequest) error
 	return nil
 }
 
+// RedemptionByKey returns the person's request sent with key, or nil if there is none.
+func (s *SQLStore) RedemptionByKey(teamID, userID, key string) (*Redemption, error) {
+	return redemptionByKey(s.db, teamID, userID, key)
+}
+
 func redemptionByKey(q sqlx.Queryer, teamID, userID, key string) (*Redemption, error) {
 	var r Redemption
 	err := sqlx.Get(q, &r, `SELECT `+redemptionColumns+` FROM rr_redemptions
@@ -382,7 +387,7 @@ func (s *SQLStore) ChangeRedemption(c RedemptionChange) (*Redemption, error) {
 		return nil, errors.Wrap(err, "failed to change redemption")
 	}
 	if refund {
-		if _, err = tx.Exec(`UPDATE rr_rewards SET stock = stock + 1 WHERE id = $1 AND stock IS NOT NULL`, r.RewardID); err != nil {
+		if _, err = tx.Exec(`UPDATE rr_rewards SET stock = LEAST(stock + 1, 1000000) WHERE id = $1 AND stock IS NOT NULL`, r.RewardID); err != nil {
 			return nil, errors.Wrap(err, "failed to put reward stock back")
 		}
 		if err = addPointLine(tx, r.TeamID, r.UserID, PointKindRedemptionRefund, r.Price, pointRefRedemption, r.ID, c.ActorID, now); err != nil {

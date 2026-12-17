@@ -777,3 +777,36 @@ func TestRaceAtTheFifteenMinuteEdge(t *testing.T) {
 	}
 	requireLedgerMatchesBalances(t, s)
 }
+
+func TestRedemptionByKey(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 30, nil)
+	d := requested(t, s, coffee, "k1")
+
+	got, err := s.RedemptionByKey("t1", "u1", "k1")
+	require.NoError(t, err)
+	require.Equal(t, d.ID, got.ID)
+	for _, miss := range [][3]string{{"t1", "u1", "k2"}, {"t1", "u2", "k1"}, {"t2", "u1", "k1"}} {
+		got, err = s.RedemptionByKey(miss[0], miss[1], miss[2])
+		require.NoError(t, err)
+		require.Nil(t, got, miss)
+	}
+}
+
+// A refund at the stock ceiling keeps the stock there instead of failing the whole refund.
+func TestRefundAtTheStockCeiling(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	five := 5
+	coffee := stockReward(t, s, "t1", "Coffee", 30, &five)
+	d := requested(t, s, coffee, "k1")
+	ceiling := 1_000_000
+	_, err := s.UpdateReward("t1", coffee.ID, RewardPatch{Stock: &OptionalInt{Value: &ceiling}}, 1)
+	require.NoError(t, err)
+
+	_, err = change(s, d, "hr", RedemptionRejected, strPtr("no"))
+	require.NoError(t, err)
+	require.Equal(t, ceiling, *stockOf(t, s, "t1", coffee.ID))
+	require.Equal(t, 100, balanceOf(t, s, "t1", "u1"))
+}
