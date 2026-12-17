@@ -165,3 +165,32 @@ func (p *Plugin) pointsShown(teamID string, points int) (onPost, inDM int) {
 	}
 	return onPost, points
 }
+
+const pointsReconcileKind = "points_reconcile"
+
+// pointsReconcileJob checks each team's balances against its ledger at 3:00 team time, on teams
+// with points on or off, since a team that turned points off keeps its ledger (research R11).
+func pointsReconcileJob() NotificationJob {
+	return NotificationJob{
+		Kind:     pointsReconcileKind,
+		Schedule: Daily{Hour: 3},
+		Run: func(p *Plugin, teamID, _ string) error {
+			return p.reconcilePoints(teamID)
+		},
+	}
+}
+
+// reconcilePoints warns about the people whose balance differs from their ledger lines. It names
+// them by ID and count only, never a balance, and fixes nothing: a mismatch finishes the day. A
+// failed read makes the next cycle try again.
+func (p *Plugin) reconcilePoints(teamID string) error {
+	off, err := p.store.PointMismatches(teamID)
+	if err != nil {
+		return err
+	}
+	if len(off) > 0 {
+		p.API.LogWarn("Point balances do not match the ledger",
+			"team_id", teamID, "count", len(off), "user_ids", strings.Join(off, ","))
+	}
+	return nil
+}

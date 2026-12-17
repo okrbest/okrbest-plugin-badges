@@ -241,3 +241,17 @@ func (s *SQLStore) ListPointEntries(teamID, userID string, before *PointCursor, 
 	}
 	return out, nil
 }
+
+// PointMismatches returns, sorted, the people in the team whose balance is not the sum of their
+// ledger lines. It reads only; it fixes nothing (specs/017-points-foundation/research.md R11).
+func (s *SQLStore) PointMismatches(teamID string) ([]string, error) {
+	off := []string{}
+	err := s.db.Select(&off, `
+		SELECT COALESCE(b.user_id, l.user_id) AS user_id
+		FROM (SELECT user_id, balance FROM rr_point_balances WHERE team_id = $1) b
+		FULL OUTER JOIN (SELECT user_id, SUM(delta) AS total FROM rr_point_ledger WHERE team_id = $1 GROUP BY user_id) l
+			ON l.user_id = b.user_id
+		WHERE COALESCE(b.balance, 0) <> COALESCE(l.total, 0)
+		ORDER BY 1`, teamID)
+	return off, errors.Wrap(err, "failed to compare point balances with the ledger")
+}

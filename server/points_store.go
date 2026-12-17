@@ -10,6 +10,8 @@ type PointsStore interface {
 	PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error)
 	// ListPointEntries returns the person's ledger lines in the team, newest first.
 	ListPointEntries(teamID, userID string, before *sqlstore.PointCursor, limit int) ([]*sqlstore.PointEntry, error)
+	// PointMismatches returns the people whose balance differs from their ledger lines.
+	PointMismatches(teamID string) ([]string, error)
 }
 
 func (s *sqlStoreAdapter) PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error) {
@@ -18,4 +20,8 @@ func (s *sqlStoreAdapter) PointsSummary(teamID, userID string, monthStart int64)
 
 func (s *sqlStoreAdapter) ListPointEntries(teamID, userID string, before *sqlstore.PointCursor, limit int) ([]*sqlstore.PointEntry, error) {
 	return s.sql.ListPointEntries(teamID, userID, before, limit)
+}
+
+func (s *sqlStoreAdapter) PointMismatches(teamID string) ([]string, error) {
+	return s.sql.PointMismatches(teamID)
 }

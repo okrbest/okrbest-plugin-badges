@@ -511,3 +511,28 @@ func TestGrantsAndCancelsOverlap(t *testing.T) {
 	require.Zero(t, left, "no recognition stays without its points or the other way round")
 	requireLedgerMatchesBalances(t, s)
 }
+
+func TestPointMismatches(t *testing.T) {
+	s := newTestStore(t)
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 10, 2000), []string{"u1", "u2"}, nil))
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team2", "sender1", 10, 2000), []string{"u1"}, nil))
+
+	off, err := s.PointMismatches("team1")
+	require.NoError(t, err)
+	require.Empty(t, off, "a ledger kept in step has no mismatch")
+
+	// A balance changed outside the ledger, and a balance with no ledger lines at all.
+	_, err = s.db.Exec(`UPDATE rr_point_balances SET balance = balance + 1 WHERE team_id = 'team1' AND user_id = 'u2'`)
+	require.NoError(t, err)
+	_, err = s.db.Exec(`INSERT INTO rr_point_balances (team_id, user_id, balance, updated_at) VALUES ('team1', 'u0', 5, 1)`)
+	require.NoError(t, err)
+
+	off, err = s.PointMismatches("team1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u0", "u2"}, off)
+	require.Equal(t, 11, balanceOf(t, s, "team1", "u2"), "nothing is fixed")
+
+	off, err = s.PointMismatches("team2")
+	require.NoError(t, err)
+	require.Empty(t, off, "another team's balances are not read")
+}
