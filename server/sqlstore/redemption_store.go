@@ -1,0 +1,242 @@
+package sqlstore
+
+import (
+	"database/sql"
+	stderrors "errors"
+	"fmt"
+
+	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/pkg/errors"
+)
+
+// Redemption statuses (specs/018-reward-redemption/data-model.md).
+const (
+	RedemptionRequested = "requested"
+	RedemptionApproved  = "approved"
+	RedemptionFulfilled = "fulfilled"
+	RedemptionRejected  = "rejected"
+	RedemptionCancelled = "cancelled" //nolint:misspell // the stored status value in data-model.md
+)
+
+const redemptionRequestKeyConstraint = "rr_redemptions_request_key_key"
+
+var (
+	ErrRedemptionNotFound = errors.New("redemption not found")
+	ErrRewardSoldOut      = errors.New("reward sold out")
+	ErrRewardLimitReached = errors.New("reward limit reached for the period")
+)
+
+// NotEnoughPointsError says the person cannot spend the price now. Redeemable is what they can.
+type NotEnoughPointsError struct {
+	Redeemable int
+}
+
+func (e *NotEnoughPointsError) Error() string { return "not enough redeemable points" }
+
+// PriceChangedError says the item costs Price now, not what the screen showed.
+type PriceChangedError struct {
+	Price int
+}
+
+func (e *PriceChangedError) Error() string { return "reward price changed" }
+
+// Redemption is a row in rr_redemptions.
+type Redemption struct {
+	ID           string  `db:"id"`
+	TeamID       string  `db:"team_id"`
+	UserID       string  `db:"user_id"`
+	RewardID     string  `db:"reward_id"`
+	RewardName   string  `db:"reward_name"`
+	Price        int     `db:"price"`
+	Status       string  `db:"status"`
+	RequestKey   string  `db:"request_key"`
+	RequestedAt  int64   `db:"requested_at"`
+	DecidedBy    *string `db:"decided_by"`
+	DecidedAt    *int64  `db:"decided_at"`
+	DecisionNote *string `db:"decision_note"`
+	FulfilledBy  *string `db:"fulfilled_by"`
+	FulfilledAt  *int64  `db:"fulfilled_at"`
+	FulfillMemo  *string `db:"fulfill_memo"`
+	CancelledAt  *int64  `db:"cancelled_at"` //nolint:misspell // column name in migration 000011
+}
+
+const redemptionColumns = `id, team_id, user_id, reward_id, reward_name, price, status, request_key, requested_at,
+	decided_by, decided_at, decision_note, fulfilled_by, fulfilled_at, fulfill_memo, cancelled_at` //nolint:misspell // column name in migration 000011
+
+// RedemptionRequest asks for an item. PeriodStarts maps a limit period to its start in the team's
+// time zone; RecentWindow is how long received points wait before they can be spent (research R2).
+type RedemptionRequest struct {
+	TeamID        string
+	UserID        string
+	RewardID      string
+	ExpectedPrice int
+	RequestKey    string
+	PeriodStarts  map[string]int64
+	RecentWindow  int64
+}
+
+// RedeemablePoints is a balance less the points received in the recent window.
+type RedeemablePoints struct {
+	Balance       int
+	PendingRecent int
+	Redeemable    int
+}
+
+// RequestRedemption stores a request and takes its price and one of its stock. It returns the
+// request made earlier with the same key, and false, instead of making another (research R5).
+// Locks: the item row, then the person's balance row (research R3).
+func (s *SQLStore) RequestRedemption(req RedemptionRequest) (*Redemption, bool, error) {
+	if existing, err := redemptionByKey(s.db, req.TeamID, req.UserID, req.RequestKey); err != nil || existing != nil {
+		return existing, false, err
+	}
+
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return nil, false, errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	reward, err := getReward(tx, req.TeamID, req.RewardID, true)
+	if err != nil {
+		return nil, false, err
+	}
+	// A request with the same key may have been made while this one waited on the item row.
+	if existing, keyErr := redemptionByKey(tx, req.TeamID, req.UserID, req.RequestKey); keyErr != nil || existing != nil {
+		return existing, false, keyErr
+	}
+	if err = checkRedemptionOf(tx, reward, req); err != nil {
+		return nil, false, err
+	}
+
+	// The balance row exists after this; its updated_at is a placeholder until the line below.
+	if err = lockPointBalances(tx, req.TeamID, []string{req.UserID}, 0); err != nil {
+		return nil, false, err
+	}
+	now, err := dbNowMillis(tx)
+	if err != nil {
+		return nil, false, err
+	}
+	points, err := redeemablePoints(tx, req.TeamID, req.UserID, now-req.RecentWindow)
+	if err != nil {
+		return nil, false, err
+	}
+	if points.Redeemable < reward.Price {
+		return nil, false, &NotEnoughPointsError{Redeemable: points.Redeemable}
+	}
+
+	r := &Redemption{
+		ID: model.NewId(), TeamID: req.TeamID, UserID: req.UserID, RewardID: reward.ID,
+		RewardName: reward.Name, Price: reward.Price, Status: RedemptionRequested,
+		RequestKey: req.RequestKey, RequestedAt: now,
+	}
+	if _, err = tx.NamedExec(`INSERT INTO rr_redemptions (`+redemptionColumns+`)
+		VALUES (:id, :team_id, :user_id, :reward_id, :reward_name, :price, :status, :request_key, :requested_at,
+		        :decided_by, :decided_at, :decision_note, :fulfilled_by, :fulfilled_at, :fulfill_memo, :cancelled_at)`, r); err != nil { //nolint:misspell // column name in migration 000011
+		var pqErr *pq.Error
+		if stderrors.As(err, &pqErr) && pqErr.Code == "23505" && pqErr.Constraint == redemptionRequestKeyConstraint {
+			_ = tx.Rollback()
+			existing, keyErr := redemptionByKey(s.db, req.TeamID, req.UserID, req.RequestKey)
+			return existing, false, keyErr
+		}
+		return nil, false, errors.Wrap(err, "failed to insert redemption")
+	}
+	if reward.Stock != nil {
+		if _, err = tx.Exec(`UPDATE rr_rewards SET stock = stock - 1 WHERE id = $1`, reward.ID); err != nil {
+			return nil, false, errors.Wrap(err, "failed to take reward stock")
+		}
+	}
+	if err = addPointLine(tx, req.TeamID, req.UserID, PointKindRedemption, -reward.Price, pointRefRedemption, r.ID, req.UserID, now); err != nil {
+		return nil, false, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, false, errors.Wrap(err, "failed to commit redemption")
+	}
+	return r, true, nil
+}
+
+// checkRedemptionOf checks a locked item: shown, at the price the person saw, in stock and under
+// the person's limit for the period. Rejected and canceled requests do not count (research R7).
+func checkRedemptionOf(tx *sqlx.Tx, reward *Reward, req RedemptionRequest) error {
+	if !reward.Active {
+		return ErrRewardNotFound
+	}
+	if reward.Price != req.ExpectedPrice {
+		return &PriceChangedError{Price: reward.Price}
+	}
+	if reward.Stock != nil && *reward.Stock <= 0 {
+		return ErrRewardSoldOut
+	}
+	if reward.LimitCount == nil || reward.LimitPeriod == nil {
+		return nil
+	}
+	start, ok := req.PeriodStarts[*reward.LimitPeriod]
+	if !ok {
+		return fmt.Errorf("no start for the limit period %q", *reward.LimitPeriod)
+	}
+	var n int
+	if err := tx.Get(&n, `SELECT count(*) FROM rr_redemptions
+		WHERE team_id = $1 AND reward_id = $2 AND user_id = $3
+		  AND status IN ('requested', 'approved', 'fulfilled') AND requested_at >= $4`,
+		req.TeamID, reward.ID, req.UserID, start); err != nil {
+		return errors.Wrap(err, "failed to count redemptions in the period")
+	}
+	if n >= *reward.LimitCount {
+		return ErrRewardLimitReached
+	}
+	return nil
+}
+
+func redemptionByKey(q sqlx.Queryer, teamID, userID, key string) (*Redemption, error) {
+	var r Redemption
+	err := sqlx.Get(q, &r, `SELECT `+redemptionColumns+` FROM rr_redemptions
+		WHERE team_id = $1 AND user_id = $2 AND request_key = $3`, teamID, userID, key)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get redemption by key")
+	}
+	return &r, nil
+}
+
+// redeemablePoints reads the balance and the points received after recentSince.
+func redeemablePoints(q sqlx.Queryer, teamID, userID string, recentSince int64) (*RedeemablePoints, error) {
+	var p RedeemablePoints
+	err := sqlx.Get(q, &p.Balance,
+		`SELECT COALESCE((SELECT balance FROM rr_point_balances WHERE team_id = $1 AND user_id = $2), 0)`, teamID, userID)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get point balance")
+	}
+	err = sqlx.Get(q, &p.PendingRecent, `SELECT COALESCE(SUM(rc.points), 0) FROM rr_recognition_recipients rc
+		JOIN rr_recognitions r ON r.id = rc.recognition_id
+		WHERE r.team_id = $1 AND rc.user_id = $2 AND r.created_at > $3`, teamID, userID, recentSince)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to sum recent points")
+	}
+	p.Redeemable = max(p.Balance-p.PendingRecent, 0)
+	return &p, nil
+}
+
+// RedeemablePoints reads what the person can spend now, by the database clock, without locking.
+func (s *SQLStore) RedeemablePoints(teamID, userID string, recentWindow int64) (*RedeemablePoints, error) {
+	var now int64
+	if err := s.db.Get(&now, `SELECT (extract(epoch FROM clock_timestamp()) * 1000)::BIGINT`); err != nil {
+		return nil, errors.Wrap(err, "failed to read the database clock")
+	}
+	return redeemablePoints(s.db, teamID, userID, now-recentWindow)
+}
+
+// GetRedemption returns a request of the team.
+func (s *SQLStore) GetRedemption(teamID, id string) (*Redemption, error) {
+	var r Redemption
+	err := s.db.Get(&r, `SELECT `+redemptionColumns+` FROM rr_redemptions WHERE id = $1 AND team_id = $2`, id, teamID)
+	if err == sql.ErrNoRows {
+		return nil, ErrRedemptionNotFound
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get redemption")
+	}
+	return &r, nil
+}

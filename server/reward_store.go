@@ -18,6 +18,11 @@ type RewardStore interface {
 	PutRewardImage(teamID, id, contentType string, data []byte, at int64) error
 	DeleteRewardImage(teamID, id string) error
 	GetRewardImage(teamID, id string) (*sqlstore.RewardImage, error)
+
+	// RequestRedemption takes the price and one of the stock; false means the same key was used.
+	RequestRedemption(req sqlstore.RedemptionRequest) (*sqlstore.Redemption, bool, error)
+	RedeemablePoints(teamID, userID string, recentWindow int64) (*sqlstore.RedeemablePoints, error)
+	GetRedemption(teamID, id string) (*sqlstore.Redemption, error)
 }
 
 func (s *sqlStoreAdapter) RewardManagerIDs(teamID string) ([]string, error) {
@@ -50,4 +55,16 @@ func (s *sqlStoreAdapter) DeleteRewardImage(teamID, id string) error {
 
 func (s *sqlStoreAdapter) GetRewardImage(teamID, id string) (*sqlstore.RewardImage, error) {
 	return s.sql.GetRewardImage(teamID, id)
+}
+
+func (s *sqlStoreAdapter) RequestRedemption(req sqlstore.RedemptionRequest) (*sqlstore.Redemption, bool, error) {
+	return s.sql.RequestRedemption(req)
+}
+
+func (s *sqlStoreAdapter) RedeemablePoints(teamID, userID string, recentWindow int64) (*sqlstore.RedeemablePoints, error) {
+	return s.sql.RedeemablePoints(teamID, userID, recentWindow)
+}
+
+func (s *sqlStoreAdapter) GetRedemption(teamID, id string) (*sqlstore.Redemption, error) {
+	return s.sql.GetRedemption(teamID, id)
 }
