@@ -96,3 +96,58 @@ describe('points client', () => {
         expect(fetchMock).toHaveBeenCalledWith(`${base}/points/me?team_id=team1&cursor=1002_l%2F2`, expect.anything());
     });
 });
+
+describe('reward catalog client', () => {
+    const reward = {id: 'w1', name: '커피', price: 50};
+
+    test('getRewards asks for the active items, escaped', async () => {
+        const fetchMock = respond(200, {krw_value: null, items: []});
+        await expect(new Client().getRewards('team 1', false)).resolves.toEqual({krw_value: null, items: []});
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/rewards?team_id=team%201`, expect.objectContaining({method: 'get'}));
+    });
+
+    test('getRewards asks for hidden items too', async () => {
+        const fetchMock = respond(200, {krw_value: 100, items: []});
+        await new Client().getRewards('team1', true);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/rewards?team_id=team1&include_inactive=1`, expect.anything());
+    });
+
+    test('createReward posts the item as JSON', async () => {
+        const fetchMock = respond(201, reward);
+        const input = {name: '커피', description: '', emoji: null, price: 50, stock: null, limit_count: null, limit_period: null, fulfill_note: '', active: true};
+        await expect(new Client().createReward('team1', input)).resolves.toEqual(reward);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/rewards?team_id=team1`, expect.objectContaining({method: 'post', body: JSON.stringify(input)}));
+    });
+
+    test('updateReward sends only the patch, and null clears a field', async () => {
+        const fetchMock = respond(200, reward);
+        await new Client().updateReward('team1', 'w/1', {stock: null, price: 70});
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/rewards/w%2F1?team_id=team1`,
+            expect.objectContaining({method: 'PATCH', body: '{"stock":null,"price":70}'}));
+    });
+
+    test('uploadRewardImage sends the file as multipart without a JSON content type', async () => {
+        const fetchMock = respond(200, {image_url: '/plugins/x/api/v1/rewards/w1/image?team_id=team1&v=1'});
+        const file = new Blob(['png'], {type: 'image/png'});
+        await expect(new Client().uploadRewardImage('team1', 'w1', file)).resolves.toEqual({image_url: '/plugins/x/api/v1/rewards/w1/image?team_id=team1&v=1'});
+        const [url, options] = fetchMock.mock.calls[0];
+        expect(url).toBe(`${base}/rewards/w1/image?team_id=team1`);
+        expect(options.method).toBe('put');
+        expect(options.body).toBeInstanceOf(FormData);
+        expect((options.body as FormData).get('image')).toBeInstanceOf(Blob);
+        expect(options.headers['Content-Type']).toBeUndefined();
+    });
+
+    test('uploadRewardImage turns a refusal into RecognitionApiError', async () => {
+        respond(413, {id: 'rr.rewards.image_too_large', message: '', status_code: 413, field: 'image'});
+        const err = await new Client().uploadRewardImage('team1', 'w1', new Blob(['x'])).catch((e) => e);
+        expect(err).toBeInstanceOf(RecognitionApiError);
+        expect(err.body.id).toBe('rr.rewards.image_too_large');
+    });
+
+    test('deleteRewardImage calls DELETE', async () => {
+        const fetchMock = respond(200, {image_url: null});
+        await expect(new Client().deleteRewardImage('team1', 'w1')).resolves.toEqual({image_url: null});
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/rewards/w1/image?team_id=team1`, expect.objectContaining({method: 'delete'}));
+    });
+});

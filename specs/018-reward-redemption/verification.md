@@ -78,3 +78,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - RED: `TestRewardImageUploadAndServe`·`TestRewardImageRejects`가 실패했다(경로 없음, 404).
 - GREEN: `go test ./server/` → ok, golangci 0 issues. PNG를 올리면 버전 주소를 돌려주고 카탈로그에 보임(AC2), 구성원·담당자·팀 관리자·시스템 관리자(팀 밖)는 같은 바이트와 저장한 Content-Type·nosniff·CSP·캐시 헤더를 받음, 팀 밖·게스트·떠난 사람 403(SC-006), 지우면 `{"image_url":null}`과 이후 404, 1MB 초과(파일만 넘음·본문 전체가 넘음) 413, 확장자만 바꾼 텍스트·GIF 415(AC3), 구성원의 올리기·지우기 403, 없는 항목 404, multipart가 아닌 본문 400을 확인했다.
 - 린트: `file.Close` 반환값 무시를 명시했고, 이미지 바이트 쓰기의 gosec G705는 올릴 때 내용 검사·nosniff·CSP를 근거로 `nolint` 주석을 달았다.
+
+## T012 웹앱 클라이언트·타입
+
+- RED: `client/api.test.ts`의 리워드 사례 7개가 실패했다(`getRewards is not a function` 등).
+- GREEN: `npx jest src/client` → 20/20, `npx tsc --noEmit`·`npx eslint src/client src/types` 출력 없음. 목록(숨김 포함 여부), 만들기, 보낸 필드만 PATCH(null로 해제), multipart 올리기(JSON Content-Type 없음, `image` 필드), 올리기 거부를 `RecognitionApiError`로, 이미지 지우기를 확인했다.
+- 판정: "이미지 주소 만들기"는 서버가 버전이 붙은 `image_url`을 주므로 클라이언트에서 따로 만들지 않는다.
+- `doJSON`의 요청·오류 처리를 `send`로 옮겨 multipart 올리기도 같은 오류 처리를 쓴다. 기존 13개 사례가 그대로 통과했다.

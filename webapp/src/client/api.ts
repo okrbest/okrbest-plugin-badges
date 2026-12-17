@@ -23,6 +23,10 @@ import type {
     RecognitionPage,
     MyPoints,
     RecognitionPanelTab,
+    Reward,
+    RewardInput,
+    RewardList,
+    RewardPatch,
     SaveTeamRecognitionSettings,
     TeamRecognitionSettings,
 } from 'types/recognition';
@@ -164,16 +168,52 @@ export default class Client {
         return this.doJSON('get', `${this.url}/org/me?team_id=${encodeURIComponent(teamID)}`);
     }
 
+    getRewards(teamID: string, includeInactive: boolean): Promise<RewardList> {
+        const hidden = includeInactive ? '&include_inactive=1' : '';
+        return this.doJSON('get', `${this.url}/rewards?team_id=${encodeURIComponent(teamID)}${hidden}`);
+    }
+
+    createReward(teamID: string, reward: RewardInput): Promise<Reward> {
+        return this.doJSON('post', `${this.url}/rewards?team_id=${encodeURIComponent(teamID)}`, reward);
+    }
+
+    // updateReward changes the fields in patch; null clears stock, the limit or the emoji.
+    updateReward(teamID: string, rewardID: string, patch: RewardPatch): Promise<Reward> {
+        return this.doJSON('PATCH', this.rewardURL(teamID, rewardID), patch);
+    }
+
+    // uploadRewardImage sends the file as the multipart field "image". The browser sets the
+    // multipart content type; the host adds its CSRF header through Client4.
+    uploadRewardImage(teamID: string, rewardID: string, file: Blob): Promise<{image_url: string}> {
+        const form = new FormData();
+        form.append('image', file);
+        return this.send('put', this.rewardURL(teamID, rewardID, '/image'), {}, form);
+    }
+
+    deleteRewardImage(teamID: string, rewardID: string): Promise<{image_url: null}> {
+        return this.doJSON('delete', this.rewardURL(teamID, rewardID, '/image'));
+    }
+
+    private rewardURL(teamID: string, rewardID: string, suffix = '') {
+        return `${this.url}/rewards/${encodeURIComponent(rewardID)}${suffix}?team_id=${encodeURIComponent(teamID)}`;
+    }
+
     private recognitionURL(id: string) {
         return `${this.url}/recognitions/${encodeURIComponent(id)}`;
     }
 
     private doJSON = async <T>(method: string, url: string, body?: unknown): Promise<T> => {
-        const headers: {[x: string]: string} = {'X-Timezone-Offset': String(new Date().getTimezoneOffset())};
-        const options: {method: string; headers: {[x: string]: string}; body?: string} = {method, headers};
+        if (body === undefined) {
+            return this.send(method, url, {});
+        }
+        return this.send(method, url, {'Content-Type': 'application/json'}, JSON.stringify(body));
+    };
+
+    private send = async <T>(method: string, url: string, headers: {[x: string]: string}, body?: string | FormData): Promise<T> => {
+        headers['X-Timezone-Offset'] = String(new Date().getTimezoneOffset());
+        const options: {method: string; headers: {[x: string]: string}; body?: string | FormData} = {method, headers};
         if (body !== undefined) {
-            headers['Content-Type'] = 'application/json';
-            options.body = JSON.stringify(body);
+            options.body = body;
         }
 
         const response = await fetch(url, Client4.getOptions(options));

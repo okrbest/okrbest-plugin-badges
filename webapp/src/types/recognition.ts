@@ -147,6 +147,37 @@ export type NewCompanyValue = {
 
 export type CompanyValuePatch = Partial<Pick<CompanyValue, 'name' | 'description' | 'emoji' | 'active'>>;
 
+// RewardLimitPeriod is the period a per person limit counts over (specs/018-reward-redemption/data-model.md).
+export type RewardLimitPeriod = 'month' | 'quarter' | 'year';
+
+// Reward is a reward item (specs/018-reward-redemption/contracts/api.md, catalog). Null stock is
+// unlimited, null limit is none and null image_url is no image.
+export type Reward = {
+    id: string;
+    name: string;
+    description: string;
+    emoji: string | null;
+    image_url: string | null;
+    price: number;
+    stock: number | null;
+    limit_count: number | null;
+    limit_period: RewardLimitPeriod | null;
+    fulfill_note: string;
+    active: boolean;
+
+    // my_period_count is how many times the viewer asked this period, when there is a limit.
+    my_period_count?: number;
+};
+
+export type RewardList = {
+    krw_value: number | null;
+    items: Reward[];
+};
+
+export type RewardInput = Omit<Reward, 'id' | 'image_url' | 'my_period_count'>;
+
+export type RewardPatch = Partial<RewardInput>;
+
 export type RecognitionErrorID =
     | 'rr.request.invalid'
     | 'rr.settings.channel_invalid'
