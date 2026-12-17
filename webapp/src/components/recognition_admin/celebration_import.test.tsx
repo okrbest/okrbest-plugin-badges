@@ -105,6 +105,25 @@ describe('celebration import', () => {
         expect(applyButton().disabled).toBe(false);
     });
 
+    test('reads a file Korean Excel saved as CP949 and sends it as text', async () => {
+        // "사용자명,생일,입사일\n김민지,03-14,\n" in CP949, the encoding of Excel's default CSV in Korean.
+        const cp949 = new Uint8Array([187, 231, 191, 235, 192, 218, 184, 237, 44, 187, 253, 192, 207, 44, 192, 212, 187, 231, 192, 207, 10, 177, 232, 185, 206, 193, 246, 44, 48, 51, 45, 49, 52, 44, 10]);
+        const client = fakeClient();
+        mount(client);
+        choose(new File([cp949], 'hr.csv'));
+        await flush();
+        expect(client.importCelebrations).toHaveBeenCalledWith('t1', '사용자명,생일,입사일\n김민지,03-14,\n', false);
+    });
+
+    test('keeps a UTF-8 file with Korean as it is', async () => {
+        const korean = '사용자명,생일,입사일\n김민지,03-14,\n';
+        const client = fakeClient();
+        mount(client);
+        choose(new File([korean], 'hr.csv'));
+        await flush();
+        expect(client.importCelebrations).toHaveBeenCalledWith('t1', korean, false);
+    });
+
     test('says why each line is wrong', async () => {
         const reasons: Array<[CelebrationImportResult['errors'][number]['reason'], string]> = [
             ['user_not_found', '사용자를 찾을 수 없어요'],
