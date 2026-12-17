@@ -159,3 +159,10 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: `TestPointMismatches`(DB)와 `points_reconcile_test.go` 4개가 메서드 없음으로 빌드 실패
 - GREEN: `SQLStore.PointMismatches(teamID)`(잔액과 장부 합계를 FULL OUTER JOIN으로 비교, 정렬한 사용자 ID만 돌려줌, 고치지 않음), `PointsStore`에 더함, 일 `points_reconcile`(`Daily{Hour: 3}`)을 실행기에 등록. 어긋나면 `LogWarn("Point balances do not match the ledger", team_id, count, user_ids)` 한 줄을 남기고 nil, 읽기 실패는 오류를 돌려 다음 회차에 다시 한다. 로그에 잔액 값은 없다. `go test ./server/...`(DB) ok, golangci-lint 0 issues
 - Ruling: 포인트를 끈 팀도 대조한다(`WhenEnabled`로 감싸지 않음) — 끈 팀도 장부와 잔액이 남는다 — 틀렸을 때 비용: 장부 없는 팀마다 하루 한 번 빈 조회
+
+### T024 기존 동작 확인
+
+- 꺼진 팀: 기존 보내기 시험(다이얼로그·한 줄 명령·메시지 메뉴·팝오버)이 기대값을 바꾸지 않고 통과한다. 기존 시험 파일에서 바뀐 것은 문구 함수의 `points` 인자(0)와 설정 비교의 기본 `Points`뿐이고 출력 기대값은 그대로다. `+N` 거부와 다이얼로그 칸 없음은 `TestOneLinePointIssues`·`TestRecognitionDialogPointsField`가 확인한다
+- 켜진 팀: `TestCosignAndEditLeavePointsAlone`(DB)를 더했다. 함께 칭찬 추가·취소와 내용 수정 뒤 장부 줄 수·잔액·사용량·칭찬의 `Points`가 그대로다. 처음부터 통과했다(고칠 곳 없음)
+- 바뀌지 않는 경로: `master` 대비 `weekly_store.go`·`leader_nudge.go`·`celebration.go`·`weekly_summary.go` 변경 없음. `api.go`의 변경은 `initializePointsAPI` 한 줄이고 다른 플러그인용 API(`handleGetBadgeCount` 등)는 그대로다
+- `go test ./server/...`(DB) ok, golangci-lint 0 issues
