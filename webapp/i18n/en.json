@@ -415,5 +415,7 @@
     "rr.redeem.dm_hint": "We'll send you a DM when it's reviewed.",
     "rr.redeem.cancel": "Cancel",
     "rr.redeem.failed": "The request could not be sent. Try again.",
-    "rr.redeem.done": "Requested"
+    "rr.redeem.done": "Requested",
+    "rr.points.entry_redemption": "Reward: {name}",
+    "rr.points.entry_refund": "Refund: {name}"
 }

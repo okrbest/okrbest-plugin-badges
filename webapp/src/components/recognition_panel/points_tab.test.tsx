@@ -96,6 +96,29 @@ describe('points tab', () => {
         ui.unmount();
     });
 
+    test('names the item of an exchange and of its refund, without a link (018 contracts/ui.md §2)', async () => {
+        const client = fakeClient();
+        const loadNames = jest.fn();
+        const ui = mountTab(client, jest.fn(), loadNames);
+
+        await answer(client.calls[0], points([
+            entry('l3', {kind: 'redemption_refund', delta: 50, actor_id: 'hr', recognition_id: null, permalink: null, reward_name: '커피 쿠폰'}),
+            entry('l2', {kind: 'redemption', delta: -50, actor_id: 'me', recognition_id: null, permalink: null, reward_name: '커피 쿠폰'}),
+            entry('l1'),
+        ]));
+
+        const rows = Array.from(ui.container.querySelectorAll('.PointsTab__entry'));
+        expect(rows.map((r) => r.textContent)).toEqual([
+            '교환 환불: 커피 쿠폰12월 16일+50P',
+            '리워드 교환: 커피 쿠폰12월 16일−50P',
+            '민지님의 칭찬12월 16일+10P',
+        ]);
+        expect(rows[0].tagName).toBe('DIV');
+        expect(rows[1].tagName).toBe('DIV');
+        expect(loadNames).toHaveBeenCalledWith(['minji']);
+        ui.unmount();
+    });
+
     test('an entry from another year shows its year', async () => {
         const now = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 5, 3, 0));
         const client = fakeClient();

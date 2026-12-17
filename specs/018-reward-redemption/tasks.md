@@ -88,7 +88,7 @@ description: "018 리워드 교환 실행 태스크"
 - [X] T018 [US1] `GET /points/me`를 넓힌다(`server/points_api.go`). `redeemable`, `pending_recent`, `open_redemptions`(꺼진 팀에서도), 교환·환불 줄의 `reward_name`(research R12). 테스트를 먼저 쓴다.
 - [X] T019 [P] [US1] 웹앱 클라이언트와 타입을 더한다(`webapp/src/client/api.ts`, `webapp/src/types/recognition.ts`, `webapp/src/types/general.ts`). `Redemption`, 신청·내 신청 읽기, `MyPoints` 확장, `PanelTab` `'rewards'`. 테스트를 먼저 쓴다.
 - [X] T020 [US1] 패널 "리워드" 탭과 확인 창을 만든다(`webapp/src/components/recognition_panel/panel_tabs.tsx`, `panel.tsx`, `rewards_tab.tsx`, `redeem_dialog.tsx`, `recognition_panel.scss`). 노출 조건, 요약과 15분 안내, 카탈로그 줄 상태(가능·부족·품절·한도)와 원화 보조 문구(FR-008, 팀에 원화 가치가 있을 때), 확인 창(창마다 요청 키, 요청 중 비활성, `price_changed` 다시 그리기, 포커스 복귀), 내 신청 목록([contracts/ui.md](contracts/ui.md) 1절). jest를 먼저 쓴다.
-- [ ] T021 [P] [US1] 포인트 탭 내역에 교환·환불 줄을 더한다(`webapp/src/components/recognition_panel/points_tab.tsx`, [contracts/ui.md](contracts/ui.md) 2절). jest를 먼저 쓴다.
+- [X] T021 [P] [US1] 포인트 탭 내역에 교환·환불 줄을 더한다(`webapp/src/components/recognition_panel/points_tab.tsx`, [contracts/ui.md](contracts/ui.md) 2절). jest를 먼저 쓴다.
 
 **Checkpoint**: 신청이 끝까지 된다.
 
