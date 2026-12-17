@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -314,4 +315,42 @@ func TestRewardImages(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, got.ImageUpdatedAt)
 	require.NoError(t, s.DeleteRewardImage("t1", r.ID), "deleting no image is fine")
+}
+
+// US5: reward managers are saved with the settings, replaced as a whole; nil keeps them.
+func TestRewardManagersAreSavedWithTheSettings(t *testing.T) {
+	s := newTestStore(t)
+	settings := &TeamRecognitionSettings{TeamID: "t1", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: 5,
+		RewardManagerIDs: &[]string{"u2", "u1", "u2"}}
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, nil))
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(
+		&TeamRecognitionSettings{TeamID: "t2", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: 5, RewardManagerIDs: &[]string{"u9"}}, nil))
+
+	ids, err := s.RewardManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u2"}, ids, "each once, sorted")
+
+	settings.RewardManagerIDs = nil
+	settings.CelebrationManagerIDs = &[]string{"h1"}
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, nil))
+	ids, err = s.RewardManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u2"}, ids, "nil keeps them")
+
+	settings.RewardManagerIDs = &[]string{}
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(settings, nil))
+	ids, err = s.RewardManagerIDs("t1")
+	require.NoError(t, err)
+	require.Empty(t, ids, "an empty list clears them")
+
+	other, err := s.RewardManagerIDs("t2")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u9"}, other, "another team keeps its own")
+
+	// A failed save rolls the whole settings change back.
+	require.Error(t, s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{TeamID: "t2", Timezone: "Asia/Seoul",
+		UpdatedBy: "admin", UpdatedAt: 6, RewardManagerIDs: &[]string{strings.Repeat("x", 27)}}, nil))
+	other, err = s.RewardManagerIDs("t2")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u9"}, other)
 }

@@ -148,6 +148,11 @@ func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognit
 			return err
 		}
 	}
+	if settings.RewardManagerIDs != nil {
+		if err := replaceRewardManagers(tx, settings.TeamID, *settings.RewardManagerIDs); err != nil {
+			return err
+		}
+	}
 	return errors.Wrap(tx.Commit(), "failed to commit transaction")
 }
 

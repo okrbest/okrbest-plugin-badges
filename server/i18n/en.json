@@ -1226,5 +1226,9 @@
     {
         "id": "badges.server.rr.reward.dm.cancelled",
         "translation": "You canceled your request for **%[1]s**. %[2]dP was returned."
+    },
+    {
+        "id": "badges.server.rr.settings_reward_managers_invalid",
+        "translation": "Reward managers must be active members of this team, up to 20."
     }
 ]

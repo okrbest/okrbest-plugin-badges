@@ -254,3 +254,17 @@ func (s *SQLStore) RewardManagerIDs(teamID string) ([]string, error) {
 	}
 	return ids, nil
 }
+
+// replaceRewardManagers sets the team's reward managers to ids, each once.
+func replaceRewardManagers(tx sqlx.Execer, teamID string, ids []string) error {
+	if _, err := tx.Exec(`DELETE FROM rr_reward_managers WHERE team_id = $1`, teamID); err != nil {
+		return errors.Wrap(err, "failed to clear reward managers")
+	}
+	if _, err := tx.Exec(
+		`INSERT INTO rr_reward_managers (team_id, user_id)
+		 SELECT DISTINCT $1, user_id FROM unnest($2::varchar[]) AS user_id`,
+		teamID, pq.Array(ids)); err != nil {
+		return errors.Wrap(err, "failed to save reward managers")
+	}
+	return nil
+}

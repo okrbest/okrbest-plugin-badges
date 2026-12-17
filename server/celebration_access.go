@@ -59,6 +59,12 @@ func (p *Plugin) validCelebrationManagers(teamID string, ids []string) (bool, er
 	if err != nil {
 		return false, err
 	}
+	return p.validNamedPeople(teamID, ids, saved), nil
+}
+
+// validNamedPeople reports whether ids names no one twice and each person is already in saved
+// or an active member who may be named. Callers check the count.
+func (p *Plugin) validNamedPeople(teamID string, ids, saved []string) bool {
 	named := make(map[string]bool, len(saved))
 	for _, id := range saved {
 		named[id] = true
@@ -66,11 +72,11 @@ func (p *Plugin) validCelebrationManagers(teamID string, ids []string) (bool, er
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		if seen[id] || (!named[id] && !p.activeCelebrationMember(teamID, id)) {
-			return false, nil
+			return false
 		}
 		seen[id] = true
 	}
-	return true, nil
+	return true
 }
 
 type celebrationManagerBody struct {

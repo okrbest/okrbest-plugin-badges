@@ -27,6 +27,9 @@ type TeamRecognitionSettings struct {
 	// SaveTeamRecognitionSettingsWithLeaders; nil keeps them. Reads leave it nil
 	// (specs/016-celebrations/data-model.md CelebrationManager).
 	CelebrationManagerIDs *[]string `db:"-"`
+	// RewardManagerIDs replaces the team's reward managers in the same way; nil keeps them
+	// (specs/018-reward-redemption/data-model.md RewardManager).
+	RewardManagerIDs *[]string `db:"-"`
 	// Points holds the team's point settings (specs/017-points-foundation/data-model.md
 	// PointSettings). Reads always fill it. A save with nil leaves the saved values alone.
 	Points *PointSettings `db:"-"`

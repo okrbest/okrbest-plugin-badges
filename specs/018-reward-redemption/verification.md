@@ -247,3 +247,14 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 패널: 대기 신청 줄에만 [취소](`aria-label` "커피 쿠폰 신청 취소"). 누르면 "신청을 취소할까요? 50P를 돌려받아요."에 포커스, [그대로 두기]는 원래 단추로 포커스를 돌린다. [신청 취소]는 보내는 동안 비활성이라 한 번만 간다. 성공하면 다시 읽고 `aria-live`로 "커피 쿠폰 신청을 취소했어요. 50P를 돌려받았어요."를 알리며 포커스를 "내 신청" 제목으로 옮긴다.
   - 담당자가 먼저 처리했으면(`already_decided`) "이미 처리된 신청이에요"를 `role=alert`로 보이고 다시 읽는다(US3 AC4). 동시성 자체는 T027에서 실제 DB로 확인했다.
 - 판정: 확인은 모달이 아니라 줄 안에서 묻는다. 패널 폭이 좁고, 단추 두 개와 한 문장이면 충분하다. 계약은 "확인" 문구만 정했다.
+
+## T029 설정 API의 리워드 담당자
+
+- RED: 저장소 `TestRewardManagersAreSavedWithTheSettings`(필드 없음으로 컴파일 실패), API `TestSettingsRewardManagers`(`can_manage_rewards` 없음)와 `TestPutSettingsRejectsUnusableRewardManagers`(400 대신 200)를 먼저 썼다.
+- GREEN: `go test -race ./server/...`(DB 필수) ok, golangci 0 issues. 오류 키 개수 시험 49 → 50.
+- 확인한 동작
+  - GET: 구성원은 `can_manage_rewards: false`이고 `reward_managers` 키가 없다. 팀 관리자는 `true`와 `[]`(US5 AC1). 담당자로 지정된 사람은 `can_manage_rewards: true`, `can_manage: false`, 목록 키 없음(US5 AC2).
+  - PUT `reward_managers: [HR2, HR1]` → 정렬된 `{id, username, display_name, active}` 목록. 필드를 빼거나 `null`이면 유지, `[]`면 비우고 그 사람은 바로 권한을 잃는다(US5 AC4·AC5). 담당자의 PUT은 403.
+  - 21명, 중복, 게스트, 봇, 팀 밖, 탈퇴한 새 사람, 빈 ID → 400 `rr.settings.reward_managers_invalid`, field `reward_managers`, 목록 그대로(US5 AC3). 이미 지정된 사람이 탈퇴했으면 남겨 둘 수 있고 `active: false`로 보인다.
+  - 저장소: 목록 통째 교체, 중복 제거·정렬, nil이면 유지, 다른 팀은 그대로, 잘못된 ID면 설정까지 롤백한다.
+- 판정: 새 사람 검증은 016 인사 담당자 규칙과 같아 `validNamedPeople`로 함께 쓴다.

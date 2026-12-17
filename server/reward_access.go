@@ -72,3 +72,52 @@ func (p *Plugin) activeUser(userID string) bool {
 	u, appErr := p.API.GetUser(userID)
 	return appErr == nil && u != nil && u.DeleteAt == 0 && !u.IsBot && !u.IsGuest()
 }
+
+// maxRewardManagers is the most reward managers a team may name (data-model.md RewardManager).
+const maxRewardManagers = 20
+
+// validRewardManagers checks the ids a settings request names, by the same rule as HR managers:
+// none twice, at most maxRewardManagers, and each an allowed member or already named (research R8).
+func (p *Plugin) validRewardManagers(teamID string, ids []string) (bool, error) {
+	if len(ids) > maxRewardManagers {
+		return false, nil
+	}
+	saved, err := p.store.RewardManagerIDs(teamID)
+	if err != nil {
+		return false, err
+	}
+	return p.validNamedPeople(teamID, ids, saved), nil
+}
+
+// rewardManagerBody is a named reward manager as a team admin sees them.
+type rewardManagerBody struct {
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+	Active      bool   `json:"active"`
+}
+
+// withRewardManagers adds whether userID handles rewards and, for a team admin, who the named
+// reward managers are.
+func (p *Plugin) withRewardManagers(body recognitionSettingsResponse, userID string, admin bool) (recognitionSettingsResponse, error) {
+	if !admin {
+		access, err := p.rewardAccessFor(userID, body.TeamID)
+		body.CanManageRewards = access.manage
+		return body, err
+	}
+	ids, err := p.store.RewardManagerIDs(body.TeamID)
+	if err != nil {
+		return body, err
+	}
+	managers := make([]rewardManagerBody, 0, len(ids))
+	for _, id := range ids {
+		m := rewardManagerBody{ID: id, Active: p.activeCelebrationMember(body.TeamID, id)}
+		if u, appErr := p.API.GetUser(id); appErr == nil && u != nil {
+			m.Username, m.DisplayName = u.Username, p.displayName(u)
+		}
+		managers = append(managers, m)
+	}
+	body.CanManageRewards = true
+	body.RewardManagers = &managers
+	return body, nil
+}
