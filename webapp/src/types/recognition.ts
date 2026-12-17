@@ -40,6 +40,19 @@ export type TeamRecognitionSettings = {
     // neither (specs/016-celebrations/contracts/api.md §1).
     celebration_managers?: CelebrationManager[];
     can_manage_celebrations?: boolean;
+
+    // points is the team's point setting (specs/017-points-foundation/contracts/api.md §1). An
+    // older server leaves it out.
+    points?: PointSettings;
+};
+
+// PointSettings is a team's point setting: krw_value is null when the team set no won value.
+export type PointSettings = {
+    enabled: boolean;
+    monthly_allowance: number;
+    per_recipient_max: number;
+    krw_value: number | null;
+    show_on_card: boolean;
 };
 
 // ThanksTimeSetting is the weekly thanks time: weekday 0 (Sunday) to 6, minutes of the day 0-1439.
@@ -98,6 +111,9 @@ export type SaveTeamRecognitionSettings = {
 
     // celebration_manager_ids replaces the HR managers; left out, the saved ones stay.
     celebration_manager_ids?: string[];
+
+    // points replaces the point setting; left out, the saved one stays.
+    points?: PointSettings;
 };
 
 export type CompanyValue = {

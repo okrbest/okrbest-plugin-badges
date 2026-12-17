@@ -5,13 +5,15 @@ import {FormattedDate, FormattedMessage, FormattedTime, useIntl} from 'react-int
 
 import {Client4} from 'mattermost-redux/client';
 
-import type {CelebrationsSetting, OrgDuty, RecognitionChannel, TeamRecognitionSettings, WeeklySettings} from 'types/recognition';
+import type {CelebrationsSetting, OrgDuty, PointSettings, RecognitionChannel, TeamRecognitionSettings, WeeklySettings} from 'types/recognition';
 
 import {CelebrationsFields, CelebrationsValue, ManagersFields, ManagersValue, managerIds} from './celebration_fields';
 import type {CelebrationsField, ManagerChoice, ManagersField} from './celebration_fields';
 import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
+import type {PointsDraft, PointsErrors, PointsField} from './points_fields';
+import {PointsFields, PointsValue, pointsDraft, pointsIds, readPoints, samePoints} from './points_fields';
 import {NudgeFields, NudgeValue, WeeklyFields, WeeklyValues, weeklyIds} from './weekly_fields';
 import type {NudgeField, WeeklyField} from './weekly_fields';
 
@@ -144,6 +146,12 @@ type FormProps = {
 
     // managers are the HR managers; without them, as with an older server, they are not shown.
     managers?: ManagersField;
+
+    // points is the point setting; without it, as with an older server, it is not shown.
+    points?: PointsField;
+
+    // savedPoints is the saved point setting a member reads.
+    savedPoints?: PointSettings;
 };
 
 const ids = {
@@ -250,6 +258,7 @@ export const SettingsForm = (props: FormProps) => {
                 {props.nudge && <NudgeValue enabled={props.nudge.enabled}/>}
                 {props.celebrations && <CelebrationsValue value={props.celebrations.value}/>}
                 {props.managers && <ManagersValue chosen={props.managers.chosen}/>}
+                {props.savedPoints && <PointsValue value={props.savedPoints}/>}
             </>
         );
     }
@@ -438,6 +447,7 @@ export const SettingsForm = (props: FormProps) => {
                     error={props.fieldErrors.managers}
                 />
             )}
+            {props.points && <PointsFields points={props.points}/>}
 
             {props.lastChanged && (
                 <p className='RecognitionAdmin__caption'>
@@ -549,6 +559,10 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const [nudge, setNudge] = useState<boolean | null>(() => settings.leader_nudge?.enabled ?? null);
     const [celebrations, setCelebrations] = useState<CelebrationsSetting | null>(() => settings.celebrations ?? null);
     const [timezone, setTimezone] = useState(settings.timezone);
+
+    // points is null when the server does not know points (an older server).
+    const [points, setPoints] = useState<PointsDraft | null>(() => (settings.points ? pointsDraft(settings.points) : null));
+    const [pointsErrors, setPointsErrors] = useState<PointsErrors>({});
     const [leaders, setLeaders] = useState<string[]>(() => settings.leader_duty_ids ?? []);
 
     // managers is null when the server does not know HR managers (an older server).
@@ -609,13 +623,16 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     // managersChanged leaves an unchanged list out of the save, so a named manager who left
     // stays shown until an admin takes them off (research R6).
     const managersChanged = managers !== null && !sameSet(managers.map((m) => m.id), savedManagers?.map((m) => m.user_id) ?? []);
+
+    // pointsChanged leaves an unchanged setting out of the save (contracts/ui.md §5).
+    const pointsChanged = points !== null && settings.points !== undefined && !samePoints(points, pointsDraft(settings.points));
     const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
         (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
         (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!)) ||
         (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled) ||
         (celebrations !== null && settings.celebrations !== undefined &&
             (celebrations.enabled !== settings.celebrations.enabled || celebrations.anniversary_years !== settings.celebrations.anniversary_years)) ||
-        managersChanged;
+        managersChanged || pointsChanged;
 
     const edited = () => {
         setSaveState('idle');
@@ -656,6 +673,19 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
             focusLater(weeklyIds.end);
             return;
         }
+        const message = (id: string, defaultMessage: string) => intl.formatMessage({id, defaultMessage});
+        const read: {points?: PointSettings; errors: PointsErrors} = points !== null && pointsChanged ? readPoints(points, message) : {errors: {}};
+        if (points !== null && pointsChanged && !read.points) {
+            setPointsErrors(read.errors);
+            const first = [
+                [read.errors.allowance, pointsIds.allowance],
+                [read.errors.perRecipient, pointsIds.perRecipient],
+                [read.errors.krw, pointsIds.krw],
+            ].find(([error]) => error);
+            focusLater(first?.[1] ?? pointsIds.allowance);
+            return;
+        }
+        setPointsErrors({});
         setSaveState('saving');
         setFieldErrors({});
         try {
@@ -667,6 +697,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 ...(nudge === null ? {} : {leader_nudge: {enabled: nudge}}),
                 ...(celebrations === null ? {} : {celebrations}),
                 ...(managers !== null && managersChanged ? {celebration_manager_ids: managers.map((m) => m.id)} : {}),
+                ...(read.points ? {points: read.points} : {}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
@@ -674,6 +705,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
             setWeekly(savedWeekly(next));
             setNudge(next.leader_nudge?.enabled ?? null);
             setCelebrations(next.celebrations ?? null);
+            setPoints(next.points ? pointsDraft(next.points) : null);
             if (managers && next.celebration_managers) {
                 const known = new Map(managers.map((m) => [m.id, m]));
                 setManagers(next.celebration_managers.map((m) => ({...(known.get(m.user_id) ?? {id: m.user_id, name: m.user_id, label: m.user_id}), active: m.active})));
@@ -697,6 +729,10 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 setFieldErrors({managers: err.body.message});
                 setSaveState('idle');
                 focusLater(managerIds.search);
+            } else if (err instanceof RecognitionApiError && err.body.field === 'points') {
+                setPointsErrors({allowance: err.body.message});
+                setSaveState('idle');
+                focusLater(pointsIds.allowance);
             } else if (err instanceof RecognitionApiError && err.body.field === 'thanks_time') {
                 setFieldErrors({thanks: err.body.message});
                 setSaveState('idle');
@@ -763,6 +799,16 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                     edited();
                 },
             }}
+            points={points === null ? undefined : {
+                value: points,
+                errors: pointsErrors,
+                onChange: (next) => {
+                    setPoints(next);
+                    setPointsErrors({});
+                    edited();
+                },
+            }}
+            savedPoints={settings.points}
             managers={managers === null ? undefined : {
                 chosen: managers,
                 options: managerOptions(managerSearch, managers.map((m) => m.id)),
