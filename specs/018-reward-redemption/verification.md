@@ -222,3 +222,17 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 삭제 훅은 같은 오류를 받으면 "15분 뒤 삭제" 처리(`MarkRecognitionPostMissing`, 포인트 그대로, 패널에 변경 알림)로 넘어간다.
   - 저장소에 넘기는 창은 `withinEditWindow`와 같은 `recognitionEditWindow`다.
 - 전송 실패 되돌리기(`undoRecognition`)는 이 오류를 받으면 기존처럼 오류 로그만 남긴다. 전송 직후라 실제로는 일어나지 않는다.
+
+## T027 동시 시험 (실제 DB)
+
+- `redemption_store_test.go`에 `TestRace*` 6건을 더했다. 017 `runTogether`(30초 안에 끝나지 않으면 실패 = 교착 감지), `requireLedgerMatchesBalances`, 저장소 `PointMismatches`를 쓴다.
+- 이미 구현한 동작의 검증 시험이라 처음부터 통과했다. 실제로 잡는지 보려고 변이 시험을 했다: `refundRecognitionPoints`의 15분 재판정을 끄자 경계 시험이 "the request and the refund cannot both happen"으로 실패했다. 원복 뒤 `git diff`로 변경 없음을 확인했다.
+- 결과: `go test -race -count=3 -run TestRace` 3회 모두 통과, 전체 `go test -race ./server/...`(DB 필수) ok, golangci 0 issues.
+- 확인한 동작
+  - 100P에서 40P 신청 3개 동시 → 2개 성공, 1개 포인트 부족, 잔액 20P(US6 AC1).
+  - 재고 1개에 5명 동시 → 1명 성공, 4명 품절, 재고 0(US6 AC2).
+  - 같은 신청을 두 담당자가 동시에 반려 → 성공 1, `ErrRedemptionDecided` 1, 환불 줄 1(US2 AC5).
+  - 취소와 승인 겹침(5회 반복) → 하나만 성공. 취소가 이기면 환불, 승인이 이기면 그대로(US6 AC5).
+  - 같은 사람·같은 항목의 신청과 반려 겹침(잠금 순서가 다름) → 둘 다 성공, 교착 없음.
+  - 15분 경계 ±120ms에서 새 포인트가 있어야 하는 60P 신청과 그 칭찬 취소 겹침(12회) → 둘이 함께 성공한 적 없음, 잔액 음수 0(US6 AC3·AC4, SC-001).
+  - 모든 사례 끝에 `PointMismatches` 빈 목록(SC-002).

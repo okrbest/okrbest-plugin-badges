@@ -591,3 +591,161 @@ func TestListRedemptions(t *testing.T) {
 	_, err = s.ListRedemptions("t1", "everything", nil, 20)
 	require.Error(t, err)
 }
+
+// Concurrency (US6 AC1~AC5, SC-001, SC-002). Each case runs its jobs at once against the real
+// database; runTogether fails the test on a stuck lock.
+
+// outcomes counts the jobs that succeeded and those refused with want.
+func outcomes(t *testing.T, errs []error, want error) (ok, refused int) {
+	t.Helper()
+	for _, e := range errs {
+		var notEnough *NotEnoughPointsError
+		switch {
+		case e == nil:
+			ok++
+		case errors.Is(e, want), errors.As(e, &notEnough) && want == nil:
+			refused++
+		default:
+			require.NoError(t, e)
+		}
+	}
+	return ok, refused
+}
+
+func requireNoMismatch(t *testing.T, s *SQLStore, teamID string) {
+	t.Helper()
+	off, err := s.PointMismatches(teamID)
+	require.NoError(t, err)
+	require.Empty(t, off)
+}
+
+func TestRaceThreeRequestsForMoreThanThePoints(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	tumbler := stockReward(t, s, "t1", "Tumbler", 40, nil)
+
+	jobs := []func() error{}
+	for i := 0; i < 3; i++ {
+		key := fmt.Sprintf("k%d", i)
+		jobs = append(jobs, func() error { _, _, e := ask(s, "t1", "u1", tumbler, key); return e })
+	}
+	ok, short := outcomes(t, runTogether(t, jobs), nil)
+	require.Equal(t, 2, ok)
+	require.Equal(t, 1, short)
+	require.Equal(t, 20, balanceOf(t, s, "t1", "u1"))
+	requireNoMismatch(t, s, "t1")
+}
+
+func TestRaceFivePeopleForTheLastOne(t *testing.T) {
+	s := newTestStore(t)
+	one := 1
+	last := stockReward(t, s, "t1", "Last one", 10, &one)
+	jobs := []func() error{}
+	for i := 0; i < 5; i++ {
+		user := fmt.Sprintf("u%d", i)
+		givePoints(t, s, "t1", user, 30, minutesAgo(60))
+		jobs = append(jobs, func() error { _, _, e := ask(s, "t1", user, last, "k"); return e })
+	}
+	ok, soldOut := outcomes(t, runTogether(t, jobs), ErrRewardSoldOut)
+	require.Equal(t, 1, ok)
+	require.Equal(t, 4, soldOut)
+	require.Equal(t, 0, *stockOf(t, s, "t1", last.ID))
+	requireNoMismatch(t, s, "t1")
+}
+
+func TestRaceTwoHandlersRejectTogether(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	three := 3
+	coffee := stockReward(t, s, "t1", "Coffee", 50, &three)
+	d := requested(t, s, coffee, "k1")
+
+	ok, decided := outcomes(t, runTogether(t, []func() error{
+		func() error { _, e := change(s, d, "m1", RedemptionRejected, strPtr("no")); return e },
+		func() error { _, e := change(s, d, "m2", RedemptionRejected, strPtr("no")); return e },
+	}), ErrRedemptionDecided)
+	require.Equal(t, 1, ok)
+	require.Equal(t, 1, decided)
+	require.Len(t, pointLines(t, s, PointKindRedemptionRefund), 1, "one refund")
+	require.Equal(t, 100, balanceOf(t, s, "t1", "u1"))
+	require.Equal(t, 3, *stockOf(t, s, "t1", coffee.ID))
+	requireNoMismatch(t, s, "t1")
+}
+
+func TestRaceCancelAndApprove(t *testing.T) {
+	for i := 0; i < 5; i++ {
+		s := newTestStore(t)
+		givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+		coffee := stockReward(t, s, "t1", "Coffee", 50, nil)
+		d := requested(t, s, coffee, "k1")
+
+		ok, decided := outcomes(t, runTogether(t, []func() error{
+			func() error { _, e := change(s, d, "u1", RedemptionCancelled, nil); return e },
+			func() error { _, e := change(s, d, "m1", RedemptionApproved, nil); return e },
+		}), ErrRedemptionDecided)
+		require.Equal(t, 1, ok, "only one of them")
+		require.Equal(t, 1, decided)
+		got, err := s.GetRedemption("t1", d.ID)
+		require.NoError(t, err)
+		if got.Status == RedemptionCancelled {
+			require.Equal(t, 100, balanceOf(t, s, "t1", "u1"))
+		} else {
+			require.Equal(t, RedemptionApproved, got.Status)
+			require.Equal(t, 50, balanceOf(t, s, "t1", "u1"))
+		}
+		requireNoMismatch(t, s, "t1")
+	}
+}
+
+// A request and a refund of the same person and item cross their locks: the request takes the
+// item then the balance, the rejection the request, the item, then the balance.
+func TestRaceRequestWhileRejecting(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	five := 5
+	coffee := stockReward(t, s, "t1", "Coffee", 50, &five)
+	first := requested(t, s, coffee, "k1")
+
+	errs := runTogether(t, []func() error{
+		func() error { _, _, e := ask(s, "t1", "u1", coffee, "k2"); return e },
+		func() error { _, e := change(s, first, "m1", RedemptionRejected, strPtr("no")); return e },
+	})
+	for _, e := range errs {
+		require.NoError(t, e)
+	}
+	require.Equal(t, 50, balanceOf(t, s, "t1", "u1"))
+	require.Equal(t, 4, *stockOf(t, s, "t1", coffee.ID))
+	requireNoMismatch(t, s, "t1")
+}
+
+// US6 AC3, AC4, SC-001: around the 15-minute edge a request that needs the new points and the
+// cancel of the recognition that gave them never both succeed, so no balance goes below 0.
+func TestRaceAtTheFifteenMinuteEdge(t *testing.T) {
+	s := newTestStore(t)
+	for i := 0; i < 12; i++ {
+		team := fmt.Sprintf("edge%d", i)
+		givePoints(t, s, team, "u1", 30, minutesAgo(60))
+		// 30P received just around 15 minutes ago, give or take a little.
+		at := time.Now().UnixMilli() - recentWindow + int64((i%6)-3)*40
+		fresh := pointedRecognition(team, "sender-fresh", 30, at)
+		fresh.PointsLimit.MonthStart = 0
+		require.NoError(t, s.CreateRecognition(fresh, []string{"u1"}, nil))
+		// Costs all 60P: only possible once the fresh points count.
+		all := stockReward(t, s, team, "All of it", 60, nil)
+
+		errs := runTogether(t, []func() error{
+			func() error { _, _, e := ask(s, team, "u1", all, "k"); return e },
+			func() error { return s.CancelRecognition(fresh.ID, recentWindow) },
+		})
+		for _, e := range errs {
+			var notEnough *NotEnoughPointsError
+			if e != nil && !errors.As(e, &notEnough) && !errors.Is(e, ErrEditWindowClosed) {
+				require.NoError(t, e)
+			}
+		}
+		require.False(t, errs[0] == nil && errs[1] == nil, "the request and the refund cannot both happen")
+		require.GreaterOrEqual(t, balanceOf(t, s, team, "u1"), 0)
+		requireNoMismatch(t, s, team)
+	}
+	requireLedgerMatchesBalances(t, s)
+}

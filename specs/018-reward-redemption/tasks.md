@@ -116,7 +116,7 @@ description: "018 리워드 교환 실행 태스크"
 
 - [X] T025 [US6] 017 환불 경로를 고친다(`server/sqlstore/points_store.go`, `server/sqlstore/recognition_card_store.go`, `server/sqlstore/recognition_store.go`). `refundRecognitionPoints`가 15분 창을 받아 잔액 행 잠금 뒤 `dbNowMillis`로 다시 판정하고, 지났으면 `ErrEditWindowClosed`(아무것도 바꾸지 않음). 포인트 없는 칭찬은 지금 동작 그대로. `CancelRecognition`·`DeleteRecognition`이 창을 넘긴다(research R2, FR-025). 실제 DB 테스트를 먼저 쓴다(US6 AC3·AC4).
 - [X] T026 [US6] 호출부를 맞춘다. 카드 API 취소가 `ErrEditWindowClosed`를 기존 409 `rr.recognitions.edit_window_closed`로 답하고(`server/recognition_card_api.go`), 삭제 훅이 이 오류를 받으면 15분 뒤 삭제 처리(`MarkRecognitionPostMissing`, 포인트 그대로)로 넘어간다(`server/recognition_card_hooks.go`). 15분 창 상수는 `withinEditWindow`와 같은 값을 쓴다. plugintest 테스트를 먼저 쓴다.
-- [ ] T027 [US6] 동시 시험을 실제 DB로 쓴다(`server/sqlstore/redemption_store_test.go`, 017 `runTogether`·`requireLedgerMatchesBalances` 재사용). 교환할 수 있는 포인트 100P에서 40P 신청 3개 동시 → 2개, 재고 1개에 5명 → 1명, 같은 신청 동시 반려 → 성공 1·환불 1줄, 취소와 승인 겹침 → 하나만, 15분 경계에서 신청과 칭찬 취소 반복 겹침 → 음수 0, 끝난 뒤 `PointMismatches` 빈 목록, 교착 없음(US6 AC1~AC5, SC-001·SC-002). 실패하면 T014·T022·T025를 고친다.
+- [X] T027 [US6] 동시 시험을 실제 DB로 쓴다(`server/sqlstore/redemption_store_test.go`, 017 `runTogether`·`requireLedgerMatchesBalances` 재사용). 교환할 수 있는 포인트 100P에서 40P 신청 3개 동시 → 2개, 재고 1개에 5명 → 1명, 같은 신청 동시 반려 → 성공 1·환불 1줄, 취소와 승인 겹침 → 하나만, 15분 경계에서 신청과 칭찬 취소 반복 겹침 → 음수 0, 끝난 뒤 `PointMismatches` 빈 목록, 교착 없음(US6 AC1~AC5, SC-001·SC-002). 실패하면 T014·T022·T025를 고친다.
 
 **Checkpoint**: 장부가 믿을 만하다.
 
