@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -192,4 +193,69 @@ func TestRecognitionDialogSubmitZeroPointsWhenTurnedOff(t *testing.T) {
 
 	require.Empty(t, resp.Errors, "a dialog opened before points were turned off can still send nothing")
 	require.Equal(t, 0, f.store.only(t).Points)
+}
+
+func TestPointsInPostAndMessages(t *testing.T) {
+	cases := map[string]struct {
+		on, showOnCard bool
+		wantPost       bool
+		wantDM         bool
+	}{
+		"points and card display on": {true, true, true, true},
+		"card display off":           {true, false, false, true},
+		"points off":                 {false, true, false, false},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			env, f, req := publicSendEnv(t)
+			req.points = 10
+			if c.on {
+				points := turnPointsOn(t, env)
+				points.ShowOnCard = c.showOnCard
+				settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+				require.NoError(t, err)
+				settings.Points = &points
+				require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+				req.pointsLimit = &sqlstore.PointsLimit{Allowance: 100, PerRecipientMax: 30}
+			} else {
+				req.points = 0 // checkPoints gives no points when they are off
+			}
+			ko := env.p.i18n.For("ko")
+			en := env.p.i18n.For("en")
+
+			require.Nil(t, env.p.sendRecognition(req))
+
+			post := f.postsIn(chPublic)[0]
+			require.Equal(t, c.wantPost, strings.Contains(post.Message, ko("badges.server.rr.post.points", 10)), post.Message)
+			dms := f.postsIn("dm-" + sdSora)
+			require.Len(t, dms, 1)
+			require.Equal(t, c.wantDM, strings.Contains(dms[0].Message, en("badges.server.rr.dm.points", 10)), dms[0].Message)
+		})
+	}
+}
+
+func TestPointsInThankYouCards(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	points := turnPointsOn(t, env)
+	points.ShowOnCard = false
+	settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+	require.NoError(t, err)
+	settings.Points = &points
+	require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+	req.private = true
+	req.points = 10
+	req.pointsLimit = &sqlstore.PointsLimit{Allowance: 100, PerRecipientMax: 30}
+	ko := env.p.i18n.For("ko")
+
+	require.Nil(t, env.p.sendRecognition(req))
+
+	for _, id := range []string{sdJunho, sdSora} {
+		dms := f.postsIn("dm-" + id)
+		require.Len(t, dms, 1)
+		require.NotContains(t, dms[0].Message, "@", "no mentions")
+		require.Contains(t, dms[0].Message, "10P", "each recipient's card shows the points")
+	}
+	copies := f.postsIn("dm-" + rrMember)
+	require.Len(t, copies, 1)
+	require.Contains(t, copies[0].Message, ko("badges.server.rr.post.points", 10), "the sender's copy shows points with card display off")
 }

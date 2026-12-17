@@ -44,10 +44,14 @@ func mentions(usernames []string) string {
 
 // publicPostMessage is the text of a public recognition post, in the server language. It
 // mentions the recipients, which notifies those who are members of the channel.
-func publicPostMessage(tr i18n.Func, usernames []string, message string, values []*sqlstore.CompanyValue, sourceLink string) string {
+// points adds the points each recipient got, when above 0 (specs/017-points-foundation FR-018).
+func publicPostMessage(tr i18n.Func, usernames []string, message string, values []*sqlstore.CompanyValue, sourceLink string, points int) string {
 	lines := []string{tr("badges.server.rr.post.headline", mentions(usernames)), quote(message)}
 	if len(values) > 0 {
 		lines = append(lines, valuesLine(values))
+	}
+	if points > 0 {
+		lines = append(lines, tr("badges.server.rr.post.points", points))
 	}
 	if sourceLink != "" {
 		lines = append(lines, tr("badges.server.rr.post.source", sourceLink))
@@ -57,8 +61,11 @@ func publicPostMessage(tr i18n.Func, usernames []string, message string, values 
 
 // publicRecipientDM tells a recipient outside the posting channel about a public recognition,
 // in the recipient's language. restricted adds that the channel must be joined to see the post.
-func publicRecipientDM(tr i18n.Func, senderName, postLink, message string, restricted bool) string {
+func publicRecipientDM(tr i18n.Func, senderName, postLink, message string, restricted bool, points int) string {
 	lines := []string{tr("badges.server.rr.dm.public", senderName, postLink), quote(message)}
+	if points > 0 {
+		lines = append(lines, tr("badges.server.rr.dm.points", points))
+	}
 	if restricted {
 		lines = append(lines, tr("badges.server.rr.dm.public_restricted"))
 	}
@@ -85,8 +92,11 @@ func publicConfirmation(tr i18n.Func, postLink string, partialNotify bool) strin
 
 // privateRecipientDM carries a thank-you message to one recipient, in the recipient's language.
 // It does not name the other recipients (contracts/messages.md).
-func privateRecipientDM(tr i18n.Func, senderName, message string, values []*sqlstore.CompanyValue, sourceLink string) string {
+func privateRecipientDM(tr i18n.Func, senderName, message string, values []*sqlstore.CompanyValue, sourceLink string, points int) string {
 	lines := []string{tr("badges.server.rr.dm.private", senderName), quote(message)}
+	if points > 0 {
+		lines = append(lines, tr("badges.server.rr.dm.points", points))
+	}
 	if len(values) > 0 {
 		lines = append(lines, valuesLine(values))
 	}
@@ -98,7 +108,7 @@ func privateRecipientDM(tr i18n.Func, senderName, message string, values []*sqls
 
 // privateSenderCopy is the sender's copy of a thank-you message, in the sender's language. It
 // names the recipients by display name without @, so it notifies no one (contracts/messages.md).
-func privateSenderCopy(tr i18n.Func, recipientNames []string, message string, values []*sqlstore.CompanyValue, sourceLink string) string {
+func privateSenderCopy(tr i18n.Func, recipientNames []string, message string, values []*sqlstore.CompanyValue, sourceLink string, points int) string {
 	named := make([]string, 0, len(recipientNames))
 	for _, name := range recipientNames {
 		named = append(named, tr("badges.server.rr.name", name))
@@ -106,6 +116,9 @@ func privateSenderCopy(tr i18n.Func, recipientNames []string, message string, va
 	lines := []string{tr("badges.server.rr.dm.private_copy", strings.Join(named, ", ")), quote(message)}
 	if len(values) > 0 {
 		lines = append(lines, valuesLine(values))
+	}
+	if points > 0 {
+		lines = append(lines, tr("badges.server.rr.post.points", points))
 	}
 	if sourceLink != "" {
 		lines = append(lines, tr("badges.server.rr.post.source", sourceLink))

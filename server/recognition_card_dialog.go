@@ -271,6 +271,8 @@ func (p *Plugin) refreshRecognitionPosts(r *sqlstore.Recognition) {
 		return
 	}
 	values, sourceLink := p.recognitionValues(r), p.sourceLink(r)
+	// An edit comes within the edit window, so the settings now stand in for those at sending.
+	_, inDM := p.pointsShown(r.TeamID, r.Points)
 	sender, err := p.mm.User.Get(r.SenderID)
 	if err != nil {
 		p.mm.Log.Error("Failed to get the sender of an edited recognition", "recognition_id", r.ID, "error", err.Error())
@@ -284,7 +286,7 @@ func (p *Plugin) refreshRecognitionPosts(r *sqlstore.Recognition) {
 		var text string
 		switch post.Kind {
 		case sqlstore.RecognitionPostPrivateCard:
-			text = privateRecipientDM(p.tForUser(reader), p.displayName(sender), r.Message, values, sourceLink)
+			text = privateRecipientDM(p.tForUser(reader), p.displayName(sender), r.Message, values, sourceLink, inDM)
 		case sqlstore.RecognitionPostSenderCopy:
 			names := []string{}
 			for _, id := range r.RecipientIDs {
@@ -292,7 +294,7 @@ func (p *Plugin) refreshRecognitionPosts(r *sqlstore.Recognition) {
 					names = append(names, p.displayName(u))
 				}
 			}
-			text = privateSenderCopy(p.tForUser(reader), names, r.Message, values, sourceLink)
+			text = privateSenderCopy(p.tForUser(reader), names, r.Message, values, sourceLink, inDM)
 		default:
 			continue
 		}
@@ -338,7 +340,8 @@ func (p *Plugin) cardPostMessage(r *sqlstore.Recognition) string {
 			usernames = append(usernames, u.Username)
 		}
 	}
-	text := publicPostMessage(p.serverT(), usernames, r.Message, p.recognitionValues(r), p.sourceLink(r))
+	onPost, _ := p.pointsShown(r.TeamID, r.Points)
+	text := publicPostMessage(p.serverT(), usernames, r.Message, p.recognitionValues(r), p.sourceLink(r), onPost)
 	if badge := p.stateBadge(r); badge != nil {
 		text += "\n" + p.serverT()("badges.server.rr.post.badge", badgeText(badge))
 	}

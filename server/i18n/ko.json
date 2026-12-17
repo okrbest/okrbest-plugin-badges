@@ -1088,11 +1088,19 @@
         "translation": "%s에게 감사 메시지를 보냈어요(받는 사람에게만 보여요)"
     },
     {
+        "id": "badges.server.rr.dm.points",
+        "translation": "포인트 %dP를 받았어요."
+    },
+    {
         "id": "badges.server.rr.name",
         "translation": "%s님"
     },
     {
         "id": "badges.server.rr.post.edit_refused",
         "translation": "칭찬 카드는 카드의 \"수정\"으로만 고칠 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.post.points",
+        "translation": "한 사람에게 %dP"
     }
 ]
