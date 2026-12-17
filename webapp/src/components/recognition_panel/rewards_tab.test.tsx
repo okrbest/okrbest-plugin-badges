@@ -188,6 +188,9 @@ describe('rewards tab', () => {
         expect(container.querySelector('.RewardsTab__summary')).toBeNull();
         expect(container.querySelector('.RewardsTab__items')).toBeNull();
         expect(container.querySelectorAll('.RewardsTab__request')).toHaveLength(1);
+
+        // US7 AC1: the open request can still be cancelled.
+        expect(container.querySelector('button[aria-label="커피 쿠폰 신청 취소"]')).not.toBeNull();
         unmount();
     });
 

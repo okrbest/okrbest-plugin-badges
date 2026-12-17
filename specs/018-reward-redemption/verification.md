@@ -216,7 +216,7 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 ## T026 호출부: 카드 취소 API와 삭제 훅
 
 - RED: `TestCancelRecognitionClosedAtTheStore`(API), `TestCardDeletionAndPoints`의 "closed at the store" 사례(훅)를 먼저 썼다. API는 500, 훅은 숨김 처리를 하지 않아 실패했다.
-- GREEN: `go test -race ./server/...`(DB 필수) ok, golangci 0 issues.
+- GREEN: `go test -race ./server/...`(DB 필수) ok, golangci 0 issues. 웹앱 jest 42 스위트 447/447, eslint 출력 없음.
 - 확인한 동작
   - 앱 시계로는 15분 안이지만 저장소가 `ErrEditWindowClosed`를 주면, 카드 취소 API는 기존 409 `rr.recognitions.edit_window_closed`로 답한다. 칭찬과 게시물은 그대로다.
   - 삭제 훅은 같은 오류를 받으면 "15분 뒤 삭제" 처리(`MarkRecognitionPostMissing`, 포인트 그대로, 패널에 변경 알림)로 넘어간다.
@@ -271,3 +271,18 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 구성원, 지정된 담당자, 이전 서버(필드 없음)에게는 칸이 보이지 않는다(contracts/ui.md 5절).
 - 판정: 016 `ManagersFields`를 ID·문구·최대 인원을 받는 `PeopleFields`로 일반화하고 두 칸이 감싼다. 검색 상태와 칸 연결은 `people_field.ts`로 옮겼다(설정 탭이 800줄을 넘어서). 016 시험 8건이 그대로 통과한다.
 - 브라우저 확인은 T036에서 한다.
+
+## T031 바뀐 상황에서도 끝까지 처리(US7)
+
+- 성격: 확인 태스크. 새로 쓴 시험이 모두 기존 코드로 통과해 고칠 곳은 없었다.
+- 새 시험
+  - `TestRedemptionsFinishAfterPointsOffHiddenItemAndInactiveRequester`(API, 메모리 저장소): 신청 3건 뒤 포인트를 끄고 항목을 숨긴다. 신청자 취소 200, 담당자 목록에 남은 1건, 신청자를 비활성화한 뒤 반려 200·지급 200, 새 신청은 409 `points_disabled`(US7 AC1·AC3·AC4, FR-020).
+  - `TestHiddenItemRequestsAreStillHandled`(실제 DB): 숨긴 항목의 취소·반려가 포인트와 재고를 돌려주고, 승인·지급도 된다. 장부와 잔액 일치. 변이 확인: 재고 복원 SQL에 `AND active`를 붙이면 "expected 4, actual 2"로 실패했고 원복했다.
+  - 패널 `with points off shows only the viewer's requests`에 [취소] 단추 확인을 더했다(US7 AC1).
+- 기존 시험으로 이미 덮인 것
+  - 포인트를 끄면 새 신청 409: `TestRequestRedemptionAPI`. 끈 뒤에도 내 신청 목록: `TestListMyRedemptionsAPI`.
+  - 패널 탭은 끝나지 않은 신청이 있을 때만 "리워드"(내 신청만): `connected_panel.test.tsx` "shows rewards alone with points off…"(US7 AC1·AC2, FR-029).
+  - 관리 화면: 탭은 `can_manage_rewards`만 보고 포인트 설정과 무관하다(`tabs.ts adminTabs`, `index.tsx`). 포인트를 끈 리워드 탭은 안내와 함께 편집 가능(`recognition_admin/rewards_tab.test.tsx`)(US7 AC3).
+- 코드로 확인한 것(FR-030): 다른 플러그인용 경로는 배지 ensure·grant·count 3개뿐이고 리워드를 다루지 않는다. 분석·통계 경로와 원격 측정 코드는 없다. 리워드 표를 읽는 곳은 리워드·교환 저장소와 본인 포인트 내역의 항목 이름(`points_store.go`)뿐이다.
+- US7 AC5(포인트를 켜지 않은 팀의 기존 동작)는 기존 서버·웹앱 전체 시험이 그대로 통과하는 것으로 확인했다. 브라우저 확인은 T036에서 한다.
+- GREEN: `go test -race ./server/...`(DB 필수) ok, golangci 0 issues. 웹앱 jest 42 스위트 447/447, eslint 출력 없음.
