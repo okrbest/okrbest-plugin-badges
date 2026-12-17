@@ -62,12 +62,27 @@ function useHeadline(state: RecognitionCardState, currentUserId: string): string
     return intl.formatMessage({id: 'rr.card.headline_private_received', defaultMessage: '{sender} sent you a thank-you message'}, {sender});
 }
 
+// PointsChip shows the points each recipient got, like the other chips and without an accent
+// color, so that the points do not take over the recognition (contracts/ui.md §3).
+function PointsChip({points, each}: {points: number; each: boolean}) {
+    const intl = useIntl();
+    const text = each ? intl.formatMessage({id: 'rr.card.points_each', defaultMessage: '+{points}P each'}, {points}) : intl.formatMessage({id: 'rr.card.points_one', defaultMessage: '+{points}P'}, {points});
+    const label = each ? intl.formatMessage({id: 'rr.card.points_each_label', defaultMessage: '{points} points each'}, {points}) : intl.formatMessage({id: 'rr.card.points_one_label', defaultMessage: '{points} points'}, {points});
+    return (
+        <li className='RecognitionCard__chip'>
+            <span aria-hidden='true'>{text}</span>
+            <span className='sr-only'>{label}</span>
+        </li>
+    );
+}
+
 // CardView draws a recognition. It holds no state; the container fetches and the footer
 // controls act.
 export function CardView({state, currentUserId, cosign, actions, below, onEdit, onCancel, variant = 'card', context}: Props) {
     const intl = useIntl();
     const headline = useHeadline(state, currentUserId);
-    const hasChips = state.values.length > 0 || state.badge !== null;
+    const points = state.recipients[0]?.points ?? null;
+    const hasChips = state.values.length > 0 || state.badge !== null || points !== null;
     const editable = useBefore(state.viewer.editable_until) && state.sender.id === currentUserId && Boolean(onEdit && onCancel);
     const [confirming, setConfirming] = useState(false);
     const cancelButton = useRef<HTMLButtonElement>(null);
@@ -133,6 +148,12 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
                             <span className='sr-only'>{intl.formatMessage({id: 'rr.card.badge_label', defaultMessage: 'Badge'})}</span>
                             {state.badge.name}
                         </li>
+                    )}
+                    {points !== null && (
+                        <PointsChip
+                            points={points}
+                            each={state.recipients.length > 1}
+                        />
                     )}
                 </ul>
             )}
