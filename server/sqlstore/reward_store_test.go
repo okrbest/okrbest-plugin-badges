@@ -133,3 +133,18 @@ func TestDBNowMillisMovesWithinATransaction(t *testing.T) {
 	require.InDelta(t, before, first, 5000, "the database clock is the wall clock")
 	require.Greater(t, second, first, "the clock is read now, not at the start of the transaction")
 }
+
+func TestRewardManagerIDs(t *testing.T) {
+	s := newTestStore(t)
+
+	ids, err := s.RewardManagerIDs("t1")
+	require.NoError(t, err)
+	require.NotNil(t, ids, "an empty list, not null")
+	require.Empty(t, ids)
+
+	_, err = s.db.Exec(`INSERT INTO rr_reward_managers (team_id, user_id) VALUES ('t1', 'u2'), ('t1', 'u1'), ('t2', 'u9')`)
+	require.NoError(t, err)
+	ids, err = s.RewardManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u2"}, ids, "sorted, this team only")
+}

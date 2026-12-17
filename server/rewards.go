@@ -111,7 +111,7 @@ func validRewardLimit(count *int, period *string) bool {
 	return ok
 }
 
-// validateRedemptionNote checks an approval note, fulfil memo or rejection reason. A reason is
+// validateRedemptionNote checks an approval note, fulfill memo or rejection reason. A reason is
 // required and must not be blank.
 func validateRedemptionNote(note string, required bool) *recognitionError {
 	if utf8.RuneCountInString(note) > maxRedemptionNoteLength {

@@ -34,3 +34,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `rewards_test.go`가 컴파일되지 않았다(`rewardInput`·`rewardPeriodStart`·`validateRedemptionNote` 없음).
 - GREEN: `go test ./server/` → ok. 분기 경계(3월 31일 23:59 → 1월 1일, 4월 1일 00:00 → 4월 1일), 4분기, 연, 팀 시간대 차이(서울 4월 1일 03:00 = UTC 3월 31일), 이름 공백 제거, 빈 이모지, 한도 짝·범위·기간, 가격·재고·설명·안내 길이, 반려 사유 필수·메모 500자를 표 테스트로 확인했다.
+
+## T004·T006 저장소 인터페이스와 리워드 권한
+
+- 판정: T004의 `RewardStore`는 빈 인터페이스로 먼저 두지 않고, 메서드를 구현하는 태스크에서 인터페이스·어댑터에 함께 더한다. 테스트용 메모리 저장소는 `Store`를 끼워 넣고 있어 인터페이스가 넓어져도 컴파일된다. 첫 메서드 `RewardManagerIDs`를 T006에서 더했다.
+- 판정: 담당자 저장(설정 PUT)은 T029 범위라서, T006 저장소 테스트는 담당자 행을 SQL로 직접 넣는다.
+- RED: `TestRewardManagerIDs`, `TestRewardAccess`가 컴파일되지 않았다(`RewardManagerIDs`·`rewardAccessFor` 없음).
+- GREEN: `go test ./server/` → ok, `go test -race ./server/sqlstore/ -run TestRewardManagerIDs`(DB 필수) → ok. 팀 관리자·시스템 관리자는 관리, 지정 담당자(활성)는 관리, 인사 담당자만인 사람·구성원은 관리 못 함, 게스트·떠난 사람·팀 밖 사람으로 지정된 경우는 관리 못 함을 확인했다.
+- `make check-style` → 0(golangci 0 issues). 처음 실행에서 주석의 `fulfil` 철자 1건을 고쳤다.
