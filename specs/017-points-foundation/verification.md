@@ -132,3 +132,8 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - frontend-design 판단: 새 시각 언어를 만들지 않고 기존 패널 토큰(여백 16·20px, 13px 글, 보조색 0.72, 구분선 0.12)을 그대로 쓴다. 강조는 잔액 숫자 하나(22px/28px, 700, `tabular-nums`)에만 둔다. 늘고 준 것은 부호(U+2212)와 문구로만 구분하고 색·진행 막대·장식은 넣지 않는다
 - Ruling: 이름 읽기에 `mattermost-redux/actions/users`를 쓰지 않음 — 이 모듈이 ESM 전용 의존성을 끌어와 jest가 패널 테스트를 읽지 못한다. 축하 카드와 같은 `Client4` 직접 호출로 바꿨다 — 틀렸을 때 비용: 읽은 사람이 호스트 저장소에 들어가지 않아 다른 화면과 공유되지 않음
 - 패널 i18n 계약 테스트(`recognition_admin/i18n.test.ts`)의 키 목록에 `rr.panel.tab_points`를 더했다
+
+### T020 설정 API의 `points`
+
+- RED: `recognition_api_test.go`의 `TestSettingsPointsDefaultAndSave`, `TestPutSettingsKeepsPointsWhenNotSent`, `TestPutSettingsRejectsBadPoints`(14개 중 필드 누락·범위 12개)가 실패. 타입이 틀린 2개와 구성원 403 테스트는 기존 요청 해석·권한 검사로 이미 통과(기존 동작을 지키는 테스트로 둔다)
+- GREEN: GET은 늘 `points`(저장 안 한 팀은 기본값). PUT은 빼거나 `null`이면 그대로 두고, 보내면 다섯 필드가 모두 있어야 한다. `krw_value`는 빠짐과 `null`을 가르려고 `optionalInt`로 읽는다. 범위·`per_recipient_max > monthly_allowance`는 400 `rr.request.invalid`(field `points`). `go test ./server/...`(DB) ok, golangci-lint 0 issues

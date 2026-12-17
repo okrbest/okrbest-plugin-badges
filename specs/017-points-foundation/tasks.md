@@ -108,7 +108,7 @@ description: "017 감사 포인트 기반 실행 태스크"
 
 **Independent Test**: 포인트를 켜고 한도 50P로 저장하면 다이얼로그 도움말과 패널 탭이 새 값을 따른다.
 
-- [ ] T020 [US4] 설정 GET·PUT에 `points`를 더한다(`server/recognition_api.go`). contracts/api.md §1: GET 기본값, PUT 빼면·`null`이면 유지, 필드 빠짐·범위(data-model.md 팀 포인트 설정 `points_monthly_allowance`·`points_per_recipient_max`·`points_krw_value`)·최대>한도 400, 구성원 403. 테스트 `server/recognition_api_test.go`를 먼저 쓴다(US4 AC1·AC2·AC5·AC6·AC7).
+- [X] T020 [US4] 설정 GET·PUT에 `points`를 더한다(`server/recognition_api.go`). contracts/api.md §1: GET 기본값, PUT 빼면·`null`이면 유지, 필드 빠짐·범위(data-model.md 팀 포인트 설정 `points_monthly_allowance`·`points_per_recipient_max`·`points_krw_value`)·최대>한도 400, 구성원 403. 테스트 `server/recognition_api_test.go`를 먼저 쓴다(US4 AC1·AC2·AC5·AC6·AC7).
 - [ ] T021 [US4] 웹앱 설정 탭에 "포인트" 묶음을 더한다(`webapp/src/components/recognition_admin/points_fields.tsx`, `settings_tab.tsx`, `webapp/src/client/api.ts`, `webapp/src/types/recognition.ts`, `webapp/i18n/{ko,en}.json` `rr.settings.points.*`). contracts/ui.md §5: 기본값, 숫자 칸 `inputmode`, 범위 오류와 `aria-invalid`, 바뀐 경우에만 `points` 전송, 구성원 읽기 전용 줄. jest를 먼저 쓴다(US4 AC1~AC5). 스타일 규칙 검사를 돌린다.
 
 **Checkpoint**: 팀 관리자가 포인트를 운영한다.
