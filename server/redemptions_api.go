@@ -5,7 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
+
+	"github.com/gorilla/mux"
 
 	"github.com/mattermost/mattermost/server/public/model"
 
@@ -144,17 +147,55 @@ func (p *Plugin) writeRedemptionStoreError(w http.ResponseWriter, userID string,
 	}
 }
 
+// redemptionUserBody is the requester as a handler sees them.
+type redemptionUserBody struct {
+	ID          string  `json:"id"`
+	Username    string  `json:"username"`
+	DisplayName string  `json:"display_name"`
+	OrgUnitName *string `json:"org_unit_name"`
+}
+
+// handlerRedemptionBody is a request as a handler sees it: who asked, and how often they got the
+// same item. Nothing about recognitions or balances (US2 AC7).
+type handlerRedemptionBody struct {
+	*redemptionBody
+	User           redemptionUserBody `json:"user"`
+	FulfilledCount int                `json:"fulfilled_count"`
+}
+
+type handlerRedemptionListBody struct {
+	Items      []*handlerRedemptionBody `json:"items"`
+	NextCursor string                   `json:"next_cursor"`
+}
+
+// listRedemptions lists the person's own requests (mine=1), or a view of the team's requests for
+// a handler (status=open|approved|closed).
 func (p *Plugin) listRedemptions(w http.ResponseWriter, r *http.Request, userID string) {
-	teamID, _, ok := p.rewardTeam(w, r, userID)
+	teamID, access, ok := p.rewardTeam(w, r, userID)
 	if !ok {
 		return
 	}
 	q := r.URL.Query()
 	cursor, err := decodeRecognitionCursor(q.Get("cursor"))
-	if err != nil || q.Get("mine") != "1" {
+	if err != nil {
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
 		return
 	}
+	switch view := q.Get("status"); {
+	case q.Get("mine") == "1":
+		p.listMyRedemptions(w, teamID, userID, cursor)
+	case view == sqlstore.RedemptionViewOpen || view == sqlstore.RedemptionViewApproved || view == sqlstore.RedemptionViewClosed:
+		if !access.manage {
+			p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+			return
+		}
+		p.listTeamRedemptions(w, teamID, userID, view, cursor)
+	default:
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+	}
+}
+
+func (p *Plugin) listMyRedemptions(w http.ResponseWriter, teamID, userID string, cursor *sqlstore.RecognitionCursor) {
 	// One more than a page tells whether another page follows.
 	items, err := p.store.ListMyRedemptions(teamID, userID, cursor, redemptionPageSize+1)
 	if err != nil {
@@ -171,4 +212,115 @@ func (p *Plugin) listRedemptions(w http.ResponseWriter, r *http.Request, userID 
 		body.Items = append(body.Items, newRedemptionBody(item, userID))
 	}
 	writeRecognitionJSON(w, http.StatusOK, body)
+}
+
+func (p *Plugin) listTeamRedemptions(w http.ResponseWriter, teamID, userID, view string, cursor *sqlstore.RecognitionCursor) {
+	items, err := p.store.ListRedemptions(teamID, view, cursor, redemptionPageSize+1)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	body := handlerRedemptionListBody{Items: []*handlerRedemptionBody{}}
+	if len(items) > redemptionPageSize {
+		items = items[:redemptionPageSize]
+		last := items[len(items)-1]
+		body.NextCursor = encodeRecognitionCursor(sqlstore.RecognitionCursor{CreatedAt: last.RequestedAt, ID: last.ID})
+	}
+	requesters := []string{}
+	seen := map[string]bool{}
+	for _, item := range items {
+		if !seen[item.UserID] {
+			seen[item.UserID] = true
+			requesters = append(requesters, item.UserID)
+		}
+	}
+	units := p.orgUnitNames(teamID, requesters)
+	people := map[string]redemptionUserBody{}
+	for _, id := range requesters {
+		person := redemptionUserBody{ID: id, Username: id, DisplayName: id}
+		if u, appErr := p.API.GetUser(id); appErr == nil && u != nil {
+			person.Username, person.DisplayName = u.Username, p.displayName(u)
+		}
+		if name, ok := units[id]; ok {
+			person.OrgUnitName = &name
+		}
+		people[id] = person
+	}
+	for _, item := range items {
+		body.Items = append(body.Items, &handlerRedemptionBody{
+			redemptionBody: newRedemptionBody(&item.Redemption, userID),
+			User:           people[item.UserID],
+			FulfilledCount: item.FulfilledCount,
+		})
+	}
+	writeRecognitionJSON(w, http.StatusOK, body)
+}
+
+// redemptionActions maps a handler action to the status it leads to.
+var redemptionActions = map[string]string{
+	"approve": sqlstore.RedemptionApproved,
+	"reject":  sqlstore.RedemptionRejected,
+	"fulfill": sqlstore.RedemptionFulfilled,
+}
+
+// handleRedemption approves, rejects or fulfills a request and tells the requester.
+func (p *Plugin) handleRedemption(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID, access, ok := p.rewardTeam(w, r, userID)
+	if !ok {
+		return
+	}
+	if !access.manage {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	vars := mux.Vars(r)
+	to := redemptionActions[vars["action"]]
+	var in struct {
+		Note   *string `json:"note"`
+		Reason *string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	note := in.Note
+	if to == sqlstore.RedemptionRejected {
+		note = in.Reason
+	}
+	text := ""
+	if note != nil {
+		text = *note
+	}
+	if rErr := validateRedemptionNote(text, to == sqlstore.RedemptionRejected); rErr != nil {
+		p.writeRecognitionError(w, userID, *rErr)
+		return
+	}
+	if strings.TrimSpace(text) == "" {
+		note = nil
+	}
+	changed, err := p.store.ChangeRedemption(sqlstore.RedemptionChange{
+		TeamID: teamID, ID: vars["id"], ActorID: userID, To: to, Note: note,
+	})
+	if err != nil {
+		p.writeRedemptionChangeError(w, userID, err)
+		return
+	}
+	p.notifyRedemptionHandled(changed)
+	writeRecognitionJSON(w, http.StatusOK, map[string]any{"redemption": newRedemptionBody(changed, userID)})
+}
+
+// writeRedemptionChangeError answers a refused change of a request.
+func (p *Plugin) writeRedemptionChangeError(w http.ResponseWriter, userID string, err error) {
+	switch {
+	case errors.Is(err, sqlstore.ErrRedemptionNotFound):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRedemptionNotFound, status: http.StatusNotFound})
+	case errors.Is(err, sqlstore.ErrRedemptionDecided):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRedemptionAlreadyDecided, status: http.StatusConflict})
+	case errors.Is(err, sqlstore.ErrRedemptionOwnRequest):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRedemptionOwnRequest, status: http.StatusForbidden})
+	case errors.Is(err, sqlstore.ErrRedemptionNotRequester):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+	default:
+		p.writeRecognitionInternalError(w, userID, err)
+	}
 }

@@ -50,3 +50,33 @@ func (p *Plugin) notifyRedemptionRequested(r *sqlstore.Redemption, redeemable in
 		p.redemptionDM(id, tr("badges.server.rr.reward.dm.new_request", name, r.RewardName, r.Price, link), r.ID, "new_request")
 	}
 }
+
+// notifyRedemptionHandled tells the requester their request was approved, rejected or fulfilled,
+// quoting the note, the reason or how to get the item under the message (FR-021).
+func (p *Plugin) notifyRedemptionHandled(r *sqlstore.Redemption) {
+	tr := p.userT(r.UserID)
+	var lines []string
+	switch r.Status {
+	case sqlstore.RedemptionApproved:
+		lines = append(lines, tr("badges.server.rr.reward.dm.approved", r.RewardName))
+		if r.DecisionNote != nil {
+			lines = append(lines, quote(tr("badges.server.rr.reward.dm.note", *r.DecisionNote)))
+		}
+	case sqlstore.RedemptionRejected:
+		lines = append(lines, tr("badges.server.rr.reward.dm.rejected", r.RewardName, r.Price))
+		if r.DecisionNote != nil {
+			lines = append(lines, quote(tr("badges.server.rr.reward.dm.reason", *r.DecisionNote)))
+		}
+	case sqlstore.RedemptionFulfilled:
+		lines = append(lines, tr("badges.server.rr.reward.dm.fulfilled", r.RewardName))
+		if r.FulfillMemo != nil {
+			lines = append(lines, quote(tr("badges.server.rr.reward.dm.note", *r.FulfillMemo)))
+		}
+		if reward, err := p.store.GetReward(r.TeamID, r.RewardID); err == nil && strings.TrimSpace(reward.FulfillNote) != "" {
+			lines = append(lines, quote(tr("badges.server.rr.reward.dm.fulfill_note", reward.FulfillNote)))
+		}
+	default:
+		return
+	}
+	p.redemptionDM(r.UserID, strings.Join(lines, "\n"), r.ID, r.Status)
+}

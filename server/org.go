@@ -91,6 +91,31 @@ func (p *Plugin) recipientOrgRecords(teamID, senderID string, recipientIDs []str
 	return records
 }
 
+// orgUnitNames returns the name of each person's active unit, for those who have one. A failed
+// org read is logged and leaves every name out: the list still shows.
+func (p *Plugin) orgUnitNames(teamID string, userIDs []string) map[string]string {
+	names := map[string]string{}
+	if orgFlagOff() || len(userIDs) == 0 {
+		return names
+	}
+	profiles, err := p.store.OrgProfiles(teamID, userIDs)
+	var units []sqlstore.OrgUnit
+	if err == nil {
+		units, err = p.store.OrgUnits(teamID)
+	}
+	if err = orgUnavailableIsNil(err); err != nil {
+		p.mm.Log.Warn("Failed to read org data for the requests tab", "team_id", teamID, "error", err.Error())
+		return names
+	}
+	org := newOrgSnapshot(profiles, units, nil, nil)
+	for _, id := range userIDs {
+		if unitID := org.unitOf(id); unitID != "" {
+			names[id] = org.units[unitID].Name
+		}
+	}
+	return names
+}
+
 // orgUnavailableIsNil drops ErrOrgUnavailable, which leaves no org data, and keeps other errors.
 func orgUnavailableIsNil(err error) error {
 	if errors.Is(err, sqlstore.ErrOrgUnavailable) {

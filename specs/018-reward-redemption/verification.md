@@ -173,3 +173,15 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 처리자가 신청자면 `ErrRedemptionOwnRequest`, 신청자가 아닌 사람의 취소는 `ErrRedemptionNotRequester`, 다른 팀 ID는 `ErrRedemptionNotFound`.
   - 목록: open·approved는 오래된 순, closed는 최근 순. 커서 이어 읽기, 같은 사람·같은 항목의 지급 횟수(`fulfilled_count`).
 - 판정: 처리 API용 인터페이스·어댑터 확장은 메모리 저장소와 함께 T023에서 한다.
+
+## T023 처리 API와 처리 DM
+
+- RED: `server/redemptions_handle_test.go`(처리·거부·담당자 목록·페이지)를 먼저 썼다. 경로가 없어 404로 실패했다.
+- GREEN: `POST /redemptions/{id}/approve|reject|fulfill`, `GET /redemptions?status=open|approved|closed`, 처리 DM을 구현했다. 대상 시험, `go test -race ./server/...`(DB 필수) ok, golangci 0 issues.
+- 확인한 동작
+  - 승인·지급·반려 상태와 처리자 기록. 반려는 사유 필수(`reason_required`, `field: reason`), 메모 501자는 `note_length`.
+  - 처리 DM은 신청자 언어로 간다. 메모·사유·받는 방법은 값이 있을 때만 인용 줄로 붙는다. 사유 안의 줄바꿈도 모두 인용된다.
+  - 거부(SC-005, US2 AC6·AC8): 구성원·게스트·다른 팀·탈퇴자 403, 본인 신청 `own_request` 403(팀 관리자는 처리 가능), 처리된 신청 `already_decided` 409, 없는 ID·다른 팀 신청 `not_found` 404.
+  - 담당자 목록(US2 AC7): 항목 키가 계약의 담당자용 필드와 정확히 같다. `user`에 부서 이름(조직 데이터 없으면 null), `fulfilled_count`. 칭찬·잔액 필드 없음. 구성원·게스트 403, 잘못된 status·커서·조건 없음 400. 20개씩 이어 읽기.
+- 오류 키 3개(not_found·already_decided·own_request)와 DM 키 6개를 ko/en에 더했다. 오류 키 개수 시험 46 → 49.
+- 판정: 사유가 500자를 넘으면 기존 검증 함수대로 `note_length`로 답한다(T00x에서 정한 동작 유지). 부서 이름 읽기에 실패하면 경고 로그만 남기고 목록은 보여 준다.
