@@ -195,7 +195,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 - [X] T028 web-design-guidelines로 설정 탭·축하 탭·모달 둘·카드·설정 창 변경 파일과 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [X] T029 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 6절을 실행하고 verification.md에 적는다(SC-001, SC-005~SC-007). 시험 데이터는 API로 지울 수 있는 것은 API로 지우고, SQL이 필요한 정리는 사용자 승인 뒤 한다.
 - [X] T030 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-008별 결과를 verification.md에 적는다.
-- [ ] T031 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(016 상태, 로드맵 2단계 마무리, 다음 단계로 넘기는 사항), `spec-docs/recognition/03-roadmap.md`(016 완료), `spec-docs/recognition/02-design.md` 5.8(인사 담당자 입력·본인 동의·금요일 게시로 바뀐 내용).
+- [x] T031 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(016 상태, 로드맵 2단계 마무리, 다음 단계로 넘기는 사항), `spec-docs/recognition/03-roadmap.md`(016 완료), `spec-docs/recognition/02-design.md` 5.8(인사 담당자 입력·본인 동의·금요일 게시로 바뀐 내용).
 - [ ] T032 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
 
 ---
