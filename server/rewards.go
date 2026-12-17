@@ -1,6 +1,11 @@
 package main
 
 import (
+	"bytes"
+	"image"
+	_ "image/jpeg" // registers JPEG for image.DecodeConfig
+	_ "image/png"  // registers PNG for image.DecodeConfig
+	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,6 +20,8 @@ const (
 	rrErrRewardStockRange        = "rr.rewards.stock_range"
 	rrErrRewardLimitInvalid      = "rr.rewards.limit_invalid"
 	rrErrRewardNoteLength        = "rr.rewards.note_length"
+	rrErrRewardImageTooLarge     = "rr.rewards.image_too_large"
+	rrErrRewardImageType         = "rr.rewards.image_type"
 
 	rrErrRedemptionReasonRequired = "rr.redemptions.reason_required"
 	rrErrRedemptionNoteLength     = "rr.redemptions.note_length"
@@ -29,6 +36,8 @@ const (
 	maxRewardLimitCount        = 100
 	maxRewardFulfillNoteLength = 1000
 	maxRedemptionNoteLength    = 500
+	maxRewardImageBytes        = 1_048_576
+	maxRewardImageSide         = 4096
 )
 
 // Periods a per person limit counts over.
@@ -121,4 +130,28 @@ func validateRedemptionNote(note string, required bool) *recognitionError {
 		return badField(rrErrRedemptionReasonRequired, "reason")
 	}
 	return nil
+}
+
+// checkRewardImage checks an uploaded item image by its content, not its name: at most 1MB, a
+// PNG or JPEG that opens, and at most 4,096px a side (research R10). It returns the content type.
+func checkRewardImage(data []byte) (string, *recognitionError) {
+	if len(data) > maxRewardImageBytes {
+		return "", &recognitionError{id: rrErrRewardImageTooLarge, status: http.StatusRequestEntityTooLarge, field: "image"}
+	}
+	badType := &recognitionError{id: rrErrRewardImageType, status: http.StatusUnsupportedMediaType, field: "image"}
+	if len(data) == 0 {
+		return "", badType
+	}
+	contentType := http.DetectContentType(data)
+	if contentType != "image/png" && contentType != "image/jpeg" {
+		return "", badType
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || "image/"+format != contentType {
+		return "", badType
+	}
+	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > maxRewardImageSide || cfg.Height > maxRewardImageSide {
+		return "", badType
+	}
+	return contentType, nil
 }
