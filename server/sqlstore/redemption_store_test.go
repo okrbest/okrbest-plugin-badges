@@ -387,3 +387,207 @@ func TestOpenRedemptionCount(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, n)
 }
+
+// requested makes u1 ask for an item; u1 had 100P an hour ago.
+func requested(t *testing.T, s *SQLStore, r *Reward, key string) *Redemption {
+	t.Helper()
+	got, _, err := ask(s, "t1", "u1", r, key)
+	require.NoError(t, err)
+	return got
+}
+
+func change(s *SQLStore, d *Redemption, actor, to string, note *string) (*Redemption, error) {
+	return s.ChangeRedemption(RedemptionChange{TeamID: d.TeamID, ID: d.ID, ActorID: actor, To: to, Note: note})
+}
+
+func TestApproveThenFulfill(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	five := 5
+	coffee := stockReward(t, s, "t1", "Coffee", 50, &five)
+	d := requested(t, s, coffee, "k1")
+
+	// US2 AC1: approved, with who and when; points and stock stay.
+	got, err := change(s, d, "hr", RedemptionApproved, strPtr("tomorrow"))
+	require.NoError(t, err)
+	require.Equal(t, RedemptionApproved, got.Status)
+	require.Equal(t, strPtr("hr"), got.DecidedBy)
+	require.NotNil(t, got.DecidedAt)
+	require.Equal(t, strPtr("tomorrow"), got.DecisionNote)
+	require.Equal(t, 50, balanceOf(t, s, "t1", "u1"))
+	require.Equal(t, 4, *stockOf(t, s, "t1", coffee.ID))
+
+	// US2 AC2.
+	got, err = change(s, d, "hr2", RedemptionFulfilled, nil)
+	require.NoError(t, err)
+	require.Equal(t, RedemptionFulfilled, got.Status)
+	require.Equal(t, strPtr("hr2"), got.FulfilledBy)
+	require.NotNil(t, got.FulfilledAt)
+	require.Nil(t, got.FulfillMemo)
+	require.Equal(t, strPtr("hr"), got.DecidedBy, "the approval stays")
+	require.Equal(t, 50, balanceOf(t, s, "t1", "u1"))
+	require.Empty(t, pointLines(t, s, PointKindRedemptionRefund))
+
+	// US2 AC5: what is over stays over.
+	for _, to := range []string{RedemptionApproved, RedemptionFulfilled, RedemptionRejected} {
+		_, err = change(s, d, "hr", to, strPtr("x"))
+		require.ErrorIs(t, err, ErrRedemptionDecided, to)
+	}
+	_, err = change(s, d, "u1", RedemptionCancelled, nil)
+	require.ErrorIs(t, err, ErrRedemptionDecided)
+}
+
+func TestRejectGivesPointsAndStockBack(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	five := 5
+	coffee := stockReward(t, s, "t1", "Coffee", 30, &five)
+	lunch := stockReward(t, s, "t1", "Lunch", 20, nil)
+	waiting := requested(t, s, coffee, "k1")
+	approved := requested(t, s, coffee, "k2")
+	unlimited := requested(t, s, lunch, "k3")
+	_, err := change(s, approved, "hr", RedemptionApproved, nil)
+	require.NoError(t, err)
+	require.Equal(t, 20, balanceOf(t, s, "t1", "u1"))
+
+	// US2 AC4: a waiting one, and an approved one with the decision overwritten.
+	got, err := change(s, waiting, "hr", RedemptionRejected, strPtr("out of beans"))
+	require.NoError(t, err)
+	require.Equal(t, RedemptionRejected, got.Status)
+	require.Equal(t, strPtr("out of beans"), got.DecisionNote)
+	got, err = change(s, approved, "hr2", RedemptionRejected, strPtr("gone"))
+	require.NoError(t, err)
+	require.Equal(t, strPtr("hr2"), got.DecidedBy)
+	require.Equal(t, strPtr("gone"), got.DecisionNote)
+	_, err = change(s, unlimited, "hr", RedemptionRejected, strPtr("no"))
+	require.NoError(t, err)
+
+	require.Equal(t, 100, balanceOf(t, s, "t1", "u1"))
+	require.Equal(t, 5, *stockOf(t, s, "t1", coffee.ID))
+	require.Nil(t, stockOf(t, s, "t1", lunch.ID), "unlimited stays unlimited")
+	refunds := pointLines(t, s, PointKindRedemptionRefund)
+	require.Len(t, refunds, 3)
+	requireLedgerMatchesBalances(t, s)
+
+	_, err = change(s, waiting, "hr", RedemptionRejected, strPtr("again"))
+	require.ErrorIs(t, err, ErrRedemptionDecided)
+	require.Len(t, pointLines(t, s, PointKindRedemptionRefund), 3, "refunded once")
+}
+
+func TestCancelByTheRequesterOnly(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	one := 1
+	coffee := stockReward(t, s, "t1", "Coffee", 50, &one)
+	d := requested(t, s, coffee, "k1")
+
+	_, err := change(s, d, "hr", RedemptionCancelled, nil)
+	require.ErrorIs(t, err, ErrRedemptionNotRequester)
+
+	// US3 AC1.
+	got, err := change(s, d, "u1", RedemptionCancelled, nil)
+	require.NoError(t, err)
+	require.Equal(t, RedemptionCancelled, got.Status)
+	require.NotNil(t, got.CancelledAt)
+	require.Nil(t, got.DecidedBy)
+	require.Equal(t, 100, balanceOf(t, s, "t1", "u1"))
+	require.Equal(t, 1, *stockOf(t, s, "t1", coffee.ID))
+
+	// US3 AC2: once approved it cannot be canceled.
+	again := requested(t, s, coffee, "k2")
+	_, err = change(s, again, "hr", RedemptionApproved, nil)
+	require.NoError(t, err)
+	_, err = change(s, again, "u1", RedemptionCancelled, nil)
+	require.ErrorIs(t, err, ErrRedemptionDecided)
+	requireLedgerMatchesBalances(t, s)
+}
+
+func TestNoOneHandlesTheirOwnRequest(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 50, nil)
+	d := requested(t, s, coffee, "k1")
+
+	// US2 AC8.
+	for _, to := range []string{RedemptionApproved, RedemptionRejected, RedemptionFulfilled} {
+		_, err := change(s, d, "u1", to, strPtr("x"))
+		require.ErrorIs(t, err, ErrRedemptionOwnRequest, to)
+	}
+	_, err := s.ChangeRedemption(RedemptionChange{TeamID: "t2", ID: d.ID, ActorID: "hr", To: RedemptionApproved})
+	require.ErrorIs(t, err, ErrRedemptionNotFound)
+	_, err = s.ChangeRedemption(RedemptionChange{TeamID: "t1", ID: d.ID, ActorID: "hr", To: RedemptionRequested})
+	require.Error(t, err)
+	stored, err := s.GetRedemption("t1", d.ID)
+	require.NoError(t, err)
+	require.Equal(t, RedemptionRequested, stored.Status)
+}
+
+func TestListRedemptions(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 200, minutesAgo(60))
+	givePoints(t, s, "t2", "u1", 60, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 10, nil)
+	lunch := stockReward(t, s, "t1", "Lunch", 10, nil)
+	var ds []*Redemption
+	for i := 0; i < 7; i++ {
+		ds = append(ds, requested(t, s, coffee, fmt.Sprintf("k%d", i)))
+	}
+	other := requested(t, s, lunch, "lunch")
+	elsewhere := stockReward(t, s, "t2", "Coffee", 10, nil)
+	_, _, err := ask(s, "t2", "u1", elsewhere, "t2")
+	require.NoError(t, err)
+	// Times in order of the slice, a second apart.
+	for i, d := range append(ds, other) {
+		_, err = s.db.Exec(`UPDATE rr_redemptions SET requested_at = $1 WHERE id = $2`, 1000*(i+1), d.ID)
+		require.NoError(t, err)
+	}
+	for _, d := range ds[2:4] {
+		_, err = change(s, d, "hr", RedemptionApproved, nil)
+		require.NoError(t, err)
+	}
+	for _, d := range ds[4:6] {
+		_, err = change(s, d, "hr", RedemptionApproved, nil)
+		require.NoError(t, err)
+		_, err = change(s, d, "hr", RedemptionFulfilled, nil)
+		require.NoError(t, err)
+	}
+	_, err = change(s, ds[6], "hr", RedemptionRejected, strPtr("no"))
+	require.NoError(t, err)
+
+	ids := func(items []*RedemptionListItem) []string {
+		out := []string{}
+		for _, it := range items {
+			out = append(out, it.ID)
+		}
+		return out
+	}
+
+	open, err := s.ListRedemptions("t1", RedemptionViewOpen, nil, 20)
+	require.NoError(t, err)
+	require.Equal(t, []string{ds[0].ID, ds[1].ID, other.ID}, ids(open), "waiting, oldest first")
+	require.Equal(t, 2, open[0].FulfilledCount, "u1 got Coffee twice")
+	require.Equal(t, 0, open[2].FulfilledCount, "and Lunch never")
+
+	page, err := s.ListRedemptions("t1", RedemptionViewOpen, nil, 2)
+	require.NoError(t, err)
+	last := page[1]
+	rest, err := s.ListRedemptions("t1", RedemptionViewOpen, &RecognitionCursor{CreatedAt: last.RequestedAt, ID: last.ID}, 2)
+	require.NoError(t, err)
+	require.Equal(t, []string{other.ID}, ids(rest))
+
+	approved, err := s.ListRedemptions("t1", RedemptionViewApproved, nil, 20)
+	require.NoError(t, err)
+	require.Equal(t, []string{ds[2].ID, ds[3].ID}, ids(approved))
+
+	closed, err := s.ListRedemptions("t1", RedemptionViewClosed, nil, 20)
+	require.NoError(t, err)
+	require.Equal(t, []string{ds[6].ID, ds[5].ID, ds[4].ID}, ids(closed), "over, newest first")
+	page, err = s.ListRedemptions("t1", RedemptionViewClosed, nil, 1)
+	require.NoError(t, err)
+	rest, err = s.ListRedemptions("t1", RedemptionViewClosed, &RecognitionCursor{CreatedAt: page[0].RequestedAt, ID: page[0].ID}, 5)
+	require.NoError(t, err)
+	require.Equal(t, []string{ds[5].ID, ds[4].ID}, ids(rest))
+
+	_, err = s.ListRedemptions("t1", "everything", nil, 20)
+	require.Error(t, err)
+}

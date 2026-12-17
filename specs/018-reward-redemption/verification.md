@@ -162,3 +162,14 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - RED: `points_tab.test.tsx`의 새 사례가 실패했다(교환 줄이 "알 수 없는 사용자님의 칭찬"으로 보임).
 - GREEN: `npx jest src/components/recognition_panel src/components/recognition_admin/i18n` → 84/84, `npx tsc --noEmit`·`npx eslint` 출력 없음.
 - 확인한 동작: `redemption` 줄은 "리워드 교환: {항목}"과 −P, `redemption_refund` 줄은 "교환 환불: {항목}"과 +P, 둘 다 링크 없는 줄이다(contracts/ui.md 2절). 이름 조회는 칭찬 줄의 보낸 사람만 묻는다(교환 줄의 신청자·처리자는 묻지 않음). 요약은 바꾸지 않았다.
+
+## T022 신청 상태 전환과 처리 목록 (저장소)
+
+- RED: `redemption_store_test.go`에 승인·지급, 반려 환불, 신청자 취소, 본인 처리 금지, 목록 시험을 먼저 썼다. `go vet`이 `s.ChangeRedemption undefined`로 실패했다.
+- GREEN: `ChangeRedemption`, `ListRedemptions`를 구현했다. 대상 시험과 `go test -race ./server/...`(DB 필수) 모두 ok, golangci 0 issues.
+- 확인한 동작
+  - 전환: requested → approved·rejected·cancelled, approved → fulfilled·rejected. 그 밖은 `ErrRedemptionDecided`.
+  - 반려·취소는 신청 → 항목 → 잔액 순으로 잠그고 `redemption_refund` +가격 줄을 쓴다. 재고가 있는 항목만 +1 한다.
+  - 처리자가 신청자면 `ErrRedemptionOwnRequest`, 신청자가 아닌 사람의 취소는 `ErrRedemptionNotRequester`, 다른 팀 ID는 `ErrRedemptionNotFound`.
+  - 목록: open·approved는 오래된 순, closed는 최근 순. 커서 이어 읽기, 같은 사람·같은 항목의 지급 횟수(`fulfilled_count`).
+- 판정: 처리 API용 인터페이스·어댑터 확장은 메모리 저장소와 함께 T023에서 한다.

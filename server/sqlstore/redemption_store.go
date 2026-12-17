@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	stderrors "errors"
 	"fmt"
+	"strings"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/lib/pq"
@@ -24,8 +25,14 @@ const redemptionRequestKeyConstraint = "rr_redemptions_request_key_key"
 
 var (
 	ErrRedemptionNotFound = errors.New("redemption not found")
-	ErrRewardSoldOut      = errors.New("reward sold out")
-	ErrRewardLimitReached = errors.New("reward limit reached for the period")
+	// ErrRedemptionDecided: the request is no longer in a state the change starts from.
+	ErrRedemptionDecided = errors.New("redemption already decided")
+	// ErrRedemptionOwnRequest: no one approves, rejects or fulfills their own request.
+	ErrRedemptionOwnRequest = errors.New("redemption is the actor's own")
+	// ErrRedemptionNotRequester: only the requester cancels.
+	ErrRedemptionNotRequester = errors.New("only the requester cancels a redemption")
+	ErrRewardSoldOut          = errors.New("reward sold out")
+	ErrRewardLimitReached     = errors.New("reward limit reached for the period")
 )
 
 // NotEnoughPointsError says the person cannot spend the price now. Redeemable is what they can.
@@ -288,4 +295,147 @@ func (s *SQLStore) OpenRedemptionCount(teamID, userID string) (int, error) {
 	err := s.db.Get(&n, `SELECT count(*) FROM rr_redemptions
 		WHERE team_id = $1 AND user_id = $2 AND status IN ('requested', 'approved')`, teamID, userID)
 	return n, errors.Wrap(err, "failed to count open redemptions")
+}
+
+// RedemptionChange moves a request to To: approved, fulfilled, rejected or canceled. Note is the
+// approval or fulfillment note, or the reason of a rejection.
+type RedemptionChange struct {
+	TeamID  string
+	ID      string
+	ActorID string
+	To      string
+	Note    *string
+}
+
+// redemptionFrom lists the states each change starts from (research R4).
+var redemptionFrom = map[string][]string{
+	RedemptionApproved:  {RedemptionRequested},
+	RedemptionFulfilled: {RedemptionApproved},
+	RedemptionRejected:  {RedemptionRequested, RedemptionApproved},
+	RedemptionCancelled: {RedemptionRequested},
+}
+
+// ChangeRedemption moves a request on. Rejecting and canceling give the price back and put one
+// back in stock. Locks: the request row; for a refund then the item row and the requester's
+// balance row (research R3).
+func (s *SQLStore) ChangeRedemption(c RedemptionChange) (*Redemption, error) {
+	from, ok := redemptionFrom[c.To]
+	if !ok {
+		return nil, fmt.Errorf("no change to %q", c.To)
+	}
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var r Redemption
+	err = tx.Get(&r, `SELECT `+redemptionColumns+` FROM rr_redemptions WHERE id = $1 AND team_id = $2 FOR UPDATE`, c.ID, c.TeamID)
+	if err == sql.ErrNoRows {
+		return nil, ErrRedemptionNotFound
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to lock redemption")
+	}
+	if c.To == RedemptionCancelled && c.ActorID != r.UserID {
+		return nil, ErrRedemptionNotRequester
+	}
+	if c.To != RedemptionCancelled && c.ActorID == r.UserID {
+		return nil, ErrRedemptionOwnRequest
+	}
+	allowed := false
+	for _, f := range from {
+		allowed = allowed || r.Status == f
+	}
+	if !allowed {
+		return nil, ErrRedemptionDecided
+	}
+
+	refund := c.To == RedemptionRejected || c.To == RedemptionCancelled
+	if refund {
+		if _, err = tx.Exec(`SELECT id FROM rr_rewards WHERE id = $1 FOR UPDATE`, r.RewardID); err != nil {
+			return nil, errors.Wrap(err, "failed to lock reward")
+		}
+		if err = lockPointBalances(tx, r.TeamID, []string{r.UserID}, 0); err != nil {
+			return nil, err
+		}
+	}
+	now, err := dbNowMillis(tx)
+	if err != nil {
+		return nil, err
+	}
+	actor := c.ActorID
+	switch c.To {
+	case RedemptionApproved, RedemptionRejected:
+		r.DecidedBy, r.DecidedAt, r.DecisionNote = &actor, &now, c.Note
+	case RedemptionFulfilled:
+		r.FulfilledBy, r.FulfilledAt, r.FulfillMemo = &actor, &now, c.Note
+	case RedemptionCancelled:
+		r.CancelledAt = &now
+	}
+	r.Status = c.To
+	//nolint:misspell // cancelled_at is the column name in migration 000011
+	if _, err = tx.NamedExec(`UPDATE rr_redemptions SET status = :status, decided_by = :decided_by,
+		decided_at = :decided_at, decision_note = :decision_note, fulfilled_by = :fulfilled_by,
+		fulfilled_at = :fulfilled_at, fulfill_memo = :fulfill_memo, cancelled_at = :cancelled_at
+		WHERE id = :id`, &r); err != nil {
+		return nil, errors.Wrap(err, "failed to change redemption")
+	}
+	if refund {
+		if _, err = tx.Exec(`UPDATE rr_rewards SET stock = stock + 1 WHERE id = $1 AND stock IS NOT NULL`, r.RewardID); err != nil {
+			return nil, errors.Wrap(err, "failed to put reward stock back")
+		}
+		if err = addPointLine(tx, r.TeamID, r.UserID, PointKindRedemptionRefund, r.Price, pointRefRedemption, r.ID, c.ActorID, now); err != nil {
+			return nil, err
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "failed to commit redemption change")
+	}
+	return &r, nil
+}
+
+// Views of the requests tab (contracts/api.md).
+const (
+	RedemptionViewOpen     = "open"
+	RedemptionViewApproved = "approved"
+	RedemptionViewClosed   = "closed"
+)
+
+// RedemptionListItem is a request with how many times its requester got the same item.
+type RedemptionListItem struct {
+	Redemption
+	FulfilledCount int `db:"fulfilled_count"`
+}
+
+// ListRedemptions lists the team's requests of a view: waiting or approved ones oldest first,
+// closed ones newest first, starting after the cursor when it is set.
+func (s *SQLStore) ListRedemptions(teamID, view string, after *RecognitionCursor, limit int) ([]*RedemptionListItem, error) {
+	var statuses, order, cmp string
+	switch view {
+	case RedemptionViewOpen:
+		statuses, order, cmp = `'requested'`, `ASC`, `>`
+	case RedemptionViewApproved:
+		statuses, order, cmp = `'approved'`, `ASC`, `>`
+	case RedemptionViewClosed:
+		statuses, order, cmp = `'fulfilled', 'rejected', 'cancelled'`, `DESC`, `<` //nolint:misspell // stored status value
+	default:
+		return nil, fmt.Errorf("unknown redemption view %q", view)
+	}
+	columns := "d." + strings.ReplaceAll(redemptionColumns, ", ", ", d.")
+	query := `SELECT ` + columns + `,
+		(SELECT count(*) FROM rr_redemptions f WHERE f.team_id = d.team_id AND f.user_id = d.user_id
+		   AND f.reward_id = d.reward_id AND f.status = 'fulfilled') AS fulfilled_count
+		FROM rr_redemptions d WHERE d.team_id = $1 AND d.status IN (` + statuses + `)`
+	args := []any{teamID}
+	if after != nil {
+		query += ` AND (d.requested_at ` + cmp + ` $2 OR (d.requested_at = $2 AND d.id ` + cmp + ` $3))`
+		args = append(args, after.CreatedAt, after.ID)
+	}
+	query += fmt.Sprintf(` ORDER BY d.requested_at %s, d.id %s LIMIT %d`, order, order, limit)
+	out := []*RedemptionListItem{}
+	if err := s.db.Select(&out, query, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to list redemptions")
+	}
+	return out, nil
 }

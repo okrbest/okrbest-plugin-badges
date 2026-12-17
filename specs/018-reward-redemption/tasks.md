@@ -100,7 +100,7 @@ description: "018 리워드 교환 실행 태스크"
 
 **Independent Test**: 하나는 승인 → 지급 완료, 하나는 반려. 상태·장부·재고·DM을 확인한다.
 
-- [ ] T022 [US2] 상태 전환 저장을 만든다(`server/sqlstore/redemption_store.go`). 신청 행 잠금 → 출발 상태 확인(`ErrRedemptionDecided`) → 승인·지급은 data-model.md `Redemption.decision_note`·`Redemption.fulfill_memo`와 처리자·시각만, 반려·취소는 항목 행 → 잔액 행 잠금 뒤 `addPointLine(redemption_refund, +가격)`과 재고 +1(research R3·R4, data-model.md 상태 전환표). `ListRedemptions(teamID, status, cursor)`(대기·승인됨 오래된 순, 끝남 최근 순, `fulfilled_count`). 실제 DB 테스트를 먼저 쓴다(US2 AC1~AC5·AC8).
+- [X] T022 [US2] 상태 전환 저장을 만든다(`server/sqlstore/redemption_store.go`). 신청 행 잠금 → 출발 상태 확인(`ErrRedemptionDecided`) → 승인·지급은 data-model.md `Redemption.decision_note`·`Redemption.fulfill_memo`와 처리자·시각만, 반려·취소는 항목 행 → 잔액 행 잠금 뒤 `addPointLine(redemption_refund, +가격)`과 재고 +1(research R3·R4, data-model.md 상태 전환표). `ListRedemptions(teamID, status, cursor)`(대기·승인됨 오래된 순, 끝남 최근 순, `fulfilled_count`). 실제 DB 테스트를 먼저 쓴다(US2 AC1~AC5·AC8).
 - [ ] T023 [US2] 처리 API를 만든다(`server/rewards_api.go`). `GET /redemptions?status=`(담당자만, 응답 항목은 [contracts/api.md](contracts/api.md)의 담당자용 필드만, 부서 이름은 조직 어댑터 `server/org.go`), `POST /redemptions/{id}/approve|reject|fulfill`(본인 신청 `own_request`, 반려 사유 필수, 메모 길이), DM `approved`·`rejected`·`fulfilled`. 테스트를 먼저 쓴다(US2 AC6·AC7·AC9, SC-005).
 - [ ] T024 [US2] 관리 "교환 신청" 탭을 만든다(`webapp/src/components/recognition_admin/redemptions_tab.tsx`, `tabs.ts`, `admin_view.tsx`, `webapp/src/client/api.ts`). 묶음 탭과 건수, `?tab=redemptions`, 줄 단추, `mine` 줄 문구, 메모·사유 확인 창, `already_decided` 처리, `aria-live`([contracts/ui.md](contracts/ui.md) 4절). jest를 먼저 쓴다.
 
