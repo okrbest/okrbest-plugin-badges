@@ -7,6 +7,8 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // Tests for host edits and deletions of recognition posts (research.md R3, R4).
@@ -191,6 +193,22 @@ func TestCardDeletionAndPoints(t *testing.T) {
 		env.p.MessageHasBeenDeleted(nil, cardPost("x"))
 
 		require.Equal(t, []string{r.ID}, canceled, "the refunding cancel runs")
+	})
+	t.Run("closed at the store, the card is handled as deleted later", func(t *testing.T) {
+		env := newCardEnv(t)
+		acts := env.watchActions()
+		r := env.freshRecognition()
+		r.Points = 10
+		env.recordPosts(t, r)
+		env.store.failCancel = sqlstore.ErrEditWindowClosed
+
+		env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+
+		require.Equal(t, recognitionEditWindow, env.store.cancelWindow)
+		require.NotNil(t, r.PostMissingAt, "hidden from now on")
+		require.Len(t, env.store.recognitions, 1, "kept, with its points")
+		require.Empty(t, *env.flow.deleted, "other posts stay")
+		require.Equal(t, []map[string]any{{"recognition_id": r.ID}}, acts.events)
 	})
 	t.Run("later, the points stay", func(t *testing.T) {
 		env := newCardEnv(t)

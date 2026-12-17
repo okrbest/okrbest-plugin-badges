@@ -392,3 +392,21 @@ func TestCancelRecognitionWithPointsUsesTheRefundingCancel(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 	require.Equal(t, []string{r.ID}, canceled)
 }
+
+// US6 AC3: the plugin's own check passed, but by the time the balances were locked the database
+// clock says the 15 minutes are over. The answer is the same as a late cancel, and nothing goes.
+func TestCancelRecognitionClosedAtTheStore(t *testing.T) {
+	env := newCardEnv(t)
+	env.watchActions()
+	r := env.freshRecognition()
+	r.Points = 10
+	env.readAccess(chPublic, rrMember, true)
+	env.recordPosts(t, r)
+	env.store.failCancel = sqlstore.ErrEditWindowClosed
+
+	requireRecognitionError(t, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil),
+		http.StatusConflict, "rr.recognitions.edit_window_closed", "")
+	require.Equal(t, recognitionEditWindow, env.store.cancelWindow, "the store judges the same 15 minutes")
+	require.Len(t, env.store.recognitions, 1)
+	require.Empty(t, *env.flow.deleted, "no post is deleted")
+}

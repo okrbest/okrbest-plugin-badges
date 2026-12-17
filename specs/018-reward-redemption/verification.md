@@ -212,3 +212,13 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 포인트 없는 칭찬은 잔액을 잠그지 않으므로 창과 상관없이 지금처럼 취소된다.
 - 서버 저장소 인터페이스와 호출부는 같은 상수 `recognitionEditWindow`를 넘긴다(`takeBackRecognition`, `undoRecognition`). 메모리 저장소 두 개의 서명도 맞췄다. 오류에 대한 호출부 처리는 T026에서 한다.
 - 판정: 닫히는 조건을 research R2의 `created_at + 15분 < now`가 아니라 `created_at + 15분 <= now`로 했다. 교환할 수 있는 포인트 계산은 `created_at > now − 15분`인 포인트를 보류하므로, 같은 순간에 "쓸 수 있음"과 "환불할 수 있음"이 겹치지 않으려면 두 조건이 정확히 반대여야 한다.
+
+## T026 호출부: 카드 취소 API와 삭제 훅
+
+- RED: `TestCancelRecognitionClosedAtTheStore`(API), `TestCardDeletionAndPoints`의 "closed at the store" 사례(훅)를 먼저 썼다. API는 500, 훅은 숨김 처리를 하지 않아 실패했다.
+- GREEN: `go test -race ./server/...`(DB 필수) ok, golangci 0 issues.
+- 확인한 동작
+  - 앱 시계로는 15분 안이지만 저장소가 `ErrEditWindowClosed`를 주면, 카드 취소 API는 기존 409 `rr.recognitions.edit_window_closed`로 답한다. 칭찬과 게시물은 그대로다.
+  - 삭제 훅은 같은 오류를 받으면 "15분 뒤 삭제" 처리(`MarkRecognitionPostMissing`, 포인트 그대로, 패널에 변경 알림)로 넘어간다.
+  - 저장소에 넘기는 창은 `withinEditWindow`와 같은 `recognitionEditWindow`다.
+- 전송 실패 되돌리기(`undoRecognition`)는 이 오류를 받으면 기존처럼 오류 로그만 남긴다. 전송 직후라 실제로는 일어나지 않는다.
