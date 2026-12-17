@@ -47,3 +47,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - RED: `TestPointsMonthStart`·`TestPointsRemaining`이 `pointsMonthStart`·`pointsRemaining` 없음으로 컴파일 실패
 - GREEN: `server/points.go`. 표 9개(1월 31일 23:59 → 2월 1일 00:00, 같은 순간 서울은 3월·UTC와 하와이는 2월, 한도를 쓴 양 아래로 줄이면 0) 통과. `go test ./server/...`(DB) ok, `golangci-lint` 0 issues
+
+### T006 칭찬 저장에 포인트
+
+- RED: 새 테스트 셋(`TestCreateRecognitionWithPoints`, `...WithoutPointsLeavesNoLedger`, `...StaysWithinTheAllowance`)이 `Recognition.Points` 없음으로 컴파일 실패
+- GREEN: `server/sqlstore/points_store.go`(잔액 행 만들기·ID 순서 `FOR UPDATE`, 이번 달 쓴 양, `PointsAllowanceError{Remaining}`, `ErrPointsOverMax`, 멱등 장부 줄+잔액). `CreateRecognition`이 가치 검사 뒤 포인트를 검사하고 받는 사람마다 `points`와 장부 줄을 남긴다. `GetRecognition`이 `Points`를 돌려준다. 지난달 칭찬과 다른 팀은 한도에 안 들어감, 남은 한도와 같으면 통과, 넘으면 칭찬·장부 모두 없음 확인. `go test ./server/...`(DB) ok, lint 0 issues
+- Ruling: 1인 최대 초과도 저장소에서 `ErrPointsOverMax`로 막는다(앱 검사 T009와 이중) — 설정이 다이얼로그를 연 뒤 바뀌어도 넘지 않게 — 비용 없음

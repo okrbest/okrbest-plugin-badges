@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -109,4 +110,111 @@ func TestPointSettingsDefaultsAndSave(t *testing.T) {
 	got, err = s.GetTeamRecognitionSettings("team1")
 	require.NoError(t, err)
 	require.False(t, got.Points.Enabled)
+}
+
+func pointedRecognition(teamID, senderID string, points int, createdAt int64) Recognition {
+	r := newRecognition(teamID)
+	r.SenderID = senderID
+	r.CreatedAt = createdAt
+	r.Points = points
+	r.PointsLimit = &PointsLimit{MonthStart: 1000, Allowance: 100, PerRecipientMax: 30}
+	return r
+}
+
+func balanceOf(t *testing.T, s *SQLStore, teamID, userID string) int {
+	t.Helper()
+	var b int
+	err := s.db.Get(&b, `SELECT balance FROM rr_point_balances WHERE team_id = $1 AND user_id = $2`, teamID, userID)
+	if err != nil {
+		return 0
+	}
+	return b
+}
+
+func ledgerCount(t *testing.T, s *SQLStore) int {
+	t.Helper()
+	var n int
+	require.NoError(t, s.db.Get(&n, `SELECT count(*) FROM rr_point_ledger`))
+	return n
+}
+
+func TestCreateRecognitionWithPoints(t *testing.T) {
+	s := newTestStore(t)
+
+	r := pointedRecognition("team1", "sender1", 10, 2000)
+	require.NoError(t, s.CreateRecognition(r, []string{"u2", "u1"}, nil))
+
+	got, err := s.GetRecognition(r.ID)
+	require.NoError(t, err)
+	require.Equal(t, 10, got.Points)
+	require.Equal(t, 10, balanceOf(t, s, "team1", "u1"))
+	require.Equal(t, 10, balanceOf(t, s, "team1", "u2"))
+	require.Equal(t, 0, balanceOf(t, s, "team1", "sender1"), "sending does not change the sender's balance")
+
+	type line struct {
+		UserID  string  `db:"user_id"`
+		Kind    string  `db:"kind"`
+		Delta   int     `db:"delta"`
+		RefType *string `db:"ref_type"`
+		RefID   *string `db:"ref_id"`
+		ActorID *string `db:"actor_id"`
+		Key     string  `db:"idempotency_key"`
+		At      int64   `db:"created_at"`
+	}
+	var lines []line
+	require.NoError(t, s.db.Select(&lines, `SELECT user_id, kind, delta, ref_type, ref_id, actor_id, idempotency_key, created_at
+		FROM rr_point_ledger ORDER BY user_id`))
+	require.Len(t, lines, 2)
+	for i, uid := range []string{"u1", "u2"} {
+		require.Equal(t, uid, lines[i].UserID)
+		require.Equal(t, "recognition", lines[i].Kind)
+		require.Equal(t, 10, lines[i].Delta)
+		require.Equal(t, strPtr("recognition"), lines[i].RefType)
+		require.Equal(t, &r.ID, lines[i].RefID)
+		require.Equal(t, strPtr("sender1"), lines[i].ActorID)
+		require.Equal(t, "recognition:"+r.ID+":"+uid, lines[i].Key)
+		require.Equal(t, int64(2000), lines[i].At)
+	}
+}
+
+func TestCreateRecognitionWithoutPointsLeavesNoLedger(t *testing.T) {
+	s := newTestStore(t)
+
+	r := pointedRecognition("team1", "sender1", 0, 2000)
+	require.NoError(t, s.CreateRecognition(r, []string{"u1"}, nil))
+	plain := newRecognition("team1")
+	require.NoError(t, s.CreateRecognition(plain, []string{"u1"}, nil))
+
+	require.Equal(t, 0, ledgerCount(t, s))
+	got, err := s.GetRecognition(plain.ID)
+	require.NoError(t, err)
+	require.Equal(t, 0, got.Points)
+}
+
+func TestCreateRecognitionStaysWithinTheAllowance(t *testing.T) {
+	s := newTestStore(t)
+
+	// 30 to two people uses 60 of 100.
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 30, 2000), []string{"u1", "u2"}, nil))
+	// A recognition from last month does not count.
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 30, 500), []string{"u3"}, nil))
+	// Another team's allowance is separate.
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team2", "sender1", 30, 2000), []string{"u3"}, nil))
+
+	rows := countRecognitionRows(t, s)
+	lines := ledgerCount(t, s)
+	over := pointedRecognition("team1", "sender1", 25, 3000)
+	err := s.CreateRecognition(over, []string{"u3", "u4"}, nil)
+	var allowanceErr *PointsAllowanceError
+	require.True(t, errors.As(err, &allowanceErr), "50 is more than the 40 left: %v", err)
+	require.Equal(t, 40, allowanceErr.Remaining)
+	require.Equal(t, rows, countRecognitionRows(t, s), "nothing is stored when the allowance is exceeded")
+	require.Equal(t, lines, ledgerCount(t, s))
+	require.Equal(t, 0, balanceOf(t, s, "team1", "u4"))
+
+	// Exactly what is left fits.
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 20, 3000), []string{"u3", "u4"}, nil))
+
+	tooMany := pointedRecognition("team1", "sender2", 31, 3000)
+	require.ErrorIs(t, s.CreateRecognition(tooMany, []string{"u1"}, nil), ErrPointsOverMax)
 }
