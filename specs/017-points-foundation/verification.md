@@ -37,3 +37,8 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: `TestPointSettingsDefaultsAndSave`가 `PointSettings`·`DefaultPointSettings`·`TeamRecognitionSettings.Points` 없음으로 컴파일 실패
 - GREEN: 읽기는 늘 `Points`를 채운다(행이 없으면 기본값). 저장은 기존 upsert 뒤 `Points`가 있을 때만 포인트 열을 UPDATE한다. `SaveTeamRecognitionSettingsWithLeaders`도 같은 함수를 거친다. 기존 설정 비교 테스트 둘에 기본 `Points`를 더했다. `go vet` 종료 0, `go test ./server/...`(DB) 모두 ok
 - Ruling: 포인트 설정을 `WeeklySettings.Points`가 아니라 `TeamRecognitionSettings.Points`에 두었다(research R6·data-model과 다름) — 주간 설정 구조체를 통째로 비교하는 기존 테스트와 저장 분기를 건드리지 않으려고 — 틀리면 구조체 위치만 옮기면 된다
+
+### T004 저장소 인터페이스
+
+- 테스트 없음(연결만): `server/points_store.go`에 `PointsStore`를 만들고 `RecognitionStore`에 넣었다. `go build ./...`, `go vet ./server/` 종료 0
+- Ruling: 지금은 메서드 없는 인터페이스로 연결만 하고, `PointsSummary`·`ListPointEntries`는 T016, `PointMismatches`는 T023에서 sqlstore 함수와 함께 더한다 — 이 시점에 sqlstore 구현이 없어 어댑터가 컴파일되지 않으므로 — 틀려도 비용 없음(메서드 추가 시점만 다르다)

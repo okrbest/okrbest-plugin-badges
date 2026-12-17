@@ -45,6 +45,7 @@ type RecognitionStore interface {
 	NotificationStore
 	WeeklyStore
 	CelebrationStore
+	PointsStore
 }
 
 func (s *sqlStoreAdapter) OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error) {
