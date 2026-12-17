@@ -82,7 +82,7 @@ const CelebrationImport = ({show, client, teamID, onApplied, onCancel, onExited}
         }
         if (file.size > MAX_CSV_BYTES) {
             setChecking(false);
-            setError(intl.formatMessage({id: 'rr.celebrations.import.too_large', defaultMessage: "Files over 1 MiB can't be uploaded. Split the file and upload each part."}));
+            setError(intl.formatMessage({id: 'rr.celebrations.import.too_large', defaultMessage: "Files over 1\u00a0MiB can't be uploaded. Split the file and upload each part."}));
             return;
         }
         setChecking(true);

@@ -317,6 +317,9 @@ describe('celebrations tab', () => {
         click(ui.container.querySelector('[aria-label="박지호 정보 삭제"]'));
         expect(ui.container.textContent).toContain('박지호 님의 생일·입사일을 지울까요?');
         expect(document.activeElement?.textContent).toBe('취소');
+        const group = ui.container.querySelector('[role="group"].RecognitionAdmin__confirm')!;
+        const question = document.getElementById(group.getAttribute('aria-labelledby') ?? '');
+        expect(question?.textContent).toBe('박지호 님의 생일·입사일을 지울까요?');
         click(ui.buttonNamed('지우기'));
         await flush();
         await flush();
@@ -345,9 +348,18 @@ describe('celebrations tab', () => {
         const client = fakeClient({saveCelebrationDates: jest.fn().mockRejectedValue(new Error('down'))});
         await mount(client);
         click(ui.container.querySelector('[aria-label="박지호 정보 삭제"]'));
-        click(ui.buttonNamed('지우기'));
+        const del = ui.buttonNamed('지우기')!;
+        act(() => del.focus());
+        click(del);
+
+        // A disabled button drops the focus in browsers; the button stays focusable meanwhile.
+        expect(del.disabled).toBe(false);
+        expect(del.getAttribute('aria-disabled')).toBe('true');
+        click(del);
+        expect(client.saveCelebrationDates).toHaveBeenCalledTimes(1);
         await flush();
         expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('지우지 못했어요. 다시 시도해 주세요.');
+        expect(document.activeElement).toBe(del);
     });
 
     test('imports a CSV, says how many were saved and reads the list again', async () => {

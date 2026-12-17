@@ -87,6 +87,8 @@ type ConfirmProps = {
     onDelete: () => void;
 };
 
+const leftConfirmQuestion = 'rr-celebrations-left-confirm';
+
 // LeftConfirm asks before deleting the dates of someone who left. The focus starts on
 // keeping them; Esc keeps them too.
 const LeftConfirm = ({name, busy, onKeep, onDelete}: ConfirmProps) => {
@@ -98,6 +100,7 @@ const LeftConfirm = ({name, busy, onKeep, onDelete}: ConfirmProps) => {
         <div
             className='RecognitionAdmin__confirm'
             role='group'
+            aria-labelledby={leftConfirmQuestion}
             onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                     e.stopPropagation();
@@ -105,7 +108,7 @@ const LeftConfirm = ({name, busy, onKeep, onDelete}: ConfirmProps) => {
                 }
             }}
         >
-            <span>
+            <span id={leftConfirmQuestion}>
                 <FormattedMessage
                     id='rr.celebrations.left.confirm'
                     defaultMessage='Delete the birthday and hire date of {name}?'
@@ -126,8 +129,15 @@ const LeftConfirm = ({name, busy, onKeep, onDelete}: ConfirmProps) => {
             <button
                 type='button'
                 className='btn btn-danger btn-sm'
-                disabled={busy}
-                onClick={onDelete}
+
+                // aria-disabled, not disabled: a disabled button would drop the focus while
+                // the delete runs, and keep it lost if the delete fails.
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                    if (!busy) {
+                        onDelete();
+                    }
+                }}
             >
                 <FormattedMessage
                     id='rr.celebrations.left.delete_do'

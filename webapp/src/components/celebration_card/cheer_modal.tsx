@@ -11,6 +11,7 @@ const ids = {
     message: 'rr-cheer-message',
     count: 'rr-cheer-count',
     error: 'rr-cheer-error',
+    refused: 'rr-cheer-refused',
 };
 
 // refusals turns the server's error ids into words for this dialog (contracts/api.md §6).
@@ -41,6 +42,10 @@ const CheerModal = ({show, name, onSend, onClose, onExited}: Props) => {
     const [sending, setSending] = useState(false);
     const [empty, setEmpty] = useState(false);
     const [error, setError] = useState('');
+
+    // lengthRefused marks the server's length refusal, which belongs to the field: the server
+    // counts characters its own way, so a note within maxLength can still be too long.
+    const [lengthRefused, setLengthRefused] = useState(false);
     const field = useRef<HTMLInputElement>(null);
 
     const send = async () => {
@@ -55,6 +60,7 @@ const CheerModal = ({show, name, onSend, onClose, onExited}: Props) => {
         }
         setSending(true);
         setError('');
+        setLengthRefused(false);
         try {
             await onSend(text);
             onClose();
@@ -62,6 +68,10 @@ const CheerModal = ({show, name, onSend, onClose, onExited}: Props) => {
             const id = err instanceof RecognitionApiError ? err.body.id : '';
             const known = refusals[id as keyof typeof refusals];
             setError(intl.formatMessage(known ?? {id: 'rr.celebrate.cheer.error.failed', defaultMessage: "Couldn't send the note. Try again."}));
+            if (id === 'rr.celebrations.message') {
+                setLengthRefused(true);
+                field.current?.focus();
+            }
         } finally {
             setSending(false);
         }
@@ -106,11 +116,12 @@ const CheerModal = ({show, name, onSend, onClose, onExited}: Props) => {
                                 autoFocus={true}
                                 placeholder={intl.formatMessage({id: 'rr.celebrate.cheer.placeholder', defaultMessage: 'Happy birthday! 🎉'})}
                                 value={message}
-                                aria-invalid={empty || undefined}
-                                aria-describedby={empty ? `${ids.count} ${ids.error}` : ids.count}
+                                aria-invalid={empty || lengthRefused || undefined}
+                                aria-describedby={[ids.count, empty ? ids.error : '', lengthRefused ? ids.refused : ''].filter(Boolean).join(' ')}
                                 onChange={(e) => {
                                     setMessage(e.target.value);
                                     setEmpty(false);
+                                    setLengthRefused(false);
                                 }}
                             />
                             <span
@@ -128,6 +139,7 @@ const CheerModal = ({show, name, onSend, onClose, onExited}: Props) => {
                         )}
                         {error && (
                             <p
+                                id={ids.refused}
                                 className='CheerModal__error'
                                 role='alert'
                             >{error}</p>

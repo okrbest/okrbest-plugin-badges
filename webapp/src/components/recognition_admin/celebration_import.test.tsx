@@ -190,7 +190,7 @@ describe('celebration import', () => {
         choose(new File(['x'.repeat(MAX_CSV_BYTES + 1)], 'big.csv'));
         await flush();
         expect(client.importCelebrations).not.toHaveBeenCalled();
-        expect(ui.container.querySelector('[role="alert"]')?.textContent).toContain('1 MiB가 넘는 파일은 올릴 수 없어요. 나눠서 올려 주세요.');
+        expect(ui.container.querySelector('[role="alert"]')?.textContent).toContain('1\u00a0MiB가 넘는 파일은 올릴 수 없어요. 나눠서 올려 주세요.');
         expect(applyButton().disabled).toBe(true);
     });
 

@@ -117,6 +117,26 @@ describe('cheer modal', () => {
         type('축하해요');
         submit();
         await act(async () => undefined);
+        expect(input().getAttribute('aria-invalid')).toBeNull();
+        ui.unmount();
+
+        // The server counts characters its own way; its length refusal belongs to the field.
+        ui = mountUI(element({onSend: jest.fn().mockRejectedValue(new RecognitionApiError({id: 'rr.celebrations.message', message: 'x', status_code: 400} as never))}));
+        type('🎉'.repeat(150));
+        submit();
+        await act(async () => undefined);
+        expect(input().getAttribute('aria-invalid')).toBe('true');
+        const described = (input().getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
+        expect(described).toContain('축하 메시지는 1~200자로 써 주세요.');
+        expect(document.activeElement).toBe(input());
+        type('축하해요');
+        expect(input().getAttribute('aria-invalid')).toBeNull();
+        ui.unmount();
+
+        ui = mountUI(element({onSend: jest.fn().mockRejectedValue(new Error('offline'))}));
+        type('축하해요');
+        submit();
+        await act(async () => undefined);
         expect(ui.container.querySelector('[role="alert"]')?.textContent).toBe('보내지 못했어요. 다시 시도해 주세요.');
     });
 });

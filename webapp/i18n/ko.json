@@ -266,7 +266,7 @@
     "rr.celebrations.import.reason.empty": "생일과 입사일이 모두 비었어요",
     "rr.celebrations.import.apply_none": "반영",
     "rr.celebrations.import.apply": "맞는 {count}명 반영",
-    "rr.celebrations.import.too_large": "1 MiB가 넘는 파일은 올릴 수 없어요. 나눠서 올려 주세요.",
+    "rr.celebrations.import.too_large": "1\u00a0MiB가 넘는 파일은 올릴 수 없어요. 나눠서 올려 주세요.",
     "rr.celebrations.import.check_error": "파일을 확인하지 못했어요. 다시 시도해 주세요.",
     "rr.celebrations.import.apply_error": "반영하지 못했어요. 다시 시도해 주세요.",
     "rr.celebrations.import.done": "{count}명을 반영했어요.",

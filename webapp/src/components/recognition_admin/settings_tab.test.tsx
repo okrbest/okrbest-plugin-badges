@@ -724,6 +724,19 @@ describe('settings tab: HR managers', () => {
         ui.unmount();
     });
 
+    test('moves the focus to the next person, then to the search, as people are removed', async () => {
+        const ui = await mountTab(jest.fn());
+        const remove = (label: string) => ui.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+        await act(async () => {
+            remove('민지 김 제거').focus();
+            remove('민지 김 제거').click();
+        });
+        expect(document.activeElement).toBe(remove('junho 제거'));
+        await act(async () => remove('junho 제거').click());
+        expect(document.activeElement?.id).toBe('rr-settings-managers');
+        ui.unmount();
+    });
+
     test('shows a refused list under the field', async () => {
         const save = jest.fn().mockRejectedValue(new RecognitionApiError({id: 'rr.request.invalid', message: '요청이 올바르지 않아요.', status_code: 400, field: 'celebration_manager_ids'}));
         const ui = await mountTab(save);
