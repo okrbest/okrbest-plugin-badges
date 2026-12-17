@@ -25,3 +25,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 웹앱 의존성은 `npm ci --ignore-scripts --legacy-peer-deps`(Node 24.13.1)로 설치했다.
 
 ## 태스크 기록
+
+### T002 마이그레이션
+
+- RED: `TestPointsMigrationRoundTrip`·`TestPointLedgerRules`가 `rr_point_ledger` 없음(42P01)으로 실패
+- GREEN: `000010_points.{up,down}.sql`. 팀 설정 열 다섯, `rr_recognition_recipients.points`(기본 0), 장부(kind CHECK 두 값, delta ≠ 0, 멱등 키 UNIQUE, 내역 인덱스), 잔액 표, 보낸 사람 인덱스. 왕복과 기존 칭찬의 0점 확인. sqlstore 패키지 전체 ok
+- Ruling: 장부 `kind`에 CHECK를 두고 제약 이름을 `rr_point_ledger_kind_check`로 고정했다 — 018·019가 종류를 더할 때 이름으로 바꿀 수 있게 — 틀리면 018 마이그레이션에서 제약을 다시 만들면 된다
