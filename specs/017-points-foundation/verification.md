@@ -65,3 +65,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: 새 사례 12개가 `oneLine.points`·`pointsTwice` 없음으로 컴파일 실패. 구현 뒤 `+ 고마워요`가 빈 숫자를 포인트로 읽어 한 번 더 실패해 고쳤다
 - GREEN: `readPoints`가 `@` 묶음 뒤와 `#` 묶음 뒤에서 `+숫자` 토큰을 읽는다. 두 번째는 `pointsTwice`, `+abc`·`+`·`+10점`·메시지 안의 `+10`은 메시지. 기존 14개 사례 그대로 통과(26개). `go test ./server/` ok, lint 0 issues
 - Ruling: 셀 수 없이 큰 숫자(`+999…`)는 `math.MaxInt`로 읽는다 — 1인 최대 초과 오류(`points_over_max`)로 안내되게 — 틀리면 `points_invalid`로 바꾸는 한 줄
+
+### T009 보내기 검사와 저장 연결
+
+- RED: `server/points_send_test.go`의 새 테스트 4개(사례 8개)가 실패 — 포인트를 무시하고 저장함, 꺼진 팀·최대 초과·두 번·한도 초과에도 칭찬이 남음
+- GREEN: `checkPoints`(`server/points.go`)가 팀 설정으로 꺼짐(`points_disabled`, `+0`도), 두 번, 0 미만, 최대 초과를 검사하고 켜진 팀이면 `PointsLimit{팀 시간대 이번 달 시작, 한도, 최대}`를 만든다. 한 줄 명령은 다른 입력 오류와 함께 사용법을 붙여 보여준다. `storeRecognition`이 `PointsAllowanceError`를 `points_over_allowance(남은 한도, 필요한 양)`으로, `ErrPointsOverMax`를 `points_over_max`로 바꾼다. 메모리 저장소 둘이 포인트 설정 읽기·유지와 한도 검사를 SQL 저장소처럼 흉내 낸다. 보내기 오류 키 다섯 개를 `server/i18n/{ko,en}.json`에 넣었다(나머지 네 키는 코드가 쓰는 T010·T011에서 넣는다. 카탈로그 검사가 쓰이지 않는 키를 막음). `go test ./server/...`(DB) ok, lint 0 issues
+- Ruling: 한도 검사는 앱에서 미리 하지 않고 저장 트랜잭션의 `PointsAllowanceError`만 쓴다 — 잠금 안에서 한 번만 세야 동시 보내기에도 정확하므로 — 한 줄 명령에서 한도 초과는 사용법 없이 단독 안내된다
