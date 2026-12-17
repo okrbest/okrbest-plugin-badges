@@ -69,7 +69,7 @@ description: "018 리워드 교환 실행 태스크"
 - [X] T010 [US4] 카탈로그 API를 만든다(`server/rewards_api.go`, `server/api.go`에 등록 한 줄). `GET·POST /rewards`, `PATCH /rewards/{id}`. 권한(구성원 403, 다른 팀 ID 404, `include_inactive`는 담당자만), 포인트 꺼진 팀에서 구성원은 빈 목록, `krw_value`, 오류 문구([contracts/messages.md](contracts/messages.md)). plugintest 테스트를 먼저 쓴다(US4 AC1·AC4·AC7·AC8).
 - [X] T011 [US4] 이미지 API를 만든다(`server/rewards_api.go`). `PUT·DELETE·GET /rewards/{id}/image`, multipart `image`, `MaxBytesReader`, 413·415, 전송 헤더(nosniff, CSP, 캐시, 저장한 Content-Type), 다른 팀 사람 403(research R10). 테스트를 먼저 쓴다(US4 AC2·AC3, SC-006).
 - [X] T012 [P] [US4] 웹앱 클라이언트와 타입을 더한다(`webapp/src/client/api.ts`, `webapp/src/types/recognition.ts`). `Reward`, 카탈로그 읽기·만들기·고치기, 이미지 올리기(multipart, 호스트 CSRF 헤더)·지우기, 이미지 주소 만들기. 테스트를 먼저 쓴다.
-- [ ] T013 [US4] 관리 "리워드" 탭을 만든다(`webapp/src/components/recognition_admin/tabs.ts`, `index.tsx`, `admin_view.tsx`, `rewards_tab.tsx`, `reward_modal.tsx`). `can_manage_rewards`일 때만 탭, 목록·숨긴 항목 묶음·모달 필드 순서·가격 원화 미리보기(FR-008)·저장 뒤 이미지 칸·1MB 사전 차단·필드 오류 `aria-invalid`·포인트 꺼짐 안내([contracts/ui.md](contracts/ui.md) 3절). 설정 응답의 `can_manage_rewards`는 T029에서 서버가 주므로 여기서는 타입과 탭 판단만 더한다. jest를 먼저 쓴다.
+- [X] T013 [US4] 관리 "리워드" 탭을 만든다(`webapp/src/components/recognition_admin/tabs.ts`, `index.tsx`, `admin_view.tsx`, `rewards_tab.tsx`, `reward_modal.tsx`). `can_manage_rewards`일 때만 탭, 목록·숨긴 항목 묶음·모달 필드 순서·가격 원화 미리보기(FR-008)·저장 뒤 이미지 칸·1MB 사전 차단·필드 오류 `aria-invalid`·포인트 꺼짐 안내([contracts/ui.md](contracts/ui.md) 3절). 설정 응답의 `can_manage_rewards`는 T029에서 서버가 주므로 여기서는 타입과 탭 판단만 더한다. jest를 먼저 쓴다.
 
 **Checkpoint**: 카탈로그를 만들고 볼 수 있다.
 

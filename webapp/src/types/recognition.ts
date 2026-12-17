@@ -41,6 +41,9 @@ export type TeamRecognitionSettings = {
     celebration_managers?: CelebrationManager[];
     can_manage_celebrations?: boolean;
 
+    // can_manage_rewards says the viewer may manage the team's rewards (specs/018-reward-redemption/contracts/api.md).
+    can_manage_rewards?: boolean;
+
     // points is the team's point setting (specs/017-points-foundation/contracts/api.md §1). An
     // older server leaves it out.
     points?: PointSettings;

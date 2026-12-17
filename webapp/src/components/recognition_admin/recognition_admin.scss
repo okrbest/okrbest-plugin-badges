@@ -843,6 +843,67 @@
             transition: none;
         }
     }
+
+    // Reward items (specs/018-reward-redemption/contracts/ui.md §3): the value row with a square
+    // picture in front and the price, stock and limit under the name.
+    &__rewardThumb {
+        display: inline-flex;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 4px;
+        background: rgba(var(--center-channel-color-rgb), 0.04);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        &--large {
+            width: 72px;
+            height: 72px;
+        }
+    }
+
+    &__value.is-inactive &__rewardThumb {
+        opacity: 0.5;
+    }
+
+    &__rewardGift {
+        display: inline-flex;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+    }
+
+    &__rewardFacts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--okr-space-1, 4px) var(--okr-space-3, 12px);
+        font-size: 13px;
+        line-height: 20px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__rewardPrice {
+        font-weight: 600;
+        color: var(--center-channel-color);
+    }
+
+    &__rewardImageRow,
+    &__inlineFields {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+    }
+
+    &__periodSelect {
+        width: auto;
+    }
 }
 
 // The add and edit dialog renders outside .RecognitionAdmin, in the host modal layer.

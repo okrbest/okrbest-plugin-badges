@@ -85,3 +85,13 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - GREEN: `npx jest src/client` → 20/20, `npx tsc --noEmit`·`npx eslint src/client src/types` 출력 없음. 목록(숨김 포함 여부), 만들기, 보낸 필드만 PATCH(null로 해제), multipart 올리기(JSON Content-Type 없음, `image` 필드), 올리기 거부를 `RecognitionApiError`로, 이미지 지우기를 확인했다.
 - 판정: "이미지 주소 만들기"는 서버가 버전이 붙은 `image_url`을 주므로 클라이언트에서 따로 만들지 않는다.
 - `doJSON`의 요청·오류 처리를 `send`로 옮겨 multipart 올리기도 같은 오류 처리를 쓴다. 기존 13개 사례가 그대로 통과했다.
+
+## T013 관리 "리워드" 탭
+
+- 설계: R14대로 가치 탭·모달 공식(목록 줄, 모달, 필드 오류, 숨긴 묶음은 016 떠난 사람 `details`)을 그대로 썼다. 새 시각 요소는 40px 사각 썸네일(이미지 → 이모지 → 선물 아이콘)과 가격·재고·한도 한 줄뿐이다.
+- RED: `tabs.test.ts`(리워드 탭 노출·주소), `reward_modal.test.tsx`(모듈 없음), `rewards_tab.test.tsx`(모듈 없음)가 실패했다.
+- GREEN: `npx jest src/components/recognition_admin src/client` → 232/232, `npx tsc --noEmit` 출력 없음, `npx eslint`(자동 수정 뒤) 출력 없음, `npx jest src/styles` → 26/26.
+- 확인한 동작: `can_manage_rewards`일 때만 탭(축하 다음), `?tab=rewards`, 목록의 가격·재고·한도 문구, 썸네일 대체 순서, 숨긴 리워드 묶음과 개수, 항목별 고치기 이름, 포인트 꺼짐 안내, 빈 목록 안내, 모달 필드 순서(이미지·이름·설명·이모지·가격·재고·한도·받는 방법), 새 항목은 저장 뒤 이미지 칸이 열림, 원화 미리보기(`5,000원 상당`), 무제한이면 재고 칸 끔, 기간이 없으면 횟수 칸 끔, 서버 필드 오류가 칸 아래와 `aria-invalid`, 1MB 초과 파일은 올리기 전에 막음, 이미지 올리면 모달에 보임, 고치기 저장 뒤 닫힘.
+- 기존 `index.test.tsx`는 `?tab=rewards`를 모르는 탭의 예로 썼다. 이제 아는 탭이라 예를 `?tab=unknown`으로 바꿨다.
+- 콘솔의 key 경고는 기존 `celebration_import.test.tsx`에서 나온다(리워드 테스트만 돌리면 경고 없음).
+- 서버의 `can_manage_rewards`는 T029에서 준다. web-design-guidelines 검토와 브라우저 확인은 T035·T036에서 한다.

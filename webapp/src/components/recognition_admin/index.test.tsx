@@ -126,6 +126,6 @@ describe('readTab', () => {
         expect(readTab('?tab=values')).toBe('values');
         expect(readTab('?tab=settings')).toBe('settings');
         expect(readTab('')).toBe('settings');
-        expect(readTab('?tab=rewards')).toBe('settings');
+        expect(readTab('?tab=unknown')).toBe('settings');
     });
 });
