@@ -88,10 +88,15 @@ func (p *Plugin) recognitionMessageHasBeenDeleted(post *model.Post) {
 		return
 	}
 	if withinEditWindow(r, deletedAt) {
-		if err := p.takeBackRecognition(r, post.Id); err != nil && !errors.Is(err, sqlstore.ErrRecognitionNotFound) {
-			p.mm.Log.Error("Failed to cancel a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
+		err := p.takeBackRecognition(r, post.Id)
+		// When the store finds the 15 minutes over by the database clock, the points stay and
+		// the card is handled as deleted later (specs/018-reward-redemption research R2).
+		if !errors.Is(err, sqlstore.ErrEditWindowClosed) {
+			if err != nil && !errors.Is(err, sqlstore.ErrRecognitionNotFound) {
+				p.mm.Log.Error("Failed to cancel a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())
+			}
+			return
 		}
-		return
 	}
 	if err := p.store.MarkRecognitionPostMissing(r.ID, deletedAt); err != nil {
 		p.mm.Log.Error("Failed to hide a recognition whose card was deleted", "recognition_id", r.ID, "error", err.Error())

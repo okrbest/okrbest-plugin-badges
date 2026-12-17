@@ -181,6 +181,12 @@ func (p *Plugin) cancelRecognition(w http.ResponseWriter, req *http.Request, use
 			p.writeRecognitionLoadError(w, userID, errRecognitionHidden)
 			return
 		}
+		// The store judged the 15 minutes again by the database clock after locking the
+		// balances (specs/018-reward-redemption research R2).
+		if errors.Is(err, sqlstore.ErrEditWindowClosed) {
+			p.writeRecognitionError(w, userID, recognitionError{id: rrErrEditWindowClosed, status: http.StatusConflict})
+			return
+		}
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}

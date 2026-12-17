@@ -115,8 +115,12 @@ type memCardStore struct {
 	failAddPost   error
 	failAddCosign error
 
-	// onCancel runs when CancelRecognition is called, before it changes anything.
-	onCancel func(id string)
+	// onCancel runs when CancelRecognition is called, before it changes anything. failCancel,
+	// when set, is what the cancel returns without changing anything; cancelWindow is the last
+	// window it was given.
+	onCancel     func(id string)
+	failCancel   error
+	cancelWindow int64
 
 	// grants are the recognition badges given; owned users already hold a badge that cannot be
 	// given twice; failGrant fails the grant for one user.
@@ -241,9 +245,13 @@ func (m *memCardStore) UpdateRecognitionContent(id, message string, valueIDs []s
 	return nil
 }
 
-func (m *memCardStore) CancelRecognition(id string, _ int64) error {
+func (m *memCardStore) CancelRecognition(id string, window int64) error {
 	if m.onCancel != nil {
 		m.onCancel(id)
+	}
+	m.cancelWindow = window
+	if m.failCancel != nil {
+		return m.failCancel
 	}
 	if _, ok := m.recognitions[id]; !ok {
 		return sqlstore.ErrRecognitionNotFound
