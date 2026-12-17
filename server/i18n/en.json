@@ -1088,11 +1088,19 @@
         "translation": "You sent %s a thank-you message (only its recipients can see it)"
     },
     {
+        "id": "badges.server.rr.dm.points",
+        "translation": "You received %dP."
+    },
+    {
         "id": "badges.server.rr.name",
         "translation": "%s"
     },
     {
         "id": "badges.server.rr.post.edit_refused",
         "translation": "A recognition card can only be changed with Edit on the card."
+    },
+    {
+        "id": "badges.server.rr.post.points",
+        "translation": "%dP each"
     }
 ]

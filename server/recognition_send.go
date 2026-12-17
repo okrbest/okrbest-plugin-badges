@@ -408,7 +408,8 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 	if req.sourcePost != nil {
 		sourceLink = p.permalink(req.teamID, req.sourcePost.Id)
 	}
-	message := publicPostMessage(p.serverT(), usernames, req.message, req.values, sourceLink)
+	onPost, _ := p.pointsShown(req.teamID, req.points)
+	message := publicPostMessage(p.serverT(), usernames, req.message, req.values, sourceLink, onPost)
 	if req.badge != nil {
 		message += "\n" + p.badgeLine(req.badge)
 	}
@@ -442,12 +443,13 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 		}
 	}
 	senderName := p.displayName(req.sender)
+	_, inDM := p.pointsShown(req.teamID, req.points)
 	partial := false
 	for _, u := range req.recipients {
 		if p.isChannelMember(dest.channel.Id, u.Id) {
 			continue // The mention notifies them (FR-011).
 		}
-		dm := &model.Post{Message: publicRecipientDM(p.tForUser(u), senderName, postLink, req.message, dest.restricted)}
+		dm := &model.Post{Message: publicRecipientDM(p.tForUser(u), senderName, postLink, req.message, dest.restricted, inDM)}
 		if err := p.mm.Post.DM(p.BotUserID, u.Id, dm); err != nil {
 			p.mm.Log.Error("Failed to notify recognition recipient", "recognition_id", r.ID, "user_id", u.Id, "error", err.Error())
 			partial = true
@@ -525,9 +527,10 @@ func (p *Plugin) sendPrivateRecognition(req *sendRequest) *sendIssue {
 		sourceLink = p.permalink(req.teamID, req.sourcePost.Id)
 	}
 	senderName := p.displayName(req.sender)
+	_, inDM := p.pointsShown(req.teamID, req.points)
 	partial := false
 	for _, u := range req.recipients {
-		dm := thankYouCard(r.ID, privateRecipientDM(p.tForUser(u), senderName, req.message, req.values, sourceLink))
+		dm := thankYouCard(r.ID, privateRecipientDM(p.tForUser(u), senderName, req.message, req.values, sourceLink, inDM))
 		if err := p.mm.Post.DM(p.BotUserID, u.Id, dm); err != nil {
 			p.mm.Log.Error("Failed to deliver thank-you message", "recognition_id", r.ID, "user_id", u.Id, "error", err.Error())
 			partial = true
@@ -557,7 +560,8 @@ func (p *Plugin) sendSenderCopy(r *sqlstore.Recognition, sender *model.User, rec
 	for _, u := range recipients {
 		names = append(names, p.displayName(u))
 	}
-	copyPost := thankYouCard(r.ID, privateSenderCopy(tr, names, r.Message, values, sourceLink))
+	_, inDM := p.pointsShown(r.TeamID, r.Points)
+	copyPost := thankYouCard(r.ID, privateSenderCopy(tr, names, r.Message, values, sourceLink, inDM))
 	if err := p.mm.Post.DM(p.BotUserID, sender.Id, copyPost); err != nil {
 		p.mm.Log.Error("Failed to send the sender's copy of a thank-you message", "recognition_id", r.ID, "user_id", sender.Id, "error", err.Error())
 		return

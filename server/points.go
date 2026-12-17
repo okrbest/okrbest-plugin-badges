@@ -148,3 +148,20 @@ func submissionPoints(submission map[string]any) *int {
 		return &invalid
 	}
 }
+
+// pointsShown returns the points a recognition's post text and its DMs show, by the team's
+// settings now (FR-018): the post when points and card display are on, the DMs and the sender's
+// copy when points are on. Each is 0 when it shows none.
+func (p *Plugin) pointsShown(teamID string, points int) (onPost, inDM int) {
+	if points <= 0 {
+		return 0, 0
+	}
+	ps, _, ok := p.pointsSettings(teamID)
+	if !ok || !ps.Enabled {
+		return 0, 0
+	}
+	if ps.ShowOnCard {
+		onPost = points
+	}
+	return onPost, points
+}

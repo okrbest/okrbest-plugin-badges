@@ -77,3 +77,10 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: `TestPointsSummary`가 `SQLStore.PointsSummary` 없음으로 컴파일 실패. 다이얼로그 테스트 4개는 기능을 끈 채로 돌려 12건 실패를 확인한 뒤 되돌렸다
 - GREEN: 켜진 팀만 공개 범위 앞에 숫자 칸 `points`(선택, 자리표시 `0`, 도움말에 남은 한도·최대). `submissionPoints`가 글·숫자 값을 읽어 빈 값·0은 없음, 정수가 아니거나 음수는 `points_invalid`, 너무 큰 값은 `points_over_max`. 꺼진 팀에서 열어 둔 다이얼로그의 `0`은 그대로 보내짐, `10`은 `points_disabled`. 오류는 `points` 칸에 붙는다. `go test ./server/...`(DB) ok, lint 0 issues
 - Ruling: `PointsSummary`(sqlstore·`PointsStore`·어댑터)를 T016에서 당겨 여기서 만들었다 — 도움말의 남은 한도에 필요해서 — T016은 내역 목록만 남는다
+
+### T011 게시물·DM 문구
+
+- RED: `TestMessagesWithPoints`가 빌더 인자 수 불일치로 컴파일 실패. 흐름 테스트 2개(사례 4개)는 `pointsShown`을 끈 채로 돌려 4건 실패를 확인한 뒤 되돌렸다
+- GREEN: 네 빌더가 `points`를 받는다. 공개 게시물은 가치 줄 다음 `post.points`, 비멤버 DM과 감사 카드는 인용 다음 `dm.points`, 보낸 사람 사본은 가치 줄 다음 `post.points`. `pointsShown`이 게시물은 포인트·카드 표시가 모두 켜졌을 때, DM·사본은 포인트가 켜졌을 때 값을 준다(FR-018). 문구 키 두 개를 넣었다. `go test ./server/...`(DB) ok, lint 0 issues
+- Ruling: 15분 안 수정이 카드·게시물 글을 다시 쓸 때도 같은 규칙을 지금 설정으로 적용한다 — 보낸 때 설정을 따로 저장하지 않으므로, 수정 창 안에서는 지금 설정이 보낸 때 설정과 거의 같다 — 그 15분 안에 팀이 설정을 바꾸면 수정한 글의 포인트 줄이 보낸 때와 달라질 수 있다
+- 자동완성 힌트에 `[+N]`을 더하는 일(contracts/messages.md의 빌더 판단)은 하지 않았다. 원래 힌트를 그대로 둔다
