@@ -145,7 +145,7 @@ description: "017 감사 포인트 기반 실행 태스크"
 - [X] T027 독립 코드 리뷰(Opus)를 받고 중요 지적을 해결한다. Review Focus는 [plan.md](plan.md) "프로젝트 검토"의 목록이다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [X] T028 web-design-guidelines로 카드 칩·패널 탭·설정 묶음 변경 파일과 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [X] T029 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-004, SC-005). SC-004는 같은 서버·같은 사람으로 포인트 없이 보내기와 포인트 붙여 보내기 시간을 각각 세 번 재어 중앙값 차이를 적는다. 시험 데이터는 API로 지울 수 있는 것은 API로 지우고, SQL이 필요한 정리는 사용자 승인 뒤 한다.
-- [ ] T030 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
+- [X] T030 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
 - [ ] T031 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(3단계 진행 절, 017 상태, 018로 넘기는 사항: 음수 잔액 규칙, 장부 kind 추가 방법, 잠금 순서), `spec-docs/recognition/03-roadmap.md`(017 완료), `spec-docs/recognition/02-design.md` 5.5(팀 시간대 초기화, 함께 칭찬 포인트 제외, 표시 설정 규칙).
 - [ ] T032 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
 
@@ -159,7 +159,7 @@ description: "017 감사 포인트 기반 실행 태스크"
 - T006·T007 → T014 → T015. T014 → T022
 - T016 → T017 → T019. T018 → T019. T020 → T021
 - T006·T014 → T022. T016 → T023
-- T024는 T023 뒤에 한다. T025~T032는 순서대로 한다
+- T024는 T023 뒤에 한다. T025~T032는 순서대로 한다. T033(수렴)은 T031 전에 한다
 
 ## Parallel Opportunities
 
@@ -173,3 +173,9 @@ description: "017 감사 포인트 기반 실행 태스크"
 - MVP는 US1+US2다. 포인트를 붙여 보내고 취소하면 환불된다. 둘 중 하나만으로는 장부가 칭찬과 어긋나므로 함께 끝낸 뒤 배포할 수 있다.
 - 그다음 US3으로 받은 포인트를 보이고, US4로 팀 관리자가 화면에서 켜게 한다(그 전에는 테스트에서 설정 저장소로 켠다). US5로 동시성과 대조를 확인하고 US6으로 기존 기능을 확인한다.
 - 팀이 실제로 켤 수 있는 화면(US4)이 있어야 하므로 배포는 US1~US5가 끝난 뒤에 한다.
+
+---
+
+## Phase 10: Convergence
+
+- [ ] T033 quickstart 5절 6단계의 한 줄 명령 예시를 남은 한도만 넘고 1인당 최대 안인 포인트와 10자 이상 메시지로 고친다(`specs/017-points-foundation/quickstart.md`) per FR-006 (contradicts)

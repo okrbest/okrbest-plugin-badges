@@ -233,3 +233,31 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 설정 묶음의 원화 가치 도움말이 칸 폭(최대 280px) 때문에 "써/요"처럼 끝 한 글자가 다음 줄로 넘어간다. 동작에는 영향이 없는 작은 시각 문제다
 
 미확인: 일반 데스크톱 브라우저와 모바일 앱에서의 카드 칩·패널 표시는 보지 않았다. 매일 대조(T023)는 실제 서버의 3시 회차를 기다리지 않았다(서버 테스트로 대신).
+
+### T030 수렴 확인
+
+speckit-converge 절차로 spec의 FR-001~FR-022, SC-001~SC-007, US1~US6 수용 시나리오, Edge Cases, plan 결정(마이그레이션 10, `Daily{3,0}` 대조, 원본 소유 파일, `server/api.go` 한 줄), constitution 원칙 I~IX를 현재 코드와 대조했다. 결과는 `tasks_appended`다. 코드 차이는 없고, 검증 안내의 예시 하나(contradicts 1, LOW)를 `tasks.md` Phase 10에 T033으로 더했다.
+
+| ID | 유형 | 심각도 | 출처 | 근거 | 남은 일 |
+|---|---|---|---|---|---|
+| F1 | contradicts | LOW | FR-006 | quickstart 5절 6단계 `/칭찬 @B +60 고마워요`는 1인당 최대 30P와 메시지 10자 규칙에 먼저 걸려 "남은 한도 안내"를 볼 수 없다. T029에서 실제로 보였다 | T033 |
+
+확인한 것(차이 없음):
+- 원본 소유 파일(`server/plugin.go`, `server/store.go`, `webapp/src/index.tsx`, `components/rhs/`, `components/user_popover/`)과 `000001`~`000009`는 `7a75dff` 대비 변경 없음. `server/api.go`는 `initializePointsAPI` 한 줄
+- 장부: 코드에 `rr_point_ledger` UPDATE·DELETE 없음. `idempotency_key` UNIQUE와 `ON CONFLICT DO NOTHING`(FR-013·FR-014)
+- 대조 일은 모든 팀(포인트 꺼진 팀 포함)에서 `Daily{Hour: 3}`로 돈다(FR-016)
+- 15분 수정 다이얼로그에는 포인트 칸이 없다(`pointsDialogElement`는 보내기 다이얼로그에서만 쓴다)
+- 다른 플러그인용 API(`badgesmodel`)와 분석에 포인트 없음(FR-022)
+- 게시물·DM 문구는 보낼 때 설정으로 정하고(`pointsShown`), 카드 칩은 요청 시점 설정을 따른다(FR-017·FR-018)
+
+| 성공 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 동시 요청 뒤 장부=잔액, 초과·멈춤 0 | 충족 | T022 실제 DB `TestConcurrentSendsStayWithinTheAllowance`(3 성공·2 거절), `TestCrossSendsDoNotDeadlock`, `TestGrantsAndCancelsOverlap`, `-race -count=3`. 잠금 변이 두 가지로 실패를 확인 |
+| SC-002 중복 기록 0 | 충족 | `TestPointLedgerRules`(같은 키 두 번 거부), `TestCancelRecognitionGivesPointsBack`(두 번째 취소는 되돌림 줄 하나) |
+| SC-003 칭찬·포인트 한쪽만 남음 0 | 충족 | `TestDeleteRecognitionGivesPointsBack`(게시 실패 되돌림), `TestCancelRecognitionGivesPointsBack`, T015 취소·15분 안 삭제·15분 뒤 삭제 테스트. 로컬에서 취소 뒤 잔액·한도 원상 |
+| SC-004 보내기 시간 증가 10초 이하 | 충족 | T029 로컬: 중앙값 2.563초 → 2.574초(차이 0.011초) |
+| SC-005 잔액·한도 확인 10초 안 | 충족 | T029 로컬: 앱 바부터 잔액까지 0.988~1.106초 |
+| SC-006 본인 외 읽기 0 | 충족 | `TestMyPointsChecksTheRequest`(게스트·비멤버 403), `/points/me`는 요청자 ID만 읽음, 다른 사람을 고르는 매개변수 없음 |
+| SC-007 기존 검사 새 실패 0 | 충족 | T026 게이트(`4b4eda4`), T027·T028 수정 뒤(`a2b02ac`) jest 37/354, tsc 0, eslint 오류 0, styles 26/26, go test(DB) ok, lint 0. 그 뒤 커밋은 문서뿐 |
+
+범위 밖으로 기록한 것: 한 줄 명령의 밑줄 아이디 문제(호스트 입력창, 017 이전부터, 사용자 결정으로 병합 뒤 따로 수정), 원화 가치 도움말 줄바꿈(작은 시각 문제), T027의 미룬 Minor 5건.
