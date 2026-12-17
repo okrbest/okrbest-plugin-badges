@@ -25,8 +25,14 @@ const (
 	rrErrRewardImageTooLarge     = "rr.rewards.image_too_large"
 	rrErrRewardImageType         = "rr.rewards.image_type"
 
-	rrErrRedemptionReasonRequired = "rr.redemptions.reason_required"
-	rrErrRedemptionNoteLength     = "rr.redemptions.note_length"
+	rrErrRedemptionPointsDisabled  = "rr.redemptions.points_disabled"
+	rrErrRedemptionSoldOut         = "rr.redemptions.sold_out"
+	rrErrRedemptionLimitReached    = "rr.redemptions.limit_reached"
+	rrErrRedemptionNotEnoughPoints = "rr.redemptions.not_enough_points"
+	rrErrRedemptionPriceChanged    = "rr.redemptions.price_changed"
+	rrErrRedemptionNoHandler       = "rr.redemptions.no_handler"
+	rrErrRedemptionReasonRequired  = "rr.redemptions.reason_required"
+	rrErrRedemptionNoteLength      = "rr.redemptions.note_length"
 )
 
 // Limits of a reward item and a redemption (specs/018-reward-redemption/data-model.md).

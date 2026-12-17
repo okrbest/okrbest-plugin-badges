@@ -111,3 +111,13 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - GREEN: `go test -race ./server/` → ok, golangci 0 issues.
 - 확인한 동작: 활성인 지정 담당자(신청자 제외, 게스트·떠난 사람 제외)가 처리한다(US1 AC8). 지정 담당자가 신청자뿐이면 활성 팀 관리자(`SchemeAdmin`, 비활성·떠난 사람·게스트 제외)가 처리하고 시스템 관리자 역할만으로는 넣지 않는다. 신청자 말고 아무도 없으면 빈 목록(US2 AC9, API가 409 `no_handler`로 바꾼다). 200명 뒤 페이지의 팀 관리자도 찾는다.
 - 리팩터링: `activeCelebrationMember`의 사용자 판정을 `activeUser`로 옮겨 같이 쓴다. 016 테스트가 그대로 통과했다.
+
+## T016 신청 API
+
+- RED: 저장소 `TestListMyRedemptions`·`TestMyRedemptionPeriodCounts`(메서드 없음)와 API `redemptions_api_test.go`(오류 상수·경로 없음)가 컴파일되지 않았다.
+- GREEN: `go test -race ./server/...`(테스트 DB 필수) → ok, golangci 0 issues.
+- 확인한 동작: `POST /redemptions`가 201과 신청(`mine: true`)·`redeemable`을 돌려주고, 저장소에 팀 시간대의 월·분기·연 시작과 15분(`recognitionEditWindow`)을 넘긴다. 같은 키는 200과 같은 신청(US1 AC6). 키 없음·65자·허용 밖 문자, 잘못된 `reward_id`는 400. 게스트·팀 밖·떠난 사람 403. 품절·한도 409, 포인트 부족·가격 변경 409와 `existing_value`(교환할 수 있는 포인트·지금 가격), 숨긴 항목 404. 처리할 사람이 없으면 409 `no_handler`(US1 AC8), 포인트가 꺼지면 409 `points_disabled`이고 아무것도 저장하지 않음.
+- `GET /redemptions?mine=1`: 본인 것만, 최근 것부터 20개와 `next_cursor`, 담당자용 필드(`user`, `fulfilled_count`) 없음, 포인트가 꺼져도 볼 수 있음, 잘못된 커서 400, 게스트 403. 저장소는 같은 시각이면 ID로 순서를 정하고 다른 팀 신청을 섞지 않는다.
+- `GET /rewards`의 `my_period_count`: 항목마다 자기 기간 시작부터 센 대기·승인·지급 신청 수(반려·취소·한도 없는 항목 제외). 만들기·고치기 응답에는 넣지 않는다.
+- 오류 문구 6개(`points_disabled`·`sold_out`·`limit_reached`·`not_enough_points`·`price_changed`·`no_handler`)를 더했다. `TestRecognitionErrorIDsAllTranslate`의 개수 40 → 46.
+- 판정: 신청 처리기는 `server/redemptions_api.go`에 두고 등록은 `initializeRewardAPI`에서 한다(`api.go`는 한 줄 그대로). `GET /redemptions`의 `status=` 목록은 T023에서 더하므로 지금은 `mine=1`이 아니면 400이다.

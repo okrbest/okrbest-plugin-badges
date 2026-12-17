@@ -1154,5 +1154,29 @@
     {
         "id": "badges.server.rr.redemptions_note_length",
         "translation": "A note can be up to 500 characters."
+    },
+    {
+        "id": "badges.server.rr.redemptions_points_disabled",
+        "translation": "Points are off in this team right now."
+    },
+    {
+        "id": "badges.server.rr.redemptions_sold_out",
+        "translation": "This reward is sold out."
+    },
+    {
+        "id": "badges.server.rr.redemptions_limit_reached",
+        "translation": "You can't request this reward again this period."
+    },
+    {
+        "id": "badges.server.rr.redemptions_not_enough_points",
+        "translation": "You don't have enough points to redeem this."
+    },
+    {
+        "id": "badges.server.rr.redemptions_price_changed",
+        "translation": "The price changed. Check the new price and try again."
+    },
+    {
+        "id": "badges.server.rr.redemptions_no_handler",
+        "translation": "No one can handle this request right now. Ask a team admin."
     }
 ]
