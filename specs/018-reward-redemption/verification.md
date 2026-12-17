@@ -104,3 +104,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 판정: 같은 키 확인을 항목 행 잠금 뒤에 한 번 더 한다. 앞선 신청이 커밋되며 잔액이 줄어 뒤 요청이 "부족"으로 거부되는 일을 막는다.
 - 판정: 거부 순서는 숨김 → 가격 변경 → 품절 → 기간 한도 → 포인트 부족이다. 화면 값이 낡았으면 먼저 알려 주고, 포인트 계산은 잔액 잠금 뒤에 한다.
 - 린트: `cancelled`는 DB CHECK·열 이름에 정해진 철자라 해당 줄에 `nolint:misspell`과 이유를 달았다.
+
+## T015 처리할 사람
+
+- RED: `TestRedemptionHandlers`가 컴파일되지 않았다(`redemptionHandlers`·`redemptionAdminPage` 없음).
+- GREEN: `go test -race ./server/` → ok, golangci 0 issues.
+- 확인한 동작: 활성인 지정 담당자(신청자 제외, 게스트·떠난 사람 제외)가 처리한다(US1 AC8). 지정 담당자가 신청자뿐이면 활성 팀 관리자(`SchemeAdmin`, 비활성·떠난 사람·게스트 제외)가 처리하고 시스템 관리자 역할만으로는 넣지 않는다. 신청자 말고 아무도 없으면 빈 목록(US2 AC9, API가 409 `no_handler`로 바꾼다). 200명 뒤 페이지의 팀 관리자도 찾는다.
+- 리팩터링: `activeCelebrationMember`의 사용자 판정을 `activeUser`로 옮겨 같이 쓴다. 016 테스트가 그대로 통과했다.

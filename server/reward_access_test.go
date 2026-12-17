@@ -45,3 +45,64 @@ func TestRewardAccess(t *testing.T) {
 		require.Equal(t, rewardAccess{member: c.member, admin: c.admin, manage: c.manage}, access, c.user)
 	}
 }
+
+// teamMembers makes GetTeamMembers list members, page by page of redemptionAdminPage.
+func (e *recognitionEnv) teamMembers(members []*model.TeamMember) {
+	for page := 0; page*redemptionAdminPage <= len(members); page++ {
+		end := min((page+1)*redemptionAdminPage, len(members))
+		e.api.On("GetTeamMembers", rrTeam, page, redemptionAdminPage).Return(members[page*redemptionAdminPage:end], nil).Maybe()
+	}
+}
+
+func TestRedemptionHandlers(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+	const (
+		goneAdmin  = "goneadminaaaaaaaaaaaaaaaaa"
+		leftAdmin  = "leftadminaaaaaaaaaaaaaaaaa"
+		lateAdmin  = "lateadminaaaaaaaaaaaaaaaaa"
+		guestAdmin = rrGuest
+	)
+	env.addUser(goneAdmin, "goneadmin", "ko", model.SystemUserRoleId).DeleteAt = 1
+	env.addUser(leftAdmin, "leftadmin", "ko", model.SystemUserRoleId)
+	env.addUser(lateAdmin, "lateadmin", "ko", model.SystemUserRoleId)
+
+	// Team admins: a deactivated one, one who left, a guest, and rrAdmin. HR1 is not one.
+	members := []*model.TeamMember{
+		{TeamId: rrTeam, UserId: goneAdmin, SchemeAdmin: true},
+		{TeamId: rrTeam, UserId: leftAdmin, SchemeAdmin: true, DeleteAt: 1},
+		{TeamId: rrTeam, UserId: guestAdmin, SchemeAdmin: true},
+		{TeamId: rrTeam, UserId: rrHR1},
+		{TeamId: rrTeam, UserId: rrAdmin, SchemeAdmin: true},
+	}
+	env.teamMembers(members)
+
+	// US1 AC8: an active named manager who is not the requester handles it.
+	env.mem.rewardManagers = map[string][]string{rrTeam: {rrGuest, rrHR2, rrLeftMember}}
+	got, err := env.p.redemptionHandlers(rrTeam, rrMember)
+	require.NoError(t, err)
+	require.Equal(t, []string{rrHR2}, got)
+
+	// The only named manager asks: the active team admins handle it, never the system admin.
+	got, err = env.p.redemptionHandlers(rrTeam, rrHR2)
+	require.NoError(t, err)
+	require.Equal(t, []string{rrAdmin}, got)
+
+	// US2 AC9: no one but the requester could handle it.
+	env.mem.rewardManagers = map[string][]string{}
+	got, err = env.p.redemptionHandlers(rrTeam, rrAdmin)
+	require.NoError(t, err)
+	require.Empty(t, got)
+
+	// Team admins on a later page count too.
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetTeamMembers")
+	many := make([]*model.TeamMember, 0, redemptionAdminPage+1)
+	for i := 0; i < redemptionAdminPage; i++ {
+		many = append(many, &model.TeamMember{TeamId: rrTeam, UserId: rrHR1})
+	}
+	many = append(many, &model.TeamMember{TeamId: rrTeam, UserId: lateAdmin, SchemeAdmin: true})
+	env.teamMembers(many)
+	got, err = env.p.redemptionHandlers(rrTeam, rrMember)
+	require.NoError(t, err)
+	require.Equal(t, []string{lateAdmin}, got)
+}

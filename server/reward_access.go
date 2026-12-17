@@ -30,3 +30,45 @@ func (p *Plugin) rewardAccessFor(userID, teamID string) (rewardAccess, error) {
 	}
 	return access, nil
 }
+
+// redemptionAdminPage is how many team members one GetTeamMembers call reads.
+const redemptionAdminPage = 200
+
+// redemptionHandlers lists who can handle a request of requesterID, and gets its notice: the
+// active named reward managers, or else the active team admins, never the requester and never a
+// system admin by that role alone. Empty means no one can (research R9).
+func (p *Plugin) redemptionHandlers(teamID, requesterID string) ([]string, error) {
+	ids, err := p.store.RewardManagerIDs(teamID)
+	if err != nil {
+		return nil, err
+	}
+	handlers := []string{}
+	for _, id := range ids {
+		if id != requesterID && p.activeCelebrationMember(teamID, id) {
+			handlers = append(handlers, id)
+		}
+	}
+	if len(handlers) > 0 {
+		return handlers, nil
+	}
+	for page := 0; ; page++ {
+		members, appErr := p.API.GetTeamMembers(teamID, page, redemptionAdminPage)
+		if appErr != nil {
+			return nil, appErr
+		}
+		for _, m := range members {
+			if m.SchemeAdmin && m.DeleteAt == 0 && m.UserId != requesterID && p.activeUser(m.UserId) {
+				handlers = append(handlers, m.UserId)
+			}
+		}
+		if len(members) < redemptionAdminPage {
+			return handlers, nil
+		}
+	}
+}
+
+// activeUser: an active person, not a bot or a guest.
+func (p *Plugin) activeUser(userID string) bool {
+	u, appErr := p.API.GetUser(userID)
+	return appErr == nil && u != nil && u.DeleteAt == 0 && !u.IsBot && !u.IsGuest()
+}
