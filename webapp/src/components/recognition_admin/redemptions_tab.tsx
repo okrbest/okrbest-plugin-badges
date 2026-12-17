@@ -473,6 +473,7 @@ const ActionDialog = ({client, teamID, dialog, onCancel, onDone, onDecided}: Dia
                     </label>
                     <textarea
                         id='rr-redemption-note'
+                        name='note'
                         className='form-control'
                         rows={3}
                         maxLength={MAX_NOTE}

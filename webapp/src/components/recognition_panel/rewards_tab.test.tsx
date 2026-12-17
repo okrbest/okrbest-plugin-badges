@@ -160,6 +160,7 @@ describe('rewards tab', () => {
 
         const coffee = rowOf('커피 쿠폰');
         expect(coffee.querySelector('img')?.getAttribute('alt')).toBe('커피 쿠폰');
+        expect(['width', 'height', 'loading'].map((a) => coffee.querySelector('img')?.getAttribute(a))).toEqual(['40', '40', 'lazy']);
         expect(coffee.querySelector('.RewardsTab__price')?.textContent).toBe('50P');
         expect(coffee.querySelector('.RewardsTab__description')?.textContent).toBe('아메리카노 한 잔');
         expect(coffee.querySelector('.RewardsTab__facts')?.textContent).toBe('5,000원 상당 · 재고 12 · 월 1회');

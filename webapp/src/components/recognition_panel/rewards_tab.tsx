@@ -187,6 +187,9 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
                 <img
                     src={r.image_url}
                     alt={r.name}
+                    width={40}
+                    height={40}
+                    loading='lazy'
                 />
             );
         }

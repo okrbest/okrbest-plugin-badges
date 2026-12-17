@@ -145,6 +145,7 @@ describe('reward modal', () => {
         const raw = modal({mode: 'edit', draft: draftFromReward(COFFEE), imageURL: COFFEE.image_url});
         expect(raw).toContain(`src="${COFFEE.image_url?.replace(/&/g, '&amp;')}"`);
         expect(raw).toContain('accept="image/png,image/jpeg"');
+        expect(raw).toMatch(/<img[^>]*width="72"[^>]*height="72"/);
         expect(text(raw)).toContain('이미지 올리기');
         expect(text(raw)).toContain('이미지 지우기');
         expect(text(raw)).toContain('구성원에게 보이기');

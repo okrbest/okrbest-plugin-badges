@@ -270,6 +270,8 @@ const RewardModal = (props: Props) => {
                             <img
                                 src={props.imageURL}
                                 alt=''
+                                width={72}
+                                height={72}
                             />
                         ) : (
                             <span className='RecognitionAdmin__rewardGift'>
