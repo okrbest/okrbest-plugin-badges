@@ -297,3 +297,36 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - 기준선 대비 새 실패 0(SC-008). jest는 016 테스트 8개 묶음·96개가 늘었다
 - `npx eslint src`의 경고 14개는 원본 소유 파일의 기존 경고이고 오류는 0이다(check-style에 포함)
+
+### T027 독립 코드 리뷰
+
+- 방식: requesting-code-review로 독립 서브에이전트(Opus) 한 번, 범위 `f6eeb9b..487d817`. Review Focus는 plan.md "프로젝트 검토"의 목록에 마이그레이션·시간대·클러스터 동시 실행·원본 파일(`server/api.go`)을 더했다. 리뷰어는 DB 없는 Go 테스트만 직접 돌렸고 웹앱 jest·DB 테스트는 이 문서의 기록을 믿었다. `celebrations_tab.tsx`는 일부만 읽었다고 밝혔다
+- 판정: Critical 0, Important 2, Minor 6. "수정 후 병합 가능"
+- receiving-code-review로 지적마다 코드와 대조했다. 사용자 결정(2026-12-17): CP949 받기, 모르는 열 무시, 입사일 한 자리 월·일 허용, 축하 수를 `rr_cheered_by`로 세기. 이 넷은 spec·research·contracts·tasks를 먼저 고친 뒤(`b02ded3`) 구현했다(T034~T038)
+
+| 지적 | 판단 | 처리 |
+|---|---|---|
+| I1 떠난 인사 담당자가 있으면 설정 저장이 400 | 타당. 웹앱은 매번 목록 전체를 보냈고 서버는 비활성 ID를 거부했다. 012 리더 직책은 GET에서 비활성 직책을 빼 같은 문제가 없다 | T034 `c9d03be`: 서버는 이미 지정된 사람 유지 허용, 웹앱은 바뀐 목록만 전송. 계약 §1 보정 |
+| I2 CP949 CSV가 머리글 오류 | 타당. `readAsText`가 UTF-8 고정 | T037 `2dd71dd`: UTF-8 결과에 U+FFFD가 있으면 EUC-KR로 다시 읽음. jsdom에 `TextDecoder`가 없어 `FileReader.readAsText(file, 'euc-kr')`를 씀 |
+| M1 모르는 열·끝 빈 열로 파일 거부 | 사용자 결정으로 반영 | T036 `df798dc` |
+| M2 입사일 한 자리 월·일 | 사용자 결정으로 반영(CSV만, 한 사람 저장은 그대로) | T036 `df798dc` |
+| M3 "N명이 축하"가 댓글 수 | 타당. 사용자 결정으로 props 목록 방식 | T038 `4b59258`: 카드 단위 클러스터 잠금 안에서 `rr_cheered_by`에 추가. props만 바꾸면 호스트가 `EditAt`을 바꾸지 않음(호스트 `app/post.go` UpdatePost 확인). 갱신 실패는 경고만 |
+| M4 위조 카드에 축하하기 | 타당(칭찬 카드도 같은 구조인 기존 성격) | T035 `68a8ec7`: 봇이 올린 카드가 아니면 404. 웹앱 쪽 대체 렌더링은 칭찬 카드와 같이 하지 않음 |
+| M5 다가오는 축하에 이미 올라간 카드가 섞임 | 미반영. 미리보기는 게시와 같은 대상 함수를 쓰는 설계(research R9)이고 잘못 올라가는 카드는 없다. 화면 정확도 개선으로 다음 단계에 넘김 | T031 HANDOFF에 적는다 |
+| M6 게시 기록 갱신 실패 시 1시간 뒤 잘못된 경고 | 미반영. 기능 영향 없음, 로그만 부정확 | T031 HANDOFF에 적는다 |
+
+- "Declined to judge" 7줄(차지 후 멈춘 카드 미재게시, CreatePost 타임아웃 중복, 금요일 회차 누락, 읽기 전용 채널 우회, Excel 날짜 자동 변환, MySQL, 축하 탭 세부)은 모두 research·spec의 기존 결정이거나 범위 밖이라는 리뷰어 판단에 동의한다. 축하 탭 세부는 T028에서 본다
+- 회귀 테스트(빨강 확인 뒤 수정): `TestPutSettingsKeepsANamedManagerWhoLeft`(400→200), 설정 탭 "saves another setting without sending the unchanged list…", `TestCheerOnlyOnACelebrationCard`의 위조 카드(200→404), `TestCheerAddsThePersonToTheCardOnce`·`TestCheerKeepsTheReplyWhenTheCountCannotBeSaved`(컴파일 실패→통과), 카드 "counts the people who pressed Celebrate…", `TestCSVIgnoresOtherColumns`·`TestCSVReadsOneDigitHireDates`, 가져오기 "reads a file Korean Excel saved as CP949…"
+- 변이 확인: 축하 수의 중복 검사 제거, `countCheer` 호출 제거 → 모두 실패
+
+#### 게이트(커밋 `2dd71dd`, 작업 트리 깨끗한 상태)
+
+| 검사 | 결과 |
+|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 종료 0 |
+| `make check-style` | 0 issues, 종료 0 (`golangci-lint`는 `~/go/bin`을 PATH에 넣어 실행) |
+| `make test`(시험 DB `badges-test-pg-016`, `BADGES_TEST_REQUIRE_DB=true`) | Go ok 3개(server, i18n, sqlstore — sqlstore는 바뀐 파일이 없어 cached), jest 35 suites / 328 tests, 종료 0 |
+| `make dist` | 종료 0 (`dist/com.okrbest.badges-0.3.0.tar.gz`) |
+| `cd webapp && npx jest src/styles` | 26 tests, 종료 0 |
+
+- 브라우저에서 확인하지 않았다(설정 탭 저장, 카드의 축하 수 갱신, CP949 파일 올리기). T029에서 본다
