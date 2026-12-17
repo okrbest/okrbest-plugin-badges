@@ -181,6 +181,45 @@ export type RewardInput = Omit<Reward, 'id' | 'image_url' | 'my_period_count'>;
 
 export type RewardPatch = Partial<RewardInput>;
 
+export type RedemptionStatus = 'requested' | 'approved' | 'fulfilled' | 'rejected' | 'cancelled';
+
+// Redemption is a request for an item as its requester sees it (contracts/api.md, 교환 신청).
+// reward_name and price are what they were when it was asked for.
+export type Redemption = {
+    id: string;
+    reward_id: string;
+    reward_name: string;
+    price: number;
+    status: RedemptionStatus;
+    requested_at: number;
+    decided_by: string | null;
+    decided_at: number | null;
+    decision_note: string | null;
+    fulfilled_by: string | null;
+    fulfilled_at: number | null;
+    fulfill_memo: string | null;
+    cancelled_at: number | null;
+    mine: boolean;
+};
+
+// RedemptionRequest asks for an item; request_key is the same on a retry.
+export type RedemptionRequest = {
+    reward_id: string;
+    expected_price: number;
+    request_key: string;
+};
+
+// RedemptionResult is the request made, or found by its key, and what the viewer can spend now.
+export type RedemptionResult = {
+    redemption: Redemption;
+    redeemable: number;
+};
+
+export type RedemptionList = {
+    items: Redemption[];
+    next_cursor: string;
+};
+
 export type RecognitionErrorID =
     | 'rr.request.invalid'
     | 'rr.settings.channel_invalid'
@@ -198,6 +237,12 @@ export type RecognitionErrorID =
     | 'rr.recognitions.cosign_not_allowed'
     | 'rr.recognitions.not_sender'
     | 'rr.recognitions.edit_window_closed'
+    | 'rr.redemptions.points_disabled'
+    | 'rr.redemptions.sold_out'
+    | 'rr.redemptions.limit_reached'
+    | 'rr.redemptions.not_enough_points'
+    | 'rr.redemptions.price_changed'
+    | 'rr.redemptions.no_handler'
     | 'rr.internal';
 
 export type RecognitionErrorBody = {
@@ -205,7 +250,10 @@ export type RecognitionErrorBody = {
     message: string;
     status_code: number;
     field?: string;
-    existing_value?: Pick<CompanyValue, 'id' | 'name' | 'active'>;
+
+    // existing_value is the value with the name taken, or for a redemption the points the viewer
+    // can spend or the item's price now.
+    existing_value?: Pick<CompanyValue, 'id' | 'name' | 'active'> | number;
 };
 
 // RecognitionCardUser is a person on a recognition card (specs/009-recognition-cards/contracts/api.md).
@@ -284,22 +332,29 @@ export type RecognitionPage = {
 // gone or the reader cannot see it.
 export type PointEntry = {
     id: string;
-    kind: 'recognition' | 'recognition_cancel';
+    kind: 'recognition' | 'recognition_cancel' | 'redemption' | 'redemption_refund';
     delta: number;
     actor_id: string | null;
     recognition_id: string | null;
     permalink: string | null;
+
+    // reward_name names the item of an exchange or refund line (018 research R12).
+    reward_name?: string;
     created_at: number;
 };
 
-// MyPoints is the reader's points in a team; only enabled is there when the team has points off.
-export type MyPoints = {enabled: false} | {
+// MyPoints is the reader's points in a team. With points off there is only how many of the
+// reader's requests are still open (018 research R12).
+export type MyPoints = {enabled: false; open_redemptions: number} | {
     enabled: true;
     balance: number;
     allowance: number;
     used: number;
     remaining: number;
     per_recipient_max: number;
+    redeemable: number;
+    pending_recent: number;
+    open_redemptions: number;
     entries: PointEntry[];
     next_cursor: string;
 };

@@ -33,7 +33,7 @@ function entry(id: string, edit: Partial<PointEntry> = {}): PointEntry {
 }
 
 function points(entries: PointEntry[], next = '', balance = 120): MyPoints {
-    return {enabled: true, balance, allowance: 100, used: 40, remaining: 60, per_recipient_max: 30, entries, next_cursor: next};
+    return {enabled: true, balance, allowance: 100, used: 40, remaining: 60, per_recipient_max: 30, redeemable: balance, pending_recent: 0, open_redemptions: 0, entries, next_cursor: next};
 }
 
 async function answer(call: {answer: ReturnType<typeof deferred<MyPoints>>}, p: MyPoints) {

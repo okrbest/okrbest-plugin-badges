@@ -185,7 +185,7 @@ const RecognitionPanel: React.FC = () => {
                         loadNames={loadNames}
                     />
                 )}
-                {tab !== 'badges' && tab !== 'points' && !departmentPending && !leaveDepartment && (
+                {tab !== 'badges' && tab !== 'points' && tab !== 'rewards' && !departmentPending && !leaveDepartment && (
                     <RecognitionList
                         client={client}
                         teamId={teamId}
