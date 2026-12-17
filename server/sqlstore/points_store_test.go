@@ -536,3 +536,34 @@ func TestPointMismatches(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, off, "another team's balances are not read")
 }
+
+// Cosigning and the 15-minute edit leave points alone (FR-022, research R12).
+func TestCosignAndEditLeavePointsAlone(t *testing.T) {
+	s := newTestStore(t)
+	r := pointedRecognition("team1", "sender1", 10, 2000)
+	require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2"}, nil))
+	lines := ledgerCount(t, s)
+
+	added, err := s.AddCosign(r.ID, "u3", 2100)
+	require.NoError(t, err)
+	require.True(t, added)
+	require.NoError(t, s.UpdateRecognitionContent(r.ID, "thanks again for the help", nil))
+	removed, err := s.RemoveCosign(r.ID, "u3")
+	require.NoError(t, err)
+	require.True(t, removed)
+
+	require.Equal(t, lines, ledgerCount(t, s), "no ledger line is added")
+	require.Equal(t, 10, balanceOf(t, s, "team1", "u1"))
+	require.Equal(t, 10, balanceOf(t, s, "team1", "u2"))
+	require.Equal(t, 0, balanceOf(t, s, "team1", "u3"), "a cosigner neither gives nor gets points")
+	got, err := s.GetRecognition(r.ID)
+	require.NoError(t, err)
+	require.Equal(t, 10, got.Points)
+	used, err := pointsUsed(s.db, "team1", "sender1", 1000)
+	require.NoError(t, err)
+	require.Equal(t, 20, used)
+	used, err = pointsUsed(s.db, "team1", "u3", 1000)
+	require.NoError(t, err)
+	require.Zero(t, used)
+	requireLedgerMatchesBalances(t, s)
+}
