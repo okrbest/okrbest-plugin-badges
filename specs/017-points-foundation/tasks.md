@@ -140,8 +140,8 @@ description: "017 감사 포인트 기반 실행 태스크"
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T025 [P] 웹앱 i18n 키 일치(FR-021)와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
-- [ ] T026 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `cd webapp && npx jest src/styles`. 기준선 대비 새 실패 0(SC-007)
+- [X] T025 [P] 웹앱 i18n 키 일치(FR-021)와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
+- [X] T026 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `cd webapp && npx jest src/styles`. 기준선 대비 새 실패 0(SC-007)
 - [ ] T027 독립 코드 리뷰(Opus)를 받고 중요 지적을 해결한다. Review Focus는 [plan.md](plan.md) "프로젝트 검토"의 목록이다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [ ] T028 web-design-guidelines로 카드 칩·패널 탭·설정 묶음 변경 파일과 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [ ] T029 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-004, SC-005). SC-004는 같은 서버·같은 사람으로 포인트 없이 보내기와 포인트 붙여 보내기 시간을 각각 세 번 재어 중앙값 차이를 적는다. 시험 데이터는 API로 지울 수 있는 것은 API로 지우고, SQL이 필요한 정리는 사용자 승인 뒤 한다.
