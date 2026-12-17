@@ -377,3 +377,18 @@ func TestRecognitionRoutesRefuseMalformedIDs(t *testing.T) {
 	requireRecognitionError(t, env.do(http.MethodGet, "/recognitions/"+bad, rrMember, nil), http.StatusNotFound, "rr.recognitions.not_found", "")
 	require.Empty(t, acts.locks, "no lock key is made from a malformed ID")
 }
+
+func TestCancelRecognitionWithPointsUsesTheRefundingCancel(t *testing.T) {
+	env := newCardEnv(t)
+	r := env.freshRecognition()
+	r.Points = 10
+	env.readAccess(chPublic, rrMember, true)
+	env.recordPosts(t, r)
+	canceled := []string{}
+	env.store.onCancel = func(id string) { canceled = append(canceled, id) }
+
+	rec := env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil)
+
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	require.Equal(t, []string{r.ID}, canceled)
+}
