@@ -89,3 +89,11 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - RED: `TestRecognitionStatePoints`가 `Points` 필드 없음으로 컴파일 실패, `TestListRecognitionPageGivesPoints`가 목록의 포인트 0(기대 10)으로 실패
 - GREEN: 받는 사람은 `recognitionStateRecipient{사용자, points}`로 바뀌고 `points`는 켜짐·카드 표시 켜짐·포인트 > 0일 때만 숫자, 아니면 `null`(요청 시점 설정, 팀별로 한 번 읽음). 보낸 사람에는 필드가 없다. `ListRecognitionPage`가 포인트를 채워 패널 목록 항목도 같은 값을 준다. `go test ./server/...`(DB) ok, lint 0 issues
+
+### T013 웹 카드 포인트 칩
+
+- RED: `card_view.test.tsx`의 새 테스트가 칩 없음으로 실패(13개 중 1개)
+- GREEN: `PointsChip`이 가치·배지 칩 뒤에 같은 모양 칩 하나를 둔다. 한 명이면 `+10P`, 여럿이면 `+10P 한 사람에게`, 화면 읽기 프로그램에는 "포인트 10P, 한 사람에게". 값이 `null`이거나 없으면 칩도 없다. 가치·배지가 없어도 포인트만으로 칩 줄이 생긴다. jest 35 suites / 330 tests, `tsc --noEmit`·eslint 종료 0
+- Ruling: 접근 이름용 키 `rr.card.points_one_label`·`rr.card.points_each_label`을 더했다(tasks의 두 키 외) — 보이는 글은 `aria-hidden`, 읽는 글은 `sr-only`로 나눠야 contracts/ui.md의 접근 이름을 낼 수 있어서 — 비용 없음
+- Ruling: `RecognitionCardRecipient.points`를 선택 필드(`number | null`, 생략 가능)로 두었다 — 기존 테스트 자료가 필드 없이 받는 사람을 만들므로 — 서버는 늘 보낸다
+- 웹앱 i18n 파일을 다시 쓸 때 `\u00a0` 이스케이프가 글자로 바뀌어 되돌렸다(차이는 새 키 네 줄뿐)

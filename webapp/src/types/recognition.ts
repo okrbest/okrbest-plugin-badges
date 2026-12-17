@@ -178,6 +178,12 @@ export type RecognitionCardBadge = {
     image_type: string;
 };
 
+// RecognitionCardRecipient is a recipient with the points the card shows: a number only when the
+// team shows points on cards and the recognition gave points (specs/017-points-foundation).
+export type RecognitionCardRecipient = RecognitionCardUser & {
+    points?: number | null;
+};
+
 // RecognitionCardState is a recognition as the viewer's card shows it.
 export type RecognitionCardState = {
     id: string;
@@ -186,7 +192,7 @@ export type RecognitionCardState = {
     channel_id: string;
     post_id: string;
     sender: RecognitionCardUser;
-    recipients: RecognitionCardUser[];
+    recipients: RecognitionCardRecipient[];
     message: string;
     values: RecognitionCardValue[];
     badge: RecognitionCardBadge | null;

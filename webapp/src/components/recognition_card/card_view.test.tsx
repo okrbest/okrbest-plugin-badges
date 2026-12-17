@@ -52,6 +52,25 @@ describe('recognition card view', () => {
         expect(view(cardState({values: [], badge: null}))).not.toContain('RecognitionCard__chips');
     });
 
+    test('shows the points each recipient got as one plain chip after the others', () => {
+        const pointed = (n: number | null, people = 2) => cardState({
+            recipients: [
+                {id: 'minji', username: 'minji', display_name: '민지', points: n},
+                {id: 'junho', username: 'junho', display_name: '준호', points: n},
+            ].slice(0, people),
+        });
+
+        const many = view(pointed(10));
+        expect(many).toContain('위기 해결사</li><li class="RecognitionCard__chip"><span aria-hidden="true">+10P 한 사람에게</span><span class="sr-only">포인트 10P, 한 사람에게</span></li></ul>');
+        expect(view(pointed(10, 1))).toContain('<span aria-hidden="true">+10P</span><span class="sr-only">포인트 10P</span>');
+        expect(view(pointed(10), 'sora', 'en')).toContain('<span aria-hidden="true">+10P each</span><span class="sr-only">10 points each</span>');
+        expect(view(pointed(10, 1), 'sora', 'en')).toContain('<span class="sr-only">10 points</span>');
+
+        expect(view(pointed(null))).not.toContain('P</span>');
+        expect(view(cardState())).not.toContain('sr-only">포인트');
+        expect(view(cardState({values: [], badge: null, recipients: pointed(5).recipients}))).toContain('RecognitionCard__chips');
+    });
+
     test('links the recognized message when there is one', () => {
         expect(view()).toContain('<a class="RecognitionCard__source" href="http://localhost/dev/pl/src1">원본 메시지 보기</a>');
         expect(view(cardState({source_post_link: ''}))).not.toContain('RecognitionCard__source');
