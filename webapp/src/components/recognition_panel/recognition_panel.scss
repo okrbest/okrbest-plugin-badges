@@ -553,6 +553,51 @@ a.RecognitionPanel__where:focus-visible {
         }
     }
 
+    // Cancel of a waiting request: the button, or the question with its two answers.
+    &__cancelRow {
+        display: flex;
+        flex-wrap: wrap;
+        grid-column: 1 / span 2;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 4px;
+    }
+
+    &__confirm {
+        flex: 1 1 100%;
+        margin: 0;
+        font-size: 13px;
+        line-height: 20px;
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
+    &__cancel {
+        height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 80ms linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
     &__status {
         font-size: 12px;
         font-weight: 600;
@@ -572,7 +617,8 @@ a.RecognitionPanel__where:focus-visible {
     }
 
     @media (prefers-reduced-motion: reduce) {
-        &__redeem {
+        &__redeem,
+        &__cancel {
             transition: none;
         }
     }

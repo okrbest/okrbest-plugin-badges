@@ -454,5 +454,11 @@
     "rr.redemptions.reason_hint": "The requester gets it in a DM, and their points come back.",
     "rr.redemptions.note_hint": "The requester gets it in a DM.",
     "rr.redemptions.dialog_cancel": "Cancel",
-    "rr.redemptions.failed": "Couldn't handle the request. Try again."
+    "rr.redemptions.failed": "Couldn't handle the request. Try again.",
+    "rr.redeem.cancel_label": "Cancel the request for {name}",
+    "rr.redeem.cancel_confirm": "Cancel this request? You get {points} back.",
+    "rr.redeem.cancel_yes": "Cancel request",
+    "rr.redeem.cancel_no": "Keep it",
+    "rr.redeem.cancelled": "Canceled the request for {name}. {points} came back.",
+    "rr.redeem.cancel_failed": "Couldn't cancel the request. Try again."
 }

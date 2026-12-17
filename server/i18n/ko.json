@@ -1222,5 +1222,9 @@
     {
         "id": "badges.server.rr.reward.dm.fulfill_note",
         "translation": "받는 방법: %s"
+    },
+    {
+        "id": "badges.server.rr.reward.dm.cancelled",
+        "translation": "**%[1]s** 교환 신청을 취소했어요. %[2]dP를 돌려드렸어요."
     }
 ]

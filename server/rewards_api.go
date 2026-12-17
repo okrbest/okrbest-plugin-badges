@@ -24,6 +24,7 @@ func (p *Plugin) initializeRewardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/redemptions", p.extractUserMiddleWare(p.requestRedemption, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/redemptions", p.extractUserMiddleWare(p.listRedemptions, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/redemptions/{id}/{action:approve|reject|fulfill}", p.extractUserMiddleWare(p.handleRedemption, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/redemptions/{id}/cancel", p.extractUserMiddleWare(p.cancelRedemption, ResponseTypeJSON)).Methods(http.MethodPost)
 }
 
 // rewardUploadSlack is room for the multipart boundaries and headers around a 1MB image.

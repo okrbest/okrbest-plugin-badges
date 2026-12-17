@@ -103,6 +103,7 @@ function fakeClient(me: MyPoints = points(), catalog: RewardList = CATALOG, mine
         getMyPoints: jest.fn(() => Promise.resolve(me)),
         getRewards: jest.fn(() => Promise.resolve(catalog)),
         getMyRedemptions: jest.fn(() => Promise.resolve(mine)),
+        cancelRedemption: jest.fn((teamId: string, id: string) => Promise.resolve(redemption({id, status: 'cancelled'}))),
         requestRedemption: jest.fn((teamId: string, body: RedemptionRequest) => {
             const answer = deferred<RedemptionResult>();
             requests.push({teamId, body, answer});
@@ -308,6 +309,66 @@ describe('redeem dialog', () => {
 
         act(() => inDialog('교환 신청').click());
         expect(client.requests[1].body.expected_price).toBe(60);
+        unmount();
+    });
+});
+
+describe('canceling a request', () => {
+    const mine = {items: [redemption({id: 'd1'}), redemption({id: 'd4', status: 'approved'})], next_cursor: ''};
+
+    test('only a waiting request has a cancel button, named for its item', async () => {
+        const {container, unmount} = await mountTab(fakeClient(points(), CATALOG, mine));
+        const [waiting, approved] = Array.from(container.querySelectorAll('.RewardsTab__request'));
+        expect(waiting.querySelector('button')?.textContent).toBe('취소');
+        expect(waiting.querySelector('button')?.getAttribute('aria-label')).toBe('커피 쿠폰 신청 취소');
+        expect(approved.querySelector('button')).toBeNull();
+        unmount();
+    });
+
+    test('asks first, and keeping it puts focus back on the button', async () => {
+        const client = fakeClient(points(), CATALOG, mine);
+        const {container, unmount, buttonNamed} = await mountTab(client);
+        const row = () => container.querySelector('.RewardsTab__request') as HTMLElement;
+        act(() => (row().querySelector('button') as HTMLButtonElement).click());
+        const question = row().querySelector('.RewardsTab__confirm');
+        expect(question?.textContent).toBe('신청을 취소할까요? 50P를 돌려받아요.');
+        expect(document.activeElement).toBe(question);
+        act(() => buttonNamed('그대로 두기')!.click());
+        expect(row().querySelector('.RewardsTab__confirm')).toBeNull();
+        expect(document.activeElement).toBe(row().querySelector('button'));
+        expect(client.cancelRedemption).not.toHaveBeenCalled();
+        unmount();
+    });
+
+    test('cancels once, reloads, says the points came back and focuses the list', async () => {
+        const client = fakeClient(points(), CATALOG, mine);
+        const answer = deferred<Redemption>();
+        client.cancelRedemption.mockReturnValueOnce(answer.promise);
+        const {container, unmount, buttonNamed} = await mountTab(client);
+        act(() => (container.querySelector('.RewardsTab__request button') as HTMLButtonElement).click());
+        act(() => buttonNamed('신청 취소')!.click());
+        expect(buttonNamed('신청 취소')!.disabled).toBe(true);
+        act(() => buttonNamed('신청 취소')!.click());
+        expect(client.cancelRedemption).toHaveBeenCalledTimes(1);
+        expect(client.cancelRedemption).toHaveBeenCalledWith('team1', 'd1');
+
+        await act(async () => answer.resolve(redemption({status: 'cancelled'})));
+        await settle();
+        expect(client.getMyPoints).toHaveBeenCalledTimes(2);
+        expect(container.querySelector('.RewardsTab__announce')?.textContent).toBe('커피 쿠폰 신청을 취소했어요. 50P를 돌려받았어요.');
+        expect(document.activeElement?.textContent).toBe('내 신청');
+        unmount();
+    });
+
+    test('a request already handled says so and reloads', async () => {
+        const client = fakeClient(points(), CATALOG, mine);
+        client.cancelRedemption.mockRejectedValueOnce(new RecognitionApiError({id: 'rr.redemptions.already_decided', message: '이미 처리된 신청이에요.', status_code: 409}));
+        const {container, unmount, buttonNamed} = await mountTab(client);
+        act(() => (container.querySelector('.RewardsTab__request button') as HTMLButtonElement).click());
+        await act(async () => buttonNamed('신청 취소')!.click());
+        await settle();
+        expect(container.querySelector('.RewardsTab__mine [role="alert"]')?.textContent).toBe('이미 처리된 신청이에요.');
+        expect(client.getMyPoints).toHaveBeenCalledTimes(2);
         unmount();
     });
 });

@@ -1222,5 +1222,9 @@
     {
         "id": "badges.server.rr.reward.dm.fulfill_note",
         "translation": "How to get it: %s"
+    },
+    {
+        "id": "badges.server.rr.reward.dm.cancelled",
+        "translation": "You canceled your request for **%[1]s**. %[2]dP was returned."
     }
 ]

@@ -454,5 +454,11 @@
     "rr.redemptions.reason_hint": "신청자에게 DM으로 전해요. 포인트는 돌려드려요.",
     "rr.redemptions.note_hint": "신청자에게 DM으로 전해요.",
     "rr.redemptions.dialog_cancel": "취소",
-    "rr.redemptions.failed": "처리하지 못했어요. 다시 시도해 주세요."
+    "rr.redemptions.failed": "처리하지 못했어요. 다시 시도해 주세요.",
+    "rr.redeem.cancel_label": "{name} 신청 취소",
+    "rr.redeem.cancel_confirm": "신청을 취소할까요? {points}를 돌려받아요.",
+    "rr.redeem.cancel_yes": "신청 취소",
+    "rr.redeem.cancel_no": "그대로 두기",
+    "rr.redeem.cancelled": "{name} 신청을 취소했어요. {points}를 돌려받았어요.",
+    "rr.redeem.cancel_failed": "신청을 취소하지 못했어요. 다시 시도해 주세요."
 }

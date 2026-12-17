@@ -51,7 +51,8 @@ func (p *Plugin) notifyRedemptionRequested(r *sqlstore.Redemption, redeemable in
 	}
 }
 
-// notifyRedemptionHandled tells the requester their request was approved, rejected or fulfilled,
+// notifyRedemptionHandled tells the requester their request was approved, rejected, fulfilled or
+// canceled,
 // quoting the note, the reason or how to get the item under the message (FR-021).
 func (p *Plugin) notifyRedemptionHandled(r *sqlstore.Redemption) {
 	tr := p.userT(r.UserID)
@@ -75,6 +76,8 @@ func (p *Plugin) notifyRedemptionHandled(r *sqlstore.Redemption) {
 		if reward, err := p.store.GetReward(r.TeamID, r.RewardID); err == nil && strings.TrimSpace(reward.FulfillNote) != "" {
 			lines = append(lines, quote(tr("badges.server.rr.reward.dm.fulfill_note", reward.FulfillNote)))
 		}
+	case sqlstore.RedemptionCancelled:
+		lines = append(lines, tr("badges.server.rr.reward.dm.cancelled", r.RewardName, r.Price))
 	default:
 		return
 	}

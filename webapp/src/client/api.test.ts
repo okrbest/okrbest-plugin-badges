@@ -193,6 +193,13 @@ describe('redemption client', () => {
             expect.objectContaining({method: 'post', body: '{"reason":"품절"}'}));
     });
 
+    test('cancelRedemption posts to the request', async () => {
+        const fetchMock = respond(200, {redemption});
+        await expect(new Client().cancelRedemption('team 1', 'd/1')).resolves.toEqual(redemption);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/redemptions/d%2F1/cancel?team_id=team%201`,
+            expect.objectContaining({method: 'post', body: '{}'}));
+    });
+
     test('newRequestKey makes a key the server takes, different each time', () => {
         const a = newRequestKey();
         const b = newRequestKey();
