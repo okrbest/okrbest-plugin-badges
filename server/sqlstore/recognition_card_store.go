@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/pkg/errors"
 )
 
@@ -236,7 +237,8 @@ func checkUsableValue(tx *sqlx.Tx, teamID, valueID string) error {
 }
 
 // CancelRecognition removes the recognition with the badges it gave, its cosigns and its post
-// records, in one transaction (research R7). Badges given another way stay.
+// records, in one transaction (research R7). Badges given another way stay. The points it gave
+// go back first, in the same transaction (specs/017-points-foundation research R3).
 func (s *SQLStore) CancelRecognition(id string) (retErr error) {
 	tx, err := s.db.Beginx()
 	if err != nil {
@@ -248,6 +250,13 @@ func (s *SQLStore) CancelRecognition(id string) (retErr error) {
 		}
 	}()
 
+	found, err := refundRecognitionPoints(tx, id, model.GetMillis())
+	if err != nil {
+		return err
+	}
+	if !found {
+		return ErrRecognitionNotFound
+	}
 	if _, err := tx.Exec(`DELETE FROM badge_ownership WHERE recognition_id = $1`, id); err != nil {
 		return errors.Wrap(err, "failed to take back recognition badges")
 	}

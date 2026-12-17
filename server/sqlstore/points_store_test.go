@@ -295,3 +295,40 @@ func TestListRecognitionPageGivesPoints(t *testing.T) {
 	}
 	require.Equal(t, map[string]int{pointed.ID: 10, plain: 0}, got)
 }
+
+func TestCancelRecognitionGivesPointsBack(t *testing.T) {
+	s := newTestStore(t)
+	r := pointedRecognition("team1", "sender1", 10, 2000)
+	require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2"}, nil))
+
+	// Points turned off since make no difference: the store does not read the settings.
+	off := DefaultPointSettings()
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedAt: 1, Points: &off}))
+
+	require.NoError(t, s.CancelRecognition(r.ID))
+	require.Equal(t, 0, balanceOf(t, s, "team1", "u1"))
+	require.Equal(t, 0, balanceOf(t, s, "team1", "u2"))
+	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2)
+	used, err := pointsUsed(s.db, "team1", "sender1", 1000)
+	require.NoError(t, err)
+	require.Equal(t, 0, used)
+
+	require.ErrorIs(t, s.CancelRecognition(r.ID), ErrRecognitionNotFound, "a second cancel finds nothing")
+	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2, "and adds no line")
+}
+
+func TestCancelAcrossTheMonthLeavesThisMonthAlone(t *testing.T) {
+	s := newTestStore(t)
+	// Sent on the last day of last month (before 1000), canceled this month.
+	last := pointedRecognition("team1", "sender1", 30, 900)
+	last.PointsLimit.MonthStart = 0
+	require.NoError(t, s.CreateRecognition(last, []string{"u1"}, nil))
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 20, 1500), []string{"u1"}, nil))
+
+	require.NoError(t, s.CancelRecognition(last.ID))
+
+	used, err := pointsUsed(s.db, "team1", "sender1", 1000)
+	require.NoError(t, err)
+	require.Equal(t, 20, used, "this month's use is unchanged")
+	require.Equal(t, 20, balanceOf(t, s, "team1", "u1"))
+}
