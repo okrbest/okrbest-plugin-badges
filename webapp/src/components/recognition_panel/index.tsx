@@ -1,12 +1,10 @@
 import Client from 'client/api';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AnyAction} from 'redux';
 
 import type {GlobalState} from '@mattermost/types/store';
-import type {UserProfile} from '@mattermost/types/users';
 
-import {Client4} from 'mattermost-redux/client';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
@@ -30,6 +28,7 @@ import {navigateTo} from '../../utils/history';
 import IntlProviderWrapper from '../intl_provider_wrapper';
 import {runCommand} from '../recognition_send/commands';
 import BadgeScreen from '../rhs';
+import {useFetchedUsers} from '../use_fetched_users';
 import RenderEmoji from '../utils/emoji';
 
 const client = new Client();
@@ -109,25 +108,6 @@ function usePointsEnabled(teamId: string): PointsAnswer | undefined {
         };
     }, [teamId]);
     return answer?.teamId === teamId ? answer.points : undefined;
-}
-
-// useFetchedUsers asks the server for the people the host has not loaded, so the points tab can
-// name the senders of its entries. A failed lookup leaves the entry with the unknown name.
-function useFetchedUsers(loaded: Record<string, UserProfile>): [Record<string, UserProfile>, (ids: string[]) => void] {
-    const [fetched, setFetched] = useState<Record<string, UserProfile>>({});
-    const loadedRef = useRef(loaded);
-    loadedRef.current = loaded;
-    const load = useCallback((ids: string[]) => {
-        const missing = ids.filter((id) => !loadedRef.current[id]);
-        if (missing.length === 0) {
-            return;
-        }
-        Client4.getProfilesByIds(missing).then(
-            (list) => setFetched((f) => ({...f, ...Object.fromEntries(list.map((u) => [u.id, u]))})),
-            () => undefined,
-        );
-    }, []);
-    return [fetched, load];
 }
 
 // RecognitionPanel is the right-hand sidebar the plugin registers. The badges tab shows the

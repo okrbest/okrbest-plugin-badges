@@ -924,3 +924,93 @@
         outline-offset: 2px;
     }
 }
+
+// Requests tab (specs/018-reward-redemption/contracts/ui.md §4): group pills under the heading,
+// then one row per request with who, what, price and time, and the actions or the outcome below.
+.RedemptionsTab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--okr-space-3, 12px);
+
+    h2:focus {
+        outline: none;
+    }
+
+    &__views {
+        display: flex;
+        gap: var(--okr-space-1, 4px);
+    }
+
+    &__rows {
+        margin: 0;
+        padding: 0;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        border-radius: 8px;
+        list-style: none;
+    }
+
+    &__row {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-1, 4px);
+        padding: var(--okr-space-3, 12px) var(--okr-space-4, 16px);
+        font-size: 13px;
+        line-height: 20px;
+
+        & + & {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__main,
+    &__detail {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-1, 4px) var(--okr-space-3, 12px);
+    }
+
+    &__who {
+        font-weight: 600;
+    }
+
+    &__price {
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__time,
+    &__note,
+    &__memo {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__time {
+        margin-left: auto;
+    }
+
+    &__note {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__memo {
+        flex-basis: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    &__status {
+        color: rgba(var(--center-channel-color-rgb), 1);
+        font-weight: 600;
+    }
+
+    &__actions {
+        display: inline-flex;
+        gap: var(--okr-space-2, 8px);
+        margin-left: auto;
+    }
+
+    &__more {
+        align-self: flex-start;
+    }
+}

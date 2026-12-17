@@ -24,6 +24,7 @@ type Props = {
     tabs?: AdminTab[];
     celebrationsPanel?: React.ReactNode;
     rewardsPanel?: React.ReactNode;
+    redemptionsPanel?: React.ReactNode;
 };
 
 const TAB_LABELS: Record<AdminTab, {id: string; defaultMessage: string}> = {
@@ -31,6 +32,7 @@ const TAB_LABELS: Record<AdminTab, {id: string; defaultMessage: string}> = {
     values: {id: 'rr.admin.tab.values', defaultMessage: 'Company values'},
     celebrations: {id: 'rr.admin.tab.celebrations', defaultMessage: 'Celebrations'},
     rewards: {id: 'rr.admin.tab.rewards', defaultMessage: 'Rewards'},
+    redemptions: {id: 'rr.admin.tab.redemptions', defaultMessage: 'Requests'},
 };
 
 const tabID = (tab: AdminTab) => `rr-admin-tab-${tab}`;
@@ -38,8 +40,8 @@ const PANEL_ID = 'rr-admin-panel';
 
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
-const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, rewardsPanel}: Props) => {
-    const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, rewards: null});
+const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, rewardsPanel, redemptionsPanel}: Props) => {
+    const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, rewards: null, redemptions: null});
 
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') {
@@ -106,7 +108,7 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
                 </div>
             );
         } else {
-            panel = {settings: settingsPanel, values: valuesPanel, celebrations: celebrationsPanel, rewards: rewardsPanel}[tab];
+            panel = {settings: settingsPanel, values: valuesPanel, celebrations: celebrationsPanel, rewards: rewardsPanel, redemptions: redemptionsPanel}[tab];
         }
 
         body = (

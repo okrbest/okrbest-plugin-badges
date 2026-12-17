@@ -185,3 +185,19 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 담당자 목록(US2 AC7): 항목 키가 계약의 담당자용 필드와 정확히 같다. `user`에 부서 이름(조직 데이터 없으면 null), `fulfilled_count`. 칭찬·잔액 필드 없음. 구성원·게스트 403, 잘못된 status·커서·조건 없음 400. 20개씩 이어 읽기.
 - 오류 키 3개(not_found·already_decided·own_request)와 DM 키 6개를 ko/en에 더했다. 오류 키 개수 시험 46 → 49.
 - 판정: 사유가 500자를 넘으면 기존 검증 함수대로 `note_length`로 답한다(T00x에서 정한 동작 유지). 부서 이름 읽기에 실패하면 경고 로그만 남기고 목록은 보여 준다.
+
+## T024 관리 "교환 신청" 탭
+
+- UI 스킬 확인: `node .specify/scripts/check-ui-skills.mjs` → 빠진 것 없음. 화면 설계는 [contracts/ui.md](contracts/ui.md) 4절을 따랐고 새 시각 설계는 없다. web-design-guidelines 검토는 T035에서 한다.
+- RED: `redemptions_tab.test.tsx`(11건), `tabs.test.ts`(2건), `client/api.test.ts`(2건)를 먼저 썼다. 모듈·메서드가 없어 5건이 실패했다.
+- GREEN: 대상 41/41. 웹앱 전체 jest 42 스위트 436/436, `tsc --noEmit`·eslint 출력 없음, `jest src/styles` 26/26.
+- 확인한 동작
+  - 탭 순서 settings → values → celebrations → rewards → redemptions. `?tab=redemptions`로 연다. 리워드 담당자·팀 관리자에게만 보인다.
+  - 묶음 탭(`role="tablist"`, 방향키 이동): 대기·승인됨에 첫 페이지 건수(다음 페이지가 있으면 `20+`), 끝남은 열 때 읽는다.
+  - 대기 줄 [반려] [승인], 승인됨 줄 [반려] [지급 완료]. 단추 `aria-label`에 신청자와 항목 이름. `mine` 줄은 단추 없이 "내 신청이에요 · 다른 담당자가 처리해요".
+  - 끝남 줄: 상태, 처리한 사람(이름 조회), 시각, 메모·사유. 취소는 "신청자가 취소".
+  - 확인 창: 승인·지급은 선택 메모, 반려는 사유 필수(공백뿐이면 단추 비활성). 성공하면 목록을 다시 읽고 `aria-live`로 알리며 포커스를 제목으로 옮긴다. `already_decided`면 창을 닫고 "이미 처리된 신청이에요"를 `role=alert`로 보이며 다시 읽는다. 다른 오류는 창 안에 둔다.
+  - 보이는 정보는 신청자 이름·부서, 항목, 가격, 시각, 상태, 지급 횟수뿐이다.
+- 패널의 이름 조회 훅을 `webapp/src/components/use_fetched_users.ts`로 옮겨 관리 화면과 함께 쓴다(동작 같음, 패널 시험 통과).
+- 판정: 건수는 서버 집계 대신 첫 페이지 길이로 보인다(계약에 건수 API가 없음). 20개를 넘으면 `20+`.
+- 미검증: 실제 브라우저 확인은 T036(로컬 서버)에서 한다.
