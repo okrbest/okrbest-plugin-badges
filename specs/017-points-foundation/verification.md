@@ -71,3 +71,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: `server/points_send_test.go`의 새 테스트 4개(사례 8개)가 실패 — 포인트를 무시하고 저장함, 꺼진 팀·최대 초과·두 번·한도 초과에도 칭찬이 남음
 - GREEN: `checkPoints`(`server/points.go`)가 팀 설정으로 꺼짐(`points_disabled`, `+0`도), 두 번, 0 미만, 최대 초과를 검사하고 켜진 팀이면 `PointsLimit{팀 시간대 이번 달 시작, 한도, 최대}`를 만든다. 한 줄 명령은 다른 입력 오류와 함께 사용법을 붙여 보여준다. `storeRecognition`이 `PointsAllowanceError`를 `points_over_allowance(남은 한도, 필요한 양)`으로, `ErrPointsOverMax`를 `points_over_max`로 바꾼다. 메모리 저장소 둘이 포인트 설정 읽기·유지와 한도 검사를 SQL 저장소처럼 흉내 낸다. 보내기 오류 키 다섯 개를 `server/i18n/{ko,en}.json`에 넣었다(나머지 네 키는 코드가 쓰는 T010·T011에서 넣는다. 카탈로그 검사가 쓰이지 않는 키를 막음). `go test ./server/...`(DB) ok, lint 0 issues
 - Ruling: 한도 검사는 앱에서 미리 하지 않고 저장 트랜잭션의 `PointsAllowanceError`만 쓴다 — 잠금 안에서 한 번만 세야 동시 보내기에도 정확하므로 — 한 줄 명령에서 한도 초과는 사용법 없이 단독 안내된다
+
+### T010 다이얼로그 포인트 칸
+
+- RED: `TestPointsSummary`가 `SQLStore.PointsSummary` 없음으로 컴파일 실패. 다이얼로그 테스트 4개는 기능을 끈 채로 돌려 12건 실패를 확인한 뒤 되돌렸다
+- GREEN: 켜진 팀만 공개 범위 앞에 숫자 칸 `points`(선택, 자리표시 `0`, 도움말에 남은 한도·최대). `submissionPoints`가 글·숫자 값을 읽어 빈 값·0은 없음, 정수가 아니거나 음수는 `points_invalid`, 너무 큰 값은 `points_over_max`. 꺼진 팀에서 열어 둔 다이얼로그의 `0`은 그대로 보내짐, `10`은 `points_disabled`. 오류는 `points` 칸에 붙는다. `go test ./server/...`(DB) ok, lint 0 issues
+- Ruling: `PointsSummary`(sqlstore·`PointsStore`·어댑터)를 T016에서 당겨 여기서 만들었다 — 도움말의 남은 한도에 필요해서 — T016은 내역 목록만 남는다

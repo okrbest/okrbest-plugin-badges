@@ -1044,6 +1044,14 @@
         "translation": "Search badges by name"
     },
     {
+        "id": "badges.server.rr.dialog.points",
+        "translation": "Points"
+    },
+    {
+        "id": "badges.server.rr.dialog.points_help",
+        "translation": "Points for each person. %[1]dP left this month, up to %[2]dP each"
+    },
+    {
         "id": "badges.server.rr.send.badge_not_allowed",
         "translation": "You can't give this badge. Choose another one."
     },

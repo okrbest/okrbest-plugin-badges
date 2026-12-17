@@ -1,8 +1,14 @@
 package main
 
 import (
+	"math"
+	"strconv"
+	"strings"
 	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -27,14 +33,9 @@ func pointsRemaining(allowance, used int) int {
 // says they were written more than once. It returns the points for each recipient and, when the
 // team has points on, the limit the store checks the allowance against.
 func (p *Plugin) checkPoints(teamID string, points *int, twice bool) (int, *sqlstore.PointsLimit, *sendIssue) {
-	settings, err := p.store.GetTeamRecognitionSettings(teamID)
-	if err != nil {
-		p.mm.Log.Error("Failed to get team recognition settings", "team_id", teamID, "error", err.Error())
+	ps, loc, ok := p.pointsSettings(teamID)
+	if !ok {
 		return 0, nil, &sendIssue{key: "badges.server.rr.send.post_failed"}
-	}
-	ps := sqlstore.DefaultPointSettings()
-	if settings.Points != nil {
-		ps = *settings.Points
 	}
 	if !ps.Enabled {
 		if points != nil || twice {
@@ -55,13 +56,95 @@ func (p *Plugin) checkPoints(teamID string, points *int, twice bool) (int, *sqls
 	if n > ps.PerRecipientMax {
 		return 0, nil, &sendIssue{field: sendFieldPoints, key: "badges.server.rr.send.points_over_max", args: []any{ps.PerRecipientMax}}
 	}
+	limit := &sqlstore.PointsLimit{
+		MonthStart: pointsMonthStart(time.Now(), loc), Allowance: ps.MonthlyAllowance, PerRecipientMax: ps.PerRecipientMax,
+	}
+	return n, limit, nil
+}
+
+// pointsSettings returns the team's point settings and their time zone. ok is false when the
+// settings cannot be read.
+func (p *Plugin) pointsSettings(teamID string) (sqlstore.PointSettings, *time.Location, bool) {
+	settings, err := p.store.GetTeamRecognitionSettings(teamID)
+	if err != nil {
+		p.mm.Log.Error("Failed to get team recognition settings", "team_id", teamID, "error", err.Error())
+		return sqlstore.PointSettings{}, nil, false
+	}
+	ps := sqlstore.DefaultPointSettings()
+	if settings.Points != nil {
+		ps = *settings.Points
+	}
 	loc, err := settingsLocation(settings)
 	if err != nil {
 		p.mm.Log.Warn("Using the default time zone for points", "team_id", teamID, "error", err.Error())
 		loc, _ = time.LoadLocation(sqlstore.DefaultRecognitionTimezone)
 	}
-	limit := &sqlstore.PointsLimit{
-		MonthStart: pointsMonthStart(time.Now(), loc), Allowance: ps.MonthlyAllowance, PerRecipientMax: ps.PerRecipientMax,
+	return ps, loc, true
+}
+
+// pointsDialogElement is the dialog's points field, or nil when the team has points off
+// (specs/017-points-foundation/contracts/ui.md §1). Its help shows what is left this month.
+func (p *Plugin) pointsDialogElement(tr i18n.Func, teamID, senderID string) *model.DialogElement {
+	ps, loc, ok := p.pointsSettings(teamID)
+	if !ok || !ps.Enabled {
+		return nil
 	}
-	return n, limit, nil
+	used := 0
+	if summary, err := p.store.PointsSummary(teamID, senderID, pointsMonthStart(time.Now(), loc)); err != nil {
+		p.mm.Log.Warn("Failed to count the points a sender used", "team_id", teamID, "error", err.Error())
+	} else {
+		used = summary.Used
+	}
+	return &model.DialogElement{
+		DisplayName: tr("badges.server.rr.dialog.points"),
+		Name:        sendFieldPoints,
+		Type:        "text",
+		SubType:     "number",
+		Optional:    true,
+		Placeholder: "0",
+		HelpText:    tr("badges.server.rr.dialog.points_help", pointsRemaining(ps.MonthlyAllowance, used), ps.PerRecipientMax),
+	}
+}
+
+// submissionPoints reads the dialog's points field. Empty and 0 are no points (nil), so that a
+// dialog opened before the team turned points off can still send. A value that is not a whole
+// number of 0 or more reads as -1, which checkPoints reports.
+func submissionPoints(submission map[string]any) *int {
+	invalid := -1
+	switch v := submission[sendFieldPoints].(type) {
+	case nil:
+		return nil
+	case float64:
+		if v < 0 || v != math.Trunc(v) {
+			return &invalid
+		}
+		if v == 0 {
+			return nil
+		}
+		n := math.MaxInt
+		if v < math.MaxInt32 {
+			n = int(v)
+		}
+		return &n
+	case string:
+		text := strings.TrimSpace(v)
+		if text == "" {
+			return nil
+		}
+		for _, r := range text {
+			if r < '0' || r > '9' {
+				return &invalid
+			}
+		}
+		n, err := strconv.Atoi(text)
+		if err != nil {
+			n = math.MaxInt
+		}
+		if n == 0 {
+			return nil
+		}
+		return &n
+	default:
+		return &invalid
+	}
 }

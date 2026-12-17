@@ -1,7 +1,15 @@
 package main
 
+import "github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+
 // PointsStore holds the thanks point reads of 017 (specs/017-points-foundation/data-model.md).
 // Writes go through CreateRecognition, CancelRecognition and DeleteRecognition, which keep the
 // ledger and balances in the same transaction as the recognition (research R1, R3).
-// T016 adds the summary and entry reads, T023 the reconciliation read.
-type PointsStore interface{}
+type PointsStore interface {
+	// PointsSummary returns the person's balance and what they gave from monthStart on.
+	PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error)
+}
+
+func (s *sqlStoreAdapter) PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error) {
+	return s.sql.PointsSummary(teamID, userID, monthStart)
+}

@@ -110,6 +110,10 @@ func (p *Plugin) recognitionDialog(sender *model.User, teamID, channelID string,
 		})
 	}
 
+	if points := p.pointsDialogElement(tr, teamID, sender.Id); points != nil {
+		elements = append(elements, *points)
+	}
+
 	elements = append(elements, model.DialogElement{
 		DisplayName: tr("badges.server.rr.dialog.visibility"),
 		Name:        dialogFieldVisibility,
@@ -282,6 +286,10 @@ func (p *Plugin) dialogRecognitionSend(w http.ResponseWriter, r *http.Request, u
 	if badgeIssue != nil {
 		issues = append(issues, *badgeIssue)
 	}
+	points, pointsLimit, pointIssue := p.checkPoints(state.TeamID, submissionPoints(req.Submission), false)
+	if pointIssue != nil {
+		issues = append(issues, *pointIssue)
+	}
 	if len(issues) > 0 {
 		writeSendIssues(w, tr, issues)
 		return
@@ -298,6 +306,8 @@ func (p *Plugin) dialogRecognitionSend(w http.ResponseWriter, r *http.Request, u
 		hereChannelID: hereChannelID,
 		destination:   submissionText(req.Submission, dialogFieldDestination),
 		sourcePost:    source,
+		points:        points,
+		pointsLimit:   pointsLimit,
 	})
 	if issue != nil {
 		writeSendIssues(w, tr, []sendIssue{*issue})

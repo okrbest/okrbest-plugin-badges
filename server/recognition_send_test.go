@@ -416,6 +416,18 @@ func (m *memSendStore) CreateRecognition(r sqlstore.Recognition, recipientIDs, v
 	return nil
 }
 
+// PointsSummary counts what the sender gave from monthStart on in the stored recognitions.
+// Balances are not kept here.
+func (m *memSendStore) PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error) {
+	out := &sqlstore.PointsSummary{}
+	for _, r := range m.recognitions {
+		if r.TeamID == teamID && r.SenderID == userID && r.CreatedAt >= monthStart {
+			out.Used += r.Points * len(r.RecipientIDs)
+		}
+	}
+	return out, nil
+}
+
 func (m *memSendStore) SetRecognitionPost(id, channelID, postID string) error {
 	if m.failSetPost != nil {
 		return m.failSetPost
