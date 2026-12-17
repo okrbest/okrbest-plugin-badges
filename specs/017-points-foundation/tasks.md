@@ -146,7 +146,7 @@ description: "017 감사 포인트 기반 실행 태스크"
 - [X] T028 web-design-guidelines로 카드 칩·패널 탭·설정 묶음 변경 파일과 문구를 검토한다. 브라우저 확인과 동작 테스트 결과를 따로 적는다.
 - [X] T029 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-004, SC-005). SC-004는 같은 서버·같은 사람으로 포인트 없이 보내기와 포인트 붙여 보내기 시간을 각각 세 번 재어 중앙값 차이를 적는다. 시험 데이터는 API로 지울 수 있는 것은 API로 지우고, SQL이 필요한 정리는 사용자 승인 뒤 한다.
 - [X] T030 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
-- [ ] T031 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(3단계 진행 절, 017 상태, 018로 넘기는 사항: 음수 잔액 규칙, 장부 kind 추가 방법, 잠금 순서), `spec-docs/recognition/03-roadmap.md`(017 완료), `spec-docs/recognition/02-design.md` 5.5(팀 시간대 초기화, 함께 칭찬 포인트 제외, 표시 설정 규칙).
+- [X] T031 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(3단계 진행 절, 017 상태, 018로 넘기는 사항: 음수 잔액 규칙, 장부 kind 추가 방법, 잠금 순서), `spec-docs/recognition/03-roadmap.md`(017 완료), `spec-docs/recognition/02-design.md` 5.5(팀 시간대 초기화, 함께 칭찬 포인트 제외, 표시 설정 규칙).
 - [ ] T032 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
 
 ---
