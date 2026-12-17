@@ -84,7 +84,7 @@ func TestCSVHeaderErrors(t *testing.T) {
 		"empty":                 "",
 		"no username column":    "birthday,hire_date\n03-14,2023-05-02\n",
 		"only usernames":        "username\nminji\n",
-		"an unknown column":     "username,birthdate\nminji,03-14\n",
+		"no date column known":  "username,birthdate\nminji,03-14\n",
 		"a column twice":        "username,birthday,생일\nminji,03-14,03-15\n",
 		"broken quotes in head": "\"username,birthday\nminji,03-14\n",
 	} {
@@ -93,6 +93,38 @@ func TestCSVHeaderErrors(t *testing.T) {
 	}
 	got := plan(t, "username,hire_date\nminji,2023-05-02\n")
 	require.Equal(t, []sqlstore.CelebrationProfile{change("minjiid", 0, 0, "2023-05-02")}, got.Changes, "one date column is enough")
+}
+
+// Unknown and unnamed columns, as HR files and Excel add them, are left out (T027 review).
+func TestCSVIgnoresOtherColumns(t *testing.T) {
+	want := []sqlstore.CelebrationProfile{change("minjiid", 3, 14, "2023-05-02")}
+	for name, text := range map[string]string{
+		"unknown columns":      "이름,username,부서,birthday,hire_date\n김민지,minji,개발,03-14,2023-05-02\n",
+		"a trailing empty one": "username,birthday,hire_date,\nminji,03-14,2023-05-02,\n",
+		"two unnamed ones":     "username,,birthday,hire_date,\nminji,x,03-14,2023-05-02,y\n",
+	} {
+		got := plan(t, text)
+		require.Equal(t, want, got.Changes, name)
+		require.Empty(t, got.Errors, name)
+	}
+}
+
+// Hire dates take one-digit months and days, as Excel often saves them (T027 review).
+func TestCSVReadsOneDigitHireDates(t *testing.T) {
+	got := plan(t, "username,hire_date\nminji,2023-5-2\njunho,2020-12-1\nsora,2019-1-31\n")
+	require.Empty(t, got.Errors)
+	require.Equal(t, []sqlstore.CelebrationProfile{
+		change("minjiid", 0, 0, "2023-05-02"),
+		change("junhoid", 0, 0, "2020-12-01"),
+		change("soraid", 0, 0, "2019-01-31"),
+	}, got.Changes)
+
+	got = plan(t, "username,hire_date\nminji,2023-2-30\njunho,23-5-2\nsora,2023-005-02\n")
+	require.Equal(t, []celebrationImportError{
+		{Line: 2, Value: "2023-2-30", Reason: csvBadHireDate},
+		{Line: 3, Value: "23-5-2", Reason: csvBadHireDate},
+		{Line: 4, Value: "2023-005-02", Reason: csvBadHireDate},
+	}, got.Errors)
 }
 
 func TestCSVFindsPeopleByUsernameOrEmail(t *testing.T) {

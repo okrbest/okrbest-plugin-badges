@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/csv"
+	"fmt"
 	"io"
 	"regexp"
 	"strconv"
@@ -49,6 +50,9 @@ var csvHeaderNames = map[string]string{
 }
 
 var csvBirthdayPattern = regexp.MustCompile(`^(\d{1,2})-(\d{1,2})$`)
+
+// csvHireDatePattern is YYYY-M-D with one- or two-digit months and days.
+var csvHireDatePattern = regexp.MustCompile(`^(\d{4})-(\d{1,2})-(\d{1,2})$`)
 
 // csvUser is a person found by username or email. Member is false for someone who is not an
 // active member of the team, or is a guest or a bot.
@@ -149,11 +153,11 @@ func planCelebrationImport(text string, lookup csvLookup, existing []sqlstore.Ce
 			next.BirthMonth, next.BirthDay = &month, &day
 		}
 		if l.hire != "" {
-			if !validHireDate(l.hire) {
+			hire, ok := parseCSVHireDate(l.hire)
+			if !ok {
 				bad(l.hire, csvBadHireDate)
 				continue
 			}
-			hire := l.hire
 			next.HireDate = &hire
 		}
 		switch {
@@ -180,8 +184,12 @@ func readCelebrationCSV(text string) ([]csvLine, error) {
 	}
 	columns := map[string]int{}
 	for i, name := range header {
+		// Other columns, named or not, are left out; a known one may appear only once.
 		column, ok := csvHeaderNames[strings.ToLower(strings.TrimSpace(name))]
-		if _, twice := columns[column]; !ok || twice {
+		if !ok {
+			continue
+		}
+		if _, twice := columns[column]; twice {
 			return nil, errCSVHeader
 		}
 		columns[column] = i
@@ -221,6 +229,19 @@ func readCelebrationCSV(text string) ([]csvLine, error) {
 		}
 		lines = append(lines, l)
 	}
+}
+
+// parseCSVHireDate reads YYYY-MM-DD, allowing one-digit months and days, and returns it with
+// two-digit ones when it is a valid hire date.
+func parseCSVHireDate(s string) (string, bool) {
+	m := csvHireDatePattern.FindStringSubmatch(s)
+	if m == nil {
+		return "", false
+	}
+	month, _ := strconv.Atoi(m[2])
+	day, _ := strconv.Atoi(m[3])
+	out := fmt.Sprintf("%s-%02d-%02d", m[1], month, day)
+	return out, validHireDate(out)
 }
 
 // parseCSVBirthday reads MM-DD, allowing one-digit months and days.
