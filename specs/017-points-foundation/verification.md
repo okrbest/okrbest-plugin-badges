@@ -119,3 +119,8 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: `server/points_api_test.go`의 테스트 5개가 경로 없음으로 실패
 - GREEN: `server/points_api.go`, `server/api.go`에 `initializePointsAPI(apiRouter)` 한 줄(원본 소유 파일 변경은 이것뿐). 잘못된 팀·커서 400, 비멤버·게스트 403, 꺼진 팀 `{"enabled":false}`, 켜진 팀은 요약과 20개 내역·다음 커서(마지막이면 `""`), 다음 페이지에도 요약. `permalink`는 칭찬이 남아 있고 본인이 볼 수 있을 때만(공개는 카드, 감사 메시지는 본인 사본), 사라졌거나 못 보는 칭찬은 `null`. 메모리 저장소에 테스트용 장부를 더했다. `go test ./server/...`(DB) ok, lint 0 issues
 - Ruling: 커서는 패널 목록과 같은 `생성시각_ID` 형식을 쓴다(contracts/api.md 예시는 base64) — 서버만 해석하는 불투명 값이고 같은 복호기를 재사용한다 — 형식을 바꿔도 클라이언트 변경 없음
+
+### T018 웹앱 클라이언트와 형식
+
+- RED: `api.test.ts`의 `getMyPoints` 테스트 2개가 메서드 없음으로 실패
+- GREEN: `getMyPoints(teamID, cursor)`, `PointEntry`·`MyPoints`(꺼진 팀은 `{enabled:false}`만), `PanelTab`에 `points`. 탭 화면은 T019에서 붙이므로 그 사이 패널 목록이 `points`를 목록 탭으로 넘기지 않게 막았다. jest 35 suites / 332 tests, `tsc --noEmit`·eslint 종료 0

@@ -21,6 +21,7 @@ import type {
     RecognitionCardState,
     RecognitionErrorBody,
     RecognitionPage,
+    MyPoints,
     RecognitionPanelTab,
     SaveTeamRecognitionSettings,
     TeamRecognitionSettings,
@@ -100,6 +101,13 @@ export default class Client {
 
     importCelebrations(teamID: string, csv: string, apply: boolean): Promise<CelebrationImportResult> {
         return this.doJSON('post', `${this.url}/celebrations/import?team_id=${encodeURIComponent(teamID)}`, {csv, apply});
+    }
+
+    // getMyPoints answers the current user's own points in the team, a page of entries at a time
+    // (specs/017-points-foundation/contracts/api.md §2).
+    getMyPoints(teamID: string, cursor = ''): Promise<MyPoints> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/points/me?team_id=${encodeURIComponent(teamID)}${after}`);
     }
 
     // getMyCelebrations answers the current user's own dates in the team.
