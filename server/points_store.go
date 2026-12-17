@@ -8,8 +8,14 @@ import "github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 type PointsStore interface {
 	// PointsSummary returns the person's balance and what they gave from monthStart on.
 	PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error)
+	// ListPointEntries returns the person's ledger lines in the team, newest first.
+	ListPointEntries(teamID, userID string, before *sqlstore.PointCursor, limit int) ([]*sqlstore.PointEntry, error)
 }
 
 func (s *sqlStoreAdapter) PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error) {
 	return s.sql.PointsSummary(teamID, userID, monthStart)
+}
+
+func (s *sqlStoreAdapter) ListPointEntries(teamID, userID string, before *sqlstore.PointCursor, limit int) ([]*sqlstore.PointEntry, error) {
+	return s.sql.ListPointEntries(teamID, userID, before, limit)
 }

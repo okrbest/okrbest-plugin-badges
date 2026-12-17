@@ -332,3 +332,41 @@ func TestCancelAcrossTheMonthLeavesThisMonthAlone(t *testing.T) {
 	require.Equal(t, 20, used, "this month's use is unchanged")
 	require.Equal(t, 20, balanceOf(t, s, "team1", "u1"))
 }
+
+func TestListPointEntries(t *testing.T) {
+	s := newTestStore(t)
+	first := pointedRecognition("team1", "a", 10, 2000)
+	require.NoError(t, s.CreateRecognition(first, []string{"me", "other"}, nil))
+	second := pointedRecognition("team1", "b", 5, 3000)
+	require.NoError(t, s.CreateRecognition(second, []string{"me"}, nil))
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team2", "a", 7, 4000), []string{"me"}, nil))
+	require.NoError(t, s.CancelRecognition(first.ID))
+
+	all, err := s.ListPointEntries("team1", "me", nil, 10)
+	require.NoError(t, err)
+	require.Len(t, all, 3, "only my lines in this team")
+	require.Equal(t, PointKindRecognitionCancel, all[0].Kind, "newest first")
+	require.Equal(t, -10, all[0].Delta)
+	require.Equal(t, strPtr("a"), all[0].ActorID)
+	require.Equal(t, &first.ID, all[0].RecognitionID)
+	require.Equal(t, PointKindRecognition, all[1].Kind)
+	require.Equal(t, 5, all[1].Delta)
+	require.Equal(t, &second.ID, all[1].RecognitionID)
+	require.Equal(t, int64(3000), all[1].CreatedAt)
+	require.Equal(t, 10, all[2].Delta)
+	require.Equal(t, int64(2000), all[2].CreatedAt)
+
+	page, err := s.ListPointEntries("team1", "me", nil, 2)
+	require.NoError(t, err)
+	require.Len(t, page, 2)
+	last := page[1]
+	rest, err := s.ListPointEntries("team1", "me", &PointCursor{CreatedAt: last.CreatedAt, ID: last.ID}, 2)
+	require.NoError(t, err)
+	require.Len(t, rest, 1)
+	require.Equal(t, all[2].ID, rest[0].ID, "the cursor continues after the last line")
+
+	none, err := s.ListPointEntries("team1", "nobody", nil, 10)
+	require.NoError(t, err)
+	require.Empty(t, none)
+	require.NotNil(t, none)
+}
