@@ -243,6 +243,13 @@ export default class Client {
         return result.redemption;
     }
 
+    // cancelRedemption takes back the viewer's own waiting request.
+    async cancelRedemption(teamID: string, id: string): Promise<Redemption> {
+        const url = `${this.url}/redemptions/${encodeURIComponent(id)}/cancel?team_id=${encodeURIComponent(teamID)}`;
+        const result: {redemption: Redemption} = await this.doJSON('post', url, {});
+        return result.redemption;
+    }
+
     private rewardURL(teamID: string, rewardID: string, suffix = '') {
         return `${this.url}/rewards/${encodeURIComponent(rewardID)}${suffix}?team_id=${encodeURIComponent(teamID)}`;
     }

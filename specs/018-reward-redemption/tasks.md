@@ -128,7 +128,7 @@ description: "018 리워드 교환 실행 태스크"
 
 **Independent Test**: 대기 신청 취소 뒤 잔액·환불 줄·재고·상태·DM을 확인한다.
 
-- [ ] T028 [US3] 취소 API와 화면을 만든다. `POST /redemptions/{id}/cancel`(본인 대기 신청만, 다른 사람 403, 승인된 신청 409), DM `cancelled`(`server/rewards_api.go`, `server/rewards_notify.go`), 내 신청 줄의 [취소]와 확인 문구(`webapp/src/components/recognition_panel/rewards_tab.tsx`). 저장소 전환은 T022를 쓴다. 테스트를 먼저 쓴다(US3 AC1~AC4).
+- [X] T028 [US3] 취소 API와 화면을 만든다. `POST /redemptions/{id}/cancel`(본인 대기 신청만, 다른 사람 403, 승인된 신청 409), DM `cancelled`(`server/rewards_api.go`, `server/rewards_notify.go`), 내 신청 줄의 [취소]와 확인 문구(`webapp/src/components/recognition_panel/rewards_tab.tsx`). 저장소 전환은 T022를 쓴다. 테스트를 먼저 쓴다(US3 AC1~AC4).
 
 ---
 

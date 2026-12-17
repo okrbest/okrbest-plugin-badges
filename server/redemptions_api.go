@@ -309,6 +309,24 @@ func (p *Plugin) handleRedemption(w http.ResponseWriter, r *http.Request, userID
 	writeRecognitionJSON(w, http.StatusOK, map[string]any{"redemption": newRedemptionBody(changed, userID)})
 }
 
+// cancelRedemption lets the requester take back a waiting request; the store refuses anyone else
+// and any request already handled (US3).
+func (p *Plugin) cancelRedemption(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID, _, ok := p.rewardTeam(w, r, userID)
+	if !ok {
+		return
+	}
+	changed, err := p.store.ChangeRedemption(sqlstore.RedemptionChange{
+		TeamID: teamID, ID: mux.Vars(r)["id"], ActorID: userID, To: sqlstore.RedemptionCancelled,
+	})
+	if err != nil {
+		p.writeRedemptionChangeError(w, userID, err)
+		return
+	}
+	p.notifyRedemptionHandled(changed)
+	writeRecognitionJSON(w, http.StatusOK, map[string]any{"redemption": newRedemptionBody(changed, userID)})
+}
+
 // writeRedemptionChangeError answers a refused change of a request.
 func (p *Plugin) writeRedemptionChangeError(w http.ResponseWriter, userID string, err error) {
 	switch {

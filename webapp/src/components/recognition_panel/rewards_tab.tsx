@@ -1,3 +1,4 @@
+import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
@@ -12,6 +13,7 @@ export type RewardsClient = RedeemClient & {
     getMyPoints: (teamId: string, cursor?: string) => Promise<MyPoints>;
     getRewards: (teamId: string, includeInactive: boolean) => Promise<RewardList>;
     getMyRedemptions: (teamId: string, cursor?: string) => Promise<RedemptionList>;
+    cancelRedemption: (teamId: string, id: string) => Promise<Redemption>;
 };
 
 type Props = {
@@ -75,6 +77,14 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
     const mineHeading = useRef<HTMLHeadingElement>(null);
     const focusAfterClose = useRef<'opener' | 'mine' | null>(null);
 
+    // A waiting request asks before it is canceled (contracts/ui.md §1).
+    const [confirming, setConfirming] = useState<string | null>(null);
+    const [canceling, setCanceling] = useState(false);
+    const [mineNotice, setMineNotice] = useState('');
+    const cancelButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+    const question = useRef<HTMLParagraphElement>(null);
+    const focusCancelOf = useRef<string | null>(null);
+
     const load = useCallback(async () => {
         generation.current += 1;
         const gen = generation.current;
@@ -119,6 +129,36 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
             target.focus();
         }
     });
+
+    useEffect(() => {
+        if (confirming) {
+            question.current?.focus();
+        } else if (focusCancelOf.current) {
+            cancelButtons.current[focusCancelOf.current]?.focus();
+            focusCancelOf.current = null;
+        }
+    }, [confirming]);
+
+    const cancel = async (d: Redemption) => {
+        if (canceling) {
+            return;
+        }
+        setCanceling(true);
+        setMineNotice('');
+        try {
+            await client.cancelRedemption(teamId, d.id);
+            setAnnouncement(intl.formatMessage(
+                {id: 'rr.redeem.cancelled', defaultMessage: 'Canceled the request for {name}. {points} came back.'},
+                {name: d.reward_name, points: points(d.price)},
+            ));
+        } catch (err) {
+            setMineNotice(err instanceof RecognitionApiError && err.body.id !== 'rr.internal' ? err.body.message : intl.formatMessage({id: 'rr.redeem.cancel_failed', defaultMessage: "Couldn't cancel the request. Try again."}));
+        }
+        setCanceling(false);
+        setConfirming(null);
+        await load();
+        mineHeading.current?.focus();
+    };
 
     const more = async () => {
         if (state.moreStatus === 'loading' || !state.cursor) {
@@ -226,6 +266,53 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
                     {intl.formatMessage({id: 'rr.redeem.reject_reason', defaultMessage: 'Reason: {reason}'}, {reason: d.decision_note})}
                 </span>
             )}
+            {d.status === 'requested' && confirming !== d.id && (
+                <span className='RewardsTab__cancelRow'>
+                    <button
+                        ref={(el) => {
+                            cancelButtons.current[d.id] = el;
+                        }}
+                        type='button'
+                        className='RewardsTab__cancel'
+                        aria-label={intl.formatMessage({id: 'rr.redeem.cancel_label', defaultMessage: 'Cancel the request for {name}'}, {name: d.reward_name})}
+                        onClick={() => {
+                            setMineNotice('');
+                            setConfirming(d.id);
+                        }}
+                    >
+                        {intl.formatMessage({id: 'rr.redeem.cancel', defaultMessage: 'Cancel'})}
+                    </button>
+                </span>
+            )}
+            {d.status === 'requested' && confirming === d.id && (
+                <div className='RewardsTab__cancelRow'>
+                    <p
+                        ref={question}
+                        tabIndex={-1}
+                        className='RewardsTab__confirm'
+                    >
+                        {intl.formatMessage({id: 'rr.redeem.cancel_confirm', defaultMessage: 'Cancel this request? You get {points} back.'}, {points: points(d.price)})}
+                    </p>
+                    <button
+                        type='button'
+                        className='RewardsTab__cancel'
+                        onClick={() => {
+                            focusCancelOf.current = d.id;
+                            setConfirming(null);
+                        }}
+                    >
+                        {intl.formatMessage({id: 'rr.redeem.cancel_no', defaultMessage: 'Keep it'})}
+                    </button>
+                    <button
+                        type='button'
+                        className='RewardsTab__redeem'
+                        disabled={canceling}
+                        onClick={() => cancel(d)}
+                    >
+                        {intl.formatMessage({id: 'rr.redeem.cancel_yes', defaultMessage: 'Cancel request'})}
+                    </button>
+                </div>
+            )}
         </li>
     );
 
@@ -297,6 +384,14 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
                     >
                         {intl.formatMessage({id: 'rr.redeem.mine', defaultMessage: 'My requests'})}
                     </h3>
+                    {mineNotice && (
+                        <p
+                            className='RewardsTab__moreFailed'
+                            role='alert'
+                        >
+                            {mineNotice}
+                        </p>
+                    )}
                     <ul className='RewardsTab__requests'>
                         {state.mine.map(requestRow)}
                     </ul>

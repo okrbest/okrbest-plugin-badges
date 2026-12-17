@@ -258,3 +258,35 @@ func TestListHandlerRedemptionsAPIPages(t *testing.T) {
 	require.Len(t, body["items"].([]any), 1)
 	require.Equal(t, "", body["next_cursor"])
 }
+
+// US3: the requester cancels a waiting request and gets the price back in a DM.
+func TestCancelRedemptionAPI(t *testing.T) {
+	env, coffee := rewardWithPoints(t)
+	id := env.requested(coffee, "k1")
+	*env.dms = nil
+
+	// US3 AC3, SC-005: no one else cancels it, not even a handler.
+	for _, u := range []string{rrHR2, rrAdmin, rrHR1} {
+		requireRecognitionError(t, env.handleRedemption(u, id, "cancel", map[string]any{}), http.StatusForbidden, "rr.forbidden", "")
+	}
+	for _, u := range []string{rrGuest, rrOutsider} {
+		require.Equal(t, http.StatusForbidden, env.handleRedemption(u, id, "cancel", map[string]any{}).Code, u)
+	}
+
+	// US3 AC1.
+	rec := env.handleRedemption(rrMember, id, "cancel", map[string]any{})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	got := decodeJSON(t, rec)["redemption"].(map[string]any)
+	require.Equal(t, "cancelled", got["status"]) //nolint:misspell // API status value
+	require.NotNil(t, got["cancelled_at"])       //nolint:misspell // API field name
+	require.Equal(t, []string{"**Coffee** 교환 신청을 취소했어요. 50P를 돌려드렸어요."}, env.dmsTo(rrMember))
+	require.Empty(t, env.dmsTo(rrHR2), "handlers are not told")
+
+	// US3 AC2: an approved request cannot be canceled.
+	approved := env.requested(coffee, "k2")
+	require.Equal(t, http.StatusOK, env.handleRedemption(rrHR2, approved, "approve", map[string]any{}).Code)
+	requireRecognitionError(t, env.handleRedemption(rrMember, approved, "cancel", map[string]any{}),
+		http.StatusConflict, "rr.redemptions.already_decided", "")
+	requireRecognitionError(t, env.handleRedemption(rrMember, "nosuchidaaaaaaaaaaaaaaaaaa", "cancel", map[string]any{}),
+		http.StatusNotFound, "rr.redemptions.not_found", "")
+}
