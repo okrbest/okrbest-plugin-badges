@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
@@ -407,7 +409,72 @@ func (p *Plugin) cheerCelebration(w http.ResponseWriter, r *http.Request, userID
 		fail(rrErrInternal, http.StatusInternalServerError, "")
 		return
 	}
+	p.countCheer(card.Id, userID)
 	writeRecognitionJSON(w, http.StatusOK, map[string]string{"post_id": reply.Id})
+}
+
+// celebrationCheeredByProp holds the IDs of the people who cheered a card, each once
+// (research R3). The card shows how many there are.
+const celebrationCheeredByProp = "rr_cheered_by"
+
+// celebrationCheeredBy reads the card's cheered-by list, a []string as set here or a []any as
+// read back from the database.
+func celebrationCheeredBy(card *model.Post) []string {
+	switch v := card.GetProp(celebrationCheeredByProp).(type) {
+	case []string:
+		return v
+	case []any:
+		out := make([]string, 0, len(v))
+		for _, id := range v {
+			if s, ok := id.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// countCheer adds userID to the card's cheered-by list under the card's lock. The reply is
+// already posted, so a failure here is only logged: the count stays one short.
+func (p *Plugin) countCheer(cardID, userID string) {
+	unlock, err := p.lockCelebrationCard(cardID)
+	if err != nil {
+		p.mm.Log.Warn("Failed to lock a celebration card to count a cheer", "post_id", cardID, "error", err.Error())
+		return
+	}
+	defer unlock()
+	card, appErr := p.API.GetPost(cardID)
+	if appErr != nil {
+		p.mm.Log.Warn("Failed to read a celebration card to count a cheer", "post_id", cardID, "error", appErr.Error())
+		return
+	}
+	cheered := celebrationCheeredBy(card)
+	for _, id := range cheered {
+		if id == userID {
+			return
+		}
+	}
+	card = card.Clone()
+	card.AddProp(celebrationCheeredByProp, append(append([]string{}, cheered...), userID))
+	// Only props change, so the host keeps EditAt and the card shows no "edited" mark.
+	if _, appErr := p.API.UpdatePost(card); appErr != nil {
+		p.mm.Log.Warn("Failed to count a cheer on a celebration card", "post_id", cardID, "error", appErr.Error())
+	}
+}
+
+// lockCelebrationCard serializes changes to one card's cheered-by list across the cluster.
+func (p *Plugin) lockCelebrationCard(cardID string) (unlock func(), err error) {
+	mutex, err := cluster.NewMutex(p.API, "rr_celebration_card_"+cardID)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), recognitionLockWait)
+	defer cancel()
+	if err := mutex.LockWithContext(ctx); err != nil {
+		return nil, err
+	}
+	return mutex.Unlock, nil
 }
 
 // canCheerIn reports whether userID may reply in the card's channel, adding them to it when it
