@@ -238,8 +238,9 @@ func checkUsableValue(tx *sqlx.Tx, teamID, valueID string) error {
 
 // CancelRecognition removes the recognition with the badges it gave, its cosigns and its post
 // records, in one transaction (research R7). Badges given another way stay. The points it gave
-// go back first, in the same transaction (specs/017-points-foundation research R3).
-func (s *SQLStore) CancelRecognition(id string) (retErr error) {
+// go back first, in the same transaction (specs/017-points-foundation research R3). A window
+// above 0 refuses with ErrEditWindowClosed once the points could have been spent.
+func (s *SQLStore) CancelRecognition(id string, window int64) (retErr error) {
 	tx, err := s.db.Beginx()
 	if err != nil {
 		return errors.Wrap(err, "failed to begin transaction")
@@ -250,7 +251,7 @@ func (s *SQLStore) CancelRecognition(id string) (retErr error) {
 		}
 	}()
 
-	found, err := refundRecognitionPoints(tx, id, model.GetMillis())
+	found, err := refundRecognitionPoints(tx, id, window, model.GetMillis())
 	if err != nil {
 		return err
 	}

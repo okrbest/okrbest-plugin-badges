@@ -207,7 +207,7 @@ func (p *Plugin) takeBackRecognition(r *sqlstore.Recognition, goneID string) err
 		postIDs = append(postIDs, card) // sent before cards were recorded
 	}
 
-	if err := p.store.CancelRecognition(r.ID); err != nil {
+	if err := p.store.CancelRecognition(r.ID, recognitionEditWindow); err != nil {
 		return err
 	}
 	// The host's deletions remove the posts; open panels list the recognition apart from them

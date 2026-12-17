@@ -201,3 +201,14 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 패널의 이름 조회 훅을 `webapp/src/components/use_fetched_users.ts`로 옮겨 관리 화면과 함께 쓴다(동작 같음, 패널 시험 통과).
 - 판정: 건수는 서버 집계 대신 첫 페이지 길이로 보인다(계약에 건수 API가 없음). 20개를 넘으면 `20+`.
 - 미검증: 실제 브라우저 확인은 T036(로컬 서버)에서 한다.
+
+## T025 017 환불 경로의 15분 재판정
+
+- RED: `points_store_test.go`에 `TestCancelRecognitionRefundsOnlyWithinTheWindow`, `TestCancelRecognitionWithoutPointsIgnoresTheWindow`를 먼저 썼다. `CancelRecognition`·`DeleteRecognition`이 창 인자를 받지 않아 컴파일이 실패했다.
+- GREEN: `refundRecognitionPoints(tx, id, window, at)`가 잔액 행을 잠근 뒤 `dbNowMillis`로 판정한다. `go test -race ./server/...`(DB 필수) ok, golangci 0 issues.
+- 확인한 동작(US6 AC3·AC4)
+  - 16분 전 칭찬의 취소·삭제는 `ErrEditWindowClosed`. 잔액, 장부, 칭찬 행 모두 그대로다.
+  - 14분 전 칭찬은 환불된다. 창 0은 판정하지 않는다(기존 시험이 쓰는 경로).
+  - 포인트 없는 칭찬은 잔액을 잠그지 않으므로 창과 상관없이 지금처럼 취소된다.
+- 서버 저장소 인터페이스와 호출부는 같은 상수 `recognitionEditWindow`를 넘긴다(`takeBackRecognition`, `undoRecognition`). 메모리 저장소 두 개의 서명도 맞췄다. 오류에 대한 호출부 처리는 T026에서 한다.
+- 판정: 닫히는 조건을 research R2의 `created_at + 15분 < now`가 아니라 `created_at + 15분 <= now`로 했다. 교환할 수 있는 포인트 계산은 `created_at > now − 15분`인 포인트를 보류하므로, 같은 순간에 "쓸 수 있음"과 "환불할 수 있음"이 겹치지 않으려면 두 조건이 정확히 반대여야 한다.

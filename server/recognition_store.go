@@ -18,7 +18,9 @@ type RecognitionStore interface {
 
 	CreateRecognition(r sqlstore.Recognition, recipientIDs, valueIDs []string) error
 	SetRecognitionPost(id, channelID, postID string) error
-	DeleteRecognition(id string) error
+	// DeleteRecognition and CancelRecognition give the points back only while the recognition is
+	// within window (0: no check) by the database clock, else sqlstore.ErrEditWindowClosed.
+	DeleteRecognition(id string, window int64) error
 	GetRecognition(id string) (*sqlstore.Recognition, error)
 	ListRecognitionPage(f sqlstore.RecognitionPageFilter) ([]*sqlstore.Recognition, error)
 
@@ -33,7 +35,7 @@ type RecognitionStore interface {
 	HasCosigned(recognitionID, userID string) (bool, error)
 	GetCosignSummary(recognitionID string) (*sqlstore.CosignSummary, error)
 	UpdateRecognitionContent(id, message string, valueIDs []string) error
-	CancelRecognition(id string) error
+	CancelRecognition(id string, window int64) error
 	GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, at int64) (bool, error)
 
 	OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error)
@@ -105,8 +107,8 @@ func (s *sqlStoreAdapter) SetRecognitionPost(id, channelID, postID string) error
 	return s.sql.SetRecognitionPost(id, channelID, postID)
 }
 
-func (s *sqlStoreAdapter) DeleteRecognition(id string) error {
-	return s.sql.DeleteRecognition(id)
+func (s *sqlStoreAdapter) DeleteRecognition(id string, window int64) error {
+	return s.sql.DeleteRecognition(id, window)
 }
 
 func (s *sqlStoreAdapter) GetRecognition(id string) (*sqlstore.Recognition, error) {
@@ -161,8 +163,8 @@ func (s *sqlStoreAdapter) UpdateRecognitionContent(id, message string, valueIDs 
 	return s.sql.UpdateRecognitionContent(id, message, valueIDs)
 }
 
-func (s *sqlStoreAdapter) CancelRecognition(id string) error {
-	return s.sql.CancelRecognition(id)
+func (s *sqlStoreAdapter) CancelRecognition(id string, window int64) error {
+	return s.sql.CancelRecognition(id, window)
 }
 
 func (s *sqlStoreAdapter) GrantRecognitionBadge(badgeID badgesmodel.BadgeID, userID, grantedBy, recognitionID string, at int64) (bool, error) {

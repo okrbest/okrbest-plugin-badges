@@ -42,6 +42,10 @@ func (e *PointsAllowanceError) Error() string {
 // ErrPointsOverMax says a recognition gives one person more than the team allows.
 var ErrPointsOverMax = errors.New("points exceed the per recipient maximum")
 
+// ErrEditWindowClosed says the points of a recognition are no longer too new to spend, so they
+// cannot be taken back (018 research R2).
+var ErrEditWindowClosed = errors.New("recognition edit window closed")
+
 // lockPointBalances makes sure each person has a balance row and locks the rows in user ID order,
 // so that two transactions touching the same people never wait on each other in a circle
 // (research R1).
@@ -161,12 +165,17 @@ func dbNowMillis(tx *sqlx.Tx) (int64, error) {
 // recognition_cancel line and a lower balance for each recipient who got points (research R3).
 // It locks the recognition row and the balances in the same order as CreateRecognition. It
 // returns false when the recognition does not exist.
-func refundRecognitionPoints(tx *sqlx.Tx, recognitionID string, at int64) (bool, error) {
+//
+// With a window above 0 it then reads the database clock and refuses with ErrEditWindowClosed,
+// changing nothing, once created_at + window <= now: exactly when RedeemablePoints stops holding
+// the points back, so a refund can never take points that were already spent (018 research R2).
+func refundRecognitionPoints(tx *sqlx.Tx, recognitionID string, window, at int64) (bool, error) {
 	var r struct {
-		TeamID   string `db:"team_id"`
-		SenderID string `db:"sender_id"`
+		TeamID    string `db:"team_id"`
+		SenderID  string `db:"sender_id"`
+		CreatedAt int64  `db:"created_at"`
 	}
-	err := tx.Get(&r, `SELECT team_id, sender_id FROM rr_recognitions WHERE id = $1 FOR UPDATE`, recognitionID)
+	err := tx.Get(&r, `SELECT team_id, sender_id, created_at FROM rr_recognitions WHERE id = $1 FOR UPDATE`, recognitionID)
 	if err == sql.ErrNoRows {
 		return false, nil
 	}
@@ -191,6 +200,15 @@ func refundRecognitionPoints(tx *sqlx.Tx, recognitionID string, at int64) (bool,
 	}
 	if err := lockPointBalances(tx, r.TeamID, ids, at); err != nil {
 		return false, err
+	}
+	if window > 0 {
+		now, err := dbNowMillis(tx)
+		if err != nil {
+			return false, err
+		}
+		if r.CreatedAt+window <= now {
+			return false, ErrEditWindowClosed
+		}
 	}
 	for _, rc := range recipients {
 		if err := addPointLine(tx, r.TeamID, rc.UserID, PointKindRecognitionCancel, -rc.Points, pointRefRecognition, recognitionID, r.SenderID, at); err != nil {

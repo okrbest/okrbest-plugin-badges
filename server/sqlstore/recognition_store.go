@@ -567,8 +567,9 @@ func (s *SQLStore) SetRecognitionPost(id, channelID, postID string) error {
 
 // DeleteRecognition removes a recognition with its recipients and values, giving back its points
 // in the same transaction. It undoes a recognition whose post could not be made (FR-021,
-// specs/017-points-foundation research R3).
-func (s *SQLStore) DeleteRecognition(id string) (retErr error) {
+// specs/017-points-foundation research R3). A window above 0 refuses with ErrEditWindowClosed
+// once the points could have been spent.
+func (s *SQLStore) DeleteRecognition(id string, window int64) (retErr error) {
 	tx, err := s.db.Beginx()
 	if err != nil {
 		return errors.Wrap(err, "failed to begin transaction")
@@ -579,7 +580,7 @@ func (s *SQLStore) DeleteRecognition(id string) (retErr error) {
 		}
 	}()
 
-	if _, err := refundRecognitionPoints(tx, id, model.GetMillis()); err != nil {
+	if _, err := refundRecognitionPoints(tx, id, window, model.GetMillis()); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM rr_recognitions WHERE id = $1`, id); err != nil {

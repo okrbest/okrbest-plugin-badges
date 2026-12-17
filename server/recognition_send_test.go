@@ -458,7 +458,7 @@ func (m *memSendStore) SetRecognitionPost(id, channelID, postID string) error {
 	return nil
 }
 
-func (m *memSendStore) DeleteRecognition(id string) error {
+func (m *memSendStore) DeleteRecognition(id string, _ int64) error {
 	if m.failDelete != nil {
 		return m.failDelete
 	}
