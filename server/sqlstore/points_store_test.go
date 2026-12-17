@@ -69,3 +69,44 @@ func TestPointLedgerRules(t *testing.T) {
 		VALUES ('l4', 'team1', 'u1', 'gift', 5, 'gift:1', 1)`)
 	require.Error(t, err, "017 knows only the recognition kinds")
 }
+
+func TestPointSettingsDefaultsAndSave(t *testing.T) {
+	s := newTestStore(t)
+
+	want := PointSettings{Enabled: false, MonthlyAllowance: 100, PerRecipientMax: 30, KRWValue: nil, ShowOnCard: true}
+	require.Equal(t, want, DefaultPointSettings())
+
+	got, err := s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, &want, got.Points, "a team with no saved settings gets the defaults")
+
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u1", UpdatedAt: 1}))
+	got, err = s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, &want, got.Points, "a row saved without point settings takes the column defaults")
+
+	krw := 100
+	custom := PointSettings{Enabled: true, MonthlyAllowance: 50, PerRecipientMax: 20, KRWValue: &krw, ShowOnCard: false}
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u1", UpdatedAt: 2, Points: &custom}))
+	got, err = s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, &custom, got.Points)
+	require.Equal(t, DefaultWeeklySettings(), *got.Weekly, "saving point settings leaves the weekly settings alone")
+
+	// A save without point settings keeps them, also with weekly settings and leader duties.
+	weekly := DefaultWeeklySettings()
+	weekly.LeaderNudgeEnabled = false
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 3, Weekly: &weekly}))
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 4}, nil))
+	got, err = s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, &custom, got.Points)
+	require.False(t, got.Weekly.LeaderNudgeEnabled)
+
+	// Point settings saved with leader duties are written too.
+	custom.Enabled = false
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 5, Points: &custom}, nil))
+	got, err = s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.False(t, got.Points.Enabled)
+}
