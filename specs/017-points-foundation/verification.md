@@ -137,3 +137,12 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - RED: `recognition_api_test.go`의 `TestSettingsPointsDefaultAndSave`, `TestPutSettingsKeepsPointsWhenNotSent`, `TestPutSettingsRejectsBadPoints`(14개 중 필드 누락·범위 12개)가 실패. 타입이 틀린 2개와 구성원 403 테스트는 기존 요청 해석·권한 검사로 이미 통과(기존 동작을 지키는 테스트로 둔다)
 - GREEN: GET은 늘 `points`(저장 안 한 팀은 기본값). PUT은 빼거나 `null`이면 그대로 두고, 보내면 다섯 필드가 모두 있어야 한다. `krw_value`는 빠짐과 `null`을 가르려고 `optionalInt`로 읽는다. 범위·`per_recipient_max > monthly_allowance`는 400 `rr.request.invalid`(field `points`). `go test ./server/...`(DB) ok, golangci-lint 0 issues
+
+### T021 관리 설정 탭의 "포인트" 묶음
+
+- RED: `recognition_admin/points_fields.test.tsx` 9개가 모듈 없음으로 실패
+- GREEN: `points_fields.tsx`(`PointsFields`, `PointsValue`, `readPoints`), 설정 탭 연결, `PointSettings` 형식, `rr.settings.points.*` 17개(ko·en). 숫자 칸은 `type="text"`·`inputmode="numeric"`이고, 포인트가 꺼져 있어도 편집할 수 있다. 바뀐 경우에만 `points`를 보내고, 범위를 어기면 저장하지 않고 칸 아래 오류와 `aria-invalid`를 둔 뒤 첫 오류 칸으로 초점을 옮긴다. jest 37 suites / 352 tests, `tsc --noEmit` 0, eslint 오류 0(경고 14는 기존), `npx jest src/styles` 통과
+- frontend-design 판단: 새 묶음은 축하·감사 타임 묶음과 같은 모양(legend, 체크, 도움말)을 그대로 쓰고, 숫자 칸만 단위를 붙인 좁은 칸(96px, 오른쪽 정렬, `tabular-nums`)으로 둔다. 장식은 넣지 않는다
+- Ruling: 범위 검사는 입력 중이 아니라 저장할 때 한다 — 입력 도중 오류가 깜박이지 않게 한다. 고치면 오류가 사라진다 — 틀렸을 때 비용: 저장 전까지 오류를 모름
+- Ruling: 서버가 `field: points`로 거절하면 월 지급 한도 칸 아래에 보인다 — 서버는 어느 칸인지 알려 주지 않는다. 앱 검사를 통과한 값이 서버에서 거절되는 일은 범위가 바뀐 경우뿐이다 — 틀렸을 때 비용: 오류 위치가 다른 칸일 수 있음
+- Ruling: 구성원 줄은 다른 묶음처럼 라벨 한 줄("감사 포인트")과 값 한 줄로 둔다(계약 스케치는 한 줄) — 다른 묶음과 같은 모양을 지킨다 — 틀렸을 때 비용: 없음

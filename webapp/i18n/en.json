@@ -319,5 +319,22 @@
     "rr.settings.celebrations.years_every": "Every year",
     "rr.settings.celebrations.years_every_lower": "every year",
     "rr.settings.celebrations.on": "On ({years})",
-    "rr.settings.celebrations.off": "Off"
+    "rr.settings.celebrations.off": "Off",
+    "rr.settings.points.legend": "Points",
+    "rr.settings.points.enable": "Use thank-you points",
+    "rr.settings.points.help": "People send points with a recognition and collect the points they receive. Turning it off stops new points; points already collected stay.",
+    "rr.settings.points.allowance": "Monthly allowance",
+    "rr.settings.points.allowance_help": "Refills at 0:00 on the 1st of each month in the team time zone.",
+    "rr.settings.points.per_recipient": "Most per person",
+    "rr.settings.points.krw": "Won value of 1P",
+    "rr.settings.points.krw_help": "Used to show reward prices and unspent points in won.",
+    "rr.settings.points.unit_points": "P",
+    "rr.settings.points.unit_won": "won",
+    "rr.settings.points.show_on_card": "Show points on recognition cards",
+    "rr.settings.points.range_error": "Enter a number from 1 to 10,000.",
+    "rr.settings.points.over_allowance_error": "The most per person cannot be more than the monthly allowance.",
+    "rr.settings.points.krw_error": "Leave it empty or enter a number from 1 to 1,000,000.",
+    "rr.settings.points.member_label": "Thank-you points",
+    "rr.settings.points.on": "On · {allowance}P a month · {max}P per person",
+    "rr.settings.points.off": "Off"
 }
