@@ -84,3 +84,8 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - GREEN: 네 빌더가 `points`를 받는다. 공개 게시물은 가치 줄 다음 `post.points`, 비멤버 DM과 감사 카드는 인용 다음 `dm.points`, 보낸 사람 사본은 가치 줄 다음 `post.points`. `pointsShown`이 게시물은 포인트·카드 표시가 모두 켜졌을 때, DM·사본은 포인트가 켜졌을 때 값을 준다(FR-018). 문구 키 두 개를 넣었다. `go test ./server/...`(DB) ok, lint 0 issues
 - Ruling: 15분 안 수정이 카드·게시물 글을 다시 쓸 때도 같은 규칙을 지금 설정으로 적용한다 — 보낸 때 설정을 따로 저장하지 않으므로, 수정 창 안에서는 지금 설정이 보낸 때 설정과 거의 같다 — 그 15분 안에 팀이 설정을 바꾸면 수정한 글의 포인트 줄이 보낸 때와 달라질 수 있다
 - 자동완성 힌트에 `[+N]`을 더하는 일(contracts/messages.md의 빌더 판단)은 하지 않았다. 원래 힌트를 그대로 둔다
+
+### T012 칭찬 상태 API `recipients[].points`
+
+- RED: `TestRecognitionStatePoints`가 `Points` 필드 없음으로 컴파일 실패, `TestListRecognitionPageGivesPoints`가 목록의 포인트 0(기대 10)으로 실패
+- GREEN: 받는 사람은 `recognitionStateRecipient{사용자, points}`로 바뀌고 `points`는 켜짐·카드 표시 켜짐·포인트 > 0일 때만 숫자, 아니면 `null`(요청 시점 설정, 팀별로 한 번 읽음). 보낸 사람에는 필드가 없다. `ListRecognitionPage`가 포인트를 채워 패널 목록 항목도 같은 값을 준다. `go test ./server/...`(DB) ok, lint 0 issues

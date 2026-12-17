@@ -279,3 +279,19 @@ func TestPointsSummary(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, &PointsSummary{Balance: 15, Used: 7}, got)
 }
+
+func TestListRecognitionPageGivesPoints(t *testing.T) {
+	s := newTestStore(t)
+	pointed := pointedRecognition(pageTeam, pageAlice, 10, 2000)
+	require.NoError(t, s.CreateRecognition(pointed, []string{pageBob, pageCarol}, nil))
+	require.NoError(t, s.SetRecognitionPost(pointed.ID, "channelaaaaaaaaaaaaaaaaaaa", "postpointed"))
+	plain := addPageRecognition(t, s, pageRecognition{n: 1, sender: pageAlice, recipients: []string{pageBob}, at: 1500})
+
+	list, err := s.ListRecognitionPage(RecognitionPageFilter{TeamID: pageTeam, Tab: RecognitionTabAll, UserID: pageBob, Limit: 10})
+	require.NoError(t, err)
+	got := map[string]int{}
+	for _, r := range list {
+		got[r.ID] = r.Points
+	}
+	require.Equal(t, map[string]int{pointed.ID: 10, plain: 0}, got)
+}
