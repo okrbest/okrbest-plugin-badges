@@ -178,4 +178,4 @@ description: "017 감사 포인트 기반 실행 태스크"
 
 ## Phase 10: Convergence
 
-- [ ] T033 quickstart 5절 6단계의 한 줄 명령 예시를 남은 한도만 넘고 1인당 최대 안인 포인트와 10자 이상 메시지로 고친다(`specs/017-points-foundation/quickstart.md`) per FR-006 (contradicts)
+- [X] T033 quickstart 5절 6단계의 한 줄 명령 예시를 남은 한도만 넘고 1인당 최대 안인 포인트와 10자 이상 메시지로 고친다(`specs/017-points-foundation/quickstart.md`) per FR-006 (contradicts)
