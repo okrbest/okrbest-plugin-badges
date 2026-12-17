@@ -186,3 +186,24 @@ func refundRecognitionPoints(tx *sqlx.Tx, recognitionID string, at int64) (bool,
 	}
 	return true, nil
 }
+
+// PointsSummary is a person's balance in a team and the points they gave from the month start.
+type PointsSummary struct {
+	Balance int
+	Used    int
+}
+
+// PointsSummary returns the person's balance in the team and what they gave from monthStart
+// (Unix milliseconds) on, in recognitions that still exist.
+func (s *SQLStore) PointsSummary(teamID, userID string, monthStart int64) (*PointsSummary, error) {
+	var out PointsSummary
+	err := s.db.Get(&out.Balance,
+		`SELECT COALESCE((SELECT balance FROM rr_point_balances WHERE team_id = $1 AND user_id = $2), 0)`, teamID, userID)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get point balance")
+	}
+	if out.Used, err = pointsUsed(s.db, teamID, userID, monthStart); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

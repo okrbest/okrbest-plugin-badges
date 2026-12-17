@@ -1044,6 +1044,14 @@
         "translation": "배지 이름으로 찾기"
     },
     {
+        "id": "badges.server.rr.dialog.points",
+        "translation": "포인트"
+    },
+    {
+        "id": "badges.server.rr.dialog.points_help",
+        "translation": "한 사람에게 줄 포인트예요. 이번 달 남은 한도 %[1]dP, 1인당 최대 %[2]dP"
+    },
+    {
         "id": "badges.server.rr.send.badge_not_allowed",
         "translation": "이 배지는 줄 수 없어요. 다른 배지를 골라 주세요."
     },

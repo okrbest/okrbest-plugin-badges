@@ -92,3 +92,104 @@ func TestSendStopsAtTheMonthlyAllowance(t *testing.T) {
 	require.Len(t, posts, 1)
 	require.Equal(t, ko("badges.server.rr.send.points_over_allowance", 40, 50), posts[0].Message)
 }
+
+func TestRecognitionDialogPointsField(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	ko := env.p.i18n.For("ko")
+
+	d := env.p.recognitionDialog(env.user(t, rrMember), rrTeam, chPublic, dialogPrefill{})
+	require.NotContains(t, elementNames(d), "points", "points off: the dialog is as before")
+
+	turnPointsOn(t, env)
+	env.runRecognitionCommand(t, rrMember, "/칭찬 @junho @sora +20 "+req.message)
+	require.Len(t, f.store.recognitions, 1, "40 of 100 used")
+
+	d = env.p.recognitionDialog(env.user(t, rrMember), rrTeam, chPublic, dialogPrefill{})
+	requireOpenable(t, d)
+	require.Equal(t, []string{"recipients", "message", "values", "points", "visibility"}, elementNames(d))
+	points := element(t, d, "points")
+	require.Equal(t, "text", points.Type)
+	require.Equal(t, "number", points.SubType)
+	require.True(t, points.Optional)
+	require.Equal(t, "0", points.Placeholder)
+	require.Equal(t, ko("badges.server.rr.dialog.points"), points.DisplayName)
+	require.Equal(t, ko("badges.server.rr.dialog.points_help", 60, 30), points.HelpText)
+}
+
+func TestRecognitionDialogSubmitSendsPoints(t *testing.T) {
+	cases := map[string]struct {
+		value any
+		want  int
+	}{
+		"text":   {"12", 12},
+		"spaces": {" 12 ", 12},
+		"number": {float64(12), 12},
+		"empty":  {"", 0},
+		"zero":   {"0", 0},
+		"absent": {nil, 0},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			env, f, req := publicSendEnv(t)
+			turnPointsOn(t, env)
+			submission := map[string]any{"recipients": []any{"junho"}, "message": req.message, "visibility": "public"}
+			if c.value != nil {
+				submission["points"] = c.value
+			}
+
+			resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), submission)
+
+			require.Empty(t, resp.Error)
+			require.Empty(t, resp.Errors)
+			require.Equal(t, c.want, f.store.only(t).Points)
+		})
+	}
+}
+
+func TestRecognitionDialogSubmitPointIssues(t *testing.T) {
+	cases := map[string]struct {
+		on         bool
+		allowance  int
+		recipients []any
+		value      any
+		key        string
+		args       []any
+	}{
+		"not a number":     {true, 100, []any{"junho"}, "열", "badges.server.rr.send.points_invalid", nil},
+		"negative":         {true, 100, []any{"junho"}, "-5", "badges.server.rr.send.points_invalid", nil},
+		"fraction":         {true, 100, []any{"junho"}, float64(1.5), "badges.server.rr.send.points_invalid", nil},
+		"over the max":     {true, 100, []any{"junho"}, "31", "badges.server.rr.send.points_over_max", []any{30}},
+		"turned off since": {false, 100, []any{"junho"}, "10", "badges.server.rr.send.points_disabled", nil},
+		"over allowance":   {true, 50, []any{"junho", "sora"}, "30", "badges.server.rr.send.points_over_allowance", []any{50, 60}},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			env, f, req := publicSendEnv(t)
+			if c.on {
+				turnPointsOn(t, env)
+				settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+				require.NoError(t, err)
+				settings.Points.MonthlyAllowance = c.allowance
+				require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+			}
+
+			resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+				"recipients": c.recipients, "message": req.message, "visibility": "public", "points": c.value,
+			})
+
+			require.Equal(t, env.p.i18n.For("ko")(c.key, c.args...), resp.Errors["points"])
+			require.Empty(t, f.store.recognitions)
+		})
+	}
+}
+
+func TestRecognitionDialogSubmitZeroPointsWhenTurnedOff(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+
+	resp := env.submit(t, rrMember, submitState(rrTeam, chPublic), map[string]any{
+		"recipients": []any{"junho"}, "message": req.message, "visibility": "public", "points": "0",
+	})
+
+	require.Empty(t, resp.Errors, "a dialog opened before points were turned off can still send nothing")
+	require.Equal(t, 0, f.store.only(t).Points)
+}

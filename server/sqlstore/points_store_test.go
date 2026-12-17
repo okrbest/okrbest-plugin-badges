@@ -258,3 +258,24 @@ func TestDeleteRecognitionGivesPointsBack(t *testing.T) {
 	require.NoError(t, s.DeleteRecognition(r.ID), "deleting again changes nothing")
 	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2)
 }
+
+func TestPointsSummary(t *testing.T) {
+	s := newTestStore(t)
+
+	got, err := s.PointsSummary("team1", "u1", 1000)
+	require.NoError(t, err)
+	require.Equal(t, &PointsSummary{}, got, "someone who never had points")
+
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "u1", 10, 2000), []string{"u2", "u3"}, nil))
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "u1", 5, 500), []string{"u2"}, nil))
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "u2", 7, 2000), []string{"u1"}, nil))
+	require.NoError(t, s.CreateRecognition(pointedRecognition("team2", "u3", 9, 2000), []string{"u1"}, nil))
+
+	got, err = s.PointsSummary("team1", "u1", 1000)
+	require.NoError(t, err)
+	require.Equal(t, &PointsSummary{Balance: 7, Used: 20}, got, "last month and other teams are left out of used; balance is this team's")
+
+	got, err = s.PointsSummary("team1", "u2", 1000)
+	require.NoError(t, err)
+	require.Equal(t, &PointsSummary{Balance: 15, Used: 7}, got)
+}
