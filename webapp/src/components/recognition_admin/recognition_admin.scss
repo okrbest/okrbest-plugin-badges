@@ -287,9 +287,14 @@
         line-height: 18px;
         cursor: pointer;
 
-        &:hover {
+        &:hover:not(:disabled) {
             background: rgba(var(--center-channel-color-rgb), 0.08);
             color: var(--center-channel-color);
+        }
+
+        &:disabled {
+            opacity: 0.32;
+            cursor: not-allowed;
         }
     }
 
@@ -717,6 +722,12 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--okr-space-2, 8px);
+
+        // The delete stays focusable while it runs (aria-disabled), so it looks off instead.
+        .btn[aria-disabled='true'] {
+            opacity: 0.32;
+            cursor: not-allowed;
+        }
     }
 
     &__dateRow {
@@ -771,6 +782,7 @@
         font-size: 13px;
         line-height: 20px;
         font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
     }
 
     &__paused {
@@ -787,6 +799,7 @@
     input:focus-visible,
     textarea:focus-visible,
     select:focus-visible,
+    summary:focus-visible,
     &__panel:focus-visible {
         outline: 2px solid var(--button-bg);
         outline-offset: 2px;

@@ -266,7 +266,7 @@
     "rr.celebrations.import.reason.empty": "Both the birthday and the hire date are empty",
     "rr.celebrations.import.apply_none": "Apply",
     "rr.celebrations.import.apply": "Apply {count, plural, one {# person} other {# people}}",
-    "rr.celebrations.import.too_large": "Files over 1 MiB can't be uploaded. Split the file and upload each part.",
+    "rr.celebrations.import.too_large": "Files over 1\u00a0MiB can't be uploaded. Split the file and upload each part.",
     "rr.celebrations.import.check_error": "Couldn't check the file. Try again.",
     "rr.celebrations.import.apply_error": "Couldn't apply the file. Try again.",
     "rr.celebrations.import.done": "Applied {count, plural, one {# person} other {# people}}.",

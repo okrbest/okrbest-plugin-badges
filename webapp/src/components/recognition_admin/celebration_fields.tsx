@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import type {AnniversaryYears, CelebrationsSetting} from 'types/recognition';
@@ -164,6 +164,26 @@ const legend = (
 // ManagersFields lets a team admin name the HR managers (contracts/ui.md §1).
 export const ManagersFields = ({managers, error}: {managers: ManagersField; error?: string}) => {
     const intl = useIntl();
+
+    // focusAfter names where the focus goes once a removed person's button is gone: the next
+    // person's remove button, or the search when no one is left.
+    const list = useRef<HTMLUListElement>(null);
+    const focusAfter = useRef<string | null>(null);
+    useEffect(() => {
+        const target = focusAfter.current;
+        if (target === null) {
+            return;
+        }
+        focusAfter.current = null;
+        const buttons = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button[data-person]') ?? []);
+        const next = buttons.find((b) => b.dataset.person === target) ?? document.getElementById(managerIds.search);
+        next?.focus();
+    }, [managers.chosen]);
+    const remove = (index: number) => {
+        const others = managers.chosen.filter((_, i) => i !== index);
+        focusAfter.current = others[Math.min(index, others.length - 1)]?.id ?? '';
+        managers.onRemove(managers.chosen[index].id);
+    };
     const full = managers.chosen.length >= maxCelebrationManagers;
     const describedBy = [managerIds.help, full ? managerIds.limit : '', error ? managerIds.error : ''].filter(Boolean).join(' ');
     return (
@@ -208,8 +228,11 @@ export const ManagersFields = ({managers, error}: {managers: ManagersField; erro
                 </p>
             )}
             {managers.chosen.length > 0 && (
-                <ul className='RecognitionAdmin__people'>
-                    {managers.chosen.map((m) => (
+                <ul
+                    ref={list}
+                    className='RecognitionAdmin__people'
+                >
+                    {managers.chosen.map((m, i) => (
                         <li
                             key={m.id}
                             className='RecognitionAdmin__person'
@@ -228,8 +251,9 @@ export const ManagersFields = ({managers, error}: {managers: ManagersField; erro
                             <button
                                 type='button'
                                 className='RecognitionAdmin__textButton'
+                                data-person={m.id}
                                 aria-label={intl.formatMessage({id: 'rr.settings.managers.remove_label', defaultMessage: 'Remove {name}'}, {name: m.name})}
-                                onClick={() => managers.onRemove(m.id)}
+                                onClick={() => remove(i)}
                             >
                                 <FormattedMessage
                                     id='rr.settings.managers.remove'
