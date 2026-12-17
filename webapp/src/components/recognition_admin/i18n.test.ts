@@ -34,7 +34,8 @@ function usedKeys(): string[] {
 // team tab of specs/012-org-adapter/contracts/ui.md).
 const panelKeys = ['title', 'open', 'tabs_label', 'tab_all', 'tab_received', 'tab_sent', 'tab_badges', 'compose', 'more', 'loading', 'load_failed', 'retry',
     'empty_all', 'empty_all_hint', 'empty_received', 'empty_received_hint', 'empty_sent', 'empty_sent_hint', 'thank_you', 'unknown_channel', 'list_label',
-    'tab_department', 'empty_department_title', 'empty_department_body'].
+    'tab_department', 'empty_department_title', 'empty_department_body',
+    'tab_points'].
     map((k) => `rr.panel.${k}`).sort();
 
 // Any 'rr.panel.*' literal in the panel's code, wherever it is written.

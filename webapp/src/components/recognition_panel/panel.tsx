@@ -10,6 +10,7 @@ import './recognition_panel.scss';
 type Props = {
     tab: PanelTab;
     showDepartment?: boolean;
+    showPoints?: boolean;
     onSelect: (tab: PanelTab) => void;
     onCompose: () => void;
 
@@ -19,7 +20,7 @@ type Props = {
 
 // Panel is the recognition panel: the tabs, the selected tab, and the compose button in a footer
 // below it, which leaves the header line to five tabs (specs/012-org-adapter/contracts/ui.md).
-export function Panel({tab, showDepartment = false, onSelect, onCompose, children}: Props) {
+export function Panel({tab, showDepartment = false, showPoints = false, onSelect, onCompose, children}: Props) {
     const intl = useIntl();
     return (
         <div className='RecognitionPanel'>
@@ -27,6 +28,7 @@ export function Panel({tab, showDepartment = false, onSelect, onCompose, childre
                 <PanelTabs
                     tab={tab}
                     showDepartment={showDepartment}
+                    showPoints={showPoints}
                     onSelect={onSelect}
                 />
             </div>
