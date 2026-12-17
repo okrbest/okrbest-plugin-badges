@@ -271,8 +271,9 @@ func (p *Plugin) refreshRecognitionPosts(r *sqlstore.Recognition) {
 		return
 	}
 	values, sourceLink := p.recognitionValues(r), p.sourceLink(r)
-	// An edit comes within the edit window, so the settings now stand in for those at sending.
-	_, inDM := p.pointsShown(r.TeamID, r.Points)
+	// Points stored on the recognition were given while points were on, so the thank-you messages
+	// keep them whatever the team's setting is now (FR-018).
+	inDM := max(r.Points, 0)
 	sender, err := p.mm.User.Get(r.SenderID)
 	if err != nil {
 		p.mm.Log.Error("Failed to get the sender of an edited recognition", "recognition_id", r.ID, "error", err.Error())

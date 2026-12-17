@@ -64,6 +64,7 @@ describe('recognition card view', () => {
         expect(many).toContain('위기 해결사</li><li class="RecognitionCard__chip"><span aria-hidden="true">+10P 한 사람에게</span><span class="sr-only">포인트 10P, 한 사람에게</span></li></ul>');
         expect(view(pointed(10, 1))).toContain('<span aria-hidden="true">+10P</span><span class="sr-only">포인트 10P</span>');
         expect(view(pointed(10), 'sora', 'en')).toContain('<span aria-hidden="true">+10P each</span><span class="sr-only">10 points each</span>');
+        expect(view(pointed(10000, 1))).toContain('<span aria-hidden="true">+10,000P</span><span class="sr-only">포인트 10,000P</span>');
         expect(view(pointed(10, 1), 'sora', 'en')).toContain('<span class="sr-only">10 points</span>');
 
         expect(view(pointed(null))).not.toContain('P</span>');

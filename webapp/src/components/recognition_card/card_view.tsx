@@ -66,8 +66,9 @@ function useHeadline(state: RecognitionCardState, currentUserId: string): string
 // color, so that the points do not take over the recognition (contracts/ui.md §3).
 function PointsChip({points, each}: {points: number; each: boolean}) {
     const intl = useIntl();
-    const text = each ? intl.formatMessage({id: 'rr.card.points_each', defaultMessage: '+{points}P each'}, {points}) : intl.formatMessage({id: 'rr.card.points_one', defaultMessage: '+{points}P'}, {points});
-    const label = each ? intl.formatMessage({id: 'rr.card.points_each_label', defaultMessage: '{points} points each'}, {points}) : intl.formatMessage({id: 'rr.card.points_one_label', defaultMessage: '{points} points'}, {points});
+    const n = intl.formatNumber(points);
+    const text = each ? intl.formatMessage({id: 'rr.card.points_each', defaultMessage: '+{points}P each'}, {points: n}) : intl.formatMessage({id: 'rr.card.points_one', defaultMessage: '+{points}P'}, {points: n});
+    const label = each ? intl.formatMessage({id: 'rr.card.points_each_label', defaultMessage: '{points} points each'}, {points: n}) : intl.formatMessage({id: 'rr.card.points_one_label', defaultMessage: '{points} points'}, {points: n});
     return (
         <li className='RecognitionCard__chip'>
             <span aria-hidden='true'>{text}</span>

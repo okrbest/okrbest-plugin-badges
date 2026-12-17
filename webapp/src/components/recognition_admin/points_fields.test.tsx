@@ -143,7 +143,7 @@ describe('settings tab: points', () => {
         ui.type(pointsIds.perRecipient, '101');
         await ui.submit();
         expect(save).not.toHaveBeenCalled();
-        expect(ui.errorOf(pointsIds.perRecipient)).toBe('1인당 최대는 월 지급 한도보다 클 수 없어요.');
+        expect(ui.errorOf(pointsIds.perRecipient)).toBe('월 지급 한도 이하의 숫자를 입력하세요.');
         expect(ui.errorOf(pointsIds.allowance)).toBeNull();
 
         ui.type(pointsIds.perRecipient, 'abc');
@@ -182,6 +182,19 @@ describe('settings tab: points', () => {
         act(() => ui.container.querySelector<HTMLInputElement>('#rr-settings-nudge-enabled')?.click());
         await ui.submit();
         expect(save.mock.calls[0][1]).not.toHaveProperty('points');
+        ui.unmount();
+    });
+});
+
+describe('points fields: form details', () => {
+    test('number fields have names and the maximum error says what to enter', async () => {
+        const ui = mountTab(jest.fn());
+        expect(ui.field(pointsIds.allowance)?.getAttribute('name')).toBe('points_monthly_allowance');
+        expect(ui.field(pointsIds.perRecipient)?.getAttribute('name')).toBe('points_per_recipient_max');
+        expect(ui.field(pointsIds.krw)?.getAttribute('name')).toBe('points_krw_value');
+        ui.type(pointsIds.perRecipient, '101');
+        await ui.submit();
+        expect(ui.errorOf(pointsIds.perRecipient)).toBe('월 지급 한도 이하의 숫자를 입력하세요.');
         ui.unmount();
     });
 });

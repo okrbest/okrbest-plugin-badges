@@ -71,7 +71,7 @@ export function readPoints(draft: PointsDraft, message: (id: string, defaultMess
     if (!(perRecipient >= 1 && perRecipient <= maxAllowance)) {
         errors.perRecipient = range;
     } else if (allowanceOK && perRecipient > allowance) {
-        errors.perRecipient = message('rr.settings.points.over_allowance_error', 'The most per person cannot be more than the monthly allowance.');
+        errors.perRecipient = message('rr.settings.points.over_allowance_error', 'Enter a number no more than the monthly allowance.');
     }
     if (krw !== null && !(krw >= 1 && krw <= maxKRWValue)) {
         errors.krw = message('rr.settings.points.krw_error', 'Leave it empty or enter a number from 1 to 1,000,000.');
@@ -99,6 +99,7 @@ const pointsLegend = (
 
 type NumberProps = {
     id: string;
+    name: string;
     label: React.ReactNode;
     unit: React.ReactNode;
     value: string;
@@ -109,7 +110,7 @@ type NumberProps = {
     error?: string;
 };
 
-const NumberField = ({id, label, unit, value, onChange, helpId, help, errorId, error}: NumberProps) => {
+const NumberField = ({id, name, label, unit, value, onChange, helpId, help, errorId, error}: NumberProps) => {
     const unitId = `${id}-unit`;
     const described = [unitId, helpId, error ? errorId : undefined].filter(Boolean).join(' ');
     return (
@@ -123,6 +124,7 @@ const NumberField = ({id, label, unit, value, onChange, helpId, help, errorId, e
             <div className='RecognitionAdmin__numberRow'>
                 <input
                     id={id}
+                    name={name}
                     className='form-control RecognitionAdmin__number'
                     type='text'
                     inputMode='numeric'
@@ -200,6 +202,7 @@ export const PointsFields = ({points}: {points: PointsField}) => {
             <div className='RecognitionAdmin__numberFields'>
                 <NumberField
                     id={pointsIds.allowance}
+                    name='points_monthly_allowance'
                     label={(
                         <FormattedMessage
                             id='rr.settings.points.allowance'
@@ -221,6 +224,7 @@ export const PointsFields = ({points}: {points: PointsField}) => {
                 />
                 <NumberField
                     id={pointsIds.perRecipient}
+                    name='points_per_recipient_max'
                     label={(
                         <FormattedMessage
                             id='rr.settings.points.per_recipient'
@@ -235,6 +239,7 @@ export const PointsFields = ({points}: {points: PointsField}) => {
                 />
                 <NumberField
                     id={pointsIds.krw}
+                    name='points_krw_value'
                     label={(
                         <FormattedMessage
                             id='rr.settings.points.krw'
