@@ -26,7 +26,9 @@ type pointEntryBody struct {
 	ActorID       *string `json:"actor_id"`
 	RecognitionID *string `json:"recognition_id"`
 	Permalink     *string `json:"permalink"`
-	CreatedAt     int64   `json:"created_at"`
+	// RewardName names the item of an exchange or refund line (018 research R12).
+	RewardName *string `json:"reward_name,omitempty"`
+	CreatedAt  int64   `json:"created_at"`
 }
 
 type myPointsBody struct {
@@ -36,6 +38,9 @@ type myPointsBody struct {
 	Used            int              `json:"used"`
 	Remaining       int              `json:"remaining"`
 	PerRecipientMax int              `json:"per_recipient_max"`
+	Redeemable      int              `json:"redeemable"`
+	PendingRecent   int              `json:"pending_recent"`
+	OpenRedemptions int              `json:"open_redemptions"`
 	Entries         []pointEntryBody `json:"entries"`
 	NextCursor      string           `json:"next_cursor"`
 }
@@ -64,8 +69,19 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 		p.writeRecognitionInternalError(w, userID, errors.New("failed to read the point settings"))
 		return
 	}
+	// Requests still open keep the rewards tab, also with points off (018 research R12).
+	open, err := p.store.OpenRedemptionCount(teamID, userID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
 	if !ps.Enabled {
-		writeRecognitionJSON(w, http.StatusOK, map[string]bool{"enabled": false})
+		writeRecognitionJSON(w, http.StatusOK, map[string]any{"enabled": false, "open_redemptions": open})
+		return
+	}
+	redeemable, err := p.store.RedeemablePoints(teamID, userID, recognitionEditWindow)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
 
@@ -86,6 +102,7 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 	body := myPointsBody{
 		Enabled: true, Balance: summary.Balance, Allowance: ps.MonthlyAllowance, Used: summary.Used,
 		Remaining: pointsRemaining(ps.MonthlyAllowance, summary.Used), PerRecipientMax: ps.PerRecipientMax,
+		Redeemable: redeemable.Redeemable, PendingRecent: redeemable.PendingRecent, OpenRedemptions: open,
 		Entries: []pointEntryBody{},
 	}
 	if len(entries) > pointEntriesPage {
@@ -97,7 +114,8 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 	links := map[string]*string{}
 	for _, e := range entries {
 		entry := pointEntryBody{
-			ID: e.ID, Kind: e.Kind, Delta: e.Delta, ActorID: e.ActorID, RecognitionID: e.RecognitionID, CreatedAt: e.CreatedAt,
+			ID: e.ID, Kind: e.Kind, Delta: e.Delta, ActorID: e.ActorID, RecognitionID: e.RecognitionID,
+			RewardName: e.RewardName, CreatedAt: e.CreatedAt,
 		}
 		if id := derefString(e.RecognitionID); id != "" {
 			link, seen := links[id]

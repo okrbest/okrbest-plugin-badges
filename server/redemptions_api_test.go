@@ -20,8 +20,9 @@ import (
 
 type memRedemptions struct {
 	items []*sqlstore.Redemption
-	// redeemable is what each person can spend.
+	// redeemable is what each person can spend; pending is what they got in the last 15 minutes.
 	redeemable map[string]int
+	pending    map[string]int
 	// fail, when set, is what the next request gets.
 	fail error
 	last sqlstore.RedemptionRequest
@@ -61,8 +62,21 @@ func (m *memRecognitionStore) RequestRedemption(req sqlstore.RedemptionRequest) 
 func (m *memRecognitionStore) RedeemablePoints(teamID, userID string, _ int64) (*sqlstore.RedeemablePoints, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	n := m.redemptions.redeemable[userID]
-	return &sqlstore.RedeemablePoints{Balance: n, Redeemable: n}, nil
+	n, pending := m.redemptions.redeemable[userID], m.redemptions.pending[userID]
+	return &sqlstore.RedeemablePoints{Balance: n + pending, PendingRecent: pending, Redeemable: n}, nil
+}
+
+func (m *memRecognitionStore) OpenRedemptionCount(teamID, userID string) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, r := range m.redemptions.items {
+		if r.TeamID == teamID && r.UserID == userID &&
+			(r.Status == sqlstore.RedemptionRequested || r.Status == sqlstore.RedemptionApproved) {
+			n++
+		}
+	}
+	return n, nil
 }
 
 func (m *memRecognitionStore) GetRedemption(teamID, id string) (*sqlstore.Redemption, error) {

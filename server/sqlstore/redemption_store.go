@@ -281,3 +281,11 @@ func (s *SQLStore) MyRedemptionPeriodCounts(teamID, userID string, periodStarts 
 	}
 	return counts, nil
 }
+
+// OpenRedemptionCount counts the person's requests not yet over: requested or approved.
+func (s *SQLStore) OpenRedemptionCount(teamID, userID string) (int, error) {
+	var n int
+	err := s.db.Get(&n, `SELECT count(*) FROM rr_redemptions
+		WHERE team_id = $1 AND user_id = $2 AND status IN ('requested', 'approved')`, teamID, userID)
+	return n, errors.Wrap(err, "failed to count open redemptions")
+}

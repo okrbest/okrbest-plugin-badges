@@ -347,3 +347,43 @@ func TestMyRedemptionPeriodCounts(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, map[string]int{yearly.ID: 1}, counts)
 }
+
+func TestPointEntriesNameTheRedeemedItem(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 60, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 50, nil)
+	_, _, err := ask(s, "t1", "u1", coffee, "k1")
+	require.NoError(t, err)
+
+	entries, err := s.ListPointEntries("t1", "u1", nil, 10)
+	require.NoError(t, err)
+	require.Len(t, entries, 3)
+	require.Equal(t, PointKindRedemption, entries[0].Kind)
+	require.Equal(t, strPtr("Coffee"), entries[0].RewardName)
+	require.Nil(t, entries[0].RecognitionID, "an exchange line is not about a recognition")
+	for _, e := range entries[1:] {
+		require.Equal(t, PointKindRecognition, e.Kind)
+		require.NotNil(t, e.RecognitionID)
+		require.Nil(t, e.RewardName)
+	}
+}
+
+func TestOpenRedemptionCount(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 60, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 10, nil)
+	for _, key := range []string{"k1", "k2", "k3", "k4"} {
+		_, _, err := ask(s, "t1", "u1", coffee, key)
+		require.NoError(t, err)
+	}
+	_, err := s.db.Exec(`UPDATE rr_redemptions SET status = CASE request_key
+		WHEN 'k2' THEN 'approved' WHEN 'k3' THEN 'fulfilled' WHEN 'k4' THEN 'rejected' ELSE status END`)
+	require.NoError(t, err)
+
+	n, err := s.OpenRedemptionCount("t1", "u1")
+	require.NoError(t, err)
+	require.Equal(t, 2, n, "requested and approved")
+	n, err = s.OpenRedemptionCount("t2", "u1")
+	require.NoError(t, err)
+	require.Zero(t, n)
+}

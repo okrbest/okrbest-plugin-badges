@@ -223,11 +223,14 @@ func (s *SQLStore) PointsSummary(teamID, userID string, monthStart int64) (*Poin
 
 // PointEntry is one ledger line that changed a person's balance.
 type PointEntry struct {
-	ID            string  `db:"id"`
-	Kind          string  `db:"kind"`
-	Delta         int     `db:"delta"`
-	ActorID       *string `db:"actor_id"`
+	ID      string  `db:"id"`
+	Kind    string  `db:"kind"`
+	Delta   int     `db:"delta"`
+	ActorID *string `db:"actor_id"`
+	// RecognitionID is set on lines about a recognition, RewardName on lines about a redemption
+	// (the name stored with the request).
 	RecognitionID *string `db:"ref_id"`
+	RewardName    *string `db:"reward_name"`
 	CreatedAt     int64   `db:"created_at"`
 }
 
@@ -240,14 +243,17 @@ type PointCursor struct {
 // ListPointEntries returns the person's ledger lines in the team, newest first, starting after
 // before when it is set (specs/017-points-foundation research R10).
 func (s *SQLStore) ListPointEntries(teamID, userID string, before *PointCursor, limit int) ([]*PointEntry, error) {
-	query := `SELECT id, kind, delta, actor_id, ref_id, created_at FROM rr_point_ledger
-		WHERE team_id = $1 AND user_id = $2`
+	query := `SELECT l.id, l.kind, l.delta, l.actor_id, l.created_at,
+		CASE WHEN l.ref_type = '` + pointRefRecognition + `' THEN l.ref_id END AS ref_id, d.reward_name
+		FROM rr_point_ledger l
+		LEFT JOIN rr_redemptions d ON l.ref_type = '` + pointRefRedemption + `' AND d.id = l.ref_id
+		WHERE l.team_id = $1 AND l.user_id = $2`
 	args := []any{teamID, userID}
 	if before != nil {
-		query += ` AND (created_at < $3 OR (created_at = $3 AND id < $4))`
+		query += ` AND (l.created_at < $3 OR (l.created_at = $3 AND l.id < $4))`
 		args = append(args, before.CreatedAt, before.ID)
 	}
-	query += fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT %d`, limit)
+	query += fmt.Sprintf(` ORDER BY l.created_at DESC, l.id DESC LIMIT %d`, limit)
 	out := []*PointEntry{}
 	if err := s.db.Select(&out, query, args...); err != nil {
 		return nil, errors.Wrap(err, "failed to list point entries")
