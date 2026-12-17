@@ -113,3 +113,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - `PointsSummary`는 T010에서 먼저 만들었다(`TestPointsSummary`)
 - RED: `TestListPointEntries`가 `ListPointEntries` 없음으로 컴파일 실패
 - GREEN: 내 팀의 장부 줄만 `(created_at, id)` 내림차순, `PointCursor` 다음부터, 없으면 빈 목록. 취소 줄이 가장 최근, 다른 팀·다른 사람 줄 없음, 커서가 이어짐. `PointsStore`·어댑터에 더했다. sqlstore·server 테스트 ok, lint 0 issues
+
+### T017 `GET /points/me`
+
+- RED: `server/points_api_test.go`의 테스트 5개가 경로 없음으로 실패
+- GREEN: `server/points_api.go`, `server/api.go`에 `initializePointsAPI(apiRouter)` 한 줄(원본 소유 파일 변경은 이것뿐). 잘못된 팀·커서 400, 비멤버·게스트 403, 꺼진 팀 `{"enabled":false}`, 켜진 팀은 요약과 20개 내역·다음 커서(마지막이면 `""`), 다음 페이지에도 요약. `permalink`는 칭찬이 남아 있고 본인이 볼 수 있을 때만(공개는 카드, 감사 메시지는 본인 사본), 사라졌거나 못 보는 칭찬은 `null`. 메모리 저장소에 테스트용 장부를 더했다. `go test ./server/...`(DB) ok, lint 0 issues
+- Ruling: 커서는 패널 목록과 같은 `생성시각_ID` 형식을 쓴다(contracts/api.md 예시는 base64) — 서버만 해석하는 불투명 값이고 같은 복호기를 재사용한다 — 형식을 바꿔도 클라이언트 변경 없음

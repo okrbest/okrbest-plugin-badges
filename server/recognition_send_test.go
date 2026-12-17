@@ -376,6 +376,9 @@ type memSendStore struct {
 	*memRecognitionStore
 
 	recognitions map[string]*sqlstore.Recognition
+	// pointEntries and balances are what tests put in a person's ledger, keyed by team and user.
+	pointEntries map[string][]*sqlstore.PointEntry
+	balances     map[string]int
 	failCreate   error
 	failSetPost  error
 	failDelete   error
@@ -419,11 +422,26 @@ func (m *memSendStore) CreateRecognition(r sqlstore.Recognition, recipientIDs, v
 // PointsSummary counts what the sender gave from monthStart on in the stored recognitions.
 // Balances are not kept here.
 func (m *memSendStore) PointsSummary(teamID, userID string, monthStart int64) (*sqlstore.PointsSummary, error) {
-	out := &sqlstore.PointsSummary{}
+	out := &sqlstore.PointsSummary{Balance: m.balances[teamID+":"+userID]}
 	for _, r := range m.recognitions {
 		if r.TeamID == teamID && r.SenderID == userID && r.CreatedAt >= monthStart {
 			out.Used += r.Points * len(r.RecipientIDs)
 		}
+	}
+	return out, nil
+}
+
+// ListPointEntries pages through the entries a test put in, kept newest first.
+func (m *memSendStore) ListPointEntries(teamID, userID string, before *sqlstore.PointCursor, limit int) ([]*sqlstore.PointEntry, error) {
+	out := []*sqlstore.PointEntry{}
+	for _, e := range m.pointEntries[teamID+":"+userID] {
+		if before != nil && (e.CreatedAt > before.CreatedAt || (e.CreatedAt == before.CreatedAt && e.ID >= before.ID)) {
+			continue
+		}
+		if len(out) == limit {
+			break
+		}
+		out = append(out, e)
 	}
 	return out, nil
 }
