@@ -23,6 +23,9 @@ import type {
     RecognitionPage,
     MyPoints,
     RecognitionPanelTab,
+    RedemptionList,
+    RedemptionRequest,
+    RedemptionResult,
     Reward,
     RewardInput,
     RewardList,
@@ -41,6 +44,24 @@ export class RecognitionApiError extends Error {
         this.name = 'RecognitionApiError';
         this.body = body;
     }
+}
+
+// newRequestKey makes the key of one redemption request: a retry with the same key gets the same
+// request back (specs/018-reward-redemption research R5).
+export function newRequestKey(): string {
+    const uuid = globalThis.crypto?.randomUUID?.();
+    if (uuid) {
+        return uuid;
+    }
+    const bytes = new Uint8Array(16);
+    if (globalThis.crypto?.getRandomValues) {
+        globalThis.crypto.getRandomValues(bytes);
+    } else {
+        for (let i = 0; i < bytes.length; i++) {
+            bytes[i] = Math.floor(Math.random() * 256);
+        }
+    }
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export default class Client {
@@ -192,6 +213,17 @@ export default class Client {
 
     deleteRewardImage(teamID: string, rewardID: string): Promise<{image_url: null}> {
         return this.doJSON('delete', this.rewardURL(teamID, rewardID, '/image'));
+    }
+
+    // requestRedemption asks for an item at the price the viewer saw (contracts/api.md, 교환 신청).
+    requestRedemption(teamID: string, request: RedemptionRequest): Promise<RedemptionResult> {
+        return this.doJSON('post', `${this.url}/redemptions?team_id=${encodeURIComponent(teamID)}`, request);
+    }
+
+    // getMyRedemptions reads the viewer's own requests, newest first, a page at a time.
+    getMyRedemptions(teamID: string, cursor = ''): Promise<RedemptionList> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/redemptions?team_id=${encodeURIComponent(teamID)}&mine=1${after}`);
     }
 
     private rewardURL(teamID: string, rewardID: string, suffix = '') {

@@ -86,7 +86,7 @@ description: "018 리워드 교환 실행 태스크"
 - [X] T016 [US1] 신청 API를 만든다(`server/rewards_api.go`). `POST /redemptions`(요청 키 형식 검사, 포인트 꺼짐 409, 201·200, 응답 `redeemable`), `GET /redemptions?mine=1`(본인 것만, 20개 커서), `GET /rewards`의 `my_period_count`. 테스트를 먼저 쓴다([contracts/api.md](contracts/api.md)).
 - [X] T017 [US1] 신청 DM을 만든다(`server/rewards_notify.go`, `server/i18n/{ko,en}.json`). 신청자 `requested`, 담당자 `new_request`(링크 `?tab=redemptions`), 받는 사람 언어, 알림 설정·하루 상한 무시, 실패는 신청 ID·종류만 로그(research R11, [contracts/messages.md](contracts/messages.md)). 테스트를 먼저 쓴다.
 - [X] T018 [US1] `GET /points/me`를 넓힌다(`server/points_api.go`). `redeemable`, `pending_recent`, `open_redemptions`(꺼진 팀에서도), 교환·환불 줄의 `reward_name`(research R12). 테스트를 먼저 쓴다.
-- [ ] T019 [P] [US1] 웹앱 클라이언트와 타입을 더한다(`webapp/src/client/api.ts`, `webapp/src/types/recognition.ts`, `webapp/src/types/general.ts`). `Redemption`, 신청·내 신청 읽기, `MyPoints` 확장, `PanelTab` `'rewards'`. 테스트를 먼저 쓴다.
+- [X] T019 [P] [US1] 웹앱 클라이언트와 타입을 더한다(`webapp/src/client/api.ts`, `webapp/src/types/recognition.ts`, `webapp/src/types/general.ts`). `Redemption`, 신청·내 신청 읽기, `MyPoints` 확장, `PanelTab` `'rewards'`. 테스트를 먼저 쓴다.
 - [ ] T020 [US1] 패널 "리워드" 탭과 확인 창을 만든다(`webapp/src/components/recognition_panel/panel_tabs.tsx`, `panel.tsx`, `rewards_tab.tsx`, `redeem_dialog.tsx`, `recognition_panel.scss`). 노출 조건, 요약과 15분 안내, 카탈로그 줄 상태(가능·부족·품절·한도)와 원화 보조 문구(FR-008, 팀에 원화 가치가 있을 때), 확인 창(창마다 요청 키, 요청 중 비활성, `price_changed` 다시 그리기, 포커스 복귀), 내 신청 목록([contracts/ui.md](contracts/ui.md) 1절). jest를 먼저 쓴다.
 - [ ] T021 [P] [US1] 포인트 탭 내역에 교환·환불 줄을 더한다(`webapp/src/components/recognition_panel/points_tab.tsx`, [contracts/ui.md](contracts/ui.md) 2절). jest를 먼저 쓴다.
 

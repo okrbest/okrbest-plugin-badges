@@ -1,4 +1,4 @@
-import Client, {RecognitionApiError} from './api';
+import Client, {RecognitionApiError, newRequestKey} from './api';
 
 jest.mock('mattermost-redux/client', () => ({Client4: {getOptions: (options: unknown) => options}}));
 
@@ -149,5 +149,39 @@ describe('reward catalog client', () => {
         const fetchMock = respond(200, {image_url: null});
         await expect(new Client().deleteRewardImage('team1', 'w1')).resolves.toEqual({image_url: null});
         expect(fetchMock).toHaveBeenCalledWith(`${base}/rewards/w1/image?team_id=team1`, expect.objectContaining({method: 'delete'}));
+    });
+});
+
+describe('redemption client', () => {
+    const redemption = {id: 'd1', reward_id: 'w1', reward_name: '커피', price: 50, status: 'requested', requested_at: 1, mine: true};
+
+    test('requestRedemption posts the item, the price seen and the key', async () => {
+        const fetchMock = respond(201, {redemption, redeemable: 70});
+        await expect(new Client().requestRedemption('team 1', {reward_id: 'w1', expected_price: 50, request_key: 'k1'})).
+            resolves.toEqual({redemption, redeemable: 70});
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/redemptions?team_id=team%201`,
+            expect.objectContaining({method: 'post', body: '{"reward_id":"w1","expected_price":50,"request_key":"k1"}'}));
+    });
+
+    test('requestRedemption gives the current price of a changed item', async () => {
+        respond(409, {id: 'rr.redemptions.price_changed', message: '', status_code: 409, existing_value: 70});
+        const err = await new Client().requestRedemption('team1', {reward_id: 'w1', expected_price: 50, request_key: 'k1'}).catch((e) => e);
+        expect(err).toBeInstanceOf(RecognitionApiError);
+        expect(err.body.existing_value).toBe(70);
+    });
+
+    test('getMyRedemptions reads the first page, then from the cursor', async () => {
+        const fetchMock = respond(200, {items: [redemption], next_cursor: ''});
+        await expect(new Client().getMyRedemptions('team 1')).resolves.toEqual({items: [redemption], next_cursor: ''});
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/redemptions?team_id=team%201&mine=1`, expect.objectContaining({method: 'get'}));
+        await new Client().getMyRedemptions('team1', '5_d/1');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/redemptions?team_id=team1&mine=1&cursor=5_d%2F1`, expect.anything());
+    });
+
+    test('newRequestKey makes a key the server takes, different each time', () => {
+        const a = newRequestKey();
+        const b = newRequestKey();
+        expect(a).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+        expect(a).not.toBe(b);
     });
 });

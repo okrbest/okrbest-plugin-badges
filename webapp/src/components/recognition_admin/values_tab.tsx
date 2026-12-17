@@ -511,7 +511,7 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
     const modalFailed = (err: unknown) => {
         if (err instanceof RecognitionApiError && err.body.field) {
             const field = err.body.field as keyof ValueFieldErrors;
-            setModal((m) => ({...m, saving: false, fieldErrors: {[field]: err.body.message}, existing: err.body.existing_value ?? null}));
+            setModal((m) => ({...m, saving: false, fieldErrors: {[field]: err.body.message}, existing: typeof err.body.existing_value === 'object' ? err.body.existing_value : null}));
             focusLater(`rr-value-${field}`);
             return;
         }

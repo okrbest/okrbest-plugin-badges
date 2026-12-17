@@ -138,3 +138,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 확인한 동작: 켜진 팀 응답에 `redeemable`·`pending_recent`·`open_redemptions`(이 팀의 대기·승인 수). 꺼진 팀은 `{"enabled": false, "open_redemptions": n}`. 교환 줄은 `reward_name`(신청에 저장한 이름)을 주고 `recognition_id`·`permalink`는 null이다. 칭찬 줄에는 `reward_name`이 없다(017 응답 모양 그대로).
 - 발견·수정: 017 `ListPointEntries`는 `ref_id`를 언제나 칭찬 ID로 읽었다. 교환 줄이 생기면 신청 ID로 칭찬을 찾다 경고 로그를 남기게 되므로, `ref_type`이 칭찬일 때만 칭찬 ID를 주고 교환 줄은 `rr_redemptions`에서 이름을 붙인다. 017 저장소·API 테스트가 그대로 통과했다.
 - 017 계약 변경: 꺼진 팀 응답에 `open_redemptions`가 더해진다(contracts/api.md "017 확장"). `TestMyPointsWhenOff`의 기대값을 그에 맞췄다.
+
+## T019 웹앱 클라이언트·타입
+
+- RED: `client/api.test.ts`의 교환 사례 4개가 실패했다(`requestRedemption`·`getMyRedemptions`·`newRequestKey` 없음).
+- GREEN: `npx jest src/client src/components/recognition_panel src/components/recognition_admin` → 301/301, `npx tsc --noEmit`·`npx eslint` 출력 없음.
+- 확인한 동작: 신청은 `POST /redemptions?team_id=`에 `{reward_id, expected_price, request_key}`, 가격 변경 거부의 `existing_value`(지금 가격)를 `RecognitionApiError`로 전달, 내 신청은 `mine=1`과 이스케이프한 커서, `newRequestKey`는 서버 형식(`[A-Za-z0-9_-]{1,64}`)이고 매번 다르다.
+- 타입: `Redemption`·`RedemptionRequest`·`RedemptionResult`·`RedemptionList`, 교환 오류 ID 6개, `existing_value`에 숫자, 장부 종류 두 개와 `reward_name`, `MyPoints`의 `redeemable`·`pending_recent`·`open_redemptions`(꺼진 팀에도 `open_redemptions`), `PanelTab`의 `'rewards'`.
+- 넓힌 타입에 맞춘 곳: 가치 모달은 `existing_value`가 객체일 때만 겹치는 가치로 읽는다. 패널 목록은 `rewards` 탭에서 칭찬 목록을 그리지 않는다(탭 화면은 T020). 017 포인트 탭 테스트 픽스처에 새 필드를 채웠다.
