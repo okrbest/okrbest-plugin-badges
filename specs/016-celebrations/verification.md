@@ -386,3 +386,5 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 한 사람 편집 창의 입사일은 브라우저 기본 날짜 칸이라 헤드리스 Chromium에서 `01/05/2023`처럼 보였다. 표시 형식은 브라우저·OS 언어를 따른다
 
 미확인: 금요일 묶음(토·일 카드)과 2월 29일·연말연시는 실제 서버에서 기다리지 않았다(서버 테스트 `TestCelebrationCardsAtTheWeekend`, `TestCelebrationDates`로 대신). 모바일 앱의 카드 표시는 보지 않았다.
+
+정리 결과(2026-12-17, 사용자 승인): 이 시험 팀 ID의 행만 한 트랜잭션으로 지웠다(`rr_celebration_posts` 2, `rr_celebration_profiles` 4, `rr_celebration_managers` 1, `rr_notification_runs` 2, `rr_team_settings` 1). 이 팀 ID의 행은 `team_id` 열이 있는 모든 `rr_` 표에서 0이다. 다른 팀의 행은 건드리지 않았다.
