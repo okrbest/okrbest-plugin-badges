@@ -265,3 +265,106 @@ a.RecognitionPanel__where:focus-visible {
         outline-offset: 2px;
     }
 }
+
+// The points tab (specs/017-points-foundation/contracts/ui.md §4): the balance is the one large
+// number; gains and losses differ by sign and words only, so no color and no progress bar.
+.PointsTab {
+    display: flex;
+    flex-direction: column;
+
+    &__summary {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 16px 20px;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    }
+
+    &__label,
+    &__remaining {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    &__balance {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 28px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__entries {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li + li {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        }
+    }
+
+    // What and when on the left, the change at the right.
+    &__entry {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: center;
+        padding: 12px 20px;
+        color: inherit;
+        font-size: 13px;
+        line-height: 20px;
+        transition: background-color 80ms linear;
+    }
+
+    a.PointsTab__entry {
+        text-decoration: none;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            color: inherit;
+            text-decoration: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: -2px;
+        }
+    }
+
+    &__what {
+        overflow: hidden;
+        grid-column: 1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__when {
+        grid-column: 1;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__delta {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    &__empty {
+        margin: 0;
+        padding: 24px 20px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__entry {
+            transition: none;
+        }
+    }
+}

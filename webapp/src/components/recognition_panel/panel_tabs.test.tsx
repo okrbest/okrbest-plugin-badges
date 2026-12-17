@@ -6,12 +6,13 @@ import {PanelTabs} from './panel_tabs';
 
 import {mountUI} from '../recognition_card/test_mount';
 
-function mountTabs(tab: PanelTab = 'all', showDepartment = false) {
+function mountTabs(tab: PanelTab = 'all', showDepartment = false, showPoints = false) {
     const onSelect = jest.fn();
     const ui = mountUI(
         <PanelTabs
             tab={tab}
             showDepartment={showDepartment}
+            showPoints={showPoints}
             onSelect={onSelect}
         />,
     );
@@ -43,6 +44,15 @@ describe('recognition panel tabs', () => {
         expect(document.activeElement).toBe(tabs()[4]);
         act(() => tabs()[1].click());
         expect(onSelect).toHaveBeenCalledWith('department');
+        unmount();
+    });
+
+    test('show points before badges when the team has points on', () => {
+        const {tabs, onSelect, unmount} = mountTabs('all', true, true);
+        expect(tabs().map((t) => t.textContent)).toEqual(['전체', '우리 부서', '받은 칭찬', '보낸 칭찬', '포인트', '배지']);
+        expect(tabs()[4].id).toBe('rr-panel-tab-points');
+        act(() => tabs()[4].click());
+        expect(onSelect).toHaveBeenCalledWith('points');
         unmount();
     });
 

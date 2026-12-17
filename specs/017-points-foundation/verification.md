@@ -124,3 +124,11 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - RED: `api.test.ts`의 `getMyPoints` 테스트 2개가 메서드 없음으로 실패
 - GREEN: `getMyPoints(teamID, cursor)`, `PointEntry`·`MyPoints`(꺼진 팀은 `{enabled:false}`만), `PanelTab`에 `points`. 탭 화면은 T019에서 붙이므로 그 사이 패널 목록이 `points`를 목록 탭으로 넘기지 않게 막았다. jest 35 suites / 332 tests, `tsc --noEmit`·eslint 종료 0
+
+### T019 패널 "포인트" 탭
+
+- RED: `points_tab.test.tsx` 7개(요약·내역·링크 줄·더 보기·빈 화면·오류·다시 시도)가 컴포넌트 없음으로 실패. `panel_tabs.test.tsx`의 탭 순서 테스트, `connected_panel.test.tsx`의 켜진 팀에만 탭·다시 읽기·꺼진 팀으로 옮기면 전체 탭 테스트가 실패
+- GREEN: `PointsTab`, 탭 목록의 `points`(배지 앞), 패널의 `usePointsEnabled`(부서 탭과 같은 규칙: 고른 탭이면 답이 올 때까지 두고, 꺼졌다는 답이 오면 전체 탭으로). 보낸 사람 이름은 호스트의 표시 설정을 따르고, 호스트에 없는 사람은 `Client4.getProfilesByIds`로 읽는다. jest 36 suites / 343 tests, `tsc --noEmit`·eslint 오류 0, `npx jest src/styles` 26/26
+- frontend-design 판단: 새 시각 언어를 만들지 않고 기존 패널 토큰(여백 16·20px, 13px 글, 보조색 0.72, 구분선 0.12)을 그대로 쓴다. 강조는 잔액 숫자 하나(22px/28px, 700, `tabular-nums`)에만 둔다. 늘고 준 것은 부호(U+2212)와 문구로만 구분하고 색·진행 막대·장식은 넣지 않는다
+- Ruling: 이름 읽기에 `mattermost-redux/actions/users`를 쓰지 않음 — 이 모듈이 ESM 전용 의존성을 끌어와 jest가 패널 테스트를 읽지 못한다. 축하 카드와 같은 `Client4` 직접 호출로 바꿨다 — 틀렸을 때 비용: 읽은 사람이 호스트 저장소에 들어가지 않아 다른 화면과 공유되지 않음
+- 패널 i18n 계약 테스트(`recognition_admin/i18n.test.ts`)의 키 목록에 `rr.panel.tab_points`를 더했다

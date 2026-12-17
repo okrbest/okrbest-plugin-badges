@@ -17,11 +17,13 @@ jest.mock('../rhs', () => ({__esModule: true, default: () => <p id='badge-screen
 // mountUI already provides the Korean messages.
 jest.mock('../intl_provider_wrapper', () => ({__esModule: true, default: ({children}: {children: unknown}) => children}));
 const mockGetOrgMe = jest.fn();
+const mockGetMyPoints = jest.fn();
 jest.mock('client/api', () => ({
     __esModule: true,
     default: class {
         listRecognitions = () => Promise.resolve({items: [], next_cursor: ''});
         getOrgMe = (teamId: string) => mockGetOrgMe(teamId);
+        getMyPoints = (teamId: string, cursor?: string) => mockGetMyPoints(teamId, cursor);
     },
 }));
 jest.mock('mattermost-redux/client', () => ({Client4: {executeCommand: jest.fn()}}));
@@ -29,15 +31,20 @@ jest.mock('mattermost-redux/client', () => ({Client4: {executeCommand: jest.fn()
 const entities = {
     users: {currentUserId: 'me', profiles: {me: {id: 'me', locale: 'ko'}}},
     teams: {currentTeamId: 'team1'},
+    preferences: {myPreferences: {}},
     general: {config: {SiteURL: 'http://site'} as Record<string, string>},
 };
 
 const noUnit = {available: true, unit: null};
 const devUnit = {available: true, unit: {id: 'dev', name: '개발팀', type: 'department'}};
 
+const pointsOn = {enabled: true, balance: 120, allowance: 100, used: 40, remaining: 60, per_recipient_max: 30, entries: [], next_cursor: ''};
+
 beforeEach(() => {
     mockGetOrgMe.mockReset();
     mockGetOrgMe.mockResolvedValue(noUnit);
+    mockGetMyPoints.mockReset();
+    mockGetMyPoints.mockResolvedValue({enabled: false});
 });
 
 function newStore(config: Record<string, string>) {
@@ -186,6 +193,53 @@ describe('recognition panel department tab', () => {
         await act(async () => undefined);
         expect(mockGetOrgMe).toHaveBeenLastCalledWith('team2');
         expect(ui.selected()).toBe('우리 부서');
+        ui.unmount();
+    });
+});
+
+describe('recognition panel points tab', () => {
+    const tabNames = (ui: ReturnType<typeof mountPanel>) => Array.from(ui.container.querySelectorAll('[role="tab"]')).map((t) => t.textContent);
+
+    test('shows points only when the team has them on', async () => {
+        const off = mountPanel();
+        await act(async () => undefined);
+        expect(mockGetMyPoints).toHaveBeenCalledWith('team1', undefined);
+        expect(tabNames(off)).not.toContain('포인트');
+        off.unmount();
+
+        mockGetMyPoints.mockResolvedValue(pointsOn);
+        const on = mountPanel();
+        await act(async () => undefined);
+        expect(tabNames(on)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '포인트', '배지']);
+        on.unmount();
+    });
+
+    test('choosing points reads them again and shows the tab', async () => {
+        mockGetMyPoints.mockResolvedValue(pointsOn);
+        const ui = mountPanel();
+        await act(async () => undefined);
+        act(() => ui.buttonNamed('포인트')?.click());
+        await act(async () => undefined);
+
+        expect(ui.selected()).toBe('포인트');
+        expect(mockGetMyPoints).toHaveBeenCalledTimes(2);
+        expect(ui.container.querySelector('.PointsTab__balance')?.textContent).toBe('120P');
+        ui.unmount();
+    });
+
+    test('moving to a team with points off leaves points for all', async () => {
+        mockGetMyPoints.mockImplementation((teamId: string) => Promise.resolve(teamId === 'team1' ? pointsOn : {enabled: false}));
+        const ui = mountPanel();
+        await act(async () => undefined);
+        act(() => ui.buttonNamed('포인트')?.click());
+        await act(async () => undefined);
+
+        act(() => {
+            ui.store.dispatch({type: 'TEST_SWITCH_TEAM', teamId: 'team2'});
+        });
+        await act(async () => undefined);
+        expect(tabNames(ui)).not.toContain('포인트');
+        expect(ui.selected()).toBe('전체');
         ui.unmount();
     });
 });
