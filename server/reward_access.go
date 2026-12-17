@@ -11,8 +11,12 @@ type rewardAccess struct {
 func (p *Plugin) rewardAccessFor(userID, teamID string) (rewardAccess, error) {
 	base := p.recognitionAccessFor(userID, teamID)
 	access := rewardAccess{member: base.member, admin: base.admin, manage: base.admin}
-	if access.manage || !access.member {
+	if access.admin {
 		return access, nil
+	}
+	// Guests and deactivated users get nothing (contracts/api.md).
+	if !access.member || !p.activeCelebrationMember(teamID, userID) {
+		return rewardAccess{}, nil
 	}
 	ids, err := p.store.RewardManagerIDs(teamID)
 	if err != nil {
@@ -20,8 +24,7 @@ func (p *Plugin) rewardAccessFor(userID, teamID string) (rewardAccess, error) {
 	}
 	for _, id := range ids {
 		if id == userID {
-			// The same rule as naming one: a guest or deactivated person has no access.
-			access.manage = p.activeCelebrationMember(teamID, userID)
+			access.manage = true
 			break
 		}
 	}
