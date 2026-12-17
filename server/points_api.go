@@ -1,0 +1,136 @@
+package main
+
+import (
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/gorilla/mux"
+	"github.com/mattermost/mattermost/server/public/model"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+)
+
+// pointEntriesPage is how many ledger lines one page of GET /points/me holds.
+const pointEntriesPage = 20
+
+// initializePointsAPI registers the reader's own points (specs/017-points-foundation/contracts/api.md §2).
+func (p *Plugin) initializePointsAPI(apiRouter *mux.Router) {
+	apiRouter.HandleFunc("/points/me", p.extractUserMiddleWare(p.getMyPoints, ResponseTypeJSON)).Methods(http.MethodGet)
+}
+
+type pointEntryBody struct {
+	ID            string  `json:"id"`
+	Kind          string  `json:"kind"`
+	Delta         int     `json:"delta"`
+	ActorID       *string `json:"actor_id"`
+	RecognitionID *string `json:"recognition_id"`
+	Permalink     *string `json:"permalink"`
+	CreatedAt     int64   `json:"created_at"`
+}
+
+type myPointsBody struct {
+	Enabled         bool             `json:"enabled"`
+	Balance         int              `json:"balance"`
+	Allowance       int              `json:"allowance"`
+	Used            int              `json:"used"`
+	Remaining       int              `json:"remaining"`
+	PerRecipientMax int              `json:"per_recipient_max"`
+	Entries         []pointEntryBody `json:"entries"`
+	NextCursor      string           `json:"next_cursor"`
+}
+
+// getMyPoints answers with the reader's balance, what is left of their allowance and their
+// ledger lines. Only the reader's own points are ever returned (FR-020).
+func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID string) {
+	q := r.URL.Query()
+	teamID := q.Get("team_id")
+	if !model.IsValidId(teamID) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	cursor, err := decodeRecognitionCursor(q.Get("cursor"))
+	if err != nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	reader, err := p.mm.User.Get(userID)
+	if err != nil || reader.IsGuest() || !p.isActiveTeamMember(teamID, userID) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	ps, loc, ok := p.pointsSettings(teamID)
+	if !ok {
+		p.writeRecognitionInternalError(w, userID, errors.New("failed to read the point settings"))
+		return
+	}
+	if !ps.Enabled {
+		writeRecognitionJSON(w, http.StatusOK, map[string]bool{"enabled": false})
+		return
+	}
+
+	summary, err := p.store.PointsSummary(teamID, userID, pointsMonthStart(time.Now(), loc))
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	var before *sqlstore.PointCursor
+	if cursor != nil {
+		before = &sqlstore.PointCursor{CreatedAt: cursor.CreatedAt, ID: cursor.ID}
+	}
+	entries, err := p.store.ListPointEntries(teamID, userID, before, pointEntriesPage+1)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	body := myPointsBody{
+		Enabled: true, Balance: summary.Balance, Allowance: ps.MonthlyAllowance, Used: summary.Used,
+		Remaining: pointsRemaining(ps.MonthlyAllowance, summary.Used), PerRecipientMax: ps.PerRecipientMax,
+		Entries: []pointEntryBody{},
+	}
+	if len(entries) > pointEntriesPage {
+		entries = entries[:pointEntriesPage]
+		last := entries[len(entries)-1]
+		body.NextCursor = encodeRecognitionCursor(sqlstore.RecognitionCursor{CreatedAt: last.CreatedAt, ID: last.ID})
+	}
+	lookups := newStateLookups()
+	links := map[string]*string{}
+	for _, e := range entries {
+		entry := pointEntryBody{
+			ID: e.ID, Kind: e.Kind, Delta: e.Delta, ActorID: e.ActorID, RecognitionID: e.RecognitionID, CreatedAt: e.CreatedAt,
+		}
+		if id := derefString(e.RecognitionID); id != "" {
+			link, seen := links[id]
+			if !seen {
+				link = p.pointEntryLink(id, userID, lookups)
+				links[id] = link
+			}
+			entry.Permalink = link
+		}
+		body.Entries = append(body.Entries, entry)
+	}
+	writeRecognitionJSON(w, http.StatusOK, body)
+}
+
+// pointEntryLink is the link to a ledger line's recognition when it still exists and the reader
+// may see it: the card of a public one, the reader's own copy of a thank-you message
+// (specs/010-recognition-panel visibility). Otherwise nil.
+func (p *Plugin) pointEntryLink(recognitionID, userID string, l *stateLookups) *string {
+	r, _, err := p.loadVisibleRecognition(recognitionID, userID)
+	if err != nil {
+		if !errors.Is(err, errRecognitionHidden) {
+			p.mm.Log.Warn("Failed to load the recognition of a point entry", "recognition_id", recognitionID, "error", err.Error())
+		}
+		return nil
+	}
+	link := ""
+	if r.Visibility == sqlstore.RecognitionPublic {
+		link = p.lookupPermalink(l, r.TeamID, derefString(r.PostID))
+	} else {
+		link = p.thankYouLink(r, userID, l)
+	}
+	if link == "" {
+		return nil
+	}
+	return &link
+}
