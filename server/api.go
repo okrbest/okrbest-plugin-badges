@@ -58,6 +58,7 @@ func (p *Plugin) initializeAPI() {
 	p.initializeRecognitionPanelAPI(apiRouter)
 	p.initializeOrgAPI(apiRouter)
 	p.initializeCelebrationAPI(apiRouter)
+	p.initializeRewardAPI(apiRouter)
 	p.initializePointsAPI(apiRouter)
 
 	pluginAPIRouter.HandleFunc(badgesmodel.PluginAPIPathEnsure, checkPluginRequest(p.ensureBadges)).Methods(http.MethodPost)

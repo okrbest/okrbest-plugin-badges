@@ -1102,5 +1102,57 @@
     {
         "id": "badges.server.rr.post.points",
         "translation": "%dP each"
+    },
+    {
+        "id": "badges.server.rr.rewards_name_length",
+        "translation": "Enter a name of 1 to 64 characters."
+    },
+    {
+        "id": "badges.server.rr.rewards_name_taken",
+        "translation": "A reward with this name already exists."
+    },
+    {
+        "id": "badges.server.rr.rewards_description_length",
+        "translation": "The description can be up to 500 characters."
+    },
+    {
+        "id": "badges.server.rr.rewards_emoji_format",
+        "translation": "Pick an emoji from the list."
+    },
+    {
+        "id": "badges.server.rr.rewards_price_range",
+        "translation": "Set a price from 1 to 1,000,000P."
+    },
+    {
+        "id": "badges.server.rr.rewards_stock_range",
+        "translation": "Set stock from 0 to 1,000,000, or leave it unlimited."
+    },
+    {
+        "id": "badges.server.rr.rewards_limit_invalid",
+        "translation": "Set both a period and 1 to 100 times for the per-person limit."
+    },
+    {
+        "id": "badges.server.rr.rewards_note_length",
+        "translation": "How to get it can be up to 1,000 characters."
+    },
+    {
+        "id": "badges.server.rr.rewards_not_found",
+        "translation": "We couldn't find that reward."
+    },
+    {
+        "id": "badges.server.rr.rewards_image_too_large",
+        "translation": "Images can be up to 1 MB."
+    },
+    {
+        "id": "badges.server.rr.rewards_image_type",
+        "translation": "Only PNG or JPEG images can be uploaded."
+    },
+    {
+        "id": "badges.server.rr.redemptions_reason_required",
+        "translation": "Enter a reason of 1 to 500 characters."
+    },
+    {
+        "id": "badges.server.rr.redemptions_note_length",
+        "translation": "A note can be up to 500 characters."
     }
 ]

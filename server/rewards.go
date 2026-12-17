@@ -14,6 +14,8 @@ import (
 // Error IDs of the reward API (specs/018-reward-redemption/contracts/api.md).
 const (
 	rrErrRewardNameLength        = "rr.rewards.name_length"
+	rrErrRewardNameTaken         = "rr.rewards.name_taken"
+	rrErrRewardNotFound          = "rr.rewards.not_found"
 	rrErrRewardDescriptionLength = "rr.rewards.description_length"
 	rrErrRewardEmojiFormat       = "rr.rewards.emoji_format"
 	rrErrRewardPriceRange        = "rr.rewards.price_range"

@@ -97,6 +97,20 @@ var recognitionErrorKeys = map[string]string{
 	rrErrCelebrationsOwnCard:     "badges.server.rr.celebrations_own_card",
 	rrErrCelebrationsMessage:     "badges.server.rr.celebrations_message",
 	rrErrCelebrationsCannotPost:  "badges.server.rr.celebrations_cannot_post",
+
+	rrErrRewardNameLength:         "badges.server.rr.rewards_name_length",
+	rrErrRewardNameTaken:          "badges.server.rr.rewards_name_taken",
+	rrErrRewardDescriptionLength:  "badges.server.rr.rewards_description_length",
+	rrErrRewardEmojiFormat:        "badges.server.rr.rewards_emoji_format",
+	rrErrRewardPriceRange:         "badges.server.rr.rewards_price_range",
+	rrErrRewardStockRange:         "badges.server.rr.rewards_stock_range",
+	rrErrRewardLimitInvalid:       "badges.server.rr.rewards_limit_invalid",
+	rrErrRewardNoteLength:         "badges.server.rr.rewards_note_length",
+	rrErrRewardNotFound:           "badges.server.rr.rewards_not_found",
+	rrErrRewardImageTooLarge:      "badges.server.rr.rewards_image_too_large",
+	rrErrRewardImageType:          "badges.server.rr.rewards_image_type",
+	rrErrRedemptionReasonRequired: "badges.server.rr.redemptions_reason_required",
+	rrErrRedemptionNoteLength:     "badges.server.rr.redemptions_note_length",
 }
 
 // recognitionError is an expected failure of a recognition API request.

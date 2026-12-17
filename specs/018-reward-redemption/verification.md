@@ -65,3 +65,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `TestRewardImages`가 컴파일되지 않았다(`GetRewardImage` 없음).
 - GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. 저장·덮어쓰기와 `image_updated_at` 갱신이 함께 일어남, 지우면 행이 없고 버전이 NULL, 이미지 없는 항목 지우기는 오류 아님, 다른 팀 ID로 읽기·쓰기·지우기는 찾지 못함을 확인했다.
+
+## T010 카탈로그 API
+
+- RED: `rewards_api_test.go`의 다섯 테스트가 실패했다(경로 없음).
+- GREEN: `go test ./server/...` → ok, `golangci-lint run ./server/...` → 0 issues. 이름·가격만으로 만들기(AC1), 가격 0·이름 65자·같은 이름·한도 짝·잘못된 형(AC4), 담당자·팀 관리자·시스템 관리자만 쓰기(구성원·인사 담당자·게스트·떠난 사람·팀 밖 403), 다른 팀으로 쓰기 403(AC8), 잘못된 팀 ID 400, 포인트 꺼진 팀에서 구성원 빈 목록·담당자는 목록 유지, 활성만·가격순, 숨긴 항목은 담당자만(`include_inactive=1`), `krw_value` 값과 null(AC7), PATCH는 보낸 필드만·null로 재고·한도 해제·빈 이모지 해제·합친 결과 검증·다른 팀 항목 404를 확인했다.
+- 오류 문구 13개를 `recognitionErrorKeys`와 `i18n/{ko,en}.json`에 더했다(contracts/messages.md). `TestRecognitionErrorIDsAllTranslate`의 개수 27 → 40.
+- 시험 중 발견: 처음 실패 하나는 픽스처가 담당자의 다른 팀 권한 조회를 흉내 내지 않아 생긴 것이라 픽스처를 고쳤다(코드 변경 없음).
