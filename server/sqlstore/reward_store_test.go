@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -81,4 +82,54 @@ func TestRewardTableRules(t *testing.T) {
 	require.NoError(t, redemption("d1", "requested", "k1"))
 	require.Error(t, redemption("d2", "requested", "k1"), "a request key is used once per person")
 	require.Error(t, redemption("d3", "pending", "k3"), "unknown status")
+}
+
+func TestRedemptionLedgerLineIsKeyedByRedemption(t *testing.T) {
+	s := newTestStore(t)
+	tx, err := s.db.Beginx()
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback() }()
+
+	require.NoError(t, lockPointBalances(tx, "team1", []string{"u1"}, 1))
+	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemption, -5, pointRefRedemption, "d1", "u1", 1))
+	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemption, -5, pointRefRedemption, "d1", "u1", 2),
+		"the same redemption is taken once")
+	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemptionRefund, 5, pointRefRedemption, "d1", "boss", 3))
+
+	type line struct {
+		Kind    string `db:"kind"`
+		Delta   int    `db:"delta"`
+		RefType string `db:"ref_type"`
+		RefID   string `db:"ref_id"`
+		ActorID string `db:"actor_id"`
+		Key     string `db:"idempotency_key"`
+	}
+	var lines []line
+	require.NoError(t, tx.Select(&lines,
+		`SELECT kind, delta, ref_type, ref_id, actor_id, idempotency_key FROM rr_point_ledger ORDER BY created_at`))
+	require.Equal(t, []line{
+		{"redemption", -5, "redemption", "d1", "u1", "redemption:d1:u1"},
+		{"redemption_refund", 5, "redemption", "d1", "boss", "redemption_refund:d1:u1"},
+	}, lines)
+
+	var balance int
+	require.NoError(t, tx.Get(&balance, `SELECT balance FROM rr_point_balances WHERE team_id = 'team1' AND user_id = 'u1'`))
+	require.Equal(t, 0, balance)
+}
+
+func TestDBNowMillisMovesWithinATransaction(t *testing.T) {
+	s := newTestStore(t)
+	tx, err := s.db.Beginx()
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback() }()
+
+	before := time.Now().UnixMilli()
+	first, err := dbNowMillis(tx)
+	require.NoError(t, err)
+	time.Sleep(20 * time.Millisecond)
+	second, err := dbNowMillis(tx)
+	require.NoError(t, err)
+
+	require.InDelta(t, before, first, 5000, "the database clock is the wall clock")
+	require.Greater(t, second, first, "the clock is read now, not at the start of the transaction")
 }

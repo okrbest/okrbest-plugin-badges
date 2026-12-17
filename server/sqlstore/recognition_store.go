@@ -540,7 +540,7 @@ func (s *SQLStore) CreateRecognition(r Recognition, recipientIDs, valueIDs []str
 			return errors.Wrap(err, "failed to insert recognition recipient")
 		}
 		if r.Points > 0 {
-			if err := addPointLine(tx, r.TeamID, userID, PointKindRecognition, r.Points, r.ID, r.SenderID, r.CreatedAt); err != nil {
+			if err := addPointLine(tx, r.TeamID, userID, PointKindRecognition, r.Points, pointRefRecognition, r.ID, r.SenderID, r.CreatedAt); err != nil {
 				return err
 			}
 		}

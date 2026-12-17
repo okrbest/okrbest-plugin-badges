@@ -10,11 +10,15 @@ import (
 	"github.com/pkg/errors"
 )
 
-// Ledger kinds and reference type of 017 (specs/017-points-foundation/data-model.md).
+// Ledger kinds and reference types (specs/017-points-foundation/data-model.md,
+// specs/018-reward-redemption/data-model.md).
 const (
 	PointKindRecognition       = "recognition"
 	PointKindRecognitionCancel = "recognition_cancel"
+	PointKindRedemption        = "redemption"
+	PointKindRedemptionRefund  = "redemption_refund"
 	pointRefRecognition        = "recognition"
+	pointRefRedemption         = "redemption"
 )
 
 // PointsLimit is what CreateRecognition checks points against: the sender's allowance from
@@ -119,15 +123,16 @@ func checkPoints(tx *sqlx.Tx, r *Recognition, recipientIDs []string) error {
 	return nil
 }
 
-// addPointLine adds a ledger line and changes the person's balance by delta. A line whose
-// idempotency key is already used changes nothing (research R4). The balance row must be locked.
-func addPointLine(tx *sqlx.Tx, teamID, userID, kind string, delta int, recognitionID, actorID string, at int64) error {
-	key := fmt.Sprintf("%s:%s:%s", kind, recognitionID, userID)
+// addPointLine adds a ledger line about refType refID and changes the person's balance by delta.
+// The idempotency key is <kind>:<refID>:<userID>, so a line whose key is already used changes
+// nothing (017 research R4). The balance row must be locked.
+func addPointLine(tx *sqlx.Tx, teamID, userID, kind string, delta int, refType, refID, actorID string, at int64) error {
+	key := fmt.Sprintf("%s:%s:%s", kind, refID, userID)
 	res, err := tx.Exec(
 		`INSERT INTO rr_point_ledger (id, team_id, user_id, kind, delta, ref_type, ref_id, actor_id, idempotency_key, created_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
-		model.NewId(), teamID, userID, kind, delta, pointRefRecognition, recognitionID, actorID, key, at)
+		model.NewId(), teamID, userID, kind, delta, refType, refID, actorID, key, at)
 	if err != nil {
 		return errors.Wrap(err, "failed to add point ledger line")
 	}
@@ -142,6 +147,14 @@ func addPointLine(tx *sqlx.Tx, teamID, userID, kind string, delta int, recogniti
 		`UPDATE rr_point_balances SET balance = balance + $3, updated_at = $4 WHERE team_id = $1 AND user_id = $2`,
 		teamID, userID, delta, at)
 	return errors.Wrap(err, "failed to update point balance")
+}
+
+// dbNowMillis reads the database clock now (clock_timestamp, not the transaction start), so a
+// check made after waiting on a lock sees the time after the wait (018 research R2).
+func dbNowMillis(tx *sqlx.Tx) (int64, error) {
+	var now int64
+	err := tx.Get(&now, `SELECT (extract(epoch FROM clock_timestamp()) * 1000)::BIGINT`)
+	return now, errors.Wrap(err, "failed to read the database clock")
 }
 
 // refundRecognitionPoints gives back the points of a recognition about to be deleted: a
@@ -180,7 +193,7 @@ func refundRecognitionPoints(tx *sqlx.Tx, recognitionID string, at int64) (bool,
 		return false, err
 	}
 	for _, rc := range recipients {
-		if err := addPointLine(tx, r.TeamID, rc.UserID, PointKindRecognitionCancel, -rc.Points, recognitionID, r.SenderID, at); err != nil {
+		if err := addPointLine(tx, r.TeamID, rc.UserID, PointKindRecognitionCancel, -rc.Points, pointRefRecognition, recognitionID, r.SenderID, at); err != nil {
 			return false, err
 		}
 	}
