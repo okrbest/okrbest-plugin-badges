@@ -474,6 +474,34 @@ func TestRejectGivesPointsAndStockBack(t *testing.T) {
 	require.Len(t, pointLines(t, s, PointKindRedemptionRefund), 3, "refunded once")
 }
 
+// FR-020: hiding the item does not stop its requests from being handled or refunded.
+func TestHiddenItemRequestsAreStillHandled(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	five := 5
+	coffee := stockReward(t, s, "t1", "Coffee", 30, &five)
+	toCancel := requested(t, s, coffee, "k1")
+	toReject := requested(t, s, coffee, "k2")
+	toFulfill := requested(t, s, coffee, "k3")
+	hidden := false
+	_, err := s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &hidden}, 1)
+	require.NoError(t, err)
+
+	_, err = change(s, toCancel, "u1", RedemptionCancelled, nil)
+	require.NoError(t, err)
+	_, err = change(s, toReject, "hr", RedemptionRejected, strPtr("gone"))
+	require.NoError(t, err)
+	_, err = change(s, toFulfill, "hr", RedemptionApproved, nil)
+	require.NoError(t, err)
+	got, err := change(s, toFulfill, "hr", RedemptionFulfilled, nil)
+	require.NoError(t, err)
+	require.Equal(t, RedemptionFulfilled, got.Status)
+
+	require.Equal(t, 70, balanceOf(t, s, "t1", "u1"))
+	require.Equal(t, 4, *stockOf(t, s, "t1", coffee.ID))
+	requireLedgerMatchesBalances(t, s)
+}
+
 func TestCancelByTheRequesterOnly(t *testing.T) {
 	s := newTestStore(t)
 	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))

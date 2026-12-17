@@ -290,3 +290,49 @@ func TestCancelRedemptionAPI(t *testing.T) {
 	requireRecognitionError(t, env.handleRedemption(rrMember, "nosuchidaaaaaaaaaaaaaaaaaa", "cancel", map[string]any{}),
 		http.StatusNotFound, "rr.redemptions.not_found", "")
 }
+
+// US7 AC1, AC3, AC4 and FR-020: once in, a request is finished whatever changes after it.
+func TestRedemptionsFinishAfterPointsOffHiddenItemAndInactiveRequester(t *testing.T) {
+	env, coffee := rewardWithPoints(t)
+	env.mem.redemptions.redeemable[rrMember] = 500
+	toCancel := env.requested(coffee, "k1")
+	toReject := env.requested(coffee, "k2")
+	toFulfill := env.requested(coffee, "k3")
+	require.Equal(t, http.StatusOK, env.handleRedemption(rrHR2, toFulfill, "approve", nil).Code)
+
+	// Points off and the item hidden.
+	env.setRewardPoints(false, nil)
+	rec := env.do(http.MethodPatch, "/rewards/"+coffee+"?team_id="+rrTeam, rrHR2, map[string]any{"active": false})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	// The requester still cancels, and the handler still sees and decides the rest.
+	rec = env.do(http.MethodPost, "/redemptions/"+toCancel+"/cancel?team_id="+rrTeam, rrMember, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	open := decodeJSON(t, env.do(http.MethodGet, redemptionsPath(rrTeam, "status=open"), rrHR2, nil))["items"].([]any)
+	require.Len(t, open, 1)
+	require.Equal(t, toReject, open[0].(map[string]any)["id"])
+
+	// The requester is deactivated: handling still goes through.
+	u, appErr := env.api.GetUser(rrMember)
+	require.Nil(t, appErr)
+	u.DeleteAt = 1
+	rec = env.handleRedemption(rrHR2, toReject, "reject", map[string]any{"reason": "Out of stock"})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = env.handleRedemption(rrHR2, toFulfill, "fulfill", nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	statuses := map[string]string{}
+	for _, r := range env.mem.redemptions.items {
+		statuses[r.ID] = r.Status
+	}
+	require.Equal(t, map[string]string{ //nolint:misspell // API status value
+		toCancel: sqlstore.RedemptionCancelled, toReject: sqlstore.RedemptionRejected, toFulfill: sqlstore.RedemptionFulfilled,
+	}, statuses)
+
+	// A new request is still refused (US7 AC3).
+	u.DeleteAt = 0
+	env.setRewardPoints(true, nil)
+	require.Equal(t, http.StatusOK, env.do(http.MethodPatch, "/rewards/"+coffee+"?team_id="+rrTeam, rrHR2, map[string]any{"active": true}).Code)
+	env.setRewardPoints(false, nil)
+	requireRecognitionError(t, env.redeem(rrMember, coffee, 50, "k4"), http.StatusConflict, rrErrRedemptionPointsDisabled, "")
+}

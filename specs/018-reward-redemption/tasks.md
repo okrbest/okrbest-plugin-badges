@@ -149,7 +149,7 @@ description: "018 리워드 교환 실행 태스크"
 
 **Independent Test**: 대기 신청이 있는 상태에서 포인트를 끄고 취소·처리가 되는지 본다. 꺼진 팀의 기존 테스트가 모두 통과한다.
 
-- [ ] T031 [US7] 테스트로 확인하고 모자란 곳을 고친다(`server/*_test.go`, `webapp/src/components/recognition_panel/*.test.tsx`, `webapp/src/components/recognition_admin/*.test.tsx`). 꺼진 팀: 새 신청 409, 대기 신청 취소·처리 가능, 패널은 끝나지 않은 신청이 있을 때만 내 신청, 관리 탭은 그대로. 숨긴 항목·비활성 신청자의 신청 처리 가능. 포인트를 켜지 않은 팀의 칭찬·카드·패널·정기 알림 결과가 같고, 다른 플러그인용 API와 분석에 리워드가 없음(US7 AC1~AC5, FR-020·FR-029·FR-030).
+- [X] T031 [US7] 테스트로 확인하고 모자란 곳을 고친다(`server/*_test.go`, `webapp/src/components/recognition_panel/*.test.tsx`, `webapp/src/components/recognition_admin/*.test.tsx`). 꺼진 팀: 새 신청 409, 대기 신청 취소·처리 가능, 패널은 끝나지 않은 신청이 있을 때만 내 신청, 관리 탭은 그대로. 숨긴 항목·비활성 신청자의 신청 처리 가능. 포인트를 켜지 않은 팀의 칭찬·카드·패널·정기 알림 결과가 같고, 다른 플러그인용 API와 분석에 리워드가 없음(US7 AC1~AC5, FR-020·FR-029·FR-030).
 
 ---
 
