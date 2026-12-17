@@ -368,3 +368,257 @@ a.RecognitionPanel__where:focus-visible {
         }
     }
 }
+
+// The rewards tab (specs/018-reward-redemption/contracts/ui.md §1): the same summary as the
+// points tab, then the catalog in divided rows, then the viewer's own requests. Why an item
+// cannot be asked for is a line of words, never a color alone.
+.RewardsTab {
+    display: flex;
+    flex-direction: column;
+
+    &__announce {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        margin: 0;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    &__summary {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 16px 20px;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    }
+
+    &__label,
+    &__pending {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    &__balance {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 30px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__items,
+    &__requests {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li + li {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        }
+    }
+
+    // Thumbnail, text, then the price and the action stacked at the right.
+    &__item {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        column-gap: 12px;
+        row-gap: 4px;
+        align-items: start;
+        padding: 12px 20px;
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    &__thumb {
+        display: inline-flex;
+        grid-row: 1 / span 2;
+        width: 40px;
+        height: 40px;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 4px;
+        background: rgba(var(--center-channel-color-rgb), 0.04);
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    &__text {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+    }
+
+    &__name {
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__description {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__facts,
+    &__when,
+    &__reason {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__price {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    &__action {
+        grid-column: 3;
+        justify-self: end;
+        text-align: right;
+    }
+
+    &__redeem {
+        height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: rgba(var(--button-bg-rgb), 0.08);
+        color: var(--button-bg);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 80ms linear;
+
+        &:hover {
+            background: rgba(var(--button-bg-rgb), 0.12);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
+    &__empty {
+        margin: 0;
+        padding: 24px 20px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    &__mine {
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    }
+
+    &__heading {
+        margin: 0;
+        padding: 16px 20px 8px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 20px;
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: -2px;
+        }
+    }
+
+    // Name and price on the first line, status and date below, a reason under that.
+    &__request {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        padding: 12px 20px;
+        font-size: 13px;
+        line-height: 20px;
+
+        .RewardsTab__reason {
+            grid-column: 1 / span 2;
+        }
+    }
+
+    &__status {
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+    }
+
+    &__request &__when {
+        text-align: right;
+    }
+
+    &__moreFailed {
+        margin: 0;
+        padding: 8px 20px;
+        color: rgb(var(--semantic-color-danger, 210, 75, 78));
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__redeem {
+            transition: none;
+        }
+    }
+}
+
+// The redeem dialog: the two amounts as a short list of label and value.
+.RedeemDialog {
+    &__facts {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0 0 12px;
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        dt {
+            color: rgba(var(--center-channel-color-rgb), 0.72);
+            font-weight: 400;
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    &__note,
+    &__hint {
+        margin: 0 0 8px;
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    &__hint {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__error {
+        margin: 8px 0 0;
+        color: rgb(var(--semantic-color-danger, 210, 75, 78));
+        font-size: 13px;
+        line-height: 20px;
+    }
+}

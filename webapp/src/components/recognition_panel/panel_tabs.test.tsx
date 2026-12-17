@@ -6,13 +6,14 @@ import {PanelTabs} from './panel_tabs';
 
 import {mountUI} from '../recognition_card/test_mount';
 
-function mountTabs(tab: PanelTab = 'all', showDepartment = false, showPoints = false) {
+function mountTabs(tab: PanelTab = 'all', showDepartment = false, showPoints = false, showRewards = false) {
     const onSelect = jest.fn();
     const ui = mountUI(
         <PanelTabs
             tab={tab}
             showDepartment={showDepartment}
             showPoints={showPoints}
+            showRewards={showRewards}
             onSelect={onSelect}
         />,
     );
@@ -53,6 +54,21 @@ describe('recognition panel tabs', () => {
         expect(tabs()[4].id).toBe('rr-panel-tab-points');
         act(() => tabs()[4].click());
         expect(onSelect).toHaveBeenCalledWith('points');
+        unmount();
+    });
+
+    test('show rewards after points (specs/018-reward-redemption/contracts/ui.md §1)', () => {
+        const {tabs, onSelect, unmount} = mountTabs('all', false, true, true);
+        expect(tabs().map((t) => t.textContent)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '포인트', '리워드', '배지']);
+        expect(tabs()[4].id).toBe('rr-panel-tab-rewards');
+        act(() => tabs()[4].click());
+        expect(onSelect).toHaveBeenCalledWith('rewards');
+        unmount();
+    });
+
+    test('show rewards alone when points are off but requests are open', () => {
+        const {tabs, unmount} = mountTabs('all', false, false, true);
+        expect(tabs().map((t) => t.textContent)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '리워드', '배지']);
         unmount();
     });
 

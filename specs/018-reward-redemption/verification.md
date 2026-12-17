@@ -146,3 +146,13 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 확인한 동작: 신청은 `POST /redemptions?team_id=`에 `{reward_id, expected_price, request_key}`, 가격 변경 거부의 `existing_value`(지금 가격)를 `RecognitionApiError`로 전달, 내 신청은 `mine=1`과 이스케이프한 커서, `newRequestKey`는 서버 형식(`[A-Za-z0-9_-]{1,64}`)이고 매번 다르다.
 - 타입: `Redemption`·`RedemptionRequest`·`RedemptionResult`·`RedemptionList`, 교환 오류 ID 6개, `existing_value`에 숫자, 장부 종류 두 개와 `reward_name`, `MyPoints`의 `redeemable`·`pending_recent`·`open_redemptions`(꺼진 팀에도 `open_redemptions`), `PanelTab`의 `'rewards'`.
 - 넓힌 타입에 맞춘 곳: 가치 모달은 `existing_value`가 객체일 때만 겹치는 가치로 읽는다. 패널 목록은 `rewards` 탭에서 칭찬 목록을 그리지 않는다(탭 화면은 T020). 017 포인트 탭 테스트 픽스처에 새 필드를 채웠다.
+
+## T020 패널 "리워드" 탭과 확인 창
+
+- 설계: contracts/ui.md 1절 그대로. 요약은 017 포인트 탭과 같은 모양(라벨 13/20, 값 22/30), 카탈로그는 구분선 행(패딩 12 20)과 40px 정사각 썸네일(r4, `object-fit: cover`), 가격은 오른쪽 고정폭 숫자, 신청 단추는 28 높이 r8 틴트. 새 시각 요소는 없고 017 패널과 관리 화면 썸네일 공식을 이어 썼다.
+- RED: `rewards_tab.test.tsx`(모듈 없음), `panel_tabs.test.tsx`의 리워드 탭 두 사례가 실패했다.
+- GREEN: `npx jest`(웹앱 전체) → 41 스위트 421/421, `npx tsc --noEmit`·`npx eslint` 출력 없음, `npx jest src/styles` → 26/26.
+- 확인한 동작: 탭은 포인트 다음, 배지 앞. `enabled || open_redemptions > 0`일 때 보이고, 답을 기다리는 동안 고른 탭은 유지하고 아니면 전체로 돌아간다. 요약은 교환할 수 있는 포인트와 `pending_recent > 0`일 때만 15분 안내를 보인다. 카탈로그 줄은 이미지(`alt`=항목 이름), 이모지·선물 아이콘(장식), 설명, 원화 상당·재고·한도, 가격을 보이고, 신청할 수 없으면 단추 대신 문구(품절 → 이번 기간에 신청했어요 → 포인트가 부족해요)를 보인다. 빈 카탈로그 안내, 빈 내 신청 숨김, 포인트가 꺼지면 내 신청만(카탈로그를 읽지 않음). 내 신청은 상태 문구 다섯 가지, 날짜, 반려 사유, 더 보기.
+- 확인 창: 제목("{이름}을 교환할까요?", 받침에 맞는 조사)에 포커스, 가격·신청 뒤 남는 포인트·받는 방법·DM 안내. 요청 중에는 단추가 비활성이고 한 번만 보낸다. 실패하면 창 안에 서버 문구, 다시 보내면 같은 요청 키, 창을 새로 열면 새 키. `price_changed`면 새 가격으로 다시 그리고 다음 요청에 새 가격을 보낸다. Esc·취소로 닫으면 연 단추로 포커스가 돌아간다. 성공하면 창을 닫고 요약·카탈로그·내 신청을 다시 읽고 `aria-live="polite"`로 "신청했어요"를 알린다(포커스는 "내 신청" 제목으로).
+- 패널 문구 계약 목록(`i18n.test.ts`)에 `rr.panel.tab_rewards`를 더했다. 017 연결 테스트는 포인트가 켜진 팀에 리워드 탭이 보이는 것으로 기대값을 바꾸고 "꺼짐 + 열린 신청" 사례를 더했다. 패널을 불러오는 테스트 두 곳에 `react-bootstrap` 가상 모의를 더했다(호스트 제공 모듈).
+- 내 신청의 [취소]는 취소 API와 함께 T028에서 더한다. web-design-guidelines 검토와 브라우저 확인은 T035·T036에서 한다.

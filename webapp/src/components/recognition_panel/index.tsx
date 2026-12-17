@@ -23,14 +23,23 @@ import {Panel} from './panel';
 import {PanelItem} from './panel_item';
 import {PointsTab} from './points_tab';
 import {RecognitionList} from './recognition_list';
+import {RewardsTab} from './rewards_tab';
 
 import {PANEL_TAB_BADGES, RHS_STATE_ALL} from '../../constants';
 import {navigateTo} from '../../utils/history';
 import IntlProviderWrapper from '../intl_provider_wrapper';
 import {runCommand} from '../recognition_send/commands';
 import BadgeScreen from '../rhs';
+import RenderEmoji from '../utils/emoji';
 
 const client = new Client();
+
+const renderRewardEmoji = (name: string) => (
+    <RenderEmoji
+        emojiName={name}
+        size={20}
+    />
+);
 
 type LiveItemProps = {
     item: RecognitionPanelItem;
@@ -79,24 +88,27 @@ function useHasUnit(teamId: string, orgEnabled: boolean): boolean | undefined {
     return answer?.teamId === teamId ? answer.hasUnit : undefined;
 }
 
-// usePointsEnabled tells whether the team has points on, which shows the points tab. Like
-// useHasUnit it is undefined until the lookup answers, and false when the lookup fails.
-function usePointsEnabled(teamId: string): boolean | undefined {
-    const [answer, setAnswer] = useState<{teamId: string; enabled: boolean} | null>(null);
+type PointsAnswer = {enabled: boolean; rewards: boolean};
+
+// usePointsEnabled tells whether the team has points on, which shows the points tab, and whether
+// the rewards tab shows: points on, or a request of the viewer still open (018 research R12).
+// Like useHasUnit it is undefined until the lookup answers, and all false when the lookup fails.
+function usePointsEnabled(teamId: string): PointsAnswer | undefined {
+    const [answer, setAnswer] = useState<{teamId: string; points: PointsAnswer} | null>(null);
     useEffect(() => {
         if (!teamId) {
             return undefined;
         }
         let current = true;
         client.getMyPoints(teamId).then(
-            (me) => current && setAnswer({teamId, enabled: me.enabled}),
-            () => current && setAnswer({teamId, enabled: false}),
+            (me) => current && setAnswer({teamId, points: {enabled: me.enabled, rewards: me.enabled || me.open_redemptions > 0}}),
+            () => current && setAnswer({teamId, points: {enabled: false, rewards: false}}),
         );
         return () => {
             current = false;
         };
     }, [teamId]);
-    return answer?.teamId === teamId ? answer.enabled : undefined;
+    return answer?.teamId === teamId ? answer.points : undefined;
 }
 
 // useFetchedUsers asks the server for the people the host has not loaded, so the points tab can
@@ -127,7 +139,9 @@ const RecognitionPanel: React.FC = () => {
     const config = useSelector(getConfig) as Record<string, string | undefined> | undefined;
     const siteURL = config?.SiteURL || '';
     const hasUnit = useHasUnit(teamId, config?.FeatureFlagEnableOrgRoleManagement !== 'false');
-    const pointsEnabled = usePointsEnabled(teamId);
+    const pointsAnswer = usePointsEnabled(teamId);
+    const pointsEnabled = pointsAnswer?.enabled;
+    const rewardsShown = pointsAnswer?.rewards;
     const users = useSelector(getUsers);
     const nameDisplay = useSelector(getTeammateNameDisplaySetting);
     const [fetched, loadNames] = useFetchedUsers(users);
@@ -154,6 +168,16 @@ const RecognitionPanel: React.FC = () => {
             dispatch(selectPanelTab('all'));
         }
     }, [leavePoints, dispatch]);
+
+    // And so does the rewards tab.
+    const rewardsPending = tab === 'rewards' && rewardsShown === undefined;
+    const showRewards = rewardsShown === true || rewardsPending;
+    const leaveRewards = tab === 'rewards' && rewardsShown === false;
+    useEffect(() => {
+        if (leaveRewards) {
+            dispatch(selectPanelTab('all'));
+        }
+    }, [leaveRewards, dispatch]);
     const nameOf = (userId: string) => {
         const user = users[userId] ?? fetched[userId];
         return user ? displayUsername(user, nameDisplay, false) : '';
@@ -171,6 +195,7 @@ const RecognitionPanel: React.FC = () => {
                 tab={tab}
                 showDepartment={showDepartment}
                 showPoints={showPoints}
+                showRewards={showRewards}
                 onSelect={onSelect}
                 onCompose={compose}
             >
@@ -183,6 +208,13 @@ const RecognitionPanel: React.FC = () => {
                         navigate={navigateTo}
                         nameOf={nameOf}
                         loadNames={loadNames}
+                    />
+                )}
+                {tab === 'rewards' && rewardsShown === true && (
+                    <RewardsTab
+                        client={client}
+                        teamId={teamId}
+                        renderEmoji={renderRewardEmoji}
                     />
                 )}
                 {tab !== 'badges' && tab !== 'points' && tab !== 'rewards' && !departmentPending && !leaveDepartment && (

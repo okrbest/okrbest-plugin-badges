@@ -10,6 +10,16 @@ import {registerRecognitionPanel} from './register';
 
 import ActionTypes from '../../action_types';
 
+jest.mock('react-bootstrap', () => {
+    const pass = ({children}: {children?: unknown}) => children;
+    const Modal = ({show, children}: {show: boolean; children?: unknown}) => (show ? children : null);
+    Modal.Header = pass;
+    Modal.Title = pass;
+    Modal.Body = pass;
+    Modal.Footer = pass;
+    return {Modal};
+}, {virtual: true});
+
 jest.mock('mattermost-redux/client', () => ({Client4: {executeCommand: jest.fn()}}));
 
 // The badge screen pulls in modules Jest cannot load; registration does not draw it.
