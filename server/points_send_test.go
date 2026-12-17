@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
@@ -326,4 +327,21 @@ func TestRecognitionPanelItemsCarryPoints(t *testing.T) {
 	for _, rc := range items[0].(map[string]any)["recipients"].([]any) {
 		require.Equal(t, float64(10), rc.(map[string]any)["points"])
 	}
+}
+
+// Points given stay in the thank-you messages after an edit, even when the team turned points off
+// since the sending: r.Points proves they were on then (FR-018).
+func TestEditKeepsPointsInThankYouMessages(t *testing.T) {
+	env, r, cards := privateFixture(t)
+	env.store.recognitions[r.ID].Points = 10
+	env.watchActions()
+
+	resp := submitResponse(t, env.postDialog(t, dialogPathRecognitionEdit, rrMember, model.SubmitDialogRequest{
+		CallbackId: recognitionEditCallbackID, State: editState(r.ID), UserId: rrMember,
+		Submission: map[string]any{"message": "롤백까지 마무리해 줘서 고마워요"},
+	}))
+	require.Empty(t, resp.Error)
+	require.Contains(t, cards[sdJunho].Message, "포인트 10P를 받았어요.")
+	require.Contains(t, cards[sdSora].Message, "You received 10P.")
+	require.Contains(t, cards[rrMember].Message, "한 사람에게 10P")
 }

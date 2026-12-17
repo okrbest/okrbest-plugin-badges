@@ -183,3 +183,28 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 | `cd webapp && npx jest src/styles` | 26/26 | 26/26 |
 
 - 기준선 대비 새 실패 0(SC-007). 기준선의 PASS 줄 수를 어떤 방식으로 셌는지 기록이 없어 두 방식으로 함께 적었다. 어느 쪽이든 늘었고 FAIL은 없다
+
+### T027 독립 코드 리뷰(Opus 서브에이전트, `7a75dff..496f23b`)
+
+- 판정: 병합 가능. Critical 0, Important 0, Minor 8. 원자성, 잠금 순서, 월 경계, 멱등 키, 환불 세 경로, 접근 범위, 설정 PUT의 값 유지, 로그에 값 없음을 모두 확인했다는 의견
+- 사용자가 겪는 영향으로 다시 등급을 매겼다:
+  - 고침(Important로 올림) — 수정 때 DM의 포인트 줄이 지금 설정을 따라 사라짐(FR-018과 어긋남): `TestEditKeepsPointsInThankYouMessages` RED→GREEN. DM은 칭찬에 저장된 `Points`를 그대로 쓴다. 게시물 쪽 `ShowOnCard`는 지금 설정을 쓰는 T011 판단을 유지한다
+  - 고침(Important로 올림) — 내역 날짜에 연도가 없어 작년 항목이 올해처럼 보임: `an entry from another year shows its year` RED→GREEN
+  - Ruling: 설정 저장의 비트랜잭션 지적은 PUT에 해당하지 않음 — PUT은 이미 트랜잭션인 `SaveTeamRecognitionSettingsWithLeaders`를 쓰고, 트랜잭션 없는 `SaveTeamRecognitionSettings`는 운영 코드에서 부르는 곳이 없다 — 틀렸을 때 비용: 나중에 누가 그 메서드를 쓰면 일부만 저장될 수 있음
+  - Ruling: T006의 근거(저장소의 최대 검사가 다이얼로그 뒤 설정 변경을 막는다)는 틀렸다. 앱과 저장소가 같은 설정 사본을 쓴다. 검사 자체는 해가 없어 둔다 — 비용: 없음
+- 미뤄 둔 Minor(이번에 고치지 않음):
+  - 설정을 읽지 못하면 포인트 없는 보내기도 `post_failed`가 됨(DB 장애 때만, 그때는 저장도 실패한다)
+  - 보내는 도중에 포인트를 끄면 그 한 건에는 포인트가 붙음(밀리초 창, 처리 시점 판단과 맞음)
+  - 패널을 열 때마다 `/points/me`를 두 번 읽음(018 전에 가벼운 켜짐 확인을 둔다)
+  - 요약을 읽지 못하면 다이얼로그 도움말이 남은 한도를 크게 보여 줌(저장소가 한도를 지킨다)
+  - 삭제 훅이 15분 안에 칭찬 잠금을 못 얻으면 카드만 숨기고 포인트는 남음(기존 동작, 드묾)
+- 리뷰어가 판단에서 뺀 항목(공개 카드의 포인트 노출, `+1 동의합니다`의 해석, 두 번 제출, 018·019로 미룬 것, 잔액 CHECK 없음, 월 경계 밀리초, 대조 로그의 사용자 ID, SC-003 장애 주입 시험 없음)은 모두 명세·research의 결정과 같아 그대로 둔다
+
+### T028 web-design-guidelines 검토(스냅샷 `434b7f9`)
+
+- 범위: `recognition_card/card_view.tsx`(칩), `recognition_panel/points_tab.tsx`·`panel_tabs.tsx`·`index.tsx`·`recognition_panel.scss`, `recognition_admin/points_fields.tsx`·`settings_tab.tsx`·`recognition_admin.scss`, 관련 i18n 문구
+- 지적과 처리(모두 RED→GREEN): 칩 숫자에 천 단위 구분이 없음 → `intl.formatNumber`. 숫자 칸에 `name` 없음 → `points_monthly_allowance` 등. 1인당 최대 오류가 문제만 말함 → "월 지급 한도 이하의 숫자를 입력하세요."
+- 통과: 내역 줄은 `<a href>`이고 보조 키 클릭은 브라우저에 맡김, hover와 `:focus-visible`, 오류 `role="alert"`와 다시 시도, `aria-busy`, 빈 화면의 다음 행동, `tabular-nums`, 긴 글 말줄임, 동작 줄이기, 날짜·숫자는 `Intl`, 탭은 기존 WAI-ARIA 탭 목록, 설정 칸은 `htmlFor`·`inputmode`·`autocomplete="off"`·`aria-invalid`·첫 오류로 초점
+- 뺀 항목: `type="number"`(계약이 text+`inputmode`를 택함), 탭의 URL 상태(플러그인 RHS는 redux에 둔다), Title Case(프로젝트 문구는 문장형), 저장 안 한 변경 경고(설정 탭 전체에 없음, 017 범위 밖)
+- 결과: jest 37 suites / 354 tests, `tsc --noEmit` 0, eslint 오류 0, `npx jest src/styles` 26/26, `go test ./server/...`(DB) ok, golangci-lint 0 issues
+- 미검증: 브라우저 확인은 아직 하지 않았다. T029 로컬 서버 확인에서 따로 적는다

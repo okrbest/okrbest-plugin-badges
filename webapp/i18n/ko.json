@@ -332,7 +332,7 @@
     "rr.settings.points.unit_won": "원",
     "rr.settings.points.show_on_card": "칭찬 카드에 포인트 보이기",
     "rr.settings.points.range_error": "1에서 10,000 사이의 숫자를 입력하세요.",
-    "rr.settings.points.over_allowance_error": "1인당 최대는 월 지급 한도보다 클 수 없어요.",
+    "rr.settings.points.over_allowance_error": "월 지급 한도 이하의 숫자를 입력하세요.",
     "rr.settings.points.krw_error": "비워 두거나 1에서 1,000,000 사이의 숫자를 입력하세요.",
     "rr.settings.points.member_label": "감사 포인트",
     "rr.settings.points.on": "사용 중 · 월 {allowance}P · 1인당 {max}P",

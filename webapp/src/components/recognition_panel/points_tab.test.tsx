@@ -96,6 +96,22 @@ describe('points tab', () => {
         ui.unmount();
     });
 
+    test('an entry from another year shows its year', async () => {
+        const now = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 5, 3, 0));
+        const client = fakeClient();
+        const ui = mountTab(client);
+        await answer(client.calls[0], points([
+            entry('l2', {created_at: Date.UTC(2027, 0, 4, 3, 0)}),
+            entry('l1'),
+        ]));
+        expect(Array.from(ui.container.querySelectorAll('.PointsTab__when')).map((w) => w.textContent)).toEqual([
+            '1월 4일',
+            '2026년 12월 16일',
+        ]);
+        ui.unmount();
+        now.mockRestore();
+    });
+
     test('a link opens the recognition inside the app', async () => {
         const client = fakeClient();
         const navigate = jest.fn();

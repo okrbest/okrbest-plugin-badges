@@ -113,7 +113,7 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
                     className='PointsTab__when'
                     dateTime={new Date(e.created_at).toISOString()}
                 >
-                    {intl.formatDate(e.created_at, {month: 'long', day: 'numeric'})}
+                    {intl.formatDate(e.created_at, new Date(e.created_at).getFullYear() === new Date(Date.now()).getFullYear() ? {month: 'long', day: 'numeric'} : {year: 'numeric', month: 'long', day: 'numeric'})}
                 </time>
                 <span className='PointsTab__delta'>{sign + pointsText(Math.abs(e.delta))}</span>
             </>
