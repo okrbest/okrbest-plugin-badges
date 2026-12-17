@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -70,6 +71,54 @@ func TestParseOneLine(t *testing.T) {
 			"@ 고마워요 고마워요",
 			oneLine{message: "@ 고마워요 고마워요"},
 		},
+		"points before values": {
+			"@minji @junho +10 #주도성 고마워요 정말로",
+			oneLine{usernames: []string{"minji", "junho"}, points: intPtr(10), valueIDs: []string{"v-own"}, message: "고마워요 정말로"},
+		},
+		"points after values": {
+			"@minji #주도성 +10 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, valueIDs: []string{"v-own"}, points: intPtr(10), message: "고마워요 정말로"},
+		},
+		"points without values": {
+			"@minji +5 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, points: intPtr(5), message: "고마워요 정말로"},
+		},
+		"zero points": {
+			"@minji +0 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, points: intPtr(0), message: "고마워요 정말로"},
+		},
+		"points twice": {
+			"@minji +10 #주도성 +20 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, points: intPtr(10), valueIDs: []string{"v-own"}, pointsTwice: true, message: "고마워요 정말로"},
+		},
+		"points twice in a row": {
+			"@minji +10 +20 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, points: intPtr(10), pointsTwice: true, message: "고마워요 정말로"},
+		},
+		"points twice after values": {
+			"@minji #주도성 +10 +20 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, valueIDs: []string{"v-own"}, points: intPtr(10), pointsTwice: true, message: "고마워요 정말로"},
+		},
+		"plus without a number starts the message": {
+			"@minji +abc 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, message: "+abc 고마워요 정말로"},
+		},
+		"bare plus starts the message": {
+			"@minji + 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, message: "+ 고마워요 정말로"},
+		},
+		"plus glued to text starts the message": {
+			"@minji +10점 고마워요 정말로",
+			oneLine{usernames: []string{"minji"}, message: "+10점 고마워요 정말로"},
+		},
+		"points inside the message": {
+			"@minji 고마워요 +10 정말로",
+			oneLine{usernames: []string{"minji"}, message: "고마워요 +10 정말로"},
+		},
+		"points too large to count": {
+			"@minji +99999999999999999999999 고마워요",
+			oneLine{usernames: []string{"minji"}, points: intPtr(math.MaxInt), message: "고마워요"},
+		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -77,3 +126,5 @@ func TestParseOneLine(t *testing.T) {
 		})
 	}
 }
+
+func intPtr(n int) *int { return &n }

@@ -59,3 +59,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: `TestDeleteRecognitionGivesPointsBack`이 잔액 15(기대 5)로 실패 — 지우기만 하고 환불하지 않음
 - GREEN: `refundRecognitionPoints`(칭찬 행 `FOR UPDATE` → 포인트 받은 사람 → R1 순서 잠금 → `recognition_cancel` -N 줄·잔액 감소). `DeleteRecognition`을 트랜잭션으로 바꿨다. 원래 줄은 남고, 쓴 양이 돌아오고, 다시 지워도 줄이 늘지 않음. `go test ./server/...`(DB) ok, lint 0 issues
 - SC-003(중간 실패 시 한쪽만 남지 않음)은 환불과 삭제가 한 트랜잭션이라는 구조로 보장한다. 실패 주입 테스트는 두지 않았다
+
+### T008 한 줄 명령 `+N`
+
+- RED: 새 사례 12개가 `oneLine.points`·`pointsTwice` 없음으로 컴파일 실패. 구현 뒤 `+ 고마워요`가 빈 숫자를 포인트로 읽어 한 번 더 실패해 고쳤다
+- GREEN: `readPoints`가 `@` 묶음 뒤와 `#` 묶음 뒤에서 `+숫자` 토큰을 읽는다. 두 번째는 `pointsTwice`, `+abc`·`+`·`+10점`·메시지 안의 `+10`은 메시지. 기존 14개 사례 그대로 통과(26개). `go test ./server/` ok, lint 0 issues
+- Ruling: 셀 수 없이 큰 숫자(`+999…`)는 `math.MaxInt`로 읽는다 — 1인 최대 초과 오류(`points_over_max`)로 안내되게 — 틀리면 `points_invalid`로 바꾸는 한 줄
