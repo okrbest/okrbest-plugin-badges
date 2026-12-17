@@ -1,18 +1,22 @@
 package main
 
 import (
+	"math"
+	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
-// oneLine is what a recognition command says (research R5):
+// oneLine is what a recognition command says (research R5, specs/017-points-foundation research R8):
 //
-//	[--post <postId>] (@username)* (#value)* [message]
+//	[--post <postId>] (@username)* [+N] (#value)* [+N] [message]
 type oneLine struct {
 	sourcePostID  string
 	usernames     []string
+	points        *int
+	pointsTwice   bool
 	valueIDs      []string
 	unknownValues []string
 	message       string
@@ -86,6 +90,7 @@ func parseOneLine(text string, values []*sqlstore.CompanyValue) oneLine {
 		s = trimLeftSpace(rest)
 	}
 
+	s = out.readPoints(s)
 	seen := map[string]bool{}
 	for len(s) > 1 && s[0] == '#' && !unicode.IsSpace(s[1]) {
 		if v, n := matchValue(s[1:], values); v != nil {
@@ -101,6 +106,40 @@ func parseOneLine(text string, values []*sqlstore.CompanyValue) oneLine {
 		s = trimLeftSpace(rest)
 	}
 
+	s = out.readPoints(s)
+	if out.points != nil && !out.pointsTwice {
+		// "#value +10 +20" is points twice too, like "+10 +20 #value".
+		s = out.readPoints(s)
+	}
+
 	out.message = strings.TrimSpace(string(s))
 	return out
+}
+
+// readPoints reads a +N token at the start of s. A second one marks pointsTwice. A + not
+// followed by digits only is left for the message.
+func (out *oneLine) readPoints(s []rune) []rune {
+	if out.pointsTwice || len(s) < 2 || s[0] != '+' {
+		return s
+	}
+	token, rest := nextToken(s)
+	digits := string(token[1:])
+	if digits == "" {
+		return s
+	}
+	for _, r := range digits {
+		if r < '0' || r > '9' {
+			return s
+		}
+	}
+	if out.points != nil {
+		out.pointsTwice = true
+		return trimLeftSpace(rest)
+	}
+	n, err := strconv.Atoi(digits)
+	if err != nil {
+		n = math.MaxInt
+	}
+	out.points = &n
+	return trimLeftSpace(rest)
 }
