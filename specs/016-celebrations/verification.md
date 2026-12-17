@@ -388,3 +388,24 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 미확인: 금요일 묶음(토·일 카드)과 2월 29일·연말연시는 실제 서버에서 기다리지 않았다(서버 테스트 `TestCelebrationCardsAtTheWeekend`, `TestCelebrationDates`로 대신). 모바일 앱의 카드 표시는 보지 않았다.
 
 정리 결과(2026-12-17, 사용자 승인): 이 시험 팀 ID의 행만 한 트랜잭션으로 지웠다(`rr_celebration_posts` 2, `rr_celebration_profiles` 4, `rr_celebration_managers` 1, `rr_notification_runs` 2, `rr_team_settings` 1). 이 팀 ID의 행은 `team_id` 열이 있는 모든 `rr_` 표에서 0이다. 다른 팀의 행은 건드리지 않았다.
+
+### T030 수렴 확인
+
+speckit-converge 절차로 spec의 FR-001~FR-019, SC-001~SC-008, US1~US6 수용 시나리오, Edge Cases, plan 결정(마이그레이션 9, `Daily` 일정, 카드 단위 기록, `server/api.go` 한 줄), constitution 원칙 I~IX를 현재 코드와 대조했다. 결과는 `tasks_appended`다. 차이 하나(partial 1, LOW)를 `tasks.md` Phase 10에 T039로 더했다(`393d325`).
+
+| ID | 유형 | 심각도 | 출처 | 근거 | 남은 일 |
+|---|---|---|---|---|---|
+| F1 | partial | LOW | FR-006 | `upcomingCelebrations`가 게시 기록을 보지 않아, 올해 이미 올라간 카드(오늘 올라간 카드, 올라간 뒤 날짜를 고친 카드)가 "올라갈 카드"로 보인다. T029에서 실제로 보였고 리뷰 Minor 5와 같다 | T039 |
+
+| 성공 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 9:00부터 10분 안 | 충족 | 실행기 5분 주기와 `Daily{9,0}`(`TestDailyDue`, `TestCelebrationCycleRunsOncePerDay`). 로컬에서 서울 10:35, 하와이 전환 뒤 10:40 회차에 게시 |
+| SC-002 대상 100% 일치 | 충족 | `TestCelebrationsFor`·`TestCelebrationDates`·`TestAnniversaryYearCounts`·`TestCelebrationPeopleOf`·`TestCelebrationCardsAtTheWeekend`(켜기·끄기, 연차 두 규칙, 토·일, 2월 29일, 1월 1일, 미래 입사일, 떠난 사람, 게스트·봇). 로컬에서 켜지 않은 생일·2주년 제외 확인 |
+| SC-003 중복 0 | 충족 | `TestCelebrationOverlappingCyclesPostOnce`, `TestCelebrationWeekendCardsAreNotPostedAgain`, `TestCelebrationNotPostedAgainAfterADateChange`, 실제 DB `TestCelebrationPostClaimRace` |
+| SC-004 켜지 않은 생일 노출 0 | 충족 | T033 `TestCelebrationDatesStayInTheirAPIs`·`TestCelebrationCardsCarryNoOtherDates`, `TestCelebrationAPILogsNoDates` |
+| SC-005 100명 CSV 2분 안 | 충족 | 실제 DB `TestCelebrationImportOfAHundredPeople`, 로컬 브라우저 3명 CP949 파일 미리보기~반영 2.3초. 100명 파일을 브라우저로 올리지는 않았다 |
+| SC-006 축하하기 30초 안 | 충족 | 로컬 브라우저 세 번 모두 3초 안(1.5초 대기 포함) |
+| SC-007 설정 창 1분 안 | 충족 | 로컬 브라우저에서 날짜 확인 뒤 "받기" 저장, DB `celebrate_birthday=on` |
+| SC-008 새 실패 0 | 충족 | T027 게이트(`2dd71dd`)와 T028 웹앱 검사(`aca728c`). T039 뒤 게이트를 다시 돌린다 |
+
+차이로 보지 않은 것(T031에서 HANDOFF에 넘김): 그날 회차 뒤 본인이 생일 축하를 켜면 그날 카드가 없는 동작(spec이 정하지 않았고 9시 게시 설계와 맞음), 리뷰 Minor 6(게시 기록 갱신 실패 때 1시간 뒤 잘못된 경고, 로그만 영향).
