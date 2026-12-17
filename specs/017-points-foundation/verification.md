@@ -153,3 +153,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - 결과: `-race -count=3`으로 모두 통과. T006·T014의 구현은 고칠 곳이 없었다
 - 시험이 잡아내는지 확인(구현을 잠시 바꾼 뒤 원본으로 되돌림): 보낸 사람을 잠금에서 빼면 한도 시험이 5건 성공으로 실패하고, 잠금 순서 정렬을 없애면 교착 시험이 `pq: deadlock detected (40P01)`로 실패한다. 겹침 시험은 칭찬 행 잠금과 멱등 키 두 겹으로 막혀 있어 따로 깨 보지 않았다
 - `go test ./server/...`(DB) ok, golangci-lint 0 issues
+
+### T023 매일 대조
+
+- RED: `TestPointMismatches`(DB)와 `points_reconcile_test.go` 4개가 메서드 없음으로 빌드 실패
+- GREEN: `SQLStore.PointMismatches(teamID)`(잔액과 장부 합계를 FULL OUTER JOIN으로 비교, 정렬한 사용자 ID만 돌려줌, 고치지 않음), `PointsStore`에 더함, 일 `points_reconcile`(`Daily{Hour: 3}`)을 실행기에 등록. 어긋나면 `LogWarn("Point balances do not match the ledger", team_id, count, user_ids)` 한 줄을 남기고 nil, 읽기 실패는 오류를 돌려 다음 회차에 다시 한다. 로그에 잔액 값은 없다. `go test ./server/...`(DB) ok, golangci-lint 0 issues
+- Ruling: 포인트를 끈 팀도 대조한다(`WhenEnabled`로 감싸지 않음) — 끈 팀도 장부와 잔액이 남는다 — 틀렸을 때 비용: 장부 없는 팀마다 하루 한 번 빈 조회

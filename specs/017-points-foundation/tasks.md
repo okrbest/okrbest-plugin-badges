@@ -122,7 +122,7 @@ description: "017 감사 포인트 기반 실행 태스크"
 **Independent Test**: 동시 시험 뒤 한도 초과 0건, 사람마다 장부 합계 = 잔액.
 
 - [X] T022 [US5] 동시 시험을 실제 DB로 쓴다(`server/sqlstore/points_store_test.go`). 남은 한도 30P에서 10P 칭찬 5개 동시 → 3개 성공, A→B·B→A 동시 반복 → 교착 없음, 지급과 취소 겹침 → 사람마다 `SUM(delta) = balance`(US5 AC1~AC3, SC-001). 실패하면 T006·T014를 고친다.
-- [ ] T023 [US5] 대조를 만든다. 저장소 `PointMismatches(teamID)`(`server/sqlstore/points_store.go`)와 일 `points_reconcile`(`Daily{3,0}`, `server/points.go`, `server/notification_kinds.go`). 어긋난 사람의 수와 사용자 ID만 경고 로그, 값은 고치지 않음, nil 반환(research R11). 테스트를 먼저 쓴다(US5 AC4, FR-016).
+- [X] T023 [US5] 대조를 만든다. 저장소 `PointMismatches(teamID)`(`server/sqlstore/points_store.go`)와 일 `points_reconcile`(`Daily{3,0}`, `server/points.go`, `server/notification_kinds.go`). 어긋난 사람의 수와 사용자 ID만 경고 로그, 값은 고치지 않음, nil 반환(research R11). 테스트를 먼저 쓴다(US5 AC4, FR-016).
 
 **Checkpoint**: 장부가 믿을 만하다.
 
