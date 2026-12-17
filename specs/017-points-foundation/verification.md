@@ -53,3 +53,9 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 - RED: 새 테스트 셋(`TestCreateRecognitionWithPoints`, `...WithoutPointsLeavesNoLedger`, `...StaysWithinTheAllowance`)이 `Recognition.Points` 없음으로 컴파일 실패
 - GREEN: `server/sqlstore/points_store.go`(잔액 행 만들기·ID 순서 `FOR UPDATE`, 이번 달 쓴 양, `PointsAllowanceError{Remaining}`, `ErrPointsOverMax`, 멱등 장부 줄+잔액). `CreateRecognition`이 가치 검사 뒤 포인트를 검사하고 받는 사람마다 `points`와 장부 줄을 남긴다. `GetRecognition`이 `Points`를 돌려준다. 지난달 칭찬과 다른 팀은 한도에 안 들어감, 남은 한도와 같으면 통과, 넘으면 칭찬·장부 모두 없음 확인. `go test ./server/...`(DB) ok, lint 0 issues
 - Ruling: 1인 최대 초과도 저장소에서 `ErrPointsOverMax`로 막는다(앱 검사 T009와 이중) — 설정이 다이얼로그를 연 뒤 바뀌어도 넘지 않게 — 비용 없음
+
+### T007 되돌림 환불
+
+- RED: `TestDeleteRecognitionGivesPointsBack`이 잔액 15(기대 5)로 실패 — 지우기만 하고 환불하지 않음
+- GREEN: `refundRecognitionPoints`(칭찬 행 `FOR UPDATE` → 포인트 받은 사람 → R1 순서 잠금 → `recognition_cancel` -N 줄·잔액 감소). `DeleteRecognition`을 트랜잭션으로 바꿨다. 원래 줄은 남고, 쓴 양이 돌아오고, 다시 지워도 줄이 늘지 않음. `go test ./server/...`(DB) ok, lint 0 issues
+- SC-003(중간 실패 시 한쪽만 남지 않음)은 환불과 삭제가 한 트랜잭션이라는 구조로 보장한다. 실패 주입 테스트는 두지 않았다

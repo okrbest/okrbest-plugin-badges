@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"database/sql"
 	"fmt"
 	"sort"
 
@@ -141,4 +142,47 @@ func addPointLine(tx *sqlx.Tx, teamID, userID, kind string, delta int, recogniti
 		`UPDATE rr_point_balances SET balance = balance + $3, updated_at = $4 WHERE team_id = $1 AND user_id = $2`,
 		teamID, userID, delta, at)
 	return errors.Wrap(err, "failed to update point balance")
+}
+
+// refundRecognitionPoints gives back the points of a recognition about to be deleted: a
+// recognition_cancel line and a lower balance for each recipient who got points (research R3).
+// It locks the recognition row and the balances in the same order as CreateRecognition. It
+// returns false when the recognition does not exist.
+func refundRecognitionPoints(tx *sqlx.Tx, recognitionID string, at int64) (bool, error) {
+	var r struct {
+		TeamID   string `db:"team_id"`
+		SenderID string `db:"sender_id"`
+	}
+	err := tx.Get(&r, `SELECT team_id, sender_id FROM rr_recognitions WHERE id = $1 FOR UPDATE`, recognitionID)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, errors.Wrap(err, "failed to lock recognition")
+	}
+	var recipients []struct {
+		UserID string `db:"user_id"`
+		Points int    `db:"points"`
+	}
+	if err := tx.Select(&recipients,
+		`SELECT user_id, points FROM rr_recognition_recipients WHERE recognition_id = $1 AND points > 0 ORDER BY user_id`,
+		recognitionID); err != nil {
+		return false, errors.Wrap(err, "failed to get recognition points")
+	}
+	if len(recipients) == 0 {
+		return true, nil
+	}
+	ids := []string{r.SenderID}
+	for _, rc := range recipients {
+		ids = append(ids, rc.UserID)
+	}
+	if err := lockPointBalances(tx, r.TeamID, ids, at); err != nil {
+		return false, err
+	}
+	for _, rc := range recipients {
+		if err := addPointLine(tx, r.TeamID, rc.UserID, PointKindRecognitionCancel, -rc.Points, recognitionID, r.SenderID, at); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
 }
