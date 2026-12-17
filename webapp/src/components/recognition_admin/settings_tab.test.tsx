@@ -740,6 +740,17 @@ describe('settings tab: HR managers', () => {
         ui.unmount();
     });
 
+    test('saves another setting without sending the unchanged list, which keeps a manager who left', async () => {
+        const given = {...settings, leader_nudge: {enabled: true}};
+        const save = jest.fn().mockResolvedValue({...given, leader_nudge: {enabled: false}});
+        const ui = await mountTab(save, given);
+        await act(async () => ui.container.querySelector<HTMLInputElement>(`#${weeklyIds.nudgeEnabled}`)!.click());
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', leader_nudge: {enabled: false}});
+        expect(ui.container.textContent).toContain('팀을 떠났어요');
+        ui.unmount();
+    });
+
     test('an older server without the field shows nothing and saves without it', async () => {
         const old: Record<string, unknown> = {...settings};
         delete old.celebration_managers;

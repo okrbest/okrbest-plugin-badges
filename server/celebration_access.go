@@ -52,20 +52,29 @@ func (p *Plugin) activeCelebrationMember(teamID, userID string) bool {
 	return u.DeleteAt == 0 && !u.IsBot && !u.IsGuest()
 }
 
-// validCelebrationManagers checks the ids a settings request names: each an allowed member,
-// none twice, at most maxCelebrationManagers.
-func (p *Plugin) validCelebrationManagers(teamID string, ids []string) bool {
+// validCelebrationManagers checks the ids a settings request names: none twice, at most
+// maxCelebrationManagers, and each an allowed member or already named. A named manager who
+// left stays on the list, without access, until an admin takes them off (research R6).
+func (p *Plugin) validCelebrationManagers(teamID string, ids []string) (bool, error) {
 	if len(ids) > maxCelebrationManagers {
-		return false
+		return false, nil
+	}
+	saved, err := p.store.CelebrationManagerIDs(teamID)
+	if err != nil {
+		return false, err
+	}
+	named := make(map[string]bool, len(saved))
+	for _, id := range saved {
+		named[id] = true
 	}
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
-		if seen[id] || !p.activeCelebrationMember(teamID, id) {
-			return false
+		if seen[id] || (!named[id] && !p.activeCelebrationMember(teamID, id)) {
+			return false, nil
 		}
 		seen[id] = true
 	}
-	return true
+	return true, nil
 }
 
 type celebrationManagerBody struct {

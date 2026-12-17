@@ -606,13 +606,16 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
         };
     }, [settings.updated_by]);
 
+    // managersChanged leaves an unchanged list out of the save, so a named manager who left
+    // stays shown until an admin takes them off (research R6).
+    const managersChanged = managers !== null && !sameSet(managers.map((m) => m.id), savedManagers?.map((m) => m.user_id) ?? []);
     const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
         (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
         (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!)) ||
         (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled) ||
         (celebrations !== null && settings.celebrations !== undefined &&
             (celebrations.enabled !== settings.celebrations.enabled || celebrations.anniversary_years !== settings.celebrations.anniversary_years)) ||
-        (managers !== null && !sameSet(managers.map((m) => m.id), savedManagers?.map((m) => m.user_id) ?? []));
+        managersChanged;
 
     const edited = () => {
         setSaveState('idle');
@@ -663,7 +666,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 ...(toSave ?? {}),
                 ...(nudge === null ? {} : {leader_nudge: {enabled: nudge}}),
                 ...(celebrations === null ? {} : {celebrations}),
-                ...(managers === null ? {} : {celebration_manager_ids: managers.map((m) => m.id)}),
+                ...(managers !== null && managersChanged ? {celebration_manager_ids: managers.map((m) => m.id)} : {}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
