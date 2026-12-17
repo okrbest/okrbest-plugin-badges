@@ -42,3 +42,8 @@ DB 연결 값, 로컬 서버 주소·계정·토큰은 적지 않는다. 테스�
 
 - 테스트 없음(연결만): `server/points_store.go`에 `PointsStore`를 만들고 `RecognitionStore`에 넣었다. `go build ./...`, `go vet ./server/` 종료 0
 - Ruling: 지금은 메서드 없는 인터페이스로 연결만 하고, `PointsSummary`·`ListPointEntries`는 T016, `PointMismatches`는 T023에서 sqlstore 함수와 함께 더한다 — 이 시점에 sqlstore 구현이 없어 어댑터가 컴파일되지 않으므로 — 틀려도 비용 없음(메서드 추가 시점만 다르다)
+
+### T005 이번 달 시작과 남은 한도
+
+- RED: `TestPointsMonthStart`·`TestPointsRemaining`이 `pointsMonthStart`·`pointsRemaining` 없음으로 컴파일 실패
+- GREEN: `server/points.go`. 표 9개(1월 31일 23:59 → 2월 1일 00:00, 같은 순간 서울은 3월·UTC와 하와이는 2월, 한도를 쓴 양 아래로 줄이면 0) 통과. `go test ./server/...`(DB) ok, `golangci-lint` 0 issues
