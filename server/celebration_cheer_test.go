@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,10 +23,17 @@ func newCheerEnv(t *testing.T) *celebrationEnv {
 	return env
 }
 
-func (e *celebrationEnv) cheerCard(id, channelID, postType string) {
+func (e *celebrationEnv) cheerCard(id, channelID, postType string) *model.Post {
 	post := &model.Post{Id: id, ChannelId: channelID, UserId: "bot", Type: postType}
 	post.AddProp("rr_celebration_user_id", rrHR2)
-	e.api.On("GetPost", id).Return(post, nil).Maybe()
+	e.api.On("GetPost", id).Return(func(string) *model.Post { return post.Clone() }, nil).Maybe()
+	e.api.On("UpdatePost", mock.MatchedBy(func(p *model.Post) bool { return p.Id == id })).Return(func(p *model.Post) *model.Post {
+		*post = *p.Clone()
+		return p
+	}, nil).Maybe()
+	e.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Maybe()
+	e.api.On("KVDelete", mock.Anything).Return(nil).Maybe()
+	return post
 }
 
 func (e *celebrationEnv) cheer(userID, postID, message string) *httptest.ResponseRecorder {
@@ -56,6 +64,46 @@ func TestCheerRepliesToTheCardAsTheMember(t *testing.T) {
 	require.Equal(t, cheerCard, replies[0].RootId)
 	require.Equal(t, "생일 축하해요!", replies[0].Message, "spaces at either end are dropped")
 	env.api.AssertNotCalled(t, "AddChannelMember", chPublic, rrMember)
+}
+
+// The card counts the people who cheered, each once (research R3, contracts/api.md §6).
+func TestCheerAddsThePersonToTheCardOnce(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	card := env.cheerCard(cheerCard, chPublic, celebrationPostType)
+	env.channelAccess(chPublic, rrMember, true, true)
+	env.channelAccess(chPublic, rrHR1, true, true)
+	var locks []string
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "KVSetWithOptions")
+	env.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+		if v, _ := args.Get(1).([]byte); len(v) > 0 {
+			locks = append(locks, args.String(0))
+		}
+	}).Return(true, nil).Maybe()
+
+	for _, u := range []string{rrMember, rrMember, rrHR1} {
+		rec := env.cheer(u, cheerCard, "축하해요")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	}
+	require.Len(t, env.replies(), 3, "every cheer is a reply")
+	require.Equal(t, []string{rrMember, rrHR1}, cheeredBy(card), "a second cheer from the same person is not counted")
+	require.Len(t, locks, 3)
+	require.Contains(t, locks[0], cheerCard, "the lock is the card's")
+	require.Zero(t, card.EditAt)
+
+	// A card read back from the database holds the list as []any.
+	card.AddProp(celebrationCheeredByProp, []any{rrMember})
+	require.Equal(t, http.StatusOK, env.cheer(rrHR1, cheerCard, "축하해요").Code)
+	require.Equal(t, []string{rrMember, rrHR1}, cheeredBy(card))
+}
+
+func TestCheerKeepsTheReplyWhenTheCountCannotBeSaved(t *testing.T) {
+	env := newCheerEnv(t)
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "UpdatePost")
+	env.api.On("UpdatePost", mock.Anything).Return(nil, model.NewAppError("UpdatePost", "x", nil, "", http.StatusInternalServerError))
+
+	rec := env.cheer(rrMember, cheerCard, "축하해요")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Len(t, env.replies(), 1)
 }
 
 func TestCheerAddsANonMemberToAPublicChannel(t *testing.T) {
@@ -147,4 +195,8 @@ func TestCheerRequestShape(t *testing.T) {
 	env := newCheerEnv(t)
 	requireRecognitionError(t, env.do(http.MethodPost, "/celebrations/cheer", rrMember, map[string]any{"message": "축하해요"}), http.StatusBadRequest, "rr.request.invalid", "")
 	requireRecognitionError(t, env.do(http.MethodPost, "/celebrations/cheer", rrMember, nil), http.StatusBadRequest, "rr.request.invalid", "")
+}
+
+func cheeredBy(card *model.Post) []string {
+	return celebrationCheeredBy(card)
 }

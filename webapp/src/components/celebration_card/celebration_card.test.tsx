@@ -71,9 +71,16 @@ describe('celebration card', () => {
 
     test('shows how many people celebrated, and nothing when no one has yet', () => {
         expect(view(card())).not.toContain('CelebrationCard__count');
-        expect(view(card({}, {reply_count: 1}))).toContain('<span class="CelebrationCard__count">1명이 축하했어요</span>');
-        expect(view(card({}, {reply_count: 1}), 'en')).toContain('1 person celebrated');
-        expect(view(card({}, {reply_count: 4}), 'en')).toContain('4 people celebrated');
+        expect(view(card({rr_cheered_by: []}))).not.toContain('CelebrationCard__count');
+        expect(view(card({rr_cheered_by: ['u1']}))).toContain('<span class="CelebrationCard__count">1명이 축하했어요</span>');
+        expect(view(card({rr_cheered_by: ['u1']}), 'en')).toContain('1 person celebrated');
+        expect(view(card({rr_cheered_by: ['u1', 'u2', 'u3', 'u4']}), 'en')).toContain('4 people celebrated');
+    });
+
+    test('counts the people who pressed Celebrate, not the replies', () => {
+        expect(view(card({rr_cheered_by: ['u1']}, {reply_count: 5}))).toContain('1명이 축하했어요');
+        expect(view(card({}, {reply_count: 3}))).not.toContain('CelebrationCard__count');
+        expect(view(card({rr_cheered_by: 'u1'}))).not.toContain('CelebrationCard__count');
     });
 
     test('falls back to the posted message when the card cannot be drawn', () => {
@@ -90,7 +97,7 @@ describe('celebration card: cheering', () => {
     const colleague = {id: 'me', guest: false};
 
     test('offers a cheer button to a colleague', () => {
-        const html = view(card({}, {reply_count: 2}), 'ko', 'minji', colleague);
+        const html = view(card({rr_cheered_by: ['u1', 'u2']}), 'ko', 'minji', colleague);
         expect(html).toMatch(/<div class="CelebrationCard__footer"><button type="button" class="CelebrationCard__cheer">축하하기<\/button><span class="CelebrationCard__count">2명이 축하했어요<\/span><\/div>/);
         expect(view(card(), 'en', 'minji', colleague)).toContain('>Celebrate</button>');
     });
