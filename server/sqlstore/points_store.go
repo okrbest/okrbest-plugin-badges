@@ -1,0 +1,144 @@
+package sqlstore
+
+import (
+	"fmt"
+	"sort"
+
+	"github.com/jmoiron/sqlx"
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/pkg/errors"
+)
+
+// Ledger kinds and reference type of 017 (specs/017-points-foundation/data-model.md).
+const (
+	PointKindRecognition       = "recognition"
+	PointKindRecognitionCancel = "recognition_cancel"
+	pointRefRecognition        = "recognition"
+)
+
+// PointsLimit is what CreateRecognition checks points against: the sender's allowance from
+// MonthStart (Unix milliseconds, the team's month start) and the most one person may get.
+type PointsLimit struct {
+	MonthStart      int64
+	Allowance       int
+	PerRecipientMax int
+}
+
+// PointsAllowanceError says a recognition needs more points than the sender has left this month.
+// Remaining is never negative.
+type PointsAllowanceError struct {
+	Remaining int
+}
+
+func (e *PointsAllowanceError) Error() string {
+	return "points exceed the monthly allowance"
+}
+
+// ErrPointsOverMax says a recognition gives one person more than the team allows.
+var ErrPointsOverMax = errors.New("points exceed the per recipient maximum")
+
+// lockPointBalances makes sure each person has a balance row and locks the rows in user ID order,
+// so that two transactions touching the same people never wait on each other in a circle
+// (research R1).
+func lockPointBalances(tx *sqlx.Tx, teamID string, userIDs []string, at int64) error {
+	ids := uniqueSorted(userIDs)
+	for _, id := range ids {
+		if _, err := tx.Exec(
+			`INSERT INTO rr_point_balances (team_id, user_id, balance, updated_at) VALUES ($1, $2, 0, $3)
+			 ON CONFLICT (team_id, user_id) DO NOTHING`, teamID, id, at); err != nil {
+			return errors.Wrap(err, "failed to create point balance")
+		}
+	}
+	query, args, err := sqlx.In(
+		`SELECT user_id FROM rr_point_balances WHERE team_id = ? AND user_id IN (?) ORDER BY user_id FOR UPDATE`, teamID, ids)
+	if err != nil {
+		return errors.Wrap(err, "failed to build point balance lock")
+	}
+	var locked []string
+	if err := tx.Select(&locked, tx.Rebind(query), args...); err != nil {
+		return errors.Wrap(err, "failed to lock point balances")
+	}
+	return nil
+}
+
+func uniqueSorted(ids []string) []string {
+	seen := make(map[string]bool, len(ids))
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// pointsUsed is what the sender gave in the team from monthStart on, in recognitions that still
+// exist (research R2).
+func pointsUsed(q sqlx.Queryer, teamID, senderID string, monthStart int64) (int, error) {
+	var used int
+	err := sqlx.Get(q, &used,
+		`SELECT COALESCE(SUM(rr.points), 0) FROM rr_recognition_recipients rr
+		 JOIN rr_recognitions r ON r.id = rr.recognition_id
+		 WHERE r.team_id = $1 AND r.sender_id = $2 AND r.created_at >= $3`, teamID, senderID, monthStart)
+	return used, errors.Wrap(err, "failed to count points used")
+}
+
+// checkPoints locks the sender and recipients and checks the recognition's points against the
+// limit. It must run before the recognition is stored.
+func checkPoints(tx *sqlx.Tx, r *Recognition, recipientIDs []string) error {
+	if r.Points < 0 {
+		return errors.New("points must not be negative")
+	}
+	if r.Points == 0 {
+		return nil
+	}
+	if r.PointsLimit == nil {
+		return errors.New("points need a limit")
+	}
+	limit := r.PointsLimit
+	if r.Points > limit.PerRecipientMax {
+		return ErrPointsOverMax
+	}
+	if err := lockPointBalances(tx, r.TeamID, append([]string{r.SenderID}, recipientIDs...), r.CreatedAt); err != nil {
+		return err
+	}
+	used, err := pointsUsed(tx, r.TeamID, r.SenderID, limit.MonthStart)
+	if err != nil {
+		return err
+	}
+	remaining := limit.Allowance - used
+	if remaining < 0 {
+		remaining = 0
+	}
+	if r.Points*len(uniqueSorted(recipientIDs)) > remaining {
+		return &PointsAllowanceError{Remaining: remaining}
+	}
+	return nil
+}
+
+// addPointLine adds a ledger line and changes the person's balance by delta. A line whose
+// idempotency key is already used changes nothing (research R4). The balance row must be locked.
+func addPointLine(tx *sqlx.Tx, teamID, userID, kind string, delta int, recognitionID, actorID string, at int64) error {
+	key := fmt.Sprintf("%s:%s:%s", kind, recognitionID, userID)
+	res, err := tx.Exec(
+		`INSERT INTO rr_point_ledger (id, team_id, user_id, kind, delta, ref_type, ref_id, actor_id, idempotency_key, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		 ON CONFLICT (idempotency_key) DO NOTHING`,
+		model.NewId(), teamID, userID, kind, delta, pointRefRecognition, recognitionID, actorID, key, at)
+	if err != nil {
+		return errors.Wrap(err, "failed to add point ledger line")
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return errors.Wrap(err, "failed to check point ledger line")
+	}
+	if n == 0 {
+		return nil
+	}
+	_, err = tx.Exec(
+		`UPDATE rr_point_balances SET balance = balance + $3, updated_at = $4 WHERE team_id = $1 AND user_id = $2`,
+		teamID, userID, delta, at)
+	return errors.Wrap(err, "failed to update point balance")
+}

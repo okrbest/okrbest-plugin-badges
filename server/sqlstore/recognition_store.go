@@ -493,6 +493,10 @@ type Recognition struct {
 	// RecipientOrg holds each recipient's org record for CreateRecognition. A recipient
 	// without one is stored as unknown (specs/012-org-adapter/data-model.md).
 	RecipientOrg map[string]RecipientOrg `db:"-"`
+	// Points is what each recipient gets (specs/017-points-foundation/data-model.md
+	// rr_recognition_recipients.points). CreateRecognition needs PointsLimit when it is above 0.
+	Points      int          `db:"-"`
+	PointsLimit *PointsLimit `db:"-"`
 }
 
 // CreateRecognition stores the recognition with its recipients and values in one transaction.
@@ -514,6 +518,9 @@ func (s *SQLStore) CreateRecognition(r Recognition, recipientIDs, valueIDs []str
 			return err
 		}
 	}
+	if err := checkPoints(tx, &r, recipientIDs); err != nil {
+		return err
+	}
 
 	if _, err := tx.NamedExec(
 		`INSERT INTO rr_recognitions (id, team_id, sender_id, message, visibility, channel_id, post_id, source_post_id, created_at, badge_id)
@@ -527,10 +534,15 @@ func (s *SQLStore) CreateRecognition(r Recognition, recipientIDs, valueIDs []str
 			org.Relation = RelationUnknown
 		}
 		if _, err := tx.Exec(
-			`INSERT INTO rr_recognition_recipients (recognition_id, user_id, relation, same_unit, sender_unit_id, recipient_unit_id)
-			 VALUES ($1, $2, $3, $4, $5, $6)`,
-			r.ID, userID, org.Relation, org.SameUnit, org.SenderUnitID, org.RecipientUnitID); err != nil {
+			`INSERT INTO rr_recognition_recipients (recognition_id, user_id, relation, same_unit, sender_unit_id, recipient_unit_id, points)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			r.ID, userID, org.Relation, org.SameUnit, org.SenderUnitID, org.RecipientUnitID, r.Points); err != nil {
 			return errors.Wrap(err, "failed to insert recognition recipient")
+		}
+		if r.Points > 0 {
+			if err := addPointLine(tx, r.TeamID, userID, PointKindRecognition, r.Points, r.ID, r.SenderID, r.CreatedAt); err != nil {
+				return err
+			}
 		}
 	}
 	for _, valueID := range valueIDs {
@@ -577,6 +589,10 @@ func (s *SQLStore) GetRecognition(id string) (*Recognition, error) {
 	if err := s.db.Select(&r.RecipientIDs,
 		`SELECT user_id FROM rr_recognition_recipients WHERE recognition_id = $1 ORDER BY user_id`, id); err != nil {
 		return nil, errors.Wrap(err, "failed to get recognition recipients")
+	}
+	if err := s.db.Get(&r.Points,
+		`SELECT COALESCE(MAX(points), 0) FROM rr_recognition_recipients WHERE recognition_id = $1`, id); err != nil {
+		return nil, errors.Wrap(err, "failed to get recognition points")
 	}
 	r.ValueIDs = []string{}
 	if err := s.db.Select(&r.ValueIDs,
