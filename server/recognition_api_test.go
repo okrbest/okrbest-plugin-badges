@@ -207,6 +207,8 @@ const (
 type recognitionEnv struct {
 	*flowEnv
 	mem *memRecognitionStore
+	// dms are the bot's direct messages, when a test records them.
+	dms *[]*model.Post
 }
 
 func newRecognitionEnv(t *testing.T) *recognitionEnv {

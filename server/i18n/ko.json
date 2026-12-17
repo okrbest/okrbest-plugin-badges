@@ -1178,5 +1178,13 @@
     {
         "id": "badges.server.rr.redemptions_no_handler",
         "translation": "지금은 이 신청을 처리할 담당자가 없어요. 팀 관리자에게 문의해 주세요."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.requested",
+        "translation": "**%[1]s**(%[2]dP) 교환을 신청했어요. 남은 포인트는 %[3]dP예요. 담당자가 확인하면 알려 드릴게요."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.new_request",
+        "translation": "%[1]s 님이 **%[2]s**(%[3]dP) 교환을 신청했어요. [교환 신청 보기](%[4]s)"
     }
 ]

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
@@ -116,6 +117,28 @@ func (m *memRecognitionStore) MyRedemptionPeriodCounts(teamID, userID string, _ 
 	return counts, nil
 }
 
+// recordDMs answers DM channel lookups with "dm-<user ID>" and records the posts.
+func (e *recognitionEnv) recordDMs() {
+	e.api.On("GetTeam", rrTeam).Return(&model.Team{Id: rrTeam, Name: "dev"}, nil).Maybe()
+	e.api.On("GetDirectChannel", "bot", mock.Anything).Return(func(_, other string) *model.Channel {
+		return &model.Channel{Id: "dm-" + other}
+	}, nil).Maybe()
+	e.dms = e.capturePosts()
+}
+
+// dmsTo returns the messages sent to userID.
+func (e *recognitionEnv) dmsTo(userID string) []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := []string{}
+	for _, post := range *e.dms {
+		if post.ChannelId == "dm-"+userID {
+			out = append(out, post.Message)
+		}
+	}
+	return out
+}
+
 func redemptionsPath(teamID, query string) string {
 	path := "/redemptions?team_id=" + teamID
 	if query != "" {
@@ -134,6 +157,7 @@ func rewardWithPoints(t *testing.T) (*recognitionEnv, string) {
 	env := newRewardEnv(t)
 	env.setRewardPoints(true, nil)
 	env.mem.redemptions.redeemable = map[string]int{rrMember: 120}
+	env.recordDMs()
 	return env, env.newReward("Coffee")
 }
 
