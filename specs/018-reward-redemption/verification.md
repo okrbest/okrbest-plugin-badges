@@ -95,3 +95,12 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 기존 `index.test.tsx`는 `?tab=rewards`를 모르는 탭의 예로 썼다. 이제 아는 탭이라 예를 `?tab=unknown`으로 바꿨다.
 - 콘솔의 key 경고는 기존 `celebration_import.test.tsx`에서 나온다(리워드 테스트만 돌리면 경고 없음).
 - 서버의 `can_manage_rewards`는 T029에서 준다. web-design-guidelines 검토와 브라우저 확인은 T035·T036에서 한다.
+
+## T014 신청 저장
+
+- RED: `redemption_store_test.go`가 컴파일되지 않았다(`undefined: Redemption`, `RequestRedemption` 없음).
+- GREEN: `go test -race ./server/sqlstore/ -run 'Redemption|Recent|PriceChange|Concurrent'`(테스트 DB 필수) → ok, `go test -race ./server/...` → ok, `go vet`·golangci 0 issues.
+- 확인한 동작: 신청하면 `requested`·신청 때 이름·가격·DB 시계 시각, 잔액 −가격, 재고 −1, 무제한 재고는 그대로, 장부와 잔액 일치(US1 AC1). 15분 안 포인트는 교환할 수 있는 포인트에서 빠짐(AC2). 부족하면 교환할 수 있는 포인트를 담은 오류, 품절, 가격 변경(지금 가격), 숨긴 항목·다른 팀은 없음으로 거부하고 아무것도 바뀌지 않음(AC3·AC4·AC7). 1인당 한도는 사람별, 반려·취소 제외, 새 기간에서 다시 셈(AC5). 같은 키는 한 번만 차감하고 기존 신청을 돌려줌, 같은 키 동시 두 번도 하나(AC6). 가격을 바꿔도 신청 가격은 그대로, 다른 팀은 없음(US4 AC6). 재고 1개에 두 명 동시 → 한 명 품절, 한 사람이 합계를 넘는 두 신청 동시 → 하나만, 잔액 음수 없음.
+- 판정: 같은 키 확인을 항목 행 잠금 뒤에 한 번 더 한다. 앞선 신청이 커밋되며 잔액이 줄어 뒤 요청이 "부족"으로 거부되는 일을 막는다.
+- 판정: 거부 순서는 숨김 → 가격 변경 → 품절 → 기간 한도 → 포인트 부족이다. 화면 값이 낡았으면 먼저 알려 주고, 포인트 계산은 잔액 잠금 뒤에 한다.
+- 린트: `cancelled`는 DB CHECK·열 이름에 정해진 철자라 해당 줄에 `nolint:misspell`과 이유를 달았다.
