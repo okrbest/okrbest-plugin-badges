@@ -273,3 +273,9 @@ speckit-converge 절차로 spec의 FR-001~FR-022, SC-001~SC-007, US1~US6 수용 
 - `spec-docs/recognition/HANDOFF.md`: 첫머리 현재 상태, 016 표 상태(PR #19), 새 4-3절(017 표, 018로 넘기는 사항: 장부 쓰는 함수, 거래 종류 CHECK 제약 바꾸는 법, 멱등 키, 잠금 순서, 음수 잔액, 표시 규칙, 포인트 끄기, 밑줄 문제, 로컬 흔적, 미룬 개선, 미검증)
 - 넘기는 사항의 함수·제약 이름은 `server/sqlstore/points_store.go`와 `000010_points.up.sql`에서 확인했다
 - 검사: `git diff --check` 0, `node .specify/scripts/check-workflow-wiring.mjs` OK. 문서만 바꿔 코드 검사는 다시 돌리지 않았다
+
+### T032 마무리
+
+- finishing-a-development-branch 1단계(마지막 커밋 `3a113f3`, 작업 트리 깨끗함): `make test`(DB) 종료 코드 0 — Go 3개 패키지 ok, `--- PASS` 787줄, jest 37 suites / 354 tests. `go test -count=1 ./server/sqlstore/...`(DB) ok. `go vet` 0, `make check-style` 0 issues, `make dist` 0, `npx jest src/styles` 26/26. 기준 `origin/master` `7a75dff` 위
+- 사용자 선택: push와 PR 생성. 브랜치를 push하고 PR #20(`feat(017): 감사 포인트 기반`, base `master`)을 열었다
+- 남은 일: 사용자 승인 뒤 rebase merge, 병합 뒤 worktree·테스트 DB 컨테이너(`badges-test-pg-017`)·실행 원장 정리
