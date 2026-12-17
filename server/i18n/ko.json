@@ -1226,5 +1226,9 @@
     {
         "id": "badges.server.rr.reward.dm.cancelled",
         "translation": "**%[1]s** 교환 신청을 취소했어요. %[2]dP를 돌려드렸어요."
+    },
+    {
+        "id": "badges.server.rr.settings_reward_managers_invalid",
+        "translation": "리워드 담당자는 이 팀의 활성 구성원으로 20명까지 고를 수 있어요."
     }
 ]

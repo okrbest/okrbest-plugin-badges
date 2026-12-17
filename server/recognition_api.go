@@ -67,6 +67,10 @@ type recognitionSettingsResponse struct {
 	CanManageCelebrations bool                     `json:"can_manage_celebrations"`
 	// Points is the team's point setting (specs/017-points-foundation/contracts/api.md §1).
 	Points pointsBody `json:"points"`
+	// CanManageRewards says whether the requester handles rewards; RewardManagers, for team admins
+	// only, are the named reward managers (specs/018-reward-redemption/contracts/api.md).
+	CanManageRewards bool                 `json:"can_manage_rewards"`
+	RewardManagers   *[]rewardManagerBody `json:"reward_managers,omitempty"`
 }
 
 type pointsBody struct {
@@ -180,6 +184,8 @@ type recognitionSettingsRequest struct {
 	Celebrations *celebrationsRequest `json:"celebrations"`
 	// CelebrationManagerIDs replaces the HR managers; nil keeps them (016 research R6).
 	CelebrationManagerIDs *[]string `json:"celebration_manager_ids"`
+	// RewardManagers replaces the reward managers; nil keeps them (018 contracts/api.md).
+	RewardManagers *[]string `json:"reward_managers"`
 	// Points replaces the point setting; nil keeps it (017 contracts/api.md §1).
 	Points *pointsRequest `json:"points"`
 }
@@ -384,6 +390,9 @@ func (p *Plugin) getRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	if err == nil {
 		body, err = p.withCelebrationManagers(body, userID, access.admin)
 	}
+	if err == nil {
+		body, err = p.withRewardManagers(body, userID, access.admin)
+	}
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
@@ -465,6 +474,17 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 			return
 		}
 	}
+	if req.RewardManagers != nil {
+		ok, err := p.validRewardManagers(teamID, *req.RewardManagers)
+		if err != nil {
+			p.writeRecognitionInternalError(w, userID, err)
+			return
+		}
+		if !ok {
+			p.writeRecognitionError(w, userID, recognitionError{id: rrErrRewardManagersInvalid, status: http.StatusBadRequest, field: "reward_managers"})
+			return
+		}
+	}
 
 	next := &sqlstore.TeamRecognitionSettings{
 		TeamID:                teamID,
@@ -473,6 +493,7 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		UpdatedBy:             userID,
 		UpdatedAt:             model.GetMillis(),
 		CelebrationManagerIDs: req.CelebrationManagerIDs,
+		RewardManagerIDs:      req.RewardManagers,
 		Points:                sentPoints,
 	}
 	if weeklyChanged {
@@ -488,6 +509,9 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	body, err := p.withLeaderDuties(p.recognitionSettingsBody(&saved, true), duties)
 	if err == nil {
 		body, err = p.withCelebrationManagers(body, userID, true)
+	}
+	if err == nil {
+		body, err = p.withRewardManagers(body, userID, true)
 	}
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)

@@ -220,6 +220,21 @@ func (m *memRecognitionStore) SaveTeamRecognitionSettingsWithLeaders(s *sqlstore
 		sort.Strings(ids)
 		m.managers[s.TeamID] = ids
 	}
+	if s.RewardManagerIDs != nil {
+		if m.rewardManagers == nil {
+			m.rewardManagers = map[string][]string{}
+		}
+		ids := []string{}
+		seen := map[string]bool{}
+		for _, id := range *s.RewardManagerIDs {
+			if !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+		sort.Strings(ids)
+		m.rewardManagers[s.TeamID] = ids
+	}
 	return nil
 }
 

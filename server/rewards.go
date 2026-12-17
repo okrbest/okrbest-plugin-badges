@@ -36,6 +36,7 @@ const (
 	rrErrRedemptionNotFound        = "rr.redemptions.not_found"
 	rrErrRedemptionAlreadyDecided  = "rr.redemptions.already_decided"
 	rrErrRedemptionOwnRequest      = "rr.redemptions.own_request"
+	rrErrRewardManagersInvalid     = "rr.settings.reward_managers_invalid"
 )
 
 // Limits of a reward item and a redemption (specs/018-reward-redemption/data-model.md).
