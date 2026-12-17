@@ -278,4 +278,5 @@ speckit-converge 절차로 spec의 FR-001~FR-022, SC-001~SC-007, US1~US6 수용 
 
 - finishing-a-development-branch 1단계(마지막 커밋 `3a113f3`, 작업 트리 깨끗함): `make test`(DB) 종료 코드 0 — Go 3개 패키지 ok, `--- PASS` 787줄, jest 37 suites / 354 tests. `go test -count=1 ./server/sqlstore/...`(DB) ok. `go vet` 0, `make check-style` 0 issues, `make dist` 0, `npx jest src/styles` 26/26. 기준 `origin/master` `7a75dff` 위
 - 사용자 선택: push와 PR 생성. 브랜치를 push하고 PR #20(`feat(017): 감사 포인트 기반`, base `master`)을 열었다
-- 남은 일: 사용자 승인 뒤 rebase merge, 병합 뒤 worktree·테스트 DB 컨테이너(`badges-test-pg-017`)·실행 원장 정리
+- CI `checks`(6분 8초)와 `Workflow wiring` 통과
+- 사용자 승인(2026-12-17)으로 rebase merge한다. 병합 뒤 worktree, 브랜치, 테스트 DB 컨테이너 `badges-test-pg-017`, 실행 원장 `.superpowers/sdd/tasks`를 지운다(로컬 정리라 이 기록 뒤에 한다)
