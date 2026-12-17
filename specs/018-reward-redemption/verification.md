@@ -42,3 +42,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - RED: `TestRewardManagerIDs`, `TestRewardAccess`가 컴파일되지 않았다(`RewardManagerIDs`·`rewardAccessFor` 없음).
 - GREEN: `go test ./server/` → ok, `go test -race ./server/sqlstore/ -run TestRewardManagerIDs`(DB 필수) → ok. 팀 관리자·시스템 관리자는 관리, 지정 담당자(활성)는 관리, 인사 담당자만인 사람·구성원은 관리 못 함, 게스트·떠난 사람·팀 밖 사람으로 지정된 경우는 관리 못 함을 확인했다.
 - `make check-style` → 0(golangci 0 issues). 처음 실행에서 주석의 `fulfil` 철자 1건을 고쳤다.
+
+## T007 항목 저장
+
+- RED: `TestCreateAndGetReward`·`TestUpdateRewardChangesOnlyWhatIsSent`·`TestHiddenRewardNames`·`TestListRewards`가 컴파일되지 않았다(`Reward` 없음).
+- GREEN: `go test -race ./server/sqlstore/ -run Reward`(DB 필수) → ok. 이름·가격만으로 만들면 무제한·한도 없음·이미지 없음·활성(AC1), 활성 이름 충돌은 대소문자 무시로 거부(AC4), 숨기면 구성원 목록에서 빠짐(AC5), 숨긴 항목 이름 재사용 허용·다시 보이게 할 때 충돌 거부, 보낸 필드만 바뀜, 재고·한도·이모지를 없음으로 되돌림, 다른 팀 ID는 찾지 못함, 정렬(활성 먼저, 가격, 이름)을 확인했다.
+- AC6(가격을 바꿔도 이미 들어온 신청 가격 유지)은 신청이 필요해 T014에서 시험한다.
+- 이름 충돌은 앱 검사 대신 부분 유일 인덱스 위반(23505, 인덱스 이름)으로 판정한다. 동시 저장에서도 한쪽만 성공한다.
