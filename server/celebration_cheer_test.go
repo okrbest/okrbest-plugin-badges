@@ -133,7 +133,11 @@ func TestCheerOnlyOnACelebrationCard(t *testing.T) {
 	env.cheerCard("plainaaaaaaaaaaaaaaaaaaaaa", chPublic, "")
 	env.api.On("GetPost", "missingpostaaaaaaaaaaaaaaa").
 		Return(nil, model.NewAppError("GetPost", "app.post.get.app_error", nil, "", http.StatusNotFound)).Maybe()
-	for _, id := range []string{"recognitionaaaaaaaaaaaaaaa", "plainaaaaaaaaaaaaaaaaaaaaa", "missingpostaaaaaaaaaaaaaaa"} {
+	// A member can post a message of the card's type through the API; only the bot's cards count.
+	forged := &model.Post{Id: "forgedaaaaaaaaaaaaaaaaaaaa", ChannelId: chPublic, UserId: rrOutsider, Type: celebrationPostType}
+	forged.AddProp("rr_celebration_user_id", rrHR2)
+	env.api.On("GetPost", forged.Id).Return(forged, nil).Maybe()
+	for _, id := range []string{"recognitionaaaaaaaaaaaaaaa", "plainaaaaaaaaaaaaaaaaaaaaa", "missingpostaaaaaaaaaaaaaaa", forged.Id} {
 		requireRecognitionError(t, env.cheer(rrMember, id, "축하해요"), http.StatusNotFound, "rr.not_found", "")
 	}
 	require.Empty(t, env.replies())
