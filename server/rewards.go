@@ -33,6 +33,9 @@ const (
 	rrErrRedemptionNoHandler       = "rr.redemptions.no_handler"
 	rrErrRedemptionReasonRequired  = "rr.redemptions.reason_required"
 	rrErrRedemptionNoteLength      = "rr.redemptions.note_length"
+	rrErrRedemptionNotFound        = "rr.redemptions.not_found"
+	rrErrRedemptionAlreadyDecided  = "rr.redemptions.already_decided"
+	rrErrRedemptionOwnRequest      = "rr.redemptions.own_request"
 )
 
 // Limits of a reward item and a redemption (specs/018-reward-redemption/data-model.md).

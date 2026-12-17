@@ -1186,5 +1186,41 @@
     {
         "id": "badges.server.rr.reward.dm.new_request",
         "translation": "%[1]s asked to redeem **%[2]s** (%[3]dP). [View requests](%[4]s)"
+    },
+    {
+        "id": "badges.server.rr.redemptions_not_found",
+        "translation": "We couldn't find that request."
+    },
+    {
+        "id": "badges.server.rr.redemptions_already_decided",
+        "translation": "This request was already handled."
+    },
+    {
+        "id": "badges.server.rr.redemptions_own_request",
+        "translation": "Another manager has to handle your own request."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.approved",
+        "translation": "Your request for **%s** was approved."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.rejected",
+        "translation": "Your request for **%[1]s** was declined. %[2]dP was returned."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.fulfilled",
+        "translation": "**%s** has been delivered."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.note",
+        "translation": "Note: %s"
+    },
+    {
+        "id": "badges.server.rr.reward.dm.reason",
+        "translation": "Reason: %s"
+    },
+    {
+        "id": "badges.server.rr.reward.dm.fulfill_note",
+        "translation": "How to get it: %s"
     }
 ]

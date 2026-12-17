@@ -117,6 +117,9 @@ var recognitionErrorKeys = map[string]string{
 	rrErrRedemptionNoHandler:       "badges.server.rr.redemptions_no_handler",
 	rrErrRedemptionReasonRequired:  "badges.server.rr.redemptions_reason_required",
 	rrErrRedemptionNoteLength:      "badges.server.rr.redemptions_note_length",
+	rrErrRedemptionNotFound:        "badges.server.rr.redemptions_not_found",
+	rrErrRedemptionAlreadyDecided:  "badges.server.rr.redemptions_already_decided",
+	rrErrRedemptionOwnRequest:      "badges.server.rr.redemptions_own_request",
 }
 
 // recognitionError is an expected failure of a recognition API request.
