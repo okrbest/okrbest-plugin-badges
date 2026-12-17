@@ -328,3 +328,25 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 시스템 관리자가 알림·"처리할 사람 있음"에서 빠짐: FR-002·FR-022와 research R9의 결정. 유지.
   - DM의 항목 이름 마크다운: 관리자 입력이고 사용자 입력은 인용 처리. 유지.
 - GREEN: `go test -race ./server/...`(DB 필수) ok, golangci 0 issues.
+
+## T035 web-design-guidelines 검토
+
+- 스킬: `web-design-guidelines`를 로드해 `.claude/skills/web-design-guidelines/references/command.md`(고정 커밋 434b7f9) 규칙으로 검토했다.
+- 범위: 패널 `recognition_panel/rewards_tab.tsx`·`redeem_dialog.tsx`·`points_tab.tsx` 변경, 관리 `recognition_admin/rewards_tab.tsx`·`reward_modal.tsx`·`redemptions_tab.tsx`·`reward_manager_fields.tsx`·`people_field.ts`·`celebration_fields.tsx`(`PeopleFields`), 두 scss의 018 변경, 새 i18n 문구 123개(ko/en).
+- 방법: 규칙별 grep(이미지, `div`/`span` onClick, autoFocus, `...`, 날짜·숫자 형식, 입력 속성, focus·transition·reduced-motion) 뒤 걸린 곳을 직접 읽었다.
+- 고친 것
+  - `<img>` 세 곳에 `width`·`height`가 없었다 → 목록 썸네일 40×40과 `loading="lazy"`, 모달 72×72. 시험 3곳에 단언을 더해 RED(3 실패) → GREEN.
+  - `redemptions_tab.tsx` 메모 `textarea`에 `name='note'`.
+- 통과로 본 것
+  - 아이콘만 있는 단추 없음. 클릭 처리는 모두 `<button>`. 장식 아이콘은 `aria-hidden`. 알림·오류는 `role=alert`/`status`/`aria-live`(13곳).
+  - 새 `transition`은 `background-color`만 쓰고 모두 `prefers-reduced-motion`에서 끈다. 포커스는 `:focus-visible` 외곽선.
+  - 숫자는 모두 `intl.formatNumber`, 날짜는 `FormattedDate`. 금액 열에 `tabular-nums`. 긴 이름은 `overflow-wrap: anywhere`나 말줄임(부모 `min-width: 0`).
+  - 파괴적 동작: 반려는 사유 모달, 신청 취소는 줄 안 확인. 항목은 지우지 않고 숨긴다.
+  - 불러오기 실패 문구 옆에는 모두 [다시 시도] 단추가 있다.
+- 판정(규칙과 다르게 둔 것)
+  - `.RedemptionsTab h2:focus { outline: none }`: 처리 뒤 프로그램으로만 포커스를 옮기는 `tabIndex=-1` 제목이다. 조작 요소가 아니고, 016·017 화면과 같은 방식이다.
+  - 리워드 추가 모달 이름 칸의 `autoFocus`: 모달의 첫 입력 하나에만 쓴다. 기존 값 모달과 같다.
+  - 영어 패널 문구 "Rewards could not be loaded." 등 수동태: 기존 패널 문구(`rr.panel.load_failed`, `rr.points.load_failed`)와 맞췄다. Title Case 규칙은 OKR.BEST 디자인 시스템의 문장형 표기를 따른다.
+  - URL 상태: 관리 탭은 `?tab=`으로 남는다. 교환 신청 탭 안쪽 묶음(대기·승인됨·끝남)과 패널 탭은 URL에 남기지 않는다. 기존 화면과 같다.
+- GREEN: 웹앱 jest 42 스위트 447/447, tsc·eslint 출력 없음.
+- 미확인: 브라우저에서 보는 확인과 실제 동작은 T036에서 한다. 이 검토는 코드만 읽었다.

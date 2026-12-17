@@ -67,7 +67,8 @@ describe('rewards list', () => {
 
     test('shows the image, else the emoji, else the gift icon', () => {
         const html = list();
-        expect(html).toContain('src="/img/w1?v=1"');
+        expect(html).toMatch(/<img[^>]*src="\/img\/w1\?v=1"[^>]*>/);
+        expect(html.match(/<img[^>]*src="\/img\/w1\?v=1"[^>]*>/)?.[0]).toMatch(/width="40".*height="40".*loading="lazy"|loading="lazy".*width="40".*height="40"/);
         expect(html).toContain('data-emoji="palm_tree"');
         expect(html).toContain('RecognitionAdmin__rewardGift');
     });

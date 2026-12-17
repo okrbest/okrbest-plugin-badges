@@ -30,6 +30,9 @@ export const RewardThumb = ({reward, renderEmoji}: {reward: Reward; renderEmoji:
             <img
                 src={reward.image_url}
                 alt=''
+                width={40}
+                height={40}
+                loading='lazy'
             />
         );
     } else if (reward.emoji) {
