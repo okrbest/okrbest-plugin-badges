@@ -244,7 +244,7 @@ func TestDeleteRecognitionGivesPointsBack(t *testing.T) {
 	other := pointedRecognition("team1", "sender1", 5, 2000)
 	require.NoError(t, s.CreateRecognition(other, []string{"u1"}, nil))
 
-	require.NoError(t, s.DeleteRecognition(r.ID))
+	require.NoError(t, s.DeleteRecognition(r.ID, 0))
 
 	require.Equal(t, 5, balanceOf(t, s, "team1", "u1"), "only the deleted recognition's points go back")
 	require.Equal(t, 0, balanceOf(t, s, "team1", "u2"))
@@ -258,7 +258,7 @@ func TestDeleteRecognitionGivesPointsBack(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 5, used, "the allowance comes back")
 
-	require.NoError(t, s.DeleteRecognition(r.ID), "deleting again changes nothing")
+	require.NoError(t, s.DeleteRecognition(r.ID, 0), "deleting again changes nothing")
 	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2)
 }
 
@@ -308,7 +308,7 @@ func TestCancelRecognitionGivesPointsBack(t *testing.T) {
 	off := DefaultPointSettings()
 	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedAt: 1, Points: &off}))
 
-	require.NoError(t, s.CancelRecognition(r.ID))
+	require.NoError(t, s.CancelRecognition(r.ID, 0))
 	require.Equal(t, 0, balanceOf(t, s, "team1", "u1"))
 	require.Equal(t, 0, balanceOf(t, s, "team1", "u2"))
 	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2)
@@ -316,8 +316,52 @@ func TestCancelRecognitionGivesPointsBack(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 0, used)
 
-	require.ErrorIs(t, s.CancelRecognition(r.ID), ErrRecognitionNotFound, "a second cancel finds nothing")
+	require.ErrorIs(t, s.CancelRecognition(r.ID, 0), ErrRecognitionNotFound, "a second cancel finds nothing")
 	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2, "and adds no line")
+}
+
+// editWindow is the 15 minutes the plugin passes to CancelRecognition and DeleteRecognition.
+const editWindow = int64(15 * 60 * 1000)
+
+// US6 AC3, AC4: points are taken back only while they are still too new to spend, judged by the
+// database clock after the balances are locked (018 research R2).
+func TestCancelRecognitionRefundsOnlyWithinTheWindow(t *testing.T) {
+	s := newTestStore(t)
+	now := time.Now().UnixMilli()
+	old := pointedRecognition("team1", "sender1", 10, now-editWindow-60_000)
+	old.PointsLimit.MonthStart = 0
+	require.NoError(t, s.CreateRecognition(old, []string{"u1"}, nil))
+	fresh := pointedRecognition("team1", "sender1", 7, now-editWindow+60_000)
+	fresh.PointsLimit.MonthStart = 0
+	require.NoError(t, s.CreateRecognition(fresh, []string{"u1"}, nil))
+
+	require.ErrorIs(t, s.CancelRecognition(old.ID, editWindow), ErrEditWindowClosed)
+	require.Equal(t, 17, balanceOf(t, s, "team1", "u1"), "nothing goes back")
+	require.Empty(t, pointLines(t, s, PointKindRecognitionCancel))
+	_, err := s.GetRecognition(old.ID)
+	require.NoError(t, err, "the recognition stays")
+
+	require.ErrorIs(t, s.DeleteRecognition(old.ID, editWindow), ErrEditWindowClosed)
+	_, err = s.GetRecognition(old.ID)
+	require.NoError(t, err)
+
+	require.NoError(t, s.CancelRecognition(fresh.ID, editWindow))
+	require.Equal(t, 10, balanceOf(t, s, "team1", "u1"))
+
+	// A window of 0 does not check, for callers that judged the time themselves.
+	require.NoError(t, s.CancelRecognition(old.ID, 0))
+	require.Equal(t, 0, balanceOf(t, s, "team1", "u1"))
+}
+
+// A recognition without points touches no balance, so only the plugin's own check applies.
+func TestCancelRecognitionWithoutPointsIgnoresTheWindow(t *testing.T) {
+	s := newTestStore(t)
+	r := pointedRecognition("team1", "sender1", 0, time.Now().UnixMilli()-editWindow-60_000)
+	r.Points = 0
+	r.PointsLimit = nil
+	require.NoError(t, s.CreateRecognition(r, []string{"u1"}, nil))
+	require.NoError(t, s.CancelRecognition(r.ID, editWindow))
+	require.ErrorIs(t, s.CancelRecognition(r.ID, editWindow), ErrRecognitionNotFound)
 }
 
 func TestCancelAcrossTheMonthLeavesThisMonthAlone(t *testing.T) {
@@ -328,7 +372,7 @@ func TestCancelAcrossTheMonthLeavesThisMonthAlone(t *testing.T) {
 	require.NoError(t, s.CreateRecognition(last, []string{"u1"}, nil))
 	require.NoError(t, s.CreateRecognition(pointedRecognition("team1", "sender1", 20, 1500), []string{"u1"}, nil))
 
-	require.NoError(t, s.CancelRecognition(last.ID))
+	require.NoError(t, s.CancelRecognition(last.ID, 0))
 
 	used, err := pointsUsed(s.db, "team1", "sender1", 1000)
 	require.NoError(t, err)
@@ -343,7 +387,7 @@ func TestListPointEntries(t *testing.T) {
 	second := pointedRecognition("team1", "b", 5, 3000)
 	require.NoError(t, s.CreateRecognition(second, []string{"me"}, nil))
 	require.NoError(t, s.CreateRecognition(pointedRecognition("team2", "a", 7, 4000), []string{"me"}, nil))
-	require.NoError(t, s.CancelRecognition(first.ID))
+	require.NoError(t, s.CancelRecognition(first.ID, 0))
 
 	all, err := s.ListPointEntries("team1", "me", nil, 10)
 	require.NoError(t, err)
@@ -486,11 +530,11 @@ func TestGrantsAndCancelsOverlap(t *testing.T) {
 		id := r.ID
 		// Each old recognition is taken back twice at once, by a cancel and a delete or by two deletes.
 		if i%2 == 0 {
-			jobs = append(jobs, func() error { return s.CancelRecognition(id) })
+			jobs = append(jobs, func() error { return s.CancelRecognition(id, 0) })
 		} else {
-			jobs = append(jobs, func() error { return s.DeleteRecognition(id) })
+			jobs = append(jobs, func() error { return s.DeleteRecognition(id, 0) })
 		}
-		jobs = append(jobs, func() error { return s.DeleteRecognition(id) })
+		jobs = append(jobs, func() error { return s.DeleteRecognition(id, 0) })
 		sender := fmt.Sprintf("s%d", i%3)
 		jobs = append(jobs, func() error {
 			return s.CreateRecognition(pointedRecognition("team1", sender, 3, 3000), []string{"u1", "u3"}, nil)

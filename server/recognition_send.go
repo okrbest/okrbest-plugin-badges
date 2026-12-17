@@ -349,7 +349,7 @@ func (p *Plugin) undoRecognition(recognitionID, postID string) {
 				"recognition_id", recognitionID, "post_id", postID, "error", err.Error())
 		}
 	}
-	if err := p.store.DeleteRecognition(recognitionID); err != nil {
+	if err := p.store.DeleteRecognition(recognitionID, recognitionEditWindow); err != nil {
 		p.mm.Log.Error("Failed to delete an undone recognition",
 			"recognition_id", recognitionID, "post_id", postID, "error", err.Error())
 	}

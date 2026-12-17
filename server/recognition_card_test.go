@@ -241,7 +241,7 @@ func (m *memCardStore) UpdateRecognitionContent(id, message string, valueIDs []s
 	return nil
 }
 
-func (m *memCardStore) CancelRecognition(id string) error {
+func (m *memCardStore) CancelRecognition(id string, _ int64) error {
 	if m.onCancel != nil {
 		m.onCancel(id)
 	}

@@ -456,7 +456,7 @@ func TestDeleteRecognition(t *testing.T) {
 	r := newRecognition("team1")
 	require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2"}, []string{v.ID}))
 
-	require.NoError(t, s.DeleteRecognition(r.ID))
+	require.NoError(t, s.DeleteRecognition(r.ID, 0))
 	require.Zero(t, countRecognitionRows(t, s))
 	_, err := s.GetRecognition(r.ID)
 	require.ErrorIs(t, err, ErrRecognitionNotFound)

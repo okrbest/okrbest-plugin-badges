@@ -254,7 +254,7 @@ func TestCancelRecognitionTakesBackItsBadgesOnly(t *testing.T) {
 	elsewhere := &OwnershipRow{ID: s.NewOwnershipID(), UserID: "u1", BadgeID: "b1", GrantedBy: "admin", GrantedAt: 6}
 	require.NoError(t, s.InsertOwnership(elsewhere))
 
-	require.NoError(t, s.CancelRecognition(r.ID))
+	require.NoError(t, s.CancelRecognition(r.ID, 0))
 
 	_, err = s.GetRecognition(r.ID)
 	require.ErrorIs(t, err, ErrRecognitionNotFound)
@@ -267,7 +267,7 @@ func TestCancelRecognitionTakesBackItsBadgesOnly(t *testing.T) {
 		`SELECT (SELECT COUNT(*) FROM rr_recognition_cosigns) + (SELECT COUNT(*) FROM rr_recognition_posts)`))
 	require.Zero(t, left)
 
-	require.ErrorIs(t, s.CancelRecognition(r.ID), ErrRecognitionNotFound)
+	require.ErrorIs(t, s.CancelRecognition(r.ID, 0), ErrRecognitionNotFound)
 }
 
 func TestCancelRecognitionAfterItsBadgeWasTakenBack(t *testing.T) {
@@ -281,7 +281,7 @@ func TestCancelRecognitionAfterItsBadgeWasTakenBack(t *testing.T) {
 	// Taken back on the badge screen before the sender cancels.
 	require.NoError(t, s.DeleteOwnershipEntry("b1", "u1", 5))
 
-	require.NoError(t, s.CancelRecognition(r.ID))
+	require.NoError(t, s.CancelRecognition(r.ID, 0))
 	_, err = s.GetRecognition(r.ID)
 	require.ErrorIs(t, err, ErrRecognitionNotFound)
 	rows, err := s.GetUserOwnership("u1")
