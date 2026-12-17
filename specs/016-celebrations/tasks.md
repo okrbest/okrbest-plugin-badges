@@ -186,7 +186,7 @@ description: "016 생일·입사기념일 축하 실행 태스크"
 
 - [X] T025 [P] 웹앱 i18n 키 일치(FR-018)와 서버 i18n 카탈로그 검사를 확인한다(`webapp/i18n/{ko,en}.json`, `server/i18n/{ko,en}.json`).
 - [X] T026 품질 게이트를 실행하고 verification.md에 기록한다. `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB 있음), `make dist`, `cd webapp && npx jest src/styles`. 기준선 대비 새 실패 0(SC-008)
-- [ ] T027 독립 코드 리뷰(Opus)를 받고 중요 지적을 해결한다. Review Focus는 [plan.md](plan.md) "프로젝트 검토"의 목록이다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
+- [X] T027 독립 코드 리뷰(Opus)를 받고 중요 지적을 해결한다. Review Focus는 [plan.md](plan.md) "프로젝트 검토"의 목록이다. Critical·Important는 실패 테스트부터 고치고, 나머지와 판단은 verification.md에 적는다.
 - [X] T034 T027 리뷰 반영: 떠난 인사 담당자가 있어도 설정 저장(서버는 이미 지정된 사람 유지 허용, 웹앱은 바뀐 목록만 전송). `server/celebration_access.go`·`server/recognition_api.go`·`webapp/src/components/recognition_admin/settings_tab.tsx`, contracts/api.md §1
 - [X] T035 T027 리뷰 반영: 축하하기는 플러그인 봇이 올린 카드에만(`server/celebration_api.go`), contracts/api.md §6
 - [X] T036 T027 리뷰 반영: CSV 머리글의 모르는 열·이름 없는 열 무시, 입사일 한 자리 월·일 허용(`server/celebration_csv.go`), contracts/api.md §4
