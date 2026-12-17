@@ -4,7 +4,10 @@ import {useSelector} from 'react-redux';
 import {replaceSearch} from 'utils/history';
 
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
+import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
+import {getUsers} from 'mattermost-redux/selectors/entities/users';
+import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
 import {getEmojiMap} from 'selectors';
 
@@ -15,6 +18,7 @@ import type {TeamRecognitionSettings} from 'types/recognition';
 import AdminView from './admin_view';
 import type {AdminStatus} from './admin_view';
 import CelebrationsTab from './celebrations_tab';
+import RedemptionsTab from './redemptions_tab';
 import RewardsTab from './rewards_tab';
 import SettingsTab from './settings_tab';
 import {adminTabs, readTab, shownTab, writeTab} from './tabs';
@@ -22,6 +26,7 @@ import type {AdminTab} from './tabs';
 import ValuesTab from './values_tab';
 
 import IntlProviderWrapper from '../intl_provider_wrapper';
+import {useFetchedUsers} from '../use_fetched_users';
 
 import './recognition_admin.scss';
 
@@ -45,6 +50,13 @@ const RecognitionAdminScreen = () => {
     const [status, setStatus] = useState<AdminStatus>('loading');
     const [settings, setSettings] = useState<TeamRecognitionSettings | null>(null);
     const emojiMap = useSelector(getEmojiMap);
+    const users = useSelector(getUsers);
+    const nameDisplay = useSelector(getTeammateNameDisplaySetting);
+    const [fetched, loadNames] = useFetchedUsers(users);
+    const nameOf = (userID: string) => {
+        const user = users[userID] ?? fetched[userID];
+        return user ? displayUsername(user, nameDisplay, false) : '';
+    };
 
     const latest = useRef(0);
 
@@ -115,6 +127,15 @@ const RecognitionAdminScreen = () => {
                     pointsEnabled={Boolean(settings.points?.enabled)}
                     renderEmoji={renderRewardEmoji}
                     emojiExists={(name) => emojiMap.has(name)}
+                />
+            )}
+            redemptionsPanel={settings?.can_manage_rewards && (
+                <RedemptionsTab
+                    key={settings.team_id}
+                    client={client}
+                    teamID={settings.team_id}
+                    nameOf={nameOf}
+                    loadNames={loadNames}
                 />
             )}
             celebrationsPanel={settings?.can_manage_celebrations && (

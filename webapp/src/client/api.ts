@@ -23,8 +23,12 @@ import type {
     RecognitionPage,
     MyPoints,
     RecognitionPanelTab,
+    HandlerRedemptionList,
+    Redemption,
+    RedemptionAction,
     RedemptionList,
     RedemptionRequest,
+    RedemptionView,
     RedemptionResult,
     Reward,
     RewardInput,
@@ -224,6 +228,19 @@ export default class Client {
     getMyRedemptions(teamID: string, cursor = ''): Promise<RedemptionList> {
         const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
         return this.doJSON('get', `${this.url}/redemptions?team_id=${encodeURIComponent(teamID)}&mine=1${after}`);
+    }
+
+    // getTeamRedemptions reads a group of the team's requests for a handler, a page at a time.
+    getTeamRedemptions(teamID: string, view: RedemptionView, cursor = ''): Promise<HandlerRedemptionList> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/redemptions?team_id=${encodeURIComponent(teamID)}&status=${view}${after}`);
+    }
+
+    // handleRedemption approves, rejects or fulfills a request; a rejection needs a reason.
+    async handleRedemption(teamID: string, id: string, action: RedemptionAction, body: {note?: string; reason?: string}): Promise<Redemption> {
+        const url = `${this.url}/redemptions/${encodeURIComponent(id)}/${action}?team_id=${encodeURIComponent(teamID)}`;
+        const result: {redemption: Redemption} = await this.doJSON('post', url, body);
+        return result.redemption;
     }
 
     private rewardURL(teamID: string, rewardID: string, suffix = '') {

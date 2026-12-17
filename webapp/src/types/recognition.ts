@@ -220,6 +220,24 @@ export type RedemptionList = {
     next_cursor: string;
 };
 
+// RedemptionView is a group of the requests tab: waiting, approved, or closed.
+export type RedemptionView = 'open' | 'approved' | 'closed';
+
+// RedemptionAction is what a handler does to a request.
+export type RedemptionAction = 'approve' | 'reject' | 'fulfill';
+
+// HandlerRedemption is a request as a handler sees it: who asked, from which department, and how
+// often they got the same item (contracts/api.md, 처리).
+export type HandlerRedemption = Redemption & {
+    user: {id: string; username: string; display_name: string; org_unit_name: string | null};
+    fulfilled_count: number;
+};
+
+export type HandlerRedemptionList = {
+    items: HandlerRedemption[];
+    next_cursor: string;
+};
+
 export type RecognitionErrorID =
     | 'rr.request.invalid'
     | 'rr.settings.channel_invalid'
@@ -243,6 +261,11 @@ export type RecognitionErrorID =
     | 'rr.redemptions.not_enough_points'
     | 'rr.redemptions.price_changed'
     | 'rr.redemptions.no_handler'
+    | 'rr.redemptions.not_found'
+    | 'rr.redemptions.already_decided'
+    | 'rr.redemptions.own_request'
+    | 'rr.redemptions.reason_required'
+    | 'rr.redemptions.note_length'
     | 'rr.internal';
 
 export type RecognitionErrorBody = {

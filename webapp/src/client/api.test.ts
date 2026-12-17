@@ -178,6 +178,21 @@ describe('redemption client', () => {
         expect(fetchMock).toHaveBeenLastCalledWith(`${base}/redemptions?team_id=team1&mine=1&cursor=5_d%2F1`, expect.anything());
     });
 
+    test('getTeamRedemptions reads a view for handlers, then from the cursor', async () => {
+        const fetchMock = respond(200, {items: [], next_cursor: ''});
+        await new Client().getTeamRedemptions('team 1', 'open');
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/redemptions?team_id=team%201&status=open`, expect.objectContaining({method: 'get'}));
+        await new Client().getTeamRedemptions('team1', 'closed', '5_d/1');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/redemptions?team_id=team1&status=closed&cursor=5_d%2F1`, expect.anything());
+    });
+
+    test('handleRedemption posts the action with its note or reason', async () => {
+        const fetchMock = respond(200, {redemption});
+        await expect(new Client().handleRedemption('team 1', 'd/1', 'reject', {reason: '품절'})).resolves.toEqual(redemption);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/redemptions/d%2F1/reject?team_id=team%201`,
+            expect.objectContaining({method: 'post', body: '{"reason":"품절"}'}));
+    });
+
     test('newRequestKey makes a key the server takes, different each time', () => {
         const a = newRequestKey();
         const b = newRequestKey();
