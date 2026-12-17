@@ -168,6 +168,18 @@ func (m *memCelebrationStore) PendingCelebrationPostsBetween(from, to int64) ([]
 	return keys, nil
 }
 
+func (m *memCelebrationStore) CelebrationPostKeysFor(teamID string, fromYear, toYear int) ([]sqlstore.CelebrationPostKey, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	keys := []sqlstore.CelebrationPostKey{}
+	for k := range m.posts {
+		if k.TeamID == teamID && k.Year >= fromYear && k.Year <= toYear {
+			keys = append(keys, k)
+		}
+	}
+	return keys, nil
+}
+
 func (m *memCelebrationStore) DeleteCelebrationPostsBefore(cutoff int64) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

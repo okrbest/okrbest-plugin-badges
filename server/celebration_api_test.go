@@ -87,6 +87,39 @@ func TestCelebrationTabShowsTheNextSevenDays(t *testing.T) {
 		upcoming[4], "a second year counts only with every year")
 }
 
+// A card already posted, or being posted, this year is not one the coming runs will post
+// (FR-006): neither today's card nor one whose date was changed after it went up.
+func TestCelebrationTabLeavesOutCardsAlreadyPosted(t *testing.T) {
+	env := newCelebrationTabEnv(t)
+	env.addPerson(rrTeam, "junho", "", "2023-12-17", true, true) // Thursday, 3 years
+	env.addPerson(rrTeam, "yuna", "", "2021-12-18", true, true)  // Friday, 5 years
+	env.addPerson(rrTeam, "minji", "12-19", "", true, true)      // Saturday, posted on Friday
+	claim := func(user, kind string, year int) {
+		ok, err := env.cel.ClaimCelebrationPost(sqlstore.CelebrationPostKey{TeamID: rrTeam, UserID: user + "id", Kind: kind, Year: year}, "2026-12-17", 1000)
+		require.NoError(t, err)
+		require.True(t, ok)
+	}
+	claim("junho", "anniversary", 2026)
+	claim("minji", "birthday", 2026)
+	claim("yuna", "anniversary", 2025) // last year's card leaves this year's alone
+	env.cel.posts[sqlstore.CelebrationPostKey{TeamID: "otherteamaaaaaaaaaaaaaaaaa", UserID: "yunaid", Kind: "anniversary", Year: 2026}] = memCelebrationPost{status: "posted"}
+
+	body := decodeJSON(t, env.tab(rrAdmin))
+	require.Equal(t, []any{
+		map[string]any{"user_id": "yunaid", "kind": "anniversary", "years": float64(5), "date": "2026-12-18", "post_date": "2026-12-18"},
+	}, body["upcoming"])
+
+	// The week from December 28 reaches into next year, whose cards are keyed by that year.
+	env.setClock(env.seoulAt(12, 28, 10, 0))
+	env.addPerson(rrTeam, "hana", "1-2", "", true, true) // Saturday 2027-01-02, posted on Friday
+	env.addPerson(rrTeam, "sora", "1-1", "", true, true) // Friday 2027-01-01
+	claim("hana", "birthday", 2027)
+	body = decodeJSON(t, env.tab(rrAdmin))
+	require.Equal(t, []any{
+		map[string]any{"user_id": "soraid", "kind": "birthday", "years": float64(0), "date": "2027-01-01", "post_date": "2027-01-01"},
+	}, body["upcoming"])
+}
+
 func TestCelebrationTabSaysWhyNothingWillBePosted(t *testing.T) {
 	env := newCelebrationTabEnv(t)
 	env.addPerson(rrTeam, "minji", "12-17", "", true, true)

@@ -56,7 +56,7 @@
 
 - `members`: 팀 활성 멤버(게스트·봇 제외) 전원. 정보가 없으면 `birthday`·`hire_date`가 `null`이고 `updated_*`가 빠진다.
 - `left`: 정보가 있지만 팀 활성 멤버가 아닌 사람.
-- `upcoming`: 오늘(팀 시각)부터 7일 동안 올라갈 카드. `post_date`는 실제 게시 날짜(토·일이면 금요일). 본인 설정으로 빠지는 카드는 `skipped`(`birthday_off`·`anniversary_off`)를 붙인다. 팀이 축하를 껐거나 칭찬 채널이 없으면 응답에 `"paused": "disabled"` 또는 `"paused": "no_channel"`을 더한다.
+- `upcoming`: 오늘(팀 시각)부터 7일 동안 올라갈 카드. `post_date`는 실제 게시 날짜(토·일이면 금요일). 본인 설정으로 빠지는 카드는 `skipped`(`birthday_off`·`anniversary_off`)를 붙인다. 그해 게시 기록(`rr_celebration_posts`, 올라갔거나 올리는 중)이 있는 카드는 다시 올라가지 않으므로 넣지 않는다. 팀이 축하를 껐거나 칭찬 채널이 없으면 응답에 `"paused": "disabled"` 또는 `"paused": "no_channel"`을 더한다.
 
 ## 3. 한 사람 저장 — `PUT /celebrations/{user_id}?team_id=`
 

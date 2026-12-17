@@ -162,6 +162,16 @@ func (s *SQLStore) PendingCelebrationPostsBetween(from, to int64) ([]Celebration
 }
 
 // DeleteCelebrationPostsBefore deletes card records made before cutoff (ms).
+// CelebrationPostKeysFor lists the team's cards recorded, posted or pending, in the years from
+// fromYear to toYear: the cards the coming runs will not post again (FR-006).
+func (s *SQLStore) CelebrationPostKeysFor(teamID string, fromYear, toYear int) ([]CelebrationPostKey, error) {
+	keys := []CelebrationPostKey{}
+	err := s.db.Select(&keys,
+		`SELECT team_id, user_id, kind, year FROM rr_celebration_posts
+		 WHERE team_id = $1 AND year BETWEEN $2 AND $3`, teamID, fromYear, toYear)
+	return keys, errors.Wrap(err, "failed to list the team's celebration cards")
+}
+
 func (s *SQLStore) DeleteCelebrationPostsBefore(cutoff int64) error {
 	_, err := s.db.Exec(`DELETE FROM rr_celebration_posts WHERE created_at < $1`, cutoff)
 	return errors.Wrap(err, "failed to delete old celebration cards")
