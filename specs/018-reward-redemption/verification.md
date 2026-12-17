@@ -121,3 +121,12 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - `GET /rewards`의 `my_period_count`: 항목마다 자기 기간 시작부터 센 대기·승인·지급 신청 수(반려·취소·한도 없는 항목 제외). 만들기·고치기 응답에는 넣지 않는다.
 - 오류 문구 6개(`points_disabled`·`sold_out`·`limit_reached`·`not_enough_points`·`price_changed`·`no_handler`)를 더했다. `TestRecognitionErrorIDsAllTranslate`의 개수 40 → 46.
 - 판정: 신청 처리기는 `server/redemptions_api.go`에 두고 등록은 `initializeRewardAPI`에서 한다(`api.go`는 한 줄 그대로). `GET /redemptions`의 `status=` 목록은 T023에서 더하므로 지금은 `mine=1`이 아니면 400이다.
+
+## T017 신청 DM
+
+- RED: `rewards_notify_test.go`의 세 테스트가 실패했다(DM 0통, 경고 로그 없음).
+- GREEN: `go test -race ./server/...` → ok, golangci 0 issues.
+- 확인한 동작: 새 신청이면 신청자에게 `requested`(항목·가격·남은 포인트, 신청자 언어), 신청자를 뺀 지정 담당자마다 `new_request`(신청자 이름·항목·가격·`/<팀 이름>/<플러그인 ID>/admin?tab=redemptions` 링크, 받는 사람 언어 ko·en)를 보낸다(FR-021·FR-022). 지정 담당자가 없으면 팀 관리자에게 가고 시스템 관리자에게는 가지 않는다. 같은 키 재요청(200)은 DM을 보내지 않는다. DM이 실패해도 201이고, 경고 로그에는 신청 ID와 종류만 남고 항목 이름·가격·포인트는 없다(FR-023).
+- 013 발송 관문과 하루 상한은 거치지 않는다(`p.mm.Post.DM` 직접 호출, research R11).
+- 신청 API 픽스처에 DM 채널·글 기록과 팀 이름 모의를 더했다(`recordDMs`).
+- 메모·사유·받는 방법 인용 줄과 나머지 DM 네 종류는 처리·취소 태스크(T022~T024)에서 더한다.

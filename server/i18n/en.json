@@ -1178,5 +1178,13 @@
     {
         "id": "badges.server.rr.redemptions_no_handler",
         "translation": "No one can handle this request right now. Ask a team admin."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.requested",
+        "translation": "You asked to redeem **%[1]s** (%[2]dP). You have %[3]dP left. We'll let you know when it's reviewed."
+    },
+    {
+        "id": "badges.server.rr.reward.dm.new_request",
+        "translation": "%[1]s asked to redeem **%[2]s** (%[3]dP). [View requests](%[4]s)"
     }
 ]

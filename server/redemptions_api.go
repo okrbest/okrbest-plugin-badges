@@ -118,6 +118,7 @@ func (p *Plugin) requestRedemption(w http.ResponseWriter, r *http.Request, userI
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
+		p.notifyRedemptionRequested(redemption, points.Redeemable, handlers)
 	}
 	writeRecognitionJSON(w, status, requestRedemptionBody{
 		Redemption: newRedemptionBody(redemption, userID), Redeemable: points.Redeemable,
