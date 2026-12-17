@@ -17,7 +17,7 @@
 
 ## R3. 축하 카드 게시물
 
-- **Decision:** 봇이 사용자 정의 게시물 유형 `custom_rr_celebration`으로 올린다. 속성은 `from_plugin`, `rr_celebration_user_id`, `rr_celebration_kind`(`birthday`·`anniversary`), `rr_celebration_years`(기념일), `rr_celebration_date`(`YYYY-MM-DD`, 원래 축하 날짜)다. `Message`에는 서버 언어 문구 전체를 넣는다(모바일·알림·검색용). 웹앱은 `registerPostTypeComponent`로 카드와 "축하하기" 버튼을 그린다. 축하한 사람 수는 게시물의 댓글 수(`reply_count`)를 쓴다.
+- **Decision:** 봇이 사용자 정의 게시물 유형 `custom_rr_celebration`으로 올린다. 속성은 `from_plugin`, `rr_celebration_user_id`, `rr_celebration_kind`(`birthday`·`anniversary`), `rr_celebration_years`(기념일), `rr_celebration_date`(`YYYY-MM-DD`, 원래 축하 날짜)다. `Message`에는 서버 언어 문구 전체를 넣는다(모바일·알림·검색용). 웹앱은 `registerPostTypeComponent`로 카드와 "축하하기" 버튼을 그린다. 축하한 사람 수는 축하하기 API가 카드 props `rr_cheered_by`(축하한 사람 ID 목록, 중복 없음)에 더한 사람 수다. 카드 단위 클러스터 잠금 안에서 카드를 다시 읽고 고친다. props만 바꾸면 호스트가 `EditAt`을 바꾸지 않아 "(수정됨)"이 붙지 않는다. 댓글 수(`reply_count`)는 본인의 감사 댓글과 같은 사람의 반복 축하까지 세므로 쓰지 않는다(T027 리뷰).
 - **Rationale:** 칭찬 카드(`custom_rr_recognition`, `recognition_card/register.tsx`)와 같은 방식이다. 상태 API 없이 게시물 속성만으로 그릴 수 있다. 축하는 칭찬 표(`rr_recognitions`)에 들어가지 않으므로 칭찬 수·패널·주간 요약·리더 독려 집계에서 저절로 빠진다(FR-012).
 - **Alternatives considered:** 첨부(attachment) 버튼(post action 통합이 없고 칭찬 카드와 모양이 다름), 일반 텍스트 게시물(버튼을 둘 수 없음).
 - 카드 보호 훅(`recognition_card_hooks.go`)은 칭찬 카드만 다룬다. 축하 카드는 봇 게시물이라 일반 사용자가 고칠 수 없으므로 훅을 더하지 않는다.
@@ -53,7 +53,8 @@
 - **Decision:** 웹앱은 파일을 텍스트로 읽어(1 MiB까지) `POST /celebrations/import`에 `{csv, apply}`로 보낸다. 서버가 `encoding/csv`로 읽고 검사한다. `apply=false`는 미리보기만 돌려주고, `apply=true`는 같은 내용을 다시 검사해 맞는 줄만 한 트랜잭션으로 저장하고 같은 형식의 결과를 돌려준다. 줄 수는 5,000줄까지다. 요청 본문은 서버에서 2 MiB로 자른다.
 - **Rationale:** 플러그인에 파일 업로드 처리가 없고 웹앱 클라이언트는 JSON만 보낸다. 검사 규칙을 서버 한곳(Go)에 두면 미리보기와 반영이 같은 규칙을 쓰고 실제 DB로 시험할 수 있다. 미리보기 상태를 서버에 남기지 않는다(설계의 "빌더에게 맡김").
 - **Alternatives considered:** 브라우저에서 파싱해 줄 배열을 보냄(검사가 두 곳으로 나뉨), multipart 업로드(새 처리 코드, 이득 없음).
-- 머리글은 영어·한국어 둘 다 받고 대소문자·앞뒤 공백을 무시한다. BOM을 지운다. 사람은 사용자 이름, `@` 붙은 사용자 이름, 이메일로 찾는다.
+- 웹앱은 파일을 UTF-8로 엄격히 디코딩하고, 실패하면 `euc-kr`(CP949)로 다시 디코딩한다. 한국어 Excel의 "CSV(쉼표로 분리)" 기본 저장이 CP949이기 때문이다(T027 리뷰). 서버는 계속 UTF-8 문자열만 받는다.
+- 머리글은 영어·한국어 둘 다 받고 대소문자·앞뒤 공백을 무시한다. 모르는 열과 이름 없는 열은 무시하고, 아는 열이 두 번 나오면 머리글 오류다(T027 리뷰). BOM을 지운다. 사람은 사용자 이름, `@` 붙은 사용자 이름, 이메일로 찾는다.
 
 ## R9. 다가오는 축하와 떠난 사람
 

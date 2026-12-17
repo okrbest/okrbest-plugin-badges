@@ -76,9 +76,9 @@
 ```
 
 - 권한은 2와 같다. 본문은 2 MiB까지, 데이터 줄은 5,000줄까지. 넘으면 400 `rr.celebrations.csv_too_large`.
-- 형식: UTF-8(앞의 BOM은 지움). 첫 줄은 머리글. 영어 `username,birthday,hire_date` 또는 한국어 `사용자명,생일,입사일`. 열 순서는 자유, 대소문자와 앞뒤 공백 무시. `username`(사용자명) 열은 필수이고 나머지 둘 중 하나 이상이 있어야 한다. 어기면 400 `rr.celebrations.csv_header`.
+- 형식: UTF-8(앞의 BOM은 지움). CP949 파일은 웹앱이 UTF-8로 바꿔 보낸다. 첫 줄은 머리글. 영어 `username,birthday,hire_date` 또는 한국어 `사용자명,생일,입사일`. 열 순서는 자유, 대소문자와 앞뒤 공백 무시. 모르는 열과 이름 없는 열은 무시하고, 아는 열이 두 번 나오면 머리글 오류다. `username`(사용자명) 열은 필수이고 나머지 둘 중 하나 이상이 있어야 한다. 어기면 400 `rr.celebrations.csv_header`.
 - 사람 찾기: 값이 `@`를 포함하고 `@`로 시작하지 않으면 이메일, 아니면 앞의 `@`를 뗀 사용자 이름.
-- 칸: 생일 `MM-DD`(한 자리 월·일 허용), 입사일 `YYYY-MM-DD`. 빈 칸은 "그대로 두기".
+- 칸: 생일 `MM-DD`, 입사일 `YYYY-MM-DD`(둘 다 한 자리 월·일 허용, 예: `3-14`, `2023-5-2`). 한 사람 저장(3)의 입사일은 그대로 `YYYY-MM-DD`다. 빈 칸은 "그대로 두기".
 - 틀린 줄과 이유 코드:
   - `user_not_found`: 사용자가 없다
   - `not_member`: 그 팀 활성 멤버가 아니거나 게스트·봇이다
@@ -114,9 +114,10 @@
 {"post_id": "p1", "message": "생일 축하해요!"}
 ```
 
-- 게시물이 `custom_rr_celebration`이 아니거나 없으면 404 `rr.not_found`.
+- 게시물이 없거나, `custom_rr_celebration`이 아니거나, 플러그인 봇이 올린 것이 아니면 404 `rr.not_found`.
 - 누른 사람이 그 채널 팀의 활성 멤버가 아니거나 게스트면 403 `rr.celebrations.cannot_cheer`.
 - 누른 사람이 축하받는 본인이면 400 `rr.celebrations.own_card`.
 - 메시지는 앞뒤 공백을 지우고 1~200자. 어기면 400 `rr.celebrations.message`.
 - 채널이 공개 채널이고 멤버가 아니면 채널에 넣는다. 넣기 실패나 비공개 채널의 비멤버면 403 `rr.celebrations.cannot_post`.
 - 성공하면 누른 사람 이름으로 카드의 댓글(`RootId = post_id`)을 만들고 `{"post_id": "<reply id>"}`를 돌려준다.
+- 댓글을 만든 뒤 카드 단위 잠금 안에서 카드 props `rr_cheered_by`(사용자 ID 배열)에 누른 사람을 더한다(이미 있으면 그대로). 이 갱신이 실패해도 댓글은 남고 응답은 성공이며 경고 로그만 남긴다.
