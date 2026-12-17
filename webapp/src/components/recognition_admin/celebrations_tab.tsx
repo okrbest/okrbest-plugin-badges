@@ -12,7 +12,8 @@ import CelebrationImport from './celebration_import';
 import CelebrationModal, {datesOf, draftOf, errorFieldID} from './celebration_modal';
 import type {DatesDraft, DatesErrors} from './celebration_modal';
 import Icon from './icons';
-import {displayName, focusLater} from './settings_tab';
+import {displayName} from './people_field';
+import {focusLater} from './settings_tab';
 
 export type Person = {name: string; username: string};
 

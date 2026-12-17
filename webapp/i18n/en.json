@@ -460,5 +460,9 @@
     "rr.redeem.cancel_yes": "Cancel request",
     "rr.redeem.cancel_no": "Keep it",
     "rr.redeem.cancelled": "Canceled the request for {name}. {points} came back.",
-    "rr.redeem.cancel_failed": "Couldn't cancel the request. Try again."
+    "rr.redeem.cancel_failed": "Couldn't cancel the request. Try again.",
+    "rr.settings.reward_managers.legend": "Reward managers",
+    "rr.settings.reward_managers.add": "Add a reward manager",
+    "rr.settings.reward_managers.limit": "You can name up to {count} reward managers.",
+    "rr.settings.reward_managers.help": "Reward managers manage rewards and handle redemption requests. Team admins can handle them without being named."
 }

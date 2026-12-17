@@ -161,8 +161,23 @@ const legend = (
     />
 );
 
-// ManagersFields lets a team admin name the HR managers (contracts/ui.md §1).
-export const ManagersFields = ({managers, error}: {managers: ManagersField; error?: string}) => {
+// PeopleFieldIds are the element ids of one people field.
+export type PeopleFieldIds = typeof managerIds;
+
+type PeopleFieldsProps = {
+    managers: ManagersField;
+    error?: string;
+    ids: PeopleFieldIds;
+    max: number;
+    legend: React.ReactNode;
+    addLabel: React.ReactNode;
+    limit: React.ReactNode;
+    help: React.ReactNode;
+};
+
+// PeopleFields lets a team admin name people from the team: the HR managers (016) and the
+// reward managers (018) use it with their own ids and words.
+export const PeopleFields = ({managers, error, ids, max, legend: title, addLabel, limit, help}: PeopleFieldsProps) => {
     const intl = useIntl();
 
     // focusAfter names where the focus goes once a removed person's button is gone: the next
@@ -176,30 +191,27 @@ export const ManagersFields = ({managers, error}: {managers: ManagersField; erro
         }
         focusAfter.current = null;
         const buttons = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button[data-person]') ?? []);
-        const next = buttons.find((b) => b.dataset.person === target) ?? document.getElementById(managerIds.search);
+        const next = buttons.find((b) => b.dataset.person === target) ?? document.getElementById(ids.search);
         next?.focus();
-    }, [managers.chosen]);
+    }, [managers.chosen, ids.search]);
     const remove = (index: number) => {
         const others = managers.chosen.filter((_, i) => i !== index);
         focusAfter.current = others[Math.min(index, others.length - 1)]?.id ?? '';
         managers.onRemove(managers.chosen[index].id);
     };
-    const full = managers.chosen.length >= maxCelebrationManagers;
-    const describedBy = [managerIds.help, full ? managerIds.limit : '', error ? managerIds.error : ''].filter(Boolean).join(' ');
+    const full = managers.chosen.length >= max;
+    const describedBy = [ids.help, full ? ids.limit : '', error ? ids.error : ''].filter(Boolean).join(' ');
     return (
         <fieldset className='RecognitionAdmin__field'>
-            <legend className='RecognitionAdmin__label'>{legend}</legend>
+            <legend className='RecognitionAdmin__label'>{title}</legend>
             <label
-                htmlFor={managerIds.search}
+                htmlFor={ids.search}
                 className='RecognitionAdmin__timeLabel'
             >
-                <FormattedMessage
-                    id='rr.settings.managers.add'
-                    defaultMessage='Add an HR manager'
-                />
+                {addLabel}
             </label>
             <Combobox
-                id={managerIds.search}
+                id={ids.search}
                 selectedLabel=''
                 selectedValue=''
                 options={managers.options}
@@ -217,14 +229,10 @@ export const ManagersFields = ({managers, error}: {managers: ManagersField; erro
             />
             {full && (
                 <p
-                    id={managerIds.limit}
+                    id={ids.limit}
                     className='RecognitionAdmin__help'
                 >
-                    <FormattedMessage
-                        id='rr.settings.managers.limit'
-                        defaultMessage='You can name up to {count} HR managers.'
-                        values={{count: maxCelebrationManagers}}
-                    />
+                    {limit}
                 </p>
             )}
             {managers.chosen.length > 0 && (
@@ -265,17 +273,14 @@ export const ManagersFields = ({managers, error}: {managers: ManagersField; erro
                 </ul>
             )}
             <p
-                id={managerIds.help}
+                id={ids.help}
                 className='RecognitionAdmin__help'
             >
-                <FormattedMessage
-                    id='rr.settings.managers.help'
-                    defaultMessage='HR managers enter birthdays and hire dates, or import them from a CSV, on the Celebrations tab.'
-                />
+                {help}
             </p>
             {error && (
                 <p
-                    id={managerIds.error}
+                    id={ids.error}
                     className='RecognitionAdmin__fieldError'
                 >
                     <Icon name='alert'/>
@@ -285,6 +290,36 @@ export const ManagersFields = ({managers, error}: {managers: ManagersField; erro
         </fieldset>
     );
 };
+
+// ManagersFields lets a team admin name the HR managers (specs/016-celebrations/contracts/ui.md §1).
+export const ManagersFields = ({managers, error}: {managers: ManagersField; error?: string}) => (
+    <PeopleFields
+        managers={managers}
+        error={error}
+        ids={managerIds}
+        max={maxCelebrationManagers}
+        legend={legend}
+        addLabel={
+            <FormattedMessage
+                id='rr.settings.managers.add'
+                defaultMessage='Add an HR manager'
+            />
+        }
+        limit={
+            <FormattedMessage
+                id='rr.settings.managers.limit'
+                defaultMessage='You can name up to {count} HR managers.'
+                values={{count: maxCelebrationManagers}}
+            />
+        }
+        help={
+            <FormattedMessage
+                id='rr.settings.managers.help'
+                defaultMessage='HR managers enter birthdays and hire dates, or import them from a CSV, on the Celebrations tab.'
+            />
+        }
+    />
+);
 
 // ManagersValue lists the HR managers for a member, who cannot change them (contracts/ui.md §2).
 export const ManagersValue = ({chosen}: {chosen: ManagerChoice[]}) => (
