@@ -293,3 +293,15 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 자리표시자: ko와 en이 다른 키 10개는 모두 한국어 조사 자리표시자 `{eul}`만 더한 것이다(예: `rr.redeem.title` "{name}{eul} 교환할까요?" / "Redeem {name}?"). 기존 값 화면과 같은 방식이라 문제 아님.
 - 서버 `server/i18n/{ko,en}.json`: 키 308개로 같고, 서버 코드가 쓰는 `badges.server.*` ID가 모두 있고, 자리표시자가 일치한다. `go test ./server/i18n/` ok(카탈로그 검사), 웹앱 `recognition_admin/i18n.test.ts` 4/4.
 - 검사 방법: 위 비교는 일회성 Python 스크립트로 했다(저장소에 넣지 않음).
+
+## T033 품질 게이트 (2026-12-17, 커밋 `20bb514`)
+
+| 명령 | 종료 코드 | 결과 | 기준선(T001) 대비 |
+|---|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 통과 | 같음 |
+| `make check-style` | 0 | golangci-lint 0 issues, 웹앱 lint·타입 통과 | 같음 |
+| `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | 0 | Go 패키지 3개 ok, `=== RUN` 881, SKIP 0, FAIL 0. jest 42 suites / 447 tests | RUN 787 → 881, jest 37/354 → 42/447. 새 실패 0 |
+| `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` 생성 | 같음 |
+| `cd webapp && npx jest src/styles` | 0 | 2 suites / 26 tests | 같음 |
+
+- SC-007(기준선 대비 새 실패 0) 충족.
