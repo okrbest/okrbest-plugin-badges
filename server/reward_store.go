@@ -21,6 +21,7 @@ type RewardStore interface {
 
 	// RequestRedemption takes the price and one of the stock; false means the same key was used.
 	RequestRedemption(req sqlstore.RedemptionRequest) (*sqlstore.Redemption, bool, error)
+	RedemptionByKey(teamID, userID, key string) (*sqlstore.Redemption, error)
 	RedeemablePoints(teamID, userID string, recentWindow int64) (*sqlstore.RedeemablePoints, error)
 	GetRedemption(teamID, id string) (*sqlstore.Redemption, error)
 	// ListMyRedemptions lists the person's requests, newest first.
@@ -66,6 +67,10 @@ func (s *sqlStoreAdapter) DeleteRewardImage(teamID, id string) error {
 
 func (s *sqlStoreAdapter) GetRewardImage(teamID, id string) (*sqlstore.RewardImage, error) {
 	return s.sql.GetRewardImage(teamID, id)
+}
+
+func (s *sqlStoreAdapter) RedemptionByKey(teamID, userID, key string) (*sqlstore.Redemption, error) {
+	return s.sql.RedemptionByKey(teamID, userID, key)
 }
 
 func (s *sqlStoreAdapter) RequestRedemption(req sqlstore.RedemptionRequest) (*sqlstore.Redemption, bool, error) {

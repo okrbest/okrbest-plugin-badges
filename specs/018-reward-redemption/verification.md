@@ -305,3 +305,26 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 | `cd webapp && npx jest src/styles` | 0 | 2 suites / 26 tests | 같음 |
 
 - SC-007(기준선 대비 새 실패 0) 충족.
+
+## T034 독립 코드 리뷰
+
+- 리뷰어: 독립 서브에이전트(Opus) 1회, 범위 `b79eb59..33727ec`(37커밋). plan.md "프로젝트 검토"의 Review Focus를 그대로 주었다. 리뷰어는 서버 store·API·권한을 모두 읽었다. 웹앱은 `redeem_dialog.tsx`, 패널·관리 `index.tsx`, `tabs.ts`를 읽었고 `redemptions_tab.tsx`·패널 `rewards_tab.tsx`는 주요 분기만 보았다. `reward_modal.tsx`, 관리 `rewards_tab.tsx`, scss, 시험 본문은 읽지 않았다(웹앱 화면은 T035에서 따로 검토).
+- 결과: Critical 0, Important 0, Minor 5. "잠금 순서 순환 없음, 15분 판정의 여집합, 신청 원자성, 요청 키, 팀 ID 필터, 이미지 헤더, 담당자에게 보이는 범위, 로그"를 하나씩 확인했다고 적었다.
+- 효과로 다시 매긴 등급과 처리
+
+| # | 지적 | 다시 매긴 등급 | 처리 |
+|---|---|---|---|
+| 2 | 같은 키 재전송 사이에 포인트가 꺼지거나 처리할 사람이 없어지면, 이미 포인트가 빠진 신청 대신 409를 준다 | Important(포인트가 빠졌는데 실패로 보임) | 고침. 핸들러가 검사 전에 `RedemptionByKey`로 저장된 신청을 찾아 200으로 돌려준다. `TestRequestRedemptionRetryAfterPointsOff` RED(409 `points_disabled`) → GREEN, `TestRedemptionByKey`(실제 DB) 추가 |
+| 1 | 재고가 상한(1,000,000)일 때 반려·취소의 재고 복원이 CHECK를 어겨 환불 전체가 500 | Important(일어나면 포인트가 묶이고 처리 불가) | 고침. `LEAST(stock + 1, 1000000)`. `TestRefundAtTheStockCeiling` RED(23514) → GREEN |
+| 3 | 같은 키로 다른 항목을 보내도 첫 신청을 돌려준다 | Minor | 미룸. 웹앱은 대화상자마다 키를 새로 만든다 |
+| 4 | 숨긴 항목의 이미지를 ID를 아는 구성원이 받을 수 있다 | Minor | 미룸. 팀 밖에는 막혀 있고 ID를 알아야 한다 |
+| 5 | "끝남" 묶음이 처리 시각이 아니라 신청 시각 역순 | Minor | 미룸. 명세가 순서를 정하지 않았다 |
+
+- 리뷰어가 판단을 미룬 항목에 대한 판정
+  - 승인 뒤 반려가 결정 기록을 덮어씀: T038에서 019로 넘기는 항목으로 이미 적혀 있다. 유지.
+  - 관리자가 0으로 줄인 재고를 반려·취소가 1로 올림: FR-017 되돌림 규칙대로다. 유지.
+  - 기간 시작은 앱 시계, `requested_at`은 DB 시계: 월 경계에서 시계 차이(보통 1초 미만)만큼 어긋날 수 있다. 영향이 작아 유지.
+  - 게시 실패 직후 되돌리기에도 15분 판정: 생성 몇 밀리초 뒤라 해당 없음. 유지.
+  - 시스템 관리자가 알림·"처리할 사람 있음"에서 빠짐: FR-002·FR-022와 research R9의 결정. 유지.
+  - DM의 항목 이름 마크다운: 관리자 입력이고 사용자 입력은 인용 처리. 유지.
+- GREEN: `go test -race ./server/...`(DB 필수) ok, golangci 0 issues.

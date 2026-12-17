@@ -28,6 +28,18 @@ type memRedemptions struct {
 	last sqlstore.RedemptionRequest
 }
 
+func (m *memRecognitionStore) RedemptionByKey(teamID, userID, key string) (*sqlstore.Redemption, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, r := range m.redemptions.items {
+		if r.TeamID == teamID && r.UserID == userID && r.RequestKey == key {
+			out := *r
+			return &out, nil
+		}
+	}
+	return nil, nil
+}
+
 func (m *memRecognitionStore) RequestRedemption(req sqlstore.RedemptionRequest) (*sqlstore.Redemption, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -305,4 +317,29 @@ func TestListRewardsMyPeriodCount(t *testing.T) {
 		counts[it["name"].(string)] = it["my_period_count"]
 	}
 	require.Equal(t, map[string]any{"Monthly": float64(1), "Coffee": float64(0)}, counts)
+}
+
+// A retry of a stored request gets that request back even when points went off or the last
+// handler left in between: the points are already taken (FR-013, review 018).
+func TestRequestRedemptionRetryAfterPointsOff(t *testing.T) {
+	env, coffee := rewardWithPoints(t)
+	rec := env.redeem(rrMember, coffee, 50, "retry-1")
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	id := decodeJSON(t, rec)["redemption"].(map[string]any)["id"]
+
+	env.setRewardPoints(false, nil)
+	rec = env.redeem(rrMember, coffee, 50, "retry-1")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, id, decodeJSON(t, rec)["redemption"].(map[string]any)["id"])
+	require.Len(t, env.mem.redemptions.items, 1)
+
+	env.setRewardPoints(true, nil)
+	env.mem.rewardManagers = map[string][]string{}
+	env.teamMembers([]*model.TeamMember{{TeamId: rrTeam, UserId: rrMember}})
+	rec = env.redeem(rrMember, coffee, 50, "retry-1")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, id, decodeJSON(t, rec)["redemption"].(map[string]any)["id"])
+
+	// A new key still meets the checks.
+	requireRecognitionError(t, env.redeem(rrMember, coffee, 50, "retry-2"), http.StatusConflict, rrErrRedemptionNoHandler, "")
 }
