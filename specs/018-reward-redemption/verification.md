@@ -130,3 +130,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 013 발송 관문과 하루 상한은 거치지 않는다(`p.mm.Post.DM` 직접 호출, research R11).
 - 신청 API 픽스처에 DM 채널·글 기록과 팀 이름 모의를 더했다(`recordDMs`).
 - 메모·사유·받는 방법 인용 줄과 나머지 DM 네 종류는 처리·취소 태스크(T022~T024)에서 더한다.
+
+## T018 `GET /points/me` 확장
+
+- RED: 저장소 `TestPointEntriesNameTheRedeemedItem`·`TestOpenRedemptionCount`가 컴파일되지 않았다(`RewardName`·`OpenRedemptionCount` 없음). API `TestMyPointsRedemptions`와 바꾼 `TestMyPointsWhenOff`도 같은 컴파일 실패로 RED였다.
+- GREEN: `go test -race ./server/...`(테스트 DB 필수) → ok, golangci 0 issues.
+- 확인한 동작: 켜진 팀 응답에 `redeemable`·`pending_recent`·`open_redemptions`(이 팀의 대기·승인 수). 꺼진 팀은 `{"enabled": false, "open_redemptions": n}`. 교환 줄은 `reward_name`(신청에 저장한 이름)을 주고 `recognition_id`·`permalink`는 null이다. 칭찬 줄에는 `reward_name`이 없다(017 응답 모양 그대로).
+- 발견·수정: 017 `ListPointEntries`는 `ref_id`를 언제나 칭찬 ID로 읽었다. 교환 줄이 생기면 신청 ID로 칭찬을 찾다 경고 로그를 남기게 되므로, `ref_type`이 칭찬일 때만 칭찬 ID를 주고 교환 줄은 `rr_redemptions`에서 이름을 붙인다. 017 저장소·API 테스트가 그대로 통과했다.
+- 017 계약 변경: 꺼진 팀 응답에 `open_redemptions`가 더해진다(contracts/api.md "017 확장"). `TestMyPointsWhenOff`의 기대값을 그에 맞췄다.

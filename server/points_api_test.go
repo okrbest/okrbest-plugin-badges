@@ -54,7 +54,40 @@ func TestMyPointsWhenOff(t *testing.T) {
 	rec := env.do(http.MethodGet, pointsMePath(rrTeam, ""), rrMember, nil)
 
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	require.JSONEq(t, `{"enabled":false}`, rec.Body.String())
+	require.JSONEq(t, `{"enabled":false,"open_redemptions":0}`, rec.Body.String())
+
+	// 018 research R12: requests still open keep the rewards tab, also with points off.
+	env.flow.store.redemptions.items = []*sqlstore.Redemption{
+		{ID: "d1", TeamID: rrTeam, UserID: rrMember, Status: sqlstore.RedemptionApproved},
+		{ID: "d2", TeamID: rrTeam, UserID: rrMember, Status: sqlstore.RedemptionFulfilled},
+	}
+	rec = env.do(http.MethodGet, pointsMePath(rrTeam, ""), rrMember, nil)
+	require.JSONEq(t, `{"enabled":false,"open_redemptions":1}`, rec.Body.String())
+}
+
+func TestMyPointsRedemptions(t *testing.T) {
+	env := newCardEnv(t)
+	env.turnPointsOn(t)
+	env.flow.store.balances = map[string]int{rrTeam + ":" + rrMember: 100}
+	env.flow.store.redemptions.redeemable = map[string]int{rrMember: 70}
+	env.flow.store.redemptions.pending = map[string]int{rrMember: 30}
+	env.flow.store.redemptions.items = []*sqlstore.Redemption{
+		{ID: "d1", TeamID: rrTeam, UserID: rrMember, Status: sqlstore.RedemptionRequested},
+		{ID: "d2", TeamID: rrTeam, UserID: rrMember, Status: sqlstore.RedemptionApproved},
+		{ID: "d3", TeamID: rrTeam, UserID: rrMember, Status: sqlstore.RedemptionRejected},
+		{ID: "d4", TeamID: rrOtherTeamID, UserID: rrMember, Status: sqlstore.RedemptionRequested},
+	}
+	env.addPointEntry(rrMember, &sqlstore.PointEntry{ID: "l1aaaaaaaaaaaaaaaaaaaaaaaa", Kind: sqlstore.PointKindRedemption, Delta: -50,
+		ActorID: model.NewPointer(rrMember), RewardName: model.NewPointer("Coffee"), CreatedAt: 1000})
+
+	body := decodeJSON(t, env.do(http.MethodGet, pointsMePath(rrTeam, ""), rrMember, nil))
+	require.Equal(t, float64(70), body["redeemable"])
+	require.Equal(t, float64(30), body["pending_recent"])
+	require.Equal(t, float64(2), body["open_redemptions"], "requested and approved in this team")
+	require.Equal(t, map[string]any{
+		"id": "l1aaaaaaaaaaaaaaaaaaaaaaaa", "kind": "redemption", "delta": float64(-50), "actor_id": rrMember,
+		"recognition_id": nil, "permalink": nil, "reward_name": "Coffee", "created_at": float64(1000),
+	}, body["entries"].([]any)[0], "an exchange line names the item and links nothing")
 }
 
 func TestMyPointsSummaryAndEntries(t *testing.T) {

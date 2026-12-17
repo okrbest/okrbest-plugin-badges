@@ -27,6 +27,8 @@ type RewardStore interface {
 	ListMyRedemptions(teamID, userID string, before *sqlstore.RecognitionCursor, limit int) ([]*sqlstore.Redemption, error)
 	// MyRedemptionPeriodCounts counts the person's requests toward each limited item this period.
 	MyRedemptionPeriodCounts(teamID, userID string, periodStarts map[string]int64) (map[string]int, error)
+	// OpenRedemptionCount counts the person's requested and approved requests.
+	OpenRedemptionCount(teamID, userID string) (int, error)
 }
 
 func (s *sqlStoreAdapter) RewardManagerIDs(teamID string) ([]string, error) {
@@ -79,4 +81,8 @@ func (s *sqlStoreAdapter) ListMyRedemptions(teamID, userID string, before *sqlst
 
 func (s *sqlStoreAdapter) MyRedemptionPeriodCounts(teamID, userID string, periodStarts map[string]int64) (map[string]int, error) {
 	return s.sql.MyRedemptionPeriodCounts(teamID, userID, periodStarts)
+}
+
+func (s *sqlStoreAdapter) OpenRedemptionCount(teamID, userID string) (int, error) {
+	return s.sql.OpenRedemptionCount(teamID, userID)
 }
