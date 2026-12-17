@@ -218,3 +218,43 @@ func TestCreateRecognitionStaysWithinTheAllowance(t *testing.T) {
 	tooMany := pointedRecognition("team1", "sender2", 31, 3000)
 	require.ErrorIs(t, s.CreateRecognition(tooMany, []string{"u1"}, nil), ErrPointsOverMax)
 }
+
+type pointLine struct {
+	UserID string `db:"user_id"`
+	Kind   string `db:"kind"`
+	Delta  int    `db:"delta"`
+	Key    string `db:"idempotency_key"`
+}
+
+func pointLines(t *testing.T, s *SQLStore, kind string) []pointLine {
+	t.Helper()
+	var lines []pointLine
+	require.NoError(t, s.db.Select(&lines,
+		`SELECT user_id, kind, delta, idempotency_key FROM rr_point_ledger WHERE kind = $1 ORDER BY user_id`, kind))
+	return lines
+}
+
+func TestDeleteRecognitionGivesPointsBack(t *testing.T) {
+	s := newTestStore(t)
+	r := pointedRecognition("team1", "sender1", 10, 2000)
+	require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2"}, nil))
+	other := pointedRecognition("team1", "sender1", 5, 2000)
+	require.NoError(t, s.CreateRecognition(other, []string{"u1"}, nil))
+
+	require.NoError(t, s.DeleteRecognition(r.ID))
+
+	require.Equal(t, 5, balanceOf(t, s, "team1", "u1"), "only the deleted recognition's points go back")
+	require.Equal(t, 0, balanceOf(t, s, "team1", "u2"))
+	require.Equal(t, []pointLine{
+		{UserID: "u1", Kind: PointKindRecognitionCancel, Delta: -10, Key: "recognition_cancel:" + r.ID + ":u1"},
+		{UserID: "u2", Kind: PointKindRecognitionCancel, Delta: -10, Key: "recognition_cancel:" + r.ID + ":u2"},
+	}, pointLines(t, s, PointKindRecognitionCancel))
+	require.Len(t, pointLines(t, s, PointKindRecognition), 3, "the ledger keeps the original lines")
+
+	used, err := pointsUsed(s.db, "team1", "sender1", 1000)
+	require.NoError(t, err)
+	require.Equal(t, 5, used, "the allowance comes back")
+
+	require.NoError(t, s.DeleteRecognition(r.ID), "deleting again changes nothing")
+	require.Len(t, pointLines(t, s, PointKindRecognitionCancel), 2)
+}

@@ -565,11 +565,27 @@ func (s *SQLStore) SetRecognitionPost(id, channelID, postID string) error {
 	return nil
 }
 
-// DeleteRecognition removes a recognition with its recipients and values. It undoes a
-// recognition whose post could not be made (FR-021).
-func (s *SQLStore) DeleteRecognition(id string) error {
-	_, err := s.db.Exec(`DELETE FROM rr_recognitions WHERE id = $1`, id)
-	return errors.Wrap(err, "failed to delete recognition")
+// DeleteRecognition removes a recognition with its recipients and values, giving back its points
+// in the same transaction. It undoes a recognition whose post could not be made (FR-021,
+// specs/017-points-foundation research R3).
+func (s *SQLStore) DeleteRecognition(id string) (retErr error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() {
+		if retErr != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	if _, err := refundRecognitionPoints(tx, id, model.GetMillis()); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM rr_recognitions WHERE id = $1`, id); err != nil {
+		return errors.Wrap(err, "failed to delete recognition")
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit transaction")
 }
 
 // GetRecognition returns a recognition with its recipient and value IDs, or ErrRecognitionNotFound.
