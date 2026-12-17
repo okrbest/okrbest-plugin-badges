@@ -79,6 +79,7 @@ export function CelebrationCard({post, username, viewer, onCheer}: Props) {
     const text = cardText[kind];
     const headline = intl.formatMessage(postedEarly(date) ? text.ahead : text.today, {name, weekday, years});
     const sub = intl.formatMessage(text.sub);
+
     // The server lists each person who pressed Celebrate once; replies also hold thanks and repeats.
     const cheered = post.props?.rr_cheered_by;
     const count = Array.isArray(cheered) ? cheered.length : 0;
