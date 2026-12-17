@@ -60,3 +60,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `TestCheckRewardImage`가 컴파일되지 않았다(`checkRewardImage` 없음).
 - GREEN: `go test ./server/` → ok. 코드로 만든 PNG·JPEG 통과, 4,096px 헤더 통과, 1MB 초과 413, 빈 파일·텍스트·GIF·서명만 PNG인 깨진 파일·4,097px(가로·세로) 415를 확인했다.
+
+## T009 이미지 저장
+
+- RED: `TestRewardImages`가 컴파일되지 않았다(`GetRewardImage` 없음).
+- GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. 저장·덮어쓰기와 `image_updated_at` 갱신이 함께 일어남, 지우면 행이 없고 버전이 NULL, 이미지 없는 항목 지우기는 오류 아님, 다른 팀 ID로 읽기·쓰기·지우기는 찾지 못함을 확인했다.

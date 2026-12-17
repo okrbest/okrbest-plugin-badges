@@ -13,7 +13,16 @@ import (
 var (
 	ErrRewardNotFound  = errors.New("reward not found")
 	ErrRewardNameTaken = errors.New("an active reward has the name")
+	// ErrRewardImageNotFound: the item has no image, or is not the team's.
+	ErrRewardImageNotFound = errors.New("reward image not found")
 )
+
+// RewardImage is a row in rr_reward_images.
+type RewardImage struct {
+	ContentType string `db:"content_type"`
+	Data        []byte `db:"data"`
+	UpdatedAt   int64  `db:"updated_at"`
+}
 
 // rewardActiveNameIndex keeps active reward names unique in a team, ignoring case.
 const rewardActiveNameIndex = "idx_rr_rewards_team_active_lower_name"
@@ -179,6 +188,61 @@ func (s *SQLStore) ListRewards(teamID string, includeInactive bool) ([]*Reward, 
 		return nil, errors.Wrap(err, "failed to list rewards")
 	}
 	return out, nil
+}
+
+// PutRewardImage stores or replaces the item's image and sets the item's image version to at.
+// The caller checks the content.
+func (s *SQLStore) PutRewardImage(teamID, id, contentType string, data []byte, at int64) error {
+	return s.changeRewardImage(teamID, id, func(tx *sqlx.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO rr_reward_images (reward_id, content_type, data, updated_at) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (reward_id) DO UPDATE SET content_type = EXCLUDED.content_type, data = EXCLUDED.data,
+			    updated_at = EXCLUDED.updated_at`, id, contentType, data, at); err != nil {
+			return errors.Wrap(err, "failed to save reward image")
+		}
+		_, err := tx.Exec(`UPDATE rr_rewards SET image_updated_at = $2 WHERE id = $1`, id, at)
+		return errors.Wrap(err, "failed to set reward image version")
+	})
+}
+
+// DeleteRewardImage removes the item's image, if any.
+func (s *SQLStore) DeleteRewardImage(teamID, id string) error {
+	return s.changeRewardImage(teamID, id, func(tx *sqlx.Tx) error {
+		if _, err := tx.Exec(`DELETE FROM rr_reward_images WHERE reward_id = $1`, id); err != nil {
+			return errors.Wrap(err, "failed to delete reward image")
+		}
+		_, err := tx.Exec(`UPDATE rr_rewards SET image_updated_at = NULL WHERE id = $1`, id)
+		return errors.Wrap(err, "failed to clear reward image version")
+	})
+}
+
+// changeRewardImage locks the team's item and runs fn in the same transaction.
+func (s *SQLStore) changeRewardImage(teamID, id string, fn func(tx *sqlx.Tx) error) error {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := getReward(tx, teamID, id, true); err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit reward image")
+}
+
+// GetRewardImage returns the image of the team's item.
+func (s *SQLStore) GetRewardImage(teamID, id string) (*RewardImage, error) {
+	var img RewardImage
+	err := s.db.Get(&img, `SELECT i.content_type, i.data, i.updated_at FROM rr_reward_images i
+		JOIN rr_rewards r ON r.id = i.reward_id WHERE i.reward_id = $1 AND r.team_id = $2`, id, teamID)
+	if err == sql.ErrNoRows {
+		return nil, ErrRewardImageNotFound
+	}
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get reward image")
+	}
+	return &img, nil
 }
 
 // RewardManagerIDs lists the team's reward managers in user ID order. People who left stay on the
