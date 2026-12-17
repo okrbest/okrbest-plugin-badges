@@ -73,7 +73,8 @@ func TestTeamSettingsDefaultsWhenUnset(t *testing.T) {
 	got, err := s.GetTeamRecognitionSettings("team1")
 	require.NoError(t, err)
 	weekly := DefaultWeeklySettings()
-	require.Equal(t, &TeamRecognitionSettings{TeamID: "team1", Timezone: DefaultRecognitionTimezone, Weekly: &weekly}, got)
+	points := DefaultPointSettings()
+	require.Equal(t, &TeamRecognitionSettings{TeamID: "team1", Timezone: DefaultRecognitionTimezone, Weekly: &weekly, Points: &points}, got)
 	require.Equal(t, "Asia/Seoul", DefaultRecognitionTimezone)
 }
 
@@ -87,8 +88,9 @@ func TestTeamSettingsSaveAndUpdate(t *testing.T) {
 	got, err := s.GetTeamRecognitionSettings("team1")
 	require.NoError(t, err)
 	weekly := DefaultWeeklySettings()
+	points := DefaultPointSettings()
 	require.Equal(t, &TeamRecognitionSettings{
-		TeamID: "team1", RecognitionChannelID: &channelID, Timezone: "Europe/Berlin", UpdatedBy: "u1", UpdatedAt: 100, Weekly: &weekly,
+		TeamID: "team1", RecognitionChannelID: &channelID, Timezone: "Europe/Berlin", UpdatedBy: "u1", UpdatedAt: 100, Weekly: &weekly, Points: &points,
 	}, got)
 
 	// Saving again replaces both fields; a nil channel clears it.
@@ -97,7 +99,7 @@ func TestTeamSettingsSaveAndUpdate(t *testing.T) {
 	}))
 	got, err = s.GetTeamRecognitionSettings("team1")
 	require.NoError(t, err)
-	require.Equal(t, &TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 200, Weekly: &weekly}, got)
+	require.Equal(t, &TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u2", UpdatedAt: 200, Weekly: &weekly, Points: &points}, got)
 
 	other, err := s.GetTeamRecognitionSettings("team2")
 	require.NoError(t, err)

@@ -27,6 +27,24 @@ type TeamRecognitionSettings struct {
 	// SaveTeamRecognitionSettingsWithLeaders; nil keeps them. Reads leave it nil
 	// (specs/016-celebrations/data-model.md CelebrationManager).
 	CelebrationManagerIDs *[]string `db:"-"`
+	// Points holds the team's point settings (specs/017-points-foundation/data-model.md
+	// PointSettings). Reads always fill it. A save with nil leaves the saved values alone.
+	Points *PointSettings `db:"-"`
+}
+
+// PointSettings are a team's thanks point settings. KRWValue is shown for reference only.
+type PointSettings struct {
+	Enabled          bool `db:"points_enabled"`
+	MonthlyAllowance int  `db:"points_monthly_allowance"`
+	PerRecipientMax  int  `db:"points_per_recipient_max"`
+	KRWValue         *int `db:"points_krw_value"`
+	ShowOnCard       bool `db:"points_show_on_card"`
+}
+
+// DefaultPointSettings are the settings of a team that has not changed them: points off,
+// 100 points a month, at most 30 a person, shown on cards.
+func DefaultPointSettings() PointSettings {
+	return PointSettings{MonthlyAllowance: 100, PerRecipientMax: 30, ShowOnCard: true}
 }
 
 // WeeklySettings are a team's weekly thanks time and personal weekly summary settings.
@@ -64,12 +82,14 @@ func DefaultWeeklySettings() WeeklySettings {
 
 func defaultTeamRecognitionSettings(teamID string) *TeamRecognitionSettings {
 	weekly := DefaultWeeklySettings()
-	return &TeamRecognitionSettings{TeamID: teamID, Timezone: DefaultRecognitionTimezone, Weekly: &weekly}
+	points := DefaultPointSettings()
+	return &TeamRecognitionSettings{TeamID: teamID, Timezone: DefaultRecognitionTimezone, Weekly: &weekly, Points: &points}
 }
 
 type teamRecognitionSettingsRow struct {
 	TeamRecognitionSettings
 	WeeklySettings
+	PointSettings
 }
 
 // GetTeamRecognitionSettings returns the team's settings, or the defaults when the team
@@ -79,7 +99,8 @@ func (s *SQLStore) GetTeamRecognitionSettings(teamID string) (*TeamRecognitionSe
 	err := s.db.Get(&row,
 		`SELECT team_id, recognition_channel_id, timezone, updated_by, updated_at,
 		        thanks_time_enabled, thanks_time_weekday, thanks_time_start_minute, thanks_time_end_minute,
-		        weekly_summary_enabled, leader_nudge_enabled, celebrations_enabled, anniversary_years
+		        weekly_summary_enabled, leader_nudge_enabled, celebrations_enabled, anniversary_years,
+		        points_enabled, points_monthly_allowance, points_per_recipient_max, points_krw_value, points_show_on_card
 		 FROM rr_team_settings WHERE team_id = $1`, teamID)
 	if err == sql.ErrNoRows {
 		return defaultTeamRecognitionSettings(teamID), nil
@@ -90,16 +111,35 @@ func (s *SQLStore) GetTeamRecognitionSettings(teamID string) (*TeamRecognitionSe
 	settings := row.TeamRecognitionSettings
 	weekly := row.WeeklySettings
 	settings.Weekly = &weekly
+	points := row.PointSettings
+	settings.Points = &points
 	return &settings, nil
 }
 
 // SaveTeamRecognitionSettings stores the team's settings, replacing any saved before. Weekly
-// settings are replaced only when given.
+// and point settings are replaced only when given.
 func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings) error {
 	return saveTeamRecognitionSettings(s.db, settings)
 }
 
 func saveTeamRecognitionSettings(db sqlx.Execer, settings *TeamRecognitionSettings) error {
+	if err := saveTeamBaseAndWeeklySettings(db, settings); err != nil {
+		return err
+	}
+	if settings.Points == nil {
+		return nil
+	}
+	p := settings.Points
+	_, err := db.Exec(
+		`UPDATE rr_team_settings SET points_enabled = $2, points_monthly_allowance = $3,
+		     points_per_recipient_max = $4, points_krw_value = $5, points_show_on_card = $6
+		 WHERE team_id = $1`,
+		settings.TeamID, p.Enabled, p.MonthlyAllowance, p.PerRecipientMax, p.KRWValue, p.ShowOnCard,
+	)
+	return errors.Wrap(err, "failed to save team point settings")
+}
+
+func saveTeamBaseAndWeeklySettings(db sqlx.Execer, settings *TeamRecognitionSettings) error {
 	if settings.Weekly == nil {
 		_, err := db.Exec(
 			`INSERT INTO rr_team_settings (team_id, recognition_channel_id, timezone, updated_by, updated_at)
