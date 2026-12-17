@@ -382,9 +382,16 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrLeaderDutyInvalid, status: http.StatusBadRequest, field: "leader_duty_ids"})
 		return
 	}
-	if req.CelebrationManagerIDs != nil && !p.validCelebrationManagers(teamID, *req.CelebrationManagerIDs) {
-		p.writeRecognitionError(w, userID, errCelebrationManagersInvalid)
-		return
+	if req.CelebrationManagerIDs != nil {
+		ok, err := p.validCelebrationManagers(teamID, *req.CelebrationManagerIDs)
+		if err != nil {
+			p.writeRecognitionInternalError(w, userID, err)
+			return
+		}
+		if !ok {
+			p.writeRecognitionError(w, userID, errCelebrationManagersInvalid)
+			return
+		}
 	}
 
 	next := &sqlstore.TeamRecognitionSettings{

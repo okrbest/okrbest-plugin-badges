@@ -786,6 +786,30 @@ func TestPutSettingsKeepsOrClearsCelebrationManagers(t *testing.T) {
 	require.Equal(t, []any{}, decodeJSON(t, rec)["celebration_managers"])
 }
 
+// A named HR manager who left stays on the list until an admin takes them off (research R6),
+// so the settings tab can still save other settings with the list as it is.
+func TestPutSettingsKeepsANamedManagerWhoLeft(t *testing.T) {
+	env := newRecognitionEnv(t)
+	env.addCelebrationPeople()
+	env.mem.managers = map[string][]string{rrTeam: {rrHR1, rrLeftMember}}
+
+	rec := env.do(http.MethodPut, "/settings?team_id="+rrTeam, rrAdmin, map[string]any{
+		"timezone":                "UTC",
+		"celebration_manager_ids": []any{rrHR1, rrLeftMember},
+	})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.ElementsMatch(t, []string{rrHR1, rrLeftMember}, env.mem.managers[rrTeam])
+
+	rec = env.putManagers(rrAdmin, []any{rrLeftMember})
+	require.Equal(t, http.StatusOK, rec.Code, "taking someone else off keeps the one who left: %s", rec.Body.String())
+	require.Equal(t, []string{rrLeftMember}, env.mem.managers[rrTeam])
+
+	rec = env.putManagers(rrAdmin, []any{})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	requireRecognitionError(t, env.putManagers(rrAdmin, []any{rrLeftMember}), http.StatusBadRequest, "rr.request.invalid", "celebration_manager_ids")
+	require.Empty(t, env.mem.managers[rrTeam], "once taken off, a person who left cannot be named again")
+}
+
 func TestPutSettingsRejectsUnusableCelebrationManagers(t *testing.T) {
 	tooMany := []any{}
 	for i := 0; i < 21; i++ {

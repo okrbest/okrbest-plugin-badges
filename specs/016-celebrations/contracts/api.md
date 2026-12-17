@@ -31,7 +31,7 @@
 
 - 둘 다 빼거나 `null`이면 저장된 값을 그대로 둔다.
 - `celebrations`를 보내면 두 필드가 모두 있어야 한다. `anniversary_years`는 `default`·`every`만. 어기면 400 `rr.request.invalid`.
-- `celebration_manager_ids`는 그 팀 활성 멤버(게스트·봇 제외)만, 중복 없이, 20명까지. 어기면 400 `rr.request.invalid`. 빈 배열은 모두 지정 해제다.
+- `celebration_manager_ids`는 그 팀 활성 멤버(게스트·봇 제외)만, 중복 없이, 20명까지. 어기면 400 `rr.request.invalid`. 빈 배열은 모두 지정 해제다. 이미 지정된 사람은 팀을 떠났거나 비활성이어도 목록에 남길 수 있다(권한은 없고 표시만 남음, research R6). 웹앱은 목록이 바뀌었을 때만 이 필드를 보낸다.
 - 팀 관리자만 PUT할 수 있다(기존 403). 응답은 GET과 같다.
 
 ## 2. 축하 탭 — `GET /celebrations?team_id=`
