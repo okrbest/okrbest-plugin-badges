@@ -39,7 +39,7 @@ description: "018 리워드 교환 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 worktree(`.worktrees/018-reward-redemption`)를 준비하고 `.specify/feature.json`이 `specs/018-reward-redemption`을 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-018`(postgres:15-alpine)을 띄우고 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`, `cd webapp && npx jest src/styles`)을 잰 뒤 `specs/018-reward-redemption/verification.md`를 시작한다.
+- [X] T001 worktree(`.worktrees/018-reward-redemption`)를 준비하고 `.specify/feature.json`이 `specs/018-reward-redemption`을 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-018`(postgres:15-alpine)을 띄우고 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`, `cd webapp && npx jest src/styles`)을 잰 뒤 `specs/018-reward-redemption/verification.md`를 시작한다.
 
 ---
 
