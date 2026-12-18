@@ -461,3 +461,52 @@ func TestDeleteRecognition(t *testing.T) {
 	_, err := s.GetRecognition(r.ID)
 	require.ErrorIs(t, err, ErrRecognitionNotFound)
 }
+
+func TestSaveSettingsAuditsPointChanges(t *testing.T) {
+	s := newTestStore(t)
+	base := func(by string, at int64, p *PointSettings) *TeamRecognitionSettings {
+		return &TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: by, UpdatedAt: at, Points: p}
+	}
+	points := DefaultPointSettings()
+
+	require.NoError(t, s.SaveTeamRecognitionSettings(base("u1", 1, nil)))
+	require.NoError(t, s.SaveTeamRecognitionSettings(base("u1", 2, &points)))
+	lines, _ := settingsAudit(t, s, "team1")
+	require.Empty(t, lines, "no points in the request, then the same values: nothing changed (FR-014)")
+
+	points.MonthlyAllowance = 200
+	require.NoError(t, s.SaveTeamRecognitionSettings(base("u2", 3, &points)))
+	require.NoError(t, s.SaveTeamRecognitionSettings(base("u2", 4, &points)))
+	lines, details := settingsAudit(t, s, "team1")
+	require.Len(t, lines, 1, "saving the same value again adds nothing")
+	require.Equal(t, "u2", lines[0].ActorID)
+	require.Equal(t, "", lines[0].SubjectID)
+	require.Equal(t, AuditActionPointsSettingsChanged, lines[0].Action)
+	require.Equal(t, "team_settings", lines[0].EntityType)
+	require.Equal(t, "team1", lines[0].EntityID)
+	require.Equal(t, int64(3), lines[0].CreatedAt)
+	require.Equal(t, map[string]any{"changes": map[string]any{
+		"monthly_allowance": map[string]any{"from": float64(100), "to": float64(200)},
+	}}, details[0])
+
+	won := 500
+	points.KRWValue = &won
+	points.Enabled = true
+	require.NoError(t, s.SaveTeamRecognitionSettings(base("u1", 5, &points)))
+	points.KRWValue = nil
+	require.NoError(t, s.SaveTeamRecognitionSettings(base("u1", 6, &points)))
+	_, details = settingsAudit(t, s, "team1")
+	require.Len(t, details, 3)
+	require.Equal(t, map[string]any{"changes": map[string]any{
+		"enabled":       map[string]any{"from": false, "to": true},
+		"won_per_point": map[string]any{"from": nil, "to": float64(500)},
+	}}, details[1])
+	require.Equal(t, map[string]any{"changes": map[string]any{
+		"won_per_point": map[string]any{"from": float64(500), "to": nil},
+	}}, details[2])
+
+	// The settings themselves are saved as before.
+	got, err := s.GetTeamRecognitionSettings("team1")
+	require.NoError(t, err)
+	require.Equal(t, points, *got.Points)
+}

@@ -121,8 +121,122 @@ func (s *SQLStore) GetTeamRecognitionSettings(teamID string) (*TeamRecognitionSe
 
 // SaveTeamRecognitionSettings stores the team's settings, replacing any saved before. Weekly
 // and point settings are replaced only when given.
-func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings) error {
-	return saveTeamRecognitionSettings(s.db, settings)
+func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings) (retErr error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() {
+		if retErr != nil {
+			_ = tx.Rollback()
+		}
+	}()
+	before, err := lockSettingsBefore(tx, settings.TeamID, false)
+	if err != nil {
+		return err
+	}
+	if err = saveTeamRecognitionSettings(tx, settings); err != nil {
+		return err
+	}
+	if err = addSettingsAudit(tx, settings, before); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit transaction")
+}
+
+// settingsBefore is what a settings save compares with for its audit lines (019 research R10).
+type settingsBefore struct {
+	points   PointSettings
+	managers []string
+}
+
+// lockSettingsBefore locks the team's settings row and reads its point settings, and with
+// withManagers its reward managers. A team that has not saved settings yet has the defaults.
+func lockSettingsBefore(tx *sqlx.Tx, teamID string, withManagers bool) (*settingsBefore, error) {
+	b := &settingsBefore{points: DefaultPointSettings()}
+	err := tx.Get(&b.points, `SELECT points_enabled, points_monthly_allowance, points_per_recipient_max,
+			points_krw_value, points_show_on_card
+		FROM rr_team_settings WHERE team_id = $1 FOR UPDATE`, teamID)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, errors.Wrap(err, "failed to lock team settings")
+	}
+	if withManagers {
+		if err = tx.Select(&b.managers, `SELECT user_id FROM rr_reward_managers WHERE team_id = $1 ORDER BY user_id`, teamID); err != nil {
+			return nil, errors.Wrap(err, "failed to get reward managers")
+		}
+	}
+	return b, nil
+}
+
+// auditChange is one changed value in an audit line: what it was and what it became.
+type auditChange struct {
+	From any `json:"from"`
+	To   any `json:"to"`
+}
+
+func optionalInt(p *int) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}
+
+// pointSettingsChanges lists the point settings that differ, by their audit key.
+func pointSettingsChanges(from, to PointSettings) map[string]auditChange {
+	changes := map[string]auditChange{}
+	if from.Enabled != to.Enabled {
+		changes["enabled"] = auditChange{from.Enabled, to.Enabled}
+	}
+	if from.MonthlyAllowance != to.MonthlyAllowance {
+		changes["monthly_allowance"] = auditChange{from.MonthlyAllowance, to.MonthlyAllowance}
+	}
+	if from.PerRecipientMax != to.PerRecipientMax {
+		changes["per_recipient_max"] = auditChange{from.PerRecipientMax, to.PerRecipientMax}
+	}
+	if optionalInt(from.KRWValue) != optionalInt(to.KRWValue) {
+		changes["won_per_point"] = auditChange{optionalInt(from.KRWValue), optionalInt(to.KRWValue)}
+	}
+	if from.ShowOnCard != to.ShowOnCard {
+		changes["show_on_card"] = auditChange{from.ShowOnCard, to.ShowOnCard}
+	}
+	return changes
+}
+
+// addSettingsAudit writes one line for the point settings that changed and one line for each
+// reward manager added or removed. Parts left out of the request are not compared (FR-014).
+func addSettingsAudit(tx *sqlx.Tx, settings *TeamRecognitionSettings, before *settingsBefore) error {
+	var lines []AuditLine
+	line := func(action, subject string, detail any) AuditLine {
+		return AuditLine{
+			TeamID: settings.TeamID, ActorID: settings.UpdatedBy, SubjectID: subject,
+			Category: AuditCategorySettings, Action: action, EntityType: "team_settings", EntityID: settings.TeamID,
+			Detail: detail, CreatedAt: settings.UpdatedAt,
+		}
+	}
+	if settings.Points != nil {
+		if changes := pointSettingsChanges(before.points, *settings.Points); len(changes) > 0 {
+			lines = append(lines, line(AuditActionPointsSettingsChanged, "", map[string]any{"changes": changes}))
+		}
+	}
+	if settings.RewardManagerIDs != nil {
+		was := map[string]bool{}
+		for _, id := range before.managers {
+			was[id] = true
+		}
+		now := map[string]bool{}
+		for _, id := range uniqueSorted(*settings.RewardManagerIDs) {
+			now[id] = true
+			if !was[id] {
+				lines = append(lines, line(AuditActionRewardManagerAdded, id, nil))
+			}
+		}
+		for _, id := range before.managers {
+			if !now[id] {
+				lines = append(lines, line(AuditActionRewardManagerRemoved, id, nil))
+			}
+		}
+	}
+	return addAuditLines(tx, lines...)
 }
 
 func saveTeamRecognitionSettings(db sqlx.Execer, settings *TeamRecognitionSettings) error {

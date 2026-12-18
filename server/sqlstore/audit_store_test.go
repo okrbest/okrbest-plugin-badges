@@ -169,3 +169,18 @@ func TestAuditLinesAreNeverChangedByStoreCode(t *testing.T) {
 	}
 	require.Positive(t, checked)
 }
+
+// settingsAudit returns the team's settings audit lines, oldest first, with their detail decoded.
+func settingsAudit(t *testing.T, s *SQLStore, teamID string) ([]*AuditLine, []map[string]any) {
+	t.Helper()
+	lines, err := s.ListAuditLines(teamID, AuditFilter{Category: AuditCategorySettings}, nil, 50)
+	require.NoError(t, err)
+	for i, j := 0, len(lines)-1; i < j; i, j = i+1, j-1 {
+		lines[i], lines[j] = lines[j], lines[i]
+	}
+	details := make([]map[string]any, len(lines))
+	for i, l := range lines {
+		require.NoError(t, json.Unmarshal(l.Detail.(json.RawMessage), &details[i]))
+	}
+	return lines, details
+}
