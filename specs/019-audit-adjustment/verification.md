@@ -206,3 +206,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - `/papi/v1`: `server/api.go`의 `pluginAPIRouter`에는 ensure·grant·badge-count 세 경로뿐이고 019는 `initializePointsAdminAPI` 등록 한 줄만 더했다. 조정·감사 경로는 `/api/v1` 아래에만 있다(FR-018).
 - 분석: 서버와 웹앱에 분석·텔레메트리 코드가 없다(`TrackEvent`·`analytics`·`telemetry` 검색 결과 없음). 조정·감사가 나갈 곳이 없다(FR-018).
 - 원본 소유 파일(`server/plugin.go`, `server/store.go`, `webapp/src/index.tsx`, `components/rhs/`, `components/user_popover/`)과 배포한 마이그레이션 000001~000011은 바뀌지 않았다.
+
+## T024 i18n
+
+- 웹앱 `webapp/i18n/{ko,en}.json`: 키 556개씩 같음. 019 새 키 90개(`rr.admin.tab.points`, `rr.points_admin.*`, `rr.adjust.*`, `rr.audit.*`, `rr.points.entry.adjustment*`). 한쪽에만 있는 키 0, 빈 값 0, 새 키의 자리표시자 차이 0, 영어가 한국어에 없는 자리표시자를 쓰는 키 0.
+- 서버 `server/i18n/{ko,en}.json`: 키 317개씩 같음. 새 키 9개(조정 오류와 DM 문구). 같은 검사에서 차이 0.
+- 검사 방법: 갈래점의 카탈로그와 비교하는 일회용 스크립트(스크래치), `src/components/recognition_admin/i18n.test.ts`(T021 전체 jest), `server/i18n` 시험(T022 전체 go test).
+- 동적 키(`rr.audit.action.<action>`, `rr.audit.chip.<kind>`, `rr.audit.settings_field.*`, `rr.audit.reward_field.*`)는 `audit_lines.test.ts`와 탭 시험이 실제 한국어 문장으로 확인한다.
