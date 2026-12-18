@@ -396,7 +396,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - `spec-docs/recognition/02-design.md` 5.5: 15분 규칙, 이미지, 담당자 범위, 처리할 사람 없음 [결정]. 6절: 담당자가 보는 정보를 구현대로 [결정]으로 바꿨다(잔액 충분 여부는 보이지 않음, 남용 검토 표시는 019).
 - 잠금 순서·DB 시각 함수·끝남 묶음 정렬·장부 부호는 코드(`server/sqlstore/redemption_store.go`, `points_store.go`)를 읽고 맞췄다.
 
-## T039 마무리 (진행 중)
+## T039 마무리
 
 - finishing-a-development-branch: 사용자가 "push하고 PR 생성"을 골랐다. 2026-12-18 `018-reward-redemption`을 push하고 PR #22(`master` 대상)를 열었다. 게이트는 `4b95ef6`에서 통과했고 그 뒤는 문서만 바뀌었다.
-- 남은 일: PR 병합(rebase merge, 사용자 승인 뒤), 병합 뒤 worktree와 테스트 DB 컨테이너 `badges-test-pg-018` 정리.
+- PR CI(`checks` 5분 9초, `Workflow wiring`)가 `ef6899b`에서 통과했다.
+- 사용자 승인(2026-12-18)으로 PR #22를 rebase merge하고, 병합 뒤 worktree와 테스트 DB 컨테이너 `badges-test-pg-018`을 정리한다. 병합 커밋과 정리 결과는 PR과 응답에 남긴다.
