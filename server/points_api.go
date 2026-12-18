@@ -28,7 +28,9 @@ type pointEntryBody struct {
 	Permalink     *string `json:"permalink"`
 	// RewardName names the item of an exchange or refund line (018 research R12).
 	RewardName *string `json:"reward_name,omitempty"`
-	CreatedAt  int64   `json:"created_at"`
+	// Reason is why an admin adjusted the points, on an adjustment line (019 FR-010).
+	Reason    string `json:"reason,omitempty"`
+	CreatedAt int64  `json:"created_at"`
 }
 
 type myPointsBody struct {
@@ -116,6 +118,9 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 		entry := pointEntryBody{
 			ID: e.ID, Kind: e.Kind, Delta: e.Delta, ActorID: e.ActorID, RecognitionID: e.RecognitionID,
 			RewardName: e.RewardName, CreatedAt: e.CreatedAt,
+		}
+		if e.Kind == sqlstore.PointKindAdjustment {
+			entry.Reason = e.Memo
 		}
 		if id := derefString(e.RecognitionID); id != "" {
 			link, seen := links[id]

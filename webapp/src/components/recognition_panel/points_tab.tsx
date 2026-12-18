@@ -62,8 +62,8 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
                 return;
             }
 
-            // Only recognition lines name a person; exchange lines name the item.
-            const fromPeople = page.entries.filter((e) => e.kind === 'recognition' || e.kind === 'recognition_cancel');
+            // Recognition and adjustment lines name a person; exchange lines name the item.
+            const fromPeople = page.entries.filter((e) => e.kind === 'recognition' || e.kind === 'recognition_cancel' || e.kind === 'adjustment');
             const actors = Array.from(new Set(fromPeople.map((e) => e.actor_id).filter((id): id is string => Boolean(id))));
             if (actors.length > 0) {
                 loadNames(actors);
@@ -114,6 +114,9 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
             return intl.formatMessage({id: 'rr.points.entry_refund', defaultMessage: 'Refund: {name}'}, {name: e.reward_name ?? ''});
         }
         const name = (e.actor_id && nameOf(e.actor_id)) || intl.formatMessage({id: 'rr.points.unknown_person', defaultMessage: 'Unknown user'});
+        if (e.kind === 'adjustment') {
+            return intl.formatMessage({id: 'rr.points.entry.adjustment', defaultMessage: 'Admin adjustment · {name}'}, {name});
+        }
         if (e.kind === 'recognition_cancel') {
             return intl.formatMessage({id: 'rr.points.entry_cancel', defaultMessage: 'Recognition from {name} canceled'}, {name});
         }
@@ -126,6 +129,11 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
         const content = (
             <>
                 <span className='PointsTab__what'>{what}</span>
+                {e.kind === 'adjustment' && e.reason && (
+                    <span className='PointsTab__reason'>
+                        {intl.formatMessage({id: 'rr.points.entry.adjustment_reason', defaultMessage: 'Reason: {reason}'}, {reason: e.reason})}
+                    </span>
+                )}
                 <time
                     className='PointsTab__when'
                     dateTime={new Date(e.created_at).toISOString()}

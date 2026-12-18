@@ -418,6 +418,8 @@
     "rr.redeem.done": "신청했어요",
     "rr.points.entry_redemption": "리워드 교환: {name}",
     "rr.points.entry_refund": "교환 환불: {name}",
+    "rr.points.entry.adjustment": "관리자 조정 · {name}",
+    "rr.points.entry.adjustment_reason": "사유: {reason}",
     "rr.admin.tab.redemptions": "교환 신청",
     "rr.admin.tab.points": "포인트 관리",
     "rr.points_admin.person_heading": "한 사람의 포인트",

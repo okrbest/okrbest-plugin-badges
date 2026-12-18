@@ -339,6 +339,12 @@ a.RecognitionPanel__where:focus-visible {
         white-space: nowrap;
     }
 
+    &__reason {
+        grid-column: 1;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        overflow-wrap: anywhere;
+    }
+
     &__when {
         grid-column: 1;
         color: rgba(var(--center-channel-color-rgb), 0.72);
@@ -346,9 +352,10 @@ a.RecognitionPanel__where:focus-visible {
         line-height: 16px;
     }
 
+    // Spans the reason line too, on an adjustment (019 contracts/ui.md §3).
     &__delta {
         grid-column: 2;
-        grid-row: 1 / span 2;
+        grid-row: 1 / span 3;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
