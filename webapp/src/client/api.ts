@@ -9,6 +9,10 @@ import {Client4} from 'mattermost-redux/client';
 
 import type {AllBadgesBadge, BadgeDetails, BadgeID, UserBadge} from 'types/badges';
 import type {
+    AdjustmentRequest,
+    AdjustmentResult,
+    AuditFilter,
+    AuditPage,
     CelebrationDates,
     CelebrationImportResult,
     CelebrationMember,
@@ -18,6 +22,7 @@ import type {
     CompanyValuePatch,
     NewCompanyValue,
     OrgMe,
+    PersonPoints,
     RecognitionCardState,
     RecognitionErrorBody,
     RecognitionPage,
@@ -137,6 +142,33 @@ export default class Client {
     getMyPoints(teamID: string, cursor = ''): Promise<MyPoints> {
         const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
         return this.doJSON('get', `${this.url}/points/me?team_id=${encodeURIComponent(teamID)}${after}`);
+    }
+
+    // getPersonPoints answers one person's points for a team admin, a page of entries at a time
+    // (specs/019-audit-adjustment/contracts/api.md).
+    getPersonPoints(teamID: string, userID: string, cursor = ''): Promise<PersonPoints> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/points/people/${encodeURIComponent(userID)}?team_id=${encodeURIComponent(teamID)}${after}`);
+    }
+
+    // adjustPoints adds or removes points with a reason; the same request key is applied once.
+    adjustPoints(teamID: string, request: AdjustmentRequest): Promise<AdjustmentResult> {
+        return this.doJSON('post', `${this.url}/points/adjustments?team_id=${encodeURIComponent(teamID)}`, request);
+    }
+
+    // getAuditLines reads the team's audit log, newest first, narrowed by the filters that are set.
+    getAuditLines(teamID: string, filter: AuditFilter = {}, cursor = ''): Promise<AuditPage> {
+        let query = `team_id=${encodeURIComponent(teamID)}`;
+        if (filter.category) {
+            query += `&category=${encodeURIComponent(filter.category)}`;
+        }
+        if (filter.userID) {
+            query += `&user_id=${encodeURIComponent(filter.userID)}`;
+        }
+        if (cursor) {
+            query += `&cursor=${encodeURIComponent(cursor)}`;
+        }
+        return this.doJSON('get', `${this.url}/audit?${query}`);
     }
 
     // getMyCelebrations answers the current user's own dates in the team.

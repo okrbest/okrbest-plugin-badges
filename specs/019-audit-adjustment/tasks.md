@@ -64,7 +64,7 @@ description: "019 감사 기록과 잔액 조정 실행 태스크"
 
 - [X] T007 [US1] `GET /points/people/{user_id}` 시험을 먼저 쓴다(`server/points_admin_api_test.go`, [contracts/api.md](contracts/api.md)). 팀 관리자·시스템 관리자 200, 리워드 담당자·구성원·게스트·다른 팀 사람 403, 봇·게스트·비활성·다른 팀 대상 404, 감사 메시지 줄 비공개(FR-004), 공개 칭찬 링크는 관리자가 볼 수 있을 때만, 교환·환불 줄의 항목 이름, 조정 줄의 `actor_id`·`reason`, 포인트 꺼진 팀에서도 200, 커서 이어 읽기.
 - [X] T008 [US1] 핸들러를 만든다(`server/points_admin_api.go`, research R7·R8). 권한은 `recognitionAccessFor(...).admin`, 대상 검사는 활성 팀 멤버이고 봇·게스트 아님, 잔액·교환할 수 있는 포인트는 018 `RedeemablePoints`, 링크는 기존 `pointEntryLink`를 관리자 ID로 부르고 비공개 줄은 지운다. 라우트 등록 함수를 만들고 `server/api.go`에 등록 한 줄을 더한다. T007이 통과한다.
-- [ ] T009 [P] [US1] 웹앱 클라이언트와 타입을 더한다(`webapp/src/client/api.ts`, `webapp/src/types/recognition.ts`). `getPersonPoints`, `adjustPoints`, `getAuditLines`와 `PersonPoints`, `AuditLine`, `PointEntry`의 `private`·`reason`. 클라이언트 시험이 있는 파일이면 사례를 먼저 쓴다.
+- [X] T009 [P] [US1] 웹앱 클라이언트와 타입을 더한다(`webapp/src/client/api.ts`, `webapp/src/types/recognition.ts`). `getPersonPoints`, `adjustPoints`, `getAuditLines`와 `PersonPoints`, `AuditLine`, `PointEntry`의 `private`·`reason`. 클라이언트 시험이 있는 파일이면 사례를 먼저 쓴다.
 - [ ] T010 [US1] 포인트 관리 탭의 "한 사람의 포인트" 묶음을 만든다(`webapp/src/components/recognition_admin/tabs.ts`, `index.tsx`, `admin_view.tsx`, `points_admin_tab.tsx`, [contracts/ui.md](contracts/ui.md) 1절). `adminTabs`가 `can_manage`일 때만 `points`를 붙이고 `readTab`이 읽는다. 사람 검색은 `people_field.ts`의 `usePeopleSearch`, 내역 줄 문구(공개·비공개 칭찬, 취소, 교환·환불, 조정), 더 보기, 읽기 실패와 [다시 시도], 사람 고르기 전 안내. 시험을 먼저 쓴다(`points_admin_tab.test.tsx`, `tabs.test.ts`): 탭 노출 조건(팀 관리자 있음, 담당자·구성원 없음, 포인트 꺼져도 있음), 감사 메시지 줄에 이름 없음, 더 보기. i18n `rr.admin.tab.points`, `rr.points_admin.*`.
 
 **Checkpoint**: 팀 관리자가 한 사람의 내역을 본다.
