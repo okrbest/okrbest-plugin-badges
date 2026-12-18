@@ -196,3 +196,13 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - `TestAuditFailureKeepsEverythingAsItWas`(`server/sqlstore/audit_store_test.go`): 시험 스키마에 감사 표 INSERT를 거부하는 시험 전용 트리거를 걸고(끝나면 지우고, 스키마도 시험 끝에 지워진다) 설정 저장, 리워드 항목 수정, 교환 신청, 교환 반려, 조정, 칭찬 숨김을 차례로 부른다. 모두 오류를 돌려주고, 설정(시간대·갱신 시각 포함)·가격·신청 행·신청 상태·환불 줄·조정 줄·숨김 시각·장부 줄 수·잔액·재고·감사 줄 수가 그대로다. 장부와 잔액도 맞는다.
 - 처음부터 통과했다(T011·T016~T019에서 같은 트랜잭션으로 구현함). 칭찬 숨김이 커밋한 뒤 따로 감사 줄을 쓰도록 바꾸면 `recognition_hiding`이 실패하는 것을 확인하고 되돌렸다.
 - 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
+
+## T023 바뀌지 않는 것
+
+- 기준: `master`와의 갈래점 `238c969`. 코드 변경은 없다.
+- 기존 시험 파일 14개의 지운 줄을 모두 읽었다. 시그니처가 바뀐 호출부(`CreateReward`·`UpdateReward`·`PutRewardImage`·`DeleteRewardImage`에 행위자·시각 인자, `addPointLine`에 memo 인자, 메모리 저장소 메서드 시그니처)뿐이다. 예외 하나는 `TestRecognitionErrorIDsAllTranslate`의 오류 키 개수 50 → 56으로, T006에서 새 오류 ID 6개를 등록하며 올렸다(T006 기록). 기대 동작을 바꾼 기존 시험은 없다.
+- 017·018 시험(`points_*`, `reward*`, `redemption*`)은 위 호출부 외에 덧붙이기만 했고 모두 통과한다(T022 전체 실행).
+- 포인트를 켜지 않은 팀: `recognition_send_test.go`의 변경은 메모리 저장소 필드 한 줄 추가뿐이고, 패널 `points_tab.test.tsx`는 조정 줄 시험 추가뿐이다. 칭찬 보내기·패널 시험은 그대로 통과한다(T021 전체 jest, T022 전체 go test).
+- `/papi/v1`: `server/api.go`의 `pluginAPIRouter`에는 ensure·grant·badge-count 세 경로뿐이고 019는 `initializePointsAdminAPI` 등록 한 줄만 더했다. 조정·감사 경로는 `/api/v1` 아래에만 있다(FR-018).
+- 분석: 서버와 웹앱에 분석·텔레메트리 코드가 없다(`TrackEvent`·`analytics`·`telemetry` 검색 결과 없음). 조정·감사가 나갈 곳이 없다(FR-018).
+- 원본 소유 파일(`server/plugin.go`, `server/store.go`, `webapp/src/index.tsx`, `components/rhs/`, `components/user_popover/`)과 배포한 마이그레이션 000001~000011은 바뀌지 않았다.
