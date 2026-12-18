@@ -179,6 +179,28 @@ func TestHostDeletesCardWhenItCannotLock(t *testing.T) {
 	require.Equal(t, []string{chPublic}, acts.scopes, "open panels drop it")
 }
 
+// A thank-you message is never hidden, so its deleted card leaves no recognition_hidden audit
+// line either (specs/019-audit-adjustment US3 AC8).
+func TestHostDeletesThankYouCardLater(t *testing.T) {
+	for _, locked := range []bool{true, false} {
+		env := newCardEnv(t)
+		env.watchActions()
+		if !locked {
+			env.failLocks(t)
+		}
+		r := privateRecognition()
+		r.CreatedAt = model.GetMillis() - recognitionEditWindow
+		env.storeRecognition(r)
+		post := cardPost("x")
+		post.Id = "privatecard"
+
+		env.p.MessageHasBeenDeleted(nil, post)
+
+		require.Nil(t, r.PostMissingAt, "locked=%v: not hidden", locked)
+		require.Len(t, env.store.recognitions, 1)
+	}
+}
+
 // Points go back through the store's CancelRecognition, which refunds them in its transaction
 // (specs/017-points-foundation FR-011, FR-012).
 func TestCardDeletionAndPoints(t *testing.T) {

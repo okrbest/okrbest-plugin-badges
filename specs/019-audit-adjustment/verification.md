@@ -159,3 +159,12 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - GREEN: 통과. 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
 - 구현: `RequestRedemption`은 새 신청을 넣은 트랜잭션에서만 `redemption_requested`를 쓴다(한 사람·대상 = 신청자). `ChangeRedemption`은 상태를 바꾼 트랜잭션에서 전환마다 한 줄을 쓴다(한 사람 = 처리한 사람, 대상 = 신청자). detail은 reward_name·price에, 승인·지급 메모는 `note`, 반려 사유는 `reason`이다. 메모가 없으면 키를 넣지 않는다.
 - 확인한 것: 신청·승인·지급 완료 세 줄, 같은 요청 키 재전송과 이미 처리된 신청의 거부는 줄 없음, 승인 뒤 반려는 승인·반려 두 줄, 신청자의 취소 줄.
+
+## T019 칭찬 숨김 감사
+
+- RED: `TestHidingARecognitionIsAudited`가 감사 줄 0개로 실패했다.
+- GREEN: 통과. 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
+- 구현: `MarkRecognitionPostMissing`을 트랜잭션으로 바꿨다. `post_missing_at IS NULL`일 때만 갱신하고 `RETURNING team_id`로 처음 숨긴 것인지 안다. 처음이면 받는 사람마다 `recognition_hidden` 줄을 쓴다(한 사람 비움, 대상 = 받는 사람, entity recognition/id, detail `{}`, 시각 = 삭제 시각). 이미 숨겨졌으면 줄 없이 nil, 없는 칭찬은 `ErrRecognitionNotFound`다.
+- 확인한 것: 받는 사람 둘 → 두 줄, 두 번 숨김 → 추가 줄 없음, 첫 숨김 시각 유지, 없는 칭찬 → `ErrRecognitionNotFound`(기존 시험), 15분 안 취소(`CancelRecognition`) → 칭찬 감사 줄 없음.
+- 훅: 잠금 경로와 잠금 실패 경로(`hideRecognitionOfDeletedCard`)는 모두 이 저장소 메서드를 부르므로 둘 다 기록된다. 기존 `TestHostDeletesCardLater`·`TestHostDeletesCardWhenItCannotLock`가 두 경로의 호출을 확인한다.
+- 감사 메시지 카드: `TestHostDeletesThankYouCardLater`(잠금·잠금 실패 둘 다)를 더했다. 기존 동작이라 처음부터 통과했다. 훅의 공개 범위와 카드 id 검사를 함께 없애면 실패하는 것을 확인하고 되돌렸다. 공개 범위 검사만 없애면 통과한다. 감사 메시지는 카드 id가 없어 카드 id 검사도 막아 주기 때문이다.
