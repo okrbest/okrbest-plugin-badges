@@ -184,3 +184,100 @@ func settingsAudit(t *testing.T, s *SQLStore, teamID string) ([]*AuditLine, []ma
 	}
 	return lines, details
 }
+
+// failAuditWrites makes every INSERT into the audit table fail in this test's schema, and takes
+// the trigger away when the test ends.
+func failAuditWrites(t *testing.T, s *SQLStore) {
+	t.Helper()
+	_, err := s.db.Exec(`CREATE FUNCTION rr_test_fail_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'audit write refused by the test'; END $$`)
+	require.NoError(t, err)
+	_, err = s.db.Exec(`CREATE TRIGGER rr_test_fail_audit BEFORE INSERT ON rr_audit_log
+		FOR EACH ROW EXECUTE FUNCTION rr_test_fail_audit()`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = s.db.Exec(`DROP TRIGGER IF EXISTS rr_test_fail_audit ON rr_audit_log`)
+		_, _ = s.db.Exec(`DROP FUNCTION IF EXISTS rr_test_fail_audit()`)
+	})
+}
+
+// When the audit line cannot be written, the change it describes is not kept either
+// (specs/019-audit-adjustment SC-003, US4/AC1, FR-012).
+func TestAuditFailureKeepsEverythingAsItWas(t *testing.T) {
+	s := newTestStore(t)
+	points := DefaultPointSettings()
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "t1", Timezone: "UTC", UpdatedBy: "a1", UpdatedAt: 1, Points: &points}))
+	givePoints(t, s, "t1", "u1", 100, minutesAgo(60))
+	five := 5
+	coffee := stockReward(t, s, "t1", "Coffee", 30, &five)
+	waiting := requested(t, s, coffee, "k1")
+	shown := newRecognition("t1")
+	require.NoError(t, s.CreateRecognition(shown, []string{"u2", "u3"}, nil))
+
+	var ledgerBefore int
+	require.NoError(t, s.db.Get(&ledgerBefore, `SELECT COUNT(*) FROM rr_point_ledger`))
+	balanceBefore := balanceOf(t, s, "t1", "u1")
+	var auditBefore int
+	require.NoError(t, s.db.Get(&auditBefore, `SELECT COUNT(*) FROM rr_audit_log`))
+	failAuditWrites(t, s)
+
+	t.Run("settings save", func(t *testing.T) {
+		changed := points
+		changed.MonthlyAllowance = 200
+		require.Error(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "t1", Timezone: "Asia/Seoul", UpdatedBy: "a1", UpdatedAt: 2, Points: &changed}))
+		got, err := s.GetTeamRecognitionSettings("t1")
+		require.NoError(t, err)
+		require.Equal(t, 100, got.Points.MonthlyAllowance)
+		require.Equal(t, "UTC", got.Timezone, "the rest of the save is undone too")
+		require.Equal(t, int64(1), got.UpdatedAt)
+	})
+
+	t.Run("reward item change", func(t *testing.T) {
+		price := 60
+		_, err := s.UpdateReward("t1", coffee.ID, RewardPatch{Price: &price}, 20, "hr")
+		require.Error(t, err)
+		got, err := s.GetReward("t1", coffee.ID)
+		require.NoError(t, err)
+		require.Equal(t, 30, got.Price)
+	})
+
+	t.Run("redemption request", func(t *testing.T) {
+		_, _, err := ask(s, "t1", "u1", coffee, "k2")
+		require.Error(t, err)
+		var n int
+		require.NoError(t, s.db.Get(&n, `SELECT COUNT(*) FROM rr_redemptions WHERE team_id = 't1'`))
+		require.Equal(t, 1, n, "only the request made before")
+	})
+
+	t.Run("redemption rejection", func(t *testing.T) {
+		_, err := change(s, waiting, "hr", RedemptionRejected, strPtr("no"))
+		require.Error(t, err)
+		var status string
+		require.NoError(t, s.db.Get(&status, `SELECT status FROM rr_redemptions WHERE id = $1`, waiting.ID))
+		require.Equal(t, RedemptionRequested, status)
+		require.Empty(t, pointLines(t, s, PointKindRedemptionRefund), "no refund")
+	})
+
+	t.Run("adjustment", func(t *testing.T) {
+		_, _, err := adjust(s, "t1", "u1", "a1", 10, "행사 보상", adjustKey)
+		require.Error(t, err)
+		require.Empty(t, adjustmentLines(t, s, "t1", "u1"))
+	})
+
+	t.Run("recognition hiding", func(t *testing.T) {
+		require.Error(t, s.MarkRecognitionPostMissing(shown.ID, 77))
+		got, err := s.GetRecognition(shown.ID)
+		require.NoError(t, err)
+		require.Nil(t, got.PostMissingAt)
+	})
+
+	var ledgerAfter int
+	require.NoError(t, s.db.Get(&ledgerAfter, `SELECT COUNT(*) FROM rr_point_ledger`))
+	require.Equal(t, ledgerBefore, ledgerAfter, "no ledger line was kept")
+	require.Equal(t, balanceBefore, balanceOf(t, s, "t1", "u1"))
+	require.Equal(t, 5-1, *stockOf(t, s, "t1", coffee.ID), "stock as the one request left it")
+	requireLedgerMatchesBalances(t, s)
+	var auditAfter int
+	require.NoError(t, s.db.Get(&auditAfter, `SELECT COUNT(*) FROM rr_audit_log`))
+	require.Equal(t, auditBefore, auditAfter)
+}
