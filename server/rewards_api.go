@@ -157,7 +157,7 @@ func (p *Plugin) createReward(w http.ResponseWriter, r *http.Request, userID str
 		TeamID: teamID, Name: in.Name, Description: in.Description, Emoji: in.Emoji, Price: in.Price,
 		Stock: in.Stock, LimitCount: in.LimitCount, LimitPeriod: in.LimitPeriod, FulfillNote: in.FulfillNote,
 		Active: active, CreatedAt: now, UpdatedAt: now,
-	})
+	}, userID)
 	if err != nil {
 		p.writeRewardStoreError(w, userID, err)
 		return
@@ -199,7 +199,7 @@ func (p *Plugin) updateReward(w http.ResponseWriter, r *http.Request, userID str
 		p.writeRecognitionError(w, userID, *rErr)
 		return
 	}
-	updated, err := p.store.UpdateReward(teamID, current.ID, rewardPatchFor(fields, in, active), model.GetMillis())
+	updated, err := p.store.UpdateReward(teamID, current.ID, rewardPatchFor(fields, in, active), model.GetMillis(), userID)
 	if err != nil {
 		p.writeRewardStoreError(w, userID, err)
 		return
@@ -331,7 +331,7 @@ func (p *Plugin) putRewardImage(w http.ResponseWriter, r *http.Request, userID s
 		return
 	}
 	id := mux.Vars(r)["id"]
-	if err := p.store.PutRewardImage(teamID, id, contentType, data, model.GetMillis()); err != nil {
+	if err := p.store.PutRewardImage(teamID, id, contentType, data, model.GetMillis(), userID); err != nil {
 		p.writeRewardStoreError(w, userID, err)
 		return
 	}
@@ -373,7 +373,7 @@ func (p *Plugin) deleteRewardImage(w http.ResponseWriter, r *http.Request, userI
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
 		return
 	}
-	if err := p.store.DeleteRewardImage(teamID, mux.Vars(r)["id"]); err != nil {
+	if err := p.store.DeleteRewardImage(teamID, mux.Vars(r)["id"], model.GetMillis(), userID); err != nil {
 		p.writeRewardStoreError(w, userID, err)
 		return
 	}

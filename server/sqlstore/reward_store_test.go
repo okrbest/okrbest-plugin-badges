@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -158,7 +159,7 @@ func TestCreateAndGetReward(t *testing.T) {
 	s := newTestStore(t)
 
 	// US4 AC1: a name and a price are enough.
-	created, err := s.CreateReward(newReward("t1", "Coffee", 50))
+	created, err := s.CreateReward(newReward("t1", "Coffee", 50), "hr")
 	require.NoError(t, err)
 	require.Len(t, created.ID, 26)
 
@@ -174,9 +175,9 @@ func TestCreateAndGetReward(t *testing.T) {
 	require.ErrorIs(t, err, ErrRewardNotFound, "another team's item is not found")
 
 	// US4 AC4: an active item with the same name, ignoring case.
-	_, err = s.CreateReward(newReward("t1", "COFFEE", 10))
+	_, err = s.CreateReward(newReward("t1", "COFFEE", 10), "hr")
 	require.ErrorIs(t, err, ErrRewardNameTaken)
-	_, err = s.CreateReward(newReward("t2", "Coffee", 10))
+	_, err = s.CreateReward(newReward("t2", "Coffee", 10), "hr")
 	require.NoError(t, err, "names are per team")
 }
 
@@ -185,11 +186,11 @@ func TestUpdateRewardChangesOnlyWhatIsSent(t *testing.T) {
 	stock, count, period, emoji := 10, 1, "month", "coffee"
 	r := newReward("t1", "Coffee", 50)
 	r.Stock, r.LimitCount, r.LimitPeriod, r.Emoji, r.FulfillNote = &stock, &count, &period, &emoji, "Ask HR"
-	created, err := s.CreateReward(r)
+	created, err := s.CreateReward(r, "hr")
 	require.NoError(t, err)
 
 	price := 70
-	updated, err := s.UpdateReward("t1", created.ID, RewardPatch{Price: &price}, 20)
+	updated, err := s.UpdateReward("t1", created.ID, RewardPatch{Price: &price}, 20, "hr")
 	require.NoError(t, err)
 	want := *created
 	want.Price, want.UpdatedAt = 70, 20
@@ -197,7 +198,7 @@ func TestUpdateRewardChangesOnlyWhatIsSent(t *testing.T) {
 
 	// Setting stock and limit to none, and the emoji to none.
 	none := ""
-	updated, err = s.UpdateReward("t1", created.ID, RewardPatch{Stock: &OptionalInt{}, Limit: &RewardLimit{}, Emoji: &none}, 30)
+	updated, err = s.UpdateReward("t1", created.ID, RewardPatch{Stock: &OptionalInt{}, Limit: &RewardLimit{}, Emoji: &none}, 30, "hr")
 	require.NoError(t, err)
 	require.Nil(t, updated.Stock)
 	require.Nil(t, updated.LimitCount)
@@ -209,33 +210,33 @@ func TestUpdateRewardChangesOnlyWhatIsSent(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, updated, got)
 
-	_, err = s.UpdateReward("t2", created.ID, RewardPatch{Price: &price}, 40)
+	_, err = s.UpdateReward("t2", created.ID, RewardPatch{Price: &price}, 40, "hr")
 	require.ErrorIs(t, err, ErrRewardNotFound)
 }
 
 func TestHiddenRewardNames(t *testing.T) {
 	s := newTestStore(t)
-	coffee, err := s.CreateReward(newReward("t1", "Coffee", 50))
+	coffee, err := s.CreateReward(newReward("t1", "Coffee", 50), "hr")
 	require.NoError(t, err)
-	tea, err := s.CreateReward(newReward("t1", "Tea", 50))
+	tea, err := s.CreateReward(newReward("t1", "Tea", 50), "hr")
 	require.NoError(t, err)
 
 	off := false
-	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &off}, 20)
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &off}, 20, "hr")
 	require.NoError(t, err)
 
 	// A hidden item's name may be used again.
-	_, err = s.CreateReward(newReward("t1", "coffee", 60))
+	_, err = s.CreateReward(newReward("t1", "coffee", 60), "hr")
 	require.NoError(t, err)
 
 	// Showing the hidden one again now clashes.
 	on := true
-	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &on}, 30)
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &on}, 30, "hr")
 	require.ErrorIs(t, err, ErrRewardNameTaken)
 
 	// Renaming into an active name clashes.
 	name := "COFFEE"
-	_, err = s.UpdateReward("t1", tea.ID, RewardPatch{Name: &name}, 30)
+	_, err = s.UpdateReward("t1", tea.ID, RewardPatch{Name: &name}, 30, "hr")
 	require.ErrorIs(t, err, ErrRewardNameTaken)
 }
 
@@ -247,13 +248,13 @@ func TestListRewards(t *testing.T) {
 		newReward("t1", "Book", 50),
 		newReward("t2", "Other team", 1),
 	} {
-		_, err := s.CreateReward(r)
+		_, err := s.CreateReward(r, "hr")
 		require.NoError(t, err)
 	}
-	hidden, err := s.CreateReward(newReward("t1", "Cheap but hidden", 1))
+	hidden, err := s.CreateReward(newReward("t1", "Cheap but hidden", 1), "hr")
 	require.NoError(t, err)
 	off := false
-	_, err = s.UpdateReward("t1", hidden.ID, RewardPatch{Active: &off}, 20)
+	_, err = s.UpdateReward("t1", hidden.ID, RewardPatch{Active: &off}, 20, "hr")
 	require.NoError(t, err)
 
 	names := func(rs []*Reward) []string {
@@ -281,13 +282,13 @@ func TestListRewards(t *testing.T) {
 
 func TestRewardImages(t *testing.T) {
 	s := newTestStore(t)
-	r, err := s.CreateReward(newReward("t1", "Coffee", 50))
+	r, err := s.CreateReward(newReward("t1", "Coffee", 50), "hr")
 	require.NoError(t, err)
 
 	_, err = s.GetRewardImage("t1", r.ID)
 	require.ErrorIs(t, err, ErrRewardImageNotFound)
 
-	require.NoError(t, s.PutRewardImage("t1", r.ID, "image/png", []byte{1, 2, 3}, 100))
+	require.NoError(t, s.PutRewardImage("t1", r.ID, "image/png", []byte{1, 2, 3}, 100, "hr"))
 	img, err := s.GetRewardImage("t1", r.ID)
 	require.NoError(t, err)
 	require.Equal(t, &RewardImage{ContentType: "image/png", Data: []byte{1, 2, 3}, UpdatedAt: 100}, img)
@@ -295,7 +296,7 @@ func TestRewardImages(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(100), *got.ImageUpdatedAt, "the item knows its image version")
 
-	require.NoError(t, s.PutRewardImage("t1", r.ID, "image/jpeg", []byte{9}, 200), "replaces the image")
+	require.NoError(t, s.PutRewardImage("t1", r.ID, "image/jpeg", []byte{9}, 200, "hr"), "replaces the image")
 	img, err = s.GetRewardImage("t1", r.ID)
 	require.NoError(t, err)
 	require.Equal(t, &RewardImage{ContentType: "image/jpeg", Data: []byte{9}, UpdatedAt: 200}, img)
@@ -305,16 +306,16 @@ func TestRewardImages(t *testing.T) {
 
 	_, err = s.GetRewardImage("t2", r.ID)
 	require.ErrorIs(t, err, ErrRewardImageNotFound, "another team's image is not found")
-	require.ErrorIs(t, s.PutRewardImage("t2", r.ID, "image/png", []byte{1}, 300), ErrRewardNotFound)
-	require.ErrorIs(t, s.DeleteRewardImage("t2", r.ID), ErrRewardNotFound)
+	require.ErrorIs(t, s.PutRewardImage("t2", r.ID, "image/png", []byte{1}, 300, "hr"), ErrRewardNotFound)
+	require.ErrorIs(t, s.DeleteRewardImage("t2", r.ID, 1, "hr"), ErrRewardNotFound)
 
-	require.NoError(t, s.DeleteRewardImage("t1", r.ID))
+	require.NoError(t, s.DeleteRewardImage("t1", r.ID, 1, "hr"))
 	_, err = s.GetRewardImage("t1", r.ID)
 	require.ErrorIs(t, err, ErrRewardImageNotFound)
 	got, err = s.GetReward("t1", r.ID)
 	require.NoError(t, err)
 	require.Nil(t, got.ImageUpdatedAt)
-	require.NoError(t, s.DeleteRewardImage("t1", r.ID), "deleting no image is fine")
+	require.NoError(t, s.DeleteRewardImage("t1", r.ID, 1, "hr"), "deleting no image is fine")
 }
 
 // US5: reward managers are saved with the settings, replaced as a whole; nil keeps them.
@@ -353,4 +354,114 @@ func TestRewardManagersAreSavedWithTheSettings(t *testing.T) {
 	other, err = s.RewardManagerIDs("t2")
 	require.NoError(t, err)
 	require.Equal(t, []string{"u9"}, other)
+}
+
+// rewardAudit returns the team's reward audit lines, oldest first, with their detail decoded.
+func rewardAudit(t *testing.T, s *SQLStore, teamID string) ([]*AuditLine, []map[string]any) {
+	t.Helper()
+	lines, err := s.ListAuditLines(teamID, AuditFilter{Category: AuditCategoryReward}, nil, 50)
+	require.NoError(t, err)
+	for i, j := 0, len(lines)-1; i < j; i, j = i+1, j-1 {
+		lines[i], lines[j] = lines[j], lines[i]
+	}
+	details := make([]map[string]any, len(lines))
+	for i, l := range lines {
+		require.NoError(t, json.Unmarshal(l.Detail.(json.RawMessage), &details[i]))
+	}
+	return lines, details
+}
+
+func TestRewardChangesAreAudited(t *testing.T) {
+	s := newTestStore(t)
+	r := newReward("t1", "Coffee", 50)
+	stock, one, month := 2, 1, "month"
+	r.Stock, r.LimitCount, r.LimitPeriod = &stock, &one, &month
+	coffee, err := s.CreateReward(r, "hr")
+	require.NoError(t, err)
+
+	lines, details := rewardAudit(t, s, "t1")
+	require.Len(t, lines, 1)
+	require.Equal(t, "hr", lines[0].ActorID)
+	require.Equal(t, "", lines[0].SubjectID)
+	require.Equal(t, AuditActionRewardCreated, lines[0].Action)
+	require.Equal(t, "reward", lines[0].EntityType)
+	require.Equal(t, coffee.ID, lines[0].EntityID)
+	require.Equal(t, int64(10), lines[0].CreatedAt)
+	require.Equal(t, map[string]any{
+		"name": "Coffee", "price": float64(50), "stock": float64(2),
+		"limit": map[string]any{"count": float64(1), "period": "month"},
+	}, details[0])
+
+	price := 60
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Price: &price}, 20, "hr")
+	require.NoError(t, err)
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Price: &price}, 21, "hr")
+	require.NoError(t, err, "the same price again")
+	off, on := false, true
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &off}, 30, "hr")
+	require.NoError(t, err)
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &on}, 40, "admin")
+	require.NoError(t, err)
+	price = 70
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &off, Price: &price, Stock: &OptionalInt{}, Limit: &RewardLimit{}}, 50, "hr")
+	require.NoError(t, err)
+
+	lines, details = rewardAudit(t, s, "t1")
+	require.Len(t, lines, 5, "the same value adds nothing (FR-014)")
+	require.Equal(t, AuditActionRewardUpdated, lines[1].Action)
+	require.Equal(t, int64(20), lines[1].CreatedAt)
+	require.Equal(t, map[string]any{"name": "Coffee", "changes": map[string]any{
+		"price": map[string]any{"from": float64(50), "to": float64(60)},
+	}}, details[1])
+	require.Equal(t, AuditActionRewardHidden, lines[2].Action)
+	require.Equal(t, map[string]any{"name": "Coffee"}, details[2])
+	require.Equal(t, AuditActionRewardShown, lines[3].Action)
+	require.Equal(t, "admin", lines[3].ActorID)
+	require.Equal(t, map[string]any{"name": "Coffee"}, details[3])
+	require.Equal(t, AuditActionRewardUpdated, lines[4].Action, "hiding with another change is one update")
+	require.Equal(t, map[string]any{"name": "Coffee", "changes": map[string]any{
+		"active": map[string]any{"from": true, "to": false},
+		"price":  map[string]any{"from": float64(60), "to": float64(70)},
+		"stock":  map[string]any{"from": float64(2), "to": nil},
+		"limit":  map[string]any{"from": map[string]any{"count": float64(1), "period": "month"}, "to": nil},
+	}}, details[4])
+
+	require.NoError(t, s.PutRewardImage("t1", coffee.ID, "image/png", []byte{1}, 60, "hr"))
+	require.NoError(t, s.DeleteRewardImage("t1", coffee.ID, 70, "hr"))
+	require.NoError(t, s.DeleteRewardImage("t1", coffee.ID, 80, "hr"), "deleting no image is fine")
+	require.ErrorIs(t, s.PutRewardImage("t2", coffee.ID, "image/png", []byte{1}, 90, "hr"), ErrRewardNotFound)
+	lines, details = rewardAudit(t, s, "t1")
+	require.Len(t, lines, 7, "no line for removing no image or for another team's item")
+	require.Equal(t, AuditActionRewardImageSet, lines[5].Action)
+	require.Equal(t, int64(60), lines[5].CreatedAt)
+	require.Equal(t, map[string]any{"name": "Coffee"}, details[5])
+	require.Equal(t, AuditActionRewardImageRemoved, lines[6].Action)
+	require.Equal(t, int64(70), lines[6].CreatedAt)
+	other, err := s.ListAuditLines("t2", AuditFilter{}, nil, 50)
+	require.NoError(t, err)
+	require.Empty(t, other)
+}
+
+func TestRewardUpdateAuditsEachField(t *testing.T) {
+	s := newTestStore(t)
+	coffee, err := s.CreateReward(newReward("t1", "Coffee", 50), "hr")
+	require.NoError(t, err)
+	name, desc, emoji, note, stock, two, quarter := "Latte", "Hot", "coffee", "Ask HR", 5, 2, "quarter"
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{
+		Name: &name, Description: &desc, Emoji: &emoji, FulfillNote: &note,
+		Stock: &OptionalInt{Value: &stock}, Limit: &RewardLimit{Count: &two, Period: &quarter},
+	}, 20, "hr")
+	require.NoError(t, err)
+
+	_, details := rewardAudit(t, s, "t1")
+	require.Len(t, details, 2)
+	require.Equal(t, map[string]any{"name": "Latte", "changes": map[string]any{
+		"name":         map[string]any{"from": "Coffee", "to": "Latte"},
+		"description":  map[string]any{"from": "", "to": "Hot"},
+		"emoji":        map[string]any{"from": nil, "to": "coffee"},
+		"fulfill_note": map[string]any{"from": "", "to": "Ask HR"},
+		"stock":        map[string]any{"from": nil, "to": float64(5)},
+		"limit":        map[string]any{"from": nil, "to": map[string]any{"count": float64(2), "period": "quarter"}},
+	}}, details[1])
+	require.Equal(t, map[string]any{"name": "Coffee", "price": float64(50), "stock": nil, "limit": nil}, details[0])
 }

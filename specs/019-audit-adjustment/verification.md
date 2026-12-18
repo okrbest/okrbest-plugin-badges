@@ -139,3 +139,16 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 구현: 두 저장 경로가 같은 트랜잭션에서 설정 행을 잠그고 이전 포인트 설정(행이 없으면 기본값)과, 담당자를 저장할 때는 이전 담당자를 읽는다. 저장 뒤 바뀐 포인트 항목을 `points_settings_changed` 한 줄로, 더하거나 뺀 담당자를 한 사람씩 한 줄로 쓴다. 한 사람은 `UpdatedBy`, 시각은 `UpdatedAt`이다. `SaveTeamRecognitionSettings`를 트랜잭션으로 바꿨다.
 - 확인한 것: 포인트 없는 요청·같은 값은 0줄, 한도만 바꾸면 한 키, enabled와 원화 가치 함께 바꾸면 한 줄에 두 키, 원화 가치 NULL ↔ 500, 담당자 x 추가 뒤 [a,b]로 바꾸면 세 줄(a·b 추가, x 제외, 중복 ID는 한 번), 담당자 생략·같은 집합은 0줄, 포인트와 담당자를 함께 바꾸면 포인트 줄 하나와 담당자 줄.
 - 판정: 한 번의 저장에서 나온 줄은 같은 시각이라 서로 간 순서를 정하지 않는다. 시험은 집합으로 비교한다.
+
+## T017 리워드 항목 감사
+
+- RED: 새 시험 `TestRewardChangesAreAudited`·`TestRewardUpdateAuditsEachField`(`reward_store_test.go`)가 빌드 실패했다(`CreateReward`가 한 사람 ID를 받지 않음).
+- GREEN: 두 시험 통과. 전체 `go test -race ./server/...`(DB) 통과, `go vet` 통과, `golangci-lint` 0 issues. 018 리워드·교환 시험은 호출부 인자만 맞추고 그대로 통과한다.
+- 구현
+  - `CreateReward(r, actorID)`는 트랜잭션으로 바꿔 `reward_created` 줄을 쓴다(name·price·stock·limit).
+  - `UpdateReward(…, at, actorID)`는 잠근 이전 행과 비교해 바뀐 항목만 `changes`에 담는다. active만 바뀌면 `reward_hidden`·`reward_shown`, 다른 항목과 함께면 `reward_updated` 한 줄이다.
+  - `PutRewardImage(…, at, actorID)`는 `reward_image_set`, `DeleteRewardImage(teamID, id, at, actorID)`는 지운 이미지가 있을 때만 `reward_image_removed`를 쓴다.
+  - 인터페이스·어댑터·핸들러(호출자 ID와 시각 전달)·메모리 저장소를 맞췄다. 호출부 변경은 sqlstore 시험 32곳과 API 시험 1곳이고, 인자만 더했다.
+- 확인한 것: 추가 한 줄, 가격만 바꿈 → price만, 같은 값 → 0줄, 숨기기·다시 보이기, 숨기기와 가격·재고·한도 함께 → 한 줄, 모든 항목의 키 이름과 NULL 표기, 이미지 올리기·지우기, 없는 이미지 지우기·다른 팀 항목 → 줄 없음.
+- 핸들러가 호출자 ID를 넘기는지 보는 `TestRewardChangesNameWhoMadeThem`을 더했다. 처음부터 통과해서, 수정 핸들러가 빈 ID를 넘기게 바꿔 실패하는 것을 확인하고 되돌렸다.
+- 판정: 이미지 지우기는 시각을 받지 않았으므로 `at` 인자를 더했다(핸들러가 `model.GetMillis()`를 넘김).
