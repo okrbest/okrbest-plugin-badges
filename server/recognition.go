@@ -121,6 +121,13 @@ var recognitionErrorKeys = map[string]string{
 	rrErrRedemptionAlreadyDecided:  "badges.server.rr.redemptions_already_decided",
 	rrErrRedemptionOwnRequest:      "badges.server.rr.redemptions_own_request",
 	rrErrRewardManagersInvalid:     "badges.server.rr.settings_reward_managers_invalid",
+
+	rrErrAdjustAmountInvalid:       "badges.server.rr.adjust_amount_invalid",
+	rrErrAdjustReasonRequired:      "badges.server.rr.adjust_reason_required",
+	rrErrAdjustReasonLength:        "badges.server.rr.adjust_reason_length",
+	rrErrAdjustSelf:                "badges.server.rr.adjust_self",
+	rrErrAdjustNotEnoughRedeemable: "badges.server.rr.adjust_not_enough_redeemable",
+	rrErrPointsPersonNotFound:      "badges.server.rr.points_person_not_found",
 }
 
 // recognitionError is an expected failure of a recognition API request.
