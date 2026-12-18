@@ -611,3 +611,36 @@ func TestCosignAndEditLeavePointsAlone(t *testing.T) {
 	require.Zero(t, used)
 	requireLedgerMatchesBalances(t, s)
 }
+
+func TestListPointEntriesShowsPrivacyAndMemo(t *testing.T) {
+	s := newTestStore(t)
+	public := pointedRecognition("team1", "a", 10, 2000)
+	require.NoError(t, s.CreateRecognition(public, []string{"me"}, nil))
+	private := pointedRecognition("team1", "b", 5, 3000)
+	private.Visibility = RecognitionPrivate
+	require.NoError(t, s.CreateRecognition(private, []string{"me"}, nil))
+
+	tx, err := s.db.Beginx()
+	require.NoError(t, err)
+	require.NoError(t, lockPointBalances(tx, "team1", []string{"me"}, 4000))
+	require.NoError(t, addPointLine(tx, "team1", "me", PointKindAdjustment, 7, pointRefAdjustment, "adj1", "admin", "missed prize", 4000))
+	require.NoError(t, tx.Commit())
+
+	all, err := s.ListPointEntries("team1", "me", nil, 10)
+	require.NoError(t, err)
+	require.Len(t, all, 3)
+
+	require.Equal(t, PointKindAdjustment, all[0].Kind)
+	require.Equal(t, 7, all[0].Delta)
+	require.Equal(t, strPtr("admin"), all[0].ActorID)
+	require.Equal(t, "missed prize", all[0].Memo)
+	require.Nil(t, all[0].RecognitionID, "an adjustment is not about a recognition")
+	require.False(t, all[0].Private)
+
+	require.True(t, all[1].Private, "a thank-you message line is marked private")
+	require.Equal(t, &private.ID, all[1].RecognitionID)
+	require.Empty(t, all[1].Memo)
+
+	require.False(t, all[2].Private)
+	require.Equal(t, 22, balanceOf(t, s, "team1", "me"), "10 + 5 + the adjustment of 7")
+}

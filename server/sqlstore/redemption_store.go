@@ -154,7 +154,7 @@ func (s *SQLStore) RequestRedemption(req RedemptionRequest) (*Redemption, bool, 
 			return nil, false, errors.Wrap(err, "failed to take reward stock")
 		}
 	}
-	if err = addPointLine(tx, req.TeamID, req.UserID, PointKindRedemption, -reward.Price, pointRefRedemption, r.ID, req.UserID, now); err != nil {
+	if err = addPointLine(tx, req.TeamID, req.UserID, PointKindRedemption, -reward.Price, pointRefRedemption, r.ID, req.UserID, "", now); err != nil {
 		return nil, false, err
 	}
 	if err = tx.Commit(); err != nil {
@@ -390,7 +390,7 @@ func (s *SQLStore) ChangeRedemption(c RedemptionChange) (*Redemption, error) {
 		if _, err = tx.Exec(`UPDATE rr_rewards SET stock = LEAST(stock + 1, 1000000) WHERE id = $1 AND stock IS NOT NULL`, r.RewardID); err != nil {
 			return nil, errors.Wrap(err, "failed to put reward stock back")
 		}
-		if err = addPointLine(tx, r.TeamID, r.UserID, PointKindRedemptionRefund, r.Price, pointRefRedemption, r.ID, c.ActorID, now); err != nil {
+		if err = addPointLine(tx, r.TeamID, r.UserID, PointKindRedemptionRefund, r.Price, pointRefRedemption, r.ID, c.ActorID, "", now); err != nil {
 			return nil, err
 		}
 	}
