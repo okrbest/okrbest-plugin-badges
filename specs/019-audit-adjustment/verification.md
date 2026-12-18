@@ -190,3 +190,9 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - i18n: `rr.audit.*` 54개를 ko·en에 더했다.
 - 기존 act() 경고(`people_field.ts` setFound)는 HEAD에서도 18번 나는 기존 경고다. 이 태스크에서 새로 생기지 않았다.
 - 브라우저 확인은 T028에서 한다.
+
+## T022 원자성 시험
+
+- `TestAuditFailureKeepsEverythingAsItWas`(`server/sqlstore/audit_store_test.go`): 시험 스키마에 감사 표 INSERT를 거부하는 시험 전용 트리거를 걸고(끝나면 지우고, 스키마도 시험 끝에 지워진다) 설정 저장, 리워드 항목 수정, 교환 신청, 교환 반려, 조정, 칭찬 숨김을 차례로 부른다. 모두 오류를 돌려주고, 설정(시간대·갱신 시각 포함)·가격·신청 행·신청 상태·환불 줄·조정 줄·숨김 시각·장부 줄 수·잔액·재고·감사 줄 수가 그대로다. 장부와 잔액도 맞는다.
+- 처음부터 통과했다(T011·T016~T019에서 같은 트랜잭션으로 구현함). 칭찬 숨김이 커밋한 뒤 따로 감사 줄을 쓰도록 바꾸면 `recognition_hiding`이 실패하는 것을 확인하고 되돌렸다.
+- 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
