@@ -370,3 +370,21 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 관찰: 헤드리스 Chromium에서 팀 이름·패널 머리말 같은 일부 굵은 한글이 네모로 나온다. 호스트 사이드바도 같아 실행 환경의 글꼴 문제로 본다. 실제 브라우저 확인은 하지 않았다.
 - 측정은 각 1회다. 반복 측정이나 부하 상태 측정은 하지 않았다.
 - 정리: 시험 사용자 4명과 팀을 로컬 API로 영구 삭제했고, 조회하면 없다고 나온다. 플러그인 테이블에 남은 이 팀의 행(리워드, 신청, 포인트 원장, 설정)은 SQL로만 지울 수 있어 사용자 승인 전까지 그대로 둔다. 임시 비밀번호·토큰 파일은 지웠다.
+
+## T037 수렴(speckit-converge, 커밋 `4b95ef6`)
+
+- 방법: spec의 US1~US7 수용 시나리오, FR-001~FR-030, SC-001~SC-007을 브랜치 코드와 시험에 하나씩 대조했다. 체크 표시는 근거로 치지 않고 시험 이름과 코드를 직접 확인했다. 브랜치에 새 Go 시험 69개가 있다. 직접 다시 본 곳: 담당자 신청 목록 응답 필드(FR-004, 이름·부서·지급 횟수만), 새 신청 DM의 교환 신청 탭 링크(FR-022), DM 실패 로그(신청 ID와 종류만, FR-023), 카드 삭제의 15분 재판정(FR-025), 이미지 읽기 권한 시험(SC-005·SC-006), 숨긴 항목 묶음(FR-007), 기본 선물 아이콘(US4/AC1).
+- 결과: 남은 일 0건. tasks.md에 수렴 단계를 덧붙이지 않았다. T034에서 미룬 Minor 3건(같은 키로 다른 항목, 숨긴 항목 이미지, 끝남 묶음 정렬)은 spec 요구를 어기지 않는다.
+
+| 기준 | 근거 | 결과 |
+|---|---|---|
+| SC-001 | 실제 DB 경합 시험 6개(`TestRace…`): 같은 사람 동시 신청, 재고 1개에 다섯 명, 동시 반려, 취소와 승인, 반려 중 신청, 15분 경계. 장부 합계=잔액 단언 포함 | 통과 |
+| SC-002 | 신청·반려·취소가 한 트랜잭션이고, 실패 경로에서 포인트·재고·상태가 그대로인지 단언(`TestRequestRedemptionRefusals`, `TestRejectGivesPointsAndStockBack`, `TestRefundAtTheStockCeiling`) | 통과 |
+| SC-003 | T036 로컬 서버: 0.582초, 1.599초(각 1회) | 통과 |
+| SC-004 | T036 로컬 서버: DM 링크부터 승인까지 1.445초(1회) | 통과 |
+| SC-005 | `TestRewardWritesNeedAManager`, `TestCancelByTheRequesterOnly`, `TestNoOneHandlesTheirOwnRequest`, `TestHandleRedemptionAPIRefusals`, `TestRewardImageUploadAndServe`(다른 팀·게스트·나간 사람 403), 담당자 응답에 칭찬 본문·잔액 필드 없음 | 통과 |
+| SC-006 | `TestCheckRewardImage`, `TestRewardImageRejects`(1MB 초과, 확장자만 바꾼 파일) | 통과 |
+| SC-007 | 아래 게이트. 기준선(RUN 787, jest 37/354) 대비 새 실패 0 | 통과 |
+
+- 게이트(2026-12-18, `4b95ef6`, 모두 종료 코드 0): `make check-style` 0 issues, `make test`(테스트 DB) RUN 884·FAIL 0·jest 42 묶음 447건, `make dist` → `com.okrbest.badges-0.3.0.tar.gz`. T033 뒤 T034·T035의 코드 변경을 포함한다.
+- 이 수렴 평가는 구현자의 자체 대조다. 독립 리뷰는 T034다.
