@@ -47,3 +47,15 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - RED: `points_admin_test.go`의 `TestValidateAdjustment`가 컴파일되지 않았다(`rrErrAdjustAmountInvalid`·`validateAdjustment` 없음). 오류 키 개수 시험을 56으로 올렸다.
 - GREEN: `go test ./server/ ./server/i18n/` → ok. 금액 0·±1·±100,000·±100,001, 공백 사유, 500자(앞뒤 공백 제거 뒤 포함)·501자, 요청 키 없음·25·26·64·65자·공백 포함을 표 테스트로 확인했다. 새 오류 ID 6개가 ko·en 문구로 이어진다(`TestRecognitionErrorIDsAllTranslate`).
 - 서버 i18n 파일은 정렬하지 않고 기존 `badges.server.rr.*` 키 뒤에 새 키만 넣었다(첫 시도의 정렬이 파일 전체 순서를 바꿔 되돌렸다).
+
+## T007·T008 한 사람의 내역 API
+
+- RED: `points_admin_api_test.go`의 `TestPersonPoints*` 6개가 모두 실패했다(라우트 없음).
+- GREEN: `go test ./server/` → ok, `go vet ./server/...` 통과. 확인한 것:
+  - 거부(403 `rr.forbidden`): 리워드 담당자, 구성원, 게스트, 팀 밖 사람, 떠난 사람, 다른 팀의 팀 관리자. 시스템 관리자는 팀 멤버가 아니어도 200.
+  - 요청 오류(400): 잘못된 팀·커서·사용자 ID. 대상 404 `rr.points.person_not_found`: 봇, 게스트, 비활성, 팀 밖, 떠난 사람.
+  - 감사 메시지 줄은 `actor_id`·`recognition_id`·`permalink`가 `null`이고 `private: true`이며, 응답 본문 어디에도 그 칭찬 ID가 없다(FR-004, SC-005).
+  - 공개 칭찬 줄은 보낸 사람을 보이고, 링크는 관리자가 카드를 볼 수 있을 때만 있다. 교환 줄은 항목 이름, 조정 줄은 조정한 사람과 사유를 보인다.
+  - 포인트가 꺼진 팀에서도 200. 20줄 페이지와 커서.
+- 판정: 잔액은 `RedeemablePoints`가 함께 돌려주는 `Balance`를 쓴다(조회 한 번으로 잔액·교환할 수 있는 포인트·15분 안 포인트를 얻음).
+- `server/api.go`는 `p.initializePointsAdminAPI(apiRouter)` 한 줄만 더했다. 감사 기록 라우트(T020)도 같은 함수에 둔다.
