@@ -162,7 +162,7 @@ description: "018 리워드 교환 실행 태스크"
 - [X] T036 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 5절을 실행하고 verification.md에 적는다(SC-003, SC-004). 시험 데이터는 API로 지울 수 있는 것은 API로 지우고, SQL이 필요한 정리는 사용자 승인 뒤 한다.
 - [X] T037 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-007별 결과를 verification.md에 적는다.
 - [X] T038 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(4-3절 018 상태, 019로 넘기는 사항: 승인 뒤 반려가 승인 기록을 덮어씀, 감사 기록 필요, 원화 부채 화면이 쓸 쿼리, 동결·정산과 대기 신청), `spec-docs/recognition/03-roadmap.md`(018 완료), `spec-docs/recognition/02-design.md` 5.5(15분 규칙, 이미지, 담당자 범위, 처리할 사람 없음)·6절(담당자 보는 정보 [결정]).
-- [ ] T039 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
+- [X] T039 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
 
 ---
 
