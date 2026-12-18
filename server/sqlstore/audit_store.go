@@ -31,7 +31,7 @@ const (
 	AuditActionRedemptionApproved    = "redemption_approved"
 	AuditActionRedemptionRejected    = "redemption_rejected"
 	AuditActionRedemptionFulfilled   = "redemption_fulfilled"
-	AuditActionRedemptionCancelled   = "redemption_cancelled"
+	AuditActionRedemptionCancelled   = "redemption_cancelled" //nolint:misspell // value in migration 000012
 	AuditActionRecognitionHidden     = "recognition_hidden"
 )
 

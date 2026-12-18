@@ -73,3 +73,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 첫 GREEN 시도에서 두 가지를 고쳤다. ① 이름이 보이지 않는 줄(교환·감사 메시지)의 행위자까지 이름을 불러왔다. 이름이 보이는 줄(조정, 공개 칭찬·취소)만 부르게 했다(FR-004). ② 요약 줄 글자 크기 14px가 디자인 규칙의 크기 단계에 없어 15px로 바꿨다.
 - 스타일: `.PointsAdminTab`은 `.RedemptionsTab`과 같은 공식(토큰 간격, `--center-channel-color-rgb` 투명도)을 따른다. `npx jest src/styles` 통과.
 - 미검증: 브라우저 확인은 T028에서 한다.
+
+## T011 조정 저장
+
+- RED: `adjustment_store_test.go` 5개 시험이 빌드 실패했다(`AdjustPoints`·`AdjustmentRequest`·`Adjustment`·`ErrAdjustmentExceedsRedeemable` 없음).
+- GREEN: `go test -race ./server/sqlstore -run TestAdjustPoints` → 5/5. 전체 `go test -race ./server/...`(DB) 통과, `go vet` 통과.
+- 확인한 것: 늘리기·줄이기의 장부 줄(kind·ref_type·ref_id=감사 줄 id·actor·memo·멱등 키), 잔액, 감사 줄 하나(subject, entity, detail delta·reason·balance_after, request_key), 잔액 기록이 없는 사람, 15분 안 포인트를 뺀 줄이기 한도(거절하면 감사 줄 없음, 같은 키로 다시 성공), 같은 키 두 번은 처음 결과(다른 관리자·다른 팀은 별개), 이번 달 지급 양·교환 기간 수·열린 신청 수 그대로(FR-008).
+- 서버 `AuditStore` 인터페이스와 어댑터에 `AdjustPoints`를 더했다. 메모리 구현은 T013에서 한다.
+- `golangci-lint`가 T003에서 들어온 3건(`cancelled` 철자 2건, 시험의 `os.ReadFile` gosec 1건)을 알려 기존 방식대로 `nolint` 주석을 달았다. 이제 0 issues다.
