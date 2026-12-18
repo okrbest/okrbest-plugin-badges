@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"testing"
@@ -809,4 +810,77 @@ func TestRefundAtTheStockCeiling(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, ceiling, *stockOf(t, s, "t1", coffee.ID))
 	require.Equal(t, 100, balanceOf(t, s, "t1", "u1"))
+}
+
+// redemptionAudit returns the team's redemption audit lines, oldest first, with their detail
+// decoded.
+func redemptionAudit(t *testing.T, s *SQLStore, teamID string) ([]*AuditLine, []map[string]any) {
+	t.Helper()
+	lines, err := s.ListAuditLines(teamID, AuditFilter{Category: AuditCategoryRedemption}, nil, 50)
+	require.NoError(t, err)
+	for i, j := 0, len(lines)-1; i < j; i, j = i+1, j-1 {
+		lines[i], lines[j] = lines[j], lines[i]
+	}
+	details := make([]map[string]any, len(lines))
+	for i, l := range lines {
+		require.NoError(t, json.Unmarshal(l.Detail.(json.RawMessage), &details[i]))
+	}
+	return lines, details
+}
+
+func TestRedemptionStepsAreAudited(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 200, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 50, nil)
+
+	d := requested(t, s, coffee, "k1")
+	_, created, err := ask(s, "t1", "u1", coffee, "k1")
+	require.NoError(t, err)
+	require.False(t, created, "the same key again")
+	_, err = change(s, d, "hr", RedemptionApproved, strPtr("tomorrow"))
+	require.NoError(t, err)
+	_, err = change(s, d, "hr2", RedemptionFulfilled, nil)
+	require.NoError(t, err)
+	_, err = change(s, d, "hr", RedemptionRejected, strPtr("late"))
+	require.ErrorIs(t, err, ErrRedemptionDecided)
+
+	lines, details := redemptionAudit(t, s, "t1")
+	require.Len(t, lines, 3, "a repeated key and a refused change write nothing")
+	type step struct{ action, actor, subject string }
+	got := []step{}
+	for _, l := range lines {
+		got = append(got, step{l.Action, l.ActorID, l.SubjectID})
+		require.Equal(t, "redemption", l.EntityType)
+		require.Equal(t, d.ID, l.EntityID)
+		require.NotZero(t, l.CreatedAt)
+	}
+	require.Equal(t, []step{
+		{AuditActionRedemptionRequested, "u1", "u1"},
+		{AuditActionRedemptionApproved, "hr", "u1"},
+		{AuditActionRedemptionFulfilled, "hr2", "u1"},
+	}, got)
+	require.Equal(t, map[string]any{"reward_name": "Coffee", "price": float64(50)}, details[0])
+	require.Equal(t, map[string]any{"reward_name": "Coffee", "price": float64(50), "note": "tomorrow"}, details[1])
+	require.Equal(t, map[string]any{"reward_name": "Coffee", "price": float64(50)}, details[2], "no note, no note key")
+
+	// Approved, then declined: both lines stay. A cancel is the requester's.
+	d2 := requested(t, s, coffee, "k2")
+	_, err = change(s, d2, "hr", RedemptionApproved, nil)
+	require.NoError(t, err)
+	_, err = change(s, d2, "hr2", RedemptionRejected, strPtr("out of stock"))
+	require.NoError(t, err)
+	d3 := requested(t, s, coffee, "k3")
+	_, err = change(s, d3, "u1", RedemptionCancelled, nil)
+	require.NoError(t, err)
+
+	lines, details = redemptionAudit(t, s, "t1")
+	require.Len(t, lines, 8)
+	require.Equal(t, AuditActionRedemptionApproved, lines[4].Action)
+	require.Equal(t, d2.ID, lines[4].EntityID)
+	require.Equal(t, AuditActionRedemptionRejected, lines[5].Action)
+	require.Equal(t, "hr2", lines[5].ActorID)
+	require.Equal(t, map[string]any{"reward_name": "Coffee", "price": float64(50), "reason": "out of stock"}, details[5])
+	require.Equal(t, AuditActionRedemptionCancelled, lines[7].Action)
+	require.Equal(t, "u1", lines[7].ActorID)
+	require.Equal(t, map[string]any{"reward_name": "Coffee", "price": float64(50)}, details[7])
 }
