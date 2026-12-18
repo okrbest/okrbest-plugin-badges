@@ -240,3 +240,18 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   3. 설정 행이 아직 없는 팀의 첫 저장 두 개가 동시에 오면 두 번째 감사 줄의 "이전 값"이 기본값으로 적힐 수 있다.
   4. 커밋된 조정을 대상이 팀을 떠난 뒤 다시 보내면 원래 결과 대신 404가 된다.
 - 리뷰어가 판단하지 않은 항목과 판정: 원장의 `Final: Ruling:` 줄에 적었다(잠금 실패 경로의 숨김 감사, 감사 줄의 가격·재고, 조정 DM의 알림 상한 제외, down 마이그레이션, 화면·브라우저 확인은 T027·T028).
+
+## T027 web-design-guidelines 검토
+
+- 스킬: `web-design-guidelines`(프로젝트 사본, 고정 스냅샷 `references/command.md`)를 읽고 적용했다. `node .specify/scripts/check-ui-skills.mjs` 결과 빠진 스킬 없음.
+- 범위: `recognition_admin/points_admin_tab.tsx`, `adjust_dialog.tsx`, `audit_lines.ts`, `tabs.ts`, `admin_view.tsx`, 공통 `combobox.tsx`·`people_field.ts`, `recognition_admin.scss`의 `.PointsAdminTab`·`.AdjustDialog`, `recognition_panel/points_tab.tsx`와 `recognition_panel.scss` 변경분.
+- 지적과 처리
+  - `adjust_dialog.tsx`: 보내는 동안 [조정] 단추가 비활성만 되고 진행 표시가 없었다 → 보내는 동안 "조정하는 중…"으로 바꿨다. 시험(`sends the adjustment…`)에 단언을 먼저 더해 실패를 확인하고 고쳤다. i18n `rr.adjust.sending`(ko·en).
+  - 판정: [조정]은 금액·사유가 맞을 때만 활성이다. 지침("요청 시작 전까지 활성")과 다르지만 ui.md 2절 계약이 정한 동작이다. 칸 오류는 칸 아래에 보이고 초점이 그 칸으로 간다.
+  - 판정: 감사 기록의 종류·사람 필터와 한 사람 선택은 URL에 남기지 않는다. 탭은 `readTab`으로 URL에 남는다. 필터는 문의 대응 중 잠깐 쓰는 상태이고 호스트 라우터를 바꾸지 않는다.
+  - 판정: 목록은 50줄씩 더 보기로 늘어난다. 가상화는 하지 않는다(관리자가 직접 더 불러온 만큼만 그림).
+  - 판정: 읽는 중 표시는 기존 칭찬 관리 탭들과 같은 `RecognitionAdmin__skeleton`(장식, `aria-hidden`)이다. 새 공통 동작은 만들지 않았다.
+  - 판정: 대화상자 스크롤 동작(`overscroll-behavior`)은 호스트 `Modal`이 맡는다.
+- 통과 항목: 칩 `aria-pressed`·`role=group`·이름, 호버·`:focus-visible` 2px 링·`touch-action`, 전환 속성 지정(80ms 배경), 입력 칸 라벨(`htmlFor`), 금액 `inputMode=numeric`·`autoComplete=off`, 시각 `Intl`(`formatDate`)·숫자 `formatNumber`, 시각·금액 `tabular-nums`, 긴 사유·문장 `overflow-wrap: anywhere`와 `min-width: 0`, 카드 링크는 `<a href>`(보조 키 클릭은 브라우저에 맡김), 알림 `role=status`·`aria-live=polite`, 오류 `role=alert`, 지우기 뒤 초점을 사람 칸으로 돌림.
+- 검사: `npx jest src/components/recognition_admin` 263 통과, `eslint` 오류 0, `check-types` 0.
+- 브라우저 확인은 T028에서 한다.

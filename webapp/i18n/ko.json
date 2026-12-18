@@ -452,6 +452,7 @@
     "rr.adjust.after": "조정 뒤 포인트 {points}",
     "rr.adjust.cancel": "취소",
     "rr.adjust.submit": "조정",
+    "rr.adjust.sending": "조정하는 중…",
     "rr.adjust.failed": "포인트를 조정하지 못했어요. 다시 시도해 주세요.",
     "rr.adjust.done_up": "{name} 님의 포인트를 {points} 늘렸어요.",
     "rr.adjust.done_down": "{name} 님의 포인트를 {points} 줄였어요.",

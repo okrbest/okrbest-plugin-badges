@@ -152,6 +152,7 @@ describe('adjust dialog', () => {
         expect(call.request).toEqual({user_id: 'u1', delta: -5, reason: '중복 지급 회수', request_key: expect.any(String)});
         expect(call.request.request_key.length).toBeGreaterThanOrEqual(26);
         expect(d.submit().disabled).toBe(true);
+        expect(d.submit().textContent).toBe('조정하는 중…');
 
         await act(async () => {
             call.answer.resolve(RESULT);
