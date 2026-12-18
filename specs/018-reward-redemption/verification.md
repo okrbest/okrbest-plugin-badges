@@ -388,3 +388,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - 게이트(2026-12-18, `4b95ef6`, 모두 종료 코드 0): `make check-style` 0 issues, `make test`(테스트 DB) RUN 884·FAIL 0·jest 42 묶음 447건, `make dist` → `com.okrbest.badges-0.3.0.tar.gz`. T033 뒤 T034·T035의 코드 변경을 포함한다.
 - 이 수렴 평가는 구현자의 자체 대조다. 독립 리뷰는 T034다.
+
+## T038 문서 갱신
+
+- `spec-docs/recognition/HANDOFF.md` 4-3절: 018 행(상태 "구현·검증 완료, PR 반영 대기")과 019로 넘기는 사항(승인 뒤 반려가 승인 기록을 덮어씀, 감사 기록, 원화 부채 화면 쿼리, 동결·정산과 대기 신청, 잠금 순서, 미룬 Minor, 로컬 시험 흔적, 미검증). 017의 "음수 잔액" 항목에 018의 결정을 덧붙였다.
+- `spec-docs/recognition/03-roadmap.md` 3단계: 018 완료 줄.
+- `spec-docs/recognition/02-design.md` 5.5: 15분 규칙, 이미지, 담당자 범위, 처리할 사람 없음 [결정]. 6절: 담당자가 보는 정보를 구현대로 [결정]으로 바꿨다(잔액 충분 여부는 보이지 않음, 남용 검토 표시는 019).
+- 잠금 순서·DB 시각 함수·끝남 묶음 정렬·장부 부호는 코드(`server/sqlstore/redemption_store.go`, `points_store.go`)를 읽고 맞췄다.
