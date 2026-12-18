@@ -43,16 +43,54 @@ func nullableString(s string) *string {
 }
 
 // MarkRecognitionPostMissing records that the card of a recognition was deleted after the edit
-// window; the recognition is hidden from then on.
+// window; the recognition is hidden from then on. The first time only, it writes a
+// recognition_hidden audit line for each receiver (specs/019-audit-adjustment FR-012, FR-014).
 func (s *SQLStore) MarkRecognitionPostMissing(id string, at int64) error {
-	res, err := s.db.Exec(`UPDATE rr_recognitions SET post_missing_at = $1 WHERE id = $2`, at, id)
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin marking recognition post missing")
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var teamID string
+	err = tx.Get(&teamID,
+		`UPDATE rr_recognitions SET post_missing_at = $1 WHERE id = $2 AND post_missing_at IS NULL RETURNING team_id`,
+		at, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		var exists bool
+		if err = tx.Get(&exists, `SELECT EXISTS (SELECT 1 FROM rr_recognitions WHERE id = $1)`, id); err != nil {
+			return errors.Wrap(err, "failed to check recognition")
+		}
+		if !exists {
+			return ErrRecognitionNotFound
+		}
+		return nil
+	}
 	if err != nil {
 		return errors.Wrap(err, "failed to mark recognition post missing")
 	}
-	if n, err := res.RowsAffected(); err == nil && n == 0 {
-		return ErrRecognitionNotFound
+
+	var receivers []string
+	if err = tx.Select(&receivers,
+		`SELECT user_id FROM rr_recognition_recipients WHERE recognition_id = $1 ORDER BY user_id`, id); err != nil {
+		return errors.Wrap(err, "failed to read recognition receivers")
 	}
-	return nil
+	lines := make([]AuditLine, 0, len(receivers))
+	for _, u := range receivers {
+		lines = append(lines, AuditLine{
+			TeamID:     teamID,
+			SubjectID:  u,
+			Category:   AuditCategoryRecognition,
+			Action:     AuditActionRecognitionHidden,
+			EntityType: "recognition",
+			EntityID:   id,
+			CreatedAt:  at,
+		})
+	}
+	if err = addAuditLines(tx, lines...); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit marking recognition post missing")
 }
 
 // AddRecognitionPost records a post the recognition made. userID is the receiver of a direct

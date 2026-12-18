@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -112,6 +113,52 @@ func TestRecognitionStoresBadgeAndMissingPost(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(77), *got.PostMissingAt)
 	require.ErrorIs(t, s.MarkRecognitionPostMissing(model.NewId(), 1), ErrRecognitionNotFound)
+}
+
+// recognitionAudit returns the team's recognition audit lines.
+func recognitionAudit(t *testing.T, s *SQLStore, teamID string) []*AuditLine {
+	t.Helper()
+	lines, err := s.ListAuditLines(teamID, AuditFilter{Category: AuditCategoryRecognition}, nil, 50)
+	require.NoError(t, err)
+	return lines
+}
+
+func TestHidingARecognitionIsAudited(t *testing.T) {
+	s := newTestStore(t)
+	r := newRecognition("team1")
+	require.NoError(t, s.CreateRecognition(r, []string{"u1", "u2"}, nil))
+
+	require.NoError(t, s.MarkRecognitionPostMissing(r.ID, 77))
+
+	lines := recognitionAudit(t, s, "team1")
+	require.Len(t, lines, 2, "one line for each receiver")
+	subjects := []string{}
+	for _, l := range lines {
+		subjects = append(subjects, l.SubjectID)
+		require.Equal(t, AuditActionRecognitionHidden, l.Action)
+		require.Empty(t, l.ActorID, "nobody in particular hid it")
+		require.Equal(t, "recognition", l.EntityType)
+		require.Equal(t, r.ID, l.EntityID)
+		require.Equal(t, int64(77), l.CreatedAt)
+		require.JSONEq(t, `{}`, string(l.Detail.(json.RawMessage)))
+	}
+	require.ElementsMatch(t, []string{"u1", "u2"}, subjects)
+
+	require.NoError(t, s.MarkRecognitionPostMissing(r.ID, 99), "hiding it again is fine")
+	require.Len(t, recognitionAudit(t, s, "team1"), 2, "but writes nothing more")
+	got, err := s.GetRecognition(r.ID)
+	require.NoError(t, err)
+	require.Equal(t, int64(77), *got.PostMissingAt, "the first time stays")
+}
+
+func TestCancelingARecognitionIsNotAuditedAsHidden(t *testing.T) {
+	s := newTestStore(t)
+	r := newRecognition("team1")
+	require.NoError(t, s.CreateRecognition(r, []string{"u1"}, nil))
+
+	require.NoError(t, s.CancelRecognition(r.ID, 0))
+
+	require.Empty(t, recognitionAudit(t, s, "team1"))
 }
 
 func TestRecognitionPosts(t *testing.T) {
