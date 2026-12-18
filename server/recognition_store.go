@@ -49,6 +49,7 @@ type RecognitionStore interface {
 	CelebrationStore
 	PointsStore
 	RewardStore
+	AuditStore
 }
 
 func (s *sqlStoreAdapter) OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error) {

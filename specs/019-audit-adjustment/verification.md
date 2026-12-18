@@ -36,3 +36,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - RED: `TestListPointEntriesShowsPrivacyAndMemo`가 컴파일되지 않았다(`PointKindAdjustment`·`pointRefAdjustment` 없음, `addPointLine` 인자 수).
 - GREEN: `go test -race ./server/...`(DB 필수) → ok. 조정 줄의 memo·한 사람·잔액 반영, 감사 메시지 줄의 `Private`, 공개 칭찬 줄은 `Private` 거짓을 확인했다. 기존 호출 4곳과 018 시험 3곳은 memo 인자(빈 값)만 더했다.
 - 첫 GREEN 실행의 실패 1건은 시험의 기대 잔액 오기(17, 실제 10+5+7=22)였다. 기대값을 고쳤다.
+
+## T005 저장소 인터페이스
+
+- 판정: 018 T004와 같이 `AdjustPoints`는 구현하는 T011에서 인터페이스·어댑터에 함께 더한다. 메모리 저장소는 `Store`를 끼워 넣어 넓어진 인터페이스로도 컴파일되므로, 메모리 구현(조정, 감사 줄 모으기)은 그것을 쓰는 핸들러 태스크(T013, T020)에서 더한다.
+- `server/audit_store.go`에 `AuditStore`(`ListAuditLines`)와 어댑터를 두고 `RecognitionStore`에 끼웠다. 동작 변경이 없는 전달 코드라 새 시험은 없다. `go vet ./server/...` 통과, `go test ./server/` → ok.
