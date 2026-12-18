@@ -289,3 +289,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - SC-004: 통과. `TestRaceLoweringAndRedemption`, `TestRaceLoweringAtTheFifteenMinuteEdge`, `TestRaceTheSameKeyTwice`(음수 잔액·중복 0, 장부 합계=잔액).
   - SC-005: 통과. 세 API의 담당자·구성원·게스트·다른 팀 관리자 거부 시험, 자기 조정 403, `TestPersonPointsHidesTheSenderOfThankYouMessages`, `TestCanceledRecognitionLinesArePrivate`. T028에서도 M 403, 자기 403을 봤다.
   - SC-006: 통과. 현재 HEAD(`ecbed86`)에서 `make check-style` 0, `make test` 0(Go RUN 984·FAIL 0, jest 45/485), `make dist` 0, `npx jest src/styles` 26 통과. T025(RUN 982) 대비 늘어난 2개는 T026·T028 회귀 시험이다.
+
+## T030 문서
+
+- `spec-docs/recognition/HANDOFF.md` 4-3절: 019~022 분할 결정, 019 상태 표, 020 이후로 넘기는 사항(끈 팀의 잔액 화면, 감사 줄을 남길 새 경로, 비활성 사용자 찾기, 15분 뒤 숨김의 지운 사람 미상, 미룬 작은 개선, 미검증).
+- `spec-docs/recognition/03-roadmap.md` 3단계: 019~022 분할과 만료·보너스 미룸 결정, 019 완료.
+- `spec-docs/recognition/02-design.md` 5.5 잔액 조정 [결정], 7절 `rr_audit_log` 실제 열(`000012_audit` 기준).
+- 검사: `git diff --check` 문제 없음. 쪽수(20개씩·50줄씩)와 상수 이름은 코드와 대조했다.
