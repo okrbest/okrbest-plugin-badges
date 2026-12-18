@@ -224,7 +224,7 @@ export function AdjustDialog({client, teamID, person, balance, redeemable, onClo
                         className='btn btn-primary'
                         disabled={sending || !amountOk || !reasonOk}
                     >
-                        {intl.formatMessage({id: 'rr.adjust.submit', defaultMessage: 'Adjust'})}
+                        {sending ? intl.formatMessage({id: 'rr.adjust.sending', defaultMessage: 'Adjusting…'}) : intl.formatMessage({id: 'rr.adjust.submit', defaultMessage: 'Adjust'})}
                     </button>
                 </Modal.Footer>
             </form>
