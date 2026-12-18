@@ -152,3 +152,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 확인한 것: 추가 한 줄, 가격만 바꿈 → price만, 같은 값 → 0줄, 숨기기·다시 보이기, 숨기기와 가격·재고·한도 함께 → 한 줄, 모든 항목의 키 이름과 NULL 표기, 이미지 올리기·지우기, 없는 이미지 지우기·다른 팀 항목 → 줄 없음.
 - 핸들러가 호출자 ID를 넘기는지 보는 `TestRewardChangesNameWhoMadeThem`을 더했다. 처음부터 통과해서, 수정 핸들러가 빈 ID를 넘기게 바꿔 실패하는 것을 확인하고 되돌렸다.
 - 판정: 이미지 지우기는 시각을 받지 않았으므로 `at` 인자를 더했다(핸들러가 `model.GetMillis()`를 넘김).
+
+## T018 교환 신청 감사
+
+- RED: `TestRedemptionStepsAreAudited`가 감사 줄 0개로 실패했다.
+- GREEN: 통과. 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
+- 구현: `RequestRedemption`은 새 신청을 넣은 트랜잭션에서만 `redemption_requested`를 쓴다(한 사람·대상 = 신청자). `ChangeRedemption`은 상태를 바꾼 트랜잭션에서 전환마다 한 줄을 쓴다(한 사람 = 처리한 사람, 대상 = 신청자). detail은 reward_name·price에, 승인·지급 메모는 `note`, 반려 사유는 `reason`이다. 메모가 없으면 키를 넣지 않는다.
+- 확인한 것: 신청·승인·지급 완료 세 줄, 같은 요청 키 재전송과 이미 처리된 신청의 거부는 줄 없음, 승인 뒤 반려는 승인·반려 두 줄, 신청자의 취소 줄.

@@ -157,6 +157,9 @@ func (s *SQLStore) RequestRedemption(req RedemptionRequest) (*Redemption, bool, 
 	if err = addPointLine(tx, req.TeamID, req.UserID, PointKindRedemption, -reward.Price, pointRefRedemption, r.ID, req.UserID, "", now); err != nil {
 		return nil, false, err
 	}
+	if err = addAuditLines(tx, redemptionAuditLine(r, req.UserID, AuditActionRedemptionRequested, nil, now)); err != nil {
+		return nil, false, err
+	}
 	if err = tx.Commit(); err != nil {
 		return nil, false, errors.Wrap(err, "failed to commit redemption")
 	}
@@ -320,6 +323,33 @@ var redemptionFrom = map[string][]string{
 	RedemptionCancelled: {RedemptionRequested},
 }
 
+// redemptionActions maps a status a request moves to onto its audit action.
+var redemptionActions = map[string]string{
+	RedemptionApproved:  AuditActionRedemptionApproved,
+	RedemptionRejected:  AuditActionRedemptionRejected,
+	RedemptionFulfilled: AuditActionRedemptionFulfilled,
+	RedemptionCancelled: AuditActionRedemptionCancelled,
+}
+
+// redemptionAuditLine is the audit line of a step of request r. The subject is the requester.
+// The note goes under "reason" for a decline and "note" for an approval or a delivery, and is
+// left out when there is none (019 data-model.md).
+func redemptionAuditLine(r *Redemption, actorID, action string, note *string, at int64) AuditLine {
+	detail := map[string]any{"reward_name": r.RewardName, "price": r.Price}
+	if note != nil {
+		switch action {
+		case AuditActionRedemptionRejected:
+			detail["reason"] = *note
+		case AuditActionRedemptionApproved, AuditActionRedemptionFulfilled:
+			detail["note"] = *note
+		}
+	}
+	return AuditLine{
+		TeamID: r.TeamID, ActorID: actorID, SubjectID: r.UserID, Category: AuditCategoryRedemption, Action: action,
+		EntityType: "redemption", EntityID: r.ID, Detail: detail, CreatedAt: at,
+	}
+}
+
 // ChangeRedemption moves a request on. Rejecting and canceling give the price back and put one
 // back in stock. Locks: the request row; for a refund then the item row and the requester's
 // balance row (research R3).
@@ -385,6 +415,9 @@ func (s *SQLStore) ChangeRedemption(c RedemptionChange) (*Redemption, error) {
 		fulfilled_at = :fulfilled_at, fulfill_memo = :fulfill_memo, cancelled_at = :cancelled_at
 		WHERE id = :id`, &r); err != nil {
 		return nil, errors.Wrap(err, "failed to change redemption")
+	}
+	if err = addAuditLines(tx, redemptionAuditLine(&r, c.ActorID, redemptionActions[c.To], c.Note, now)); err != nil {
+		return nil, err
 	}
 	if refund {
 		if _, err = tx.Exec(`UPDATE rr_rewards SET stock = LEAST(stock + 1, 1000000) WHERE id = $1 AND stock IS NOT NULL`, r.RewardID); err != nil {
