@@ -273,3 +273,19 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   9. 밝은 테마와 어두운 테마(onyx)에서 탭·대화상자·패널을 캡처해 봤다. 어두운 테마 계산값: 칩 28px·반지름 14px·13px, 선택 칩 글자 rgb(60,102,196)과 배경 8% 틴트, 줄 13/20px. 줄이기 도움말 "지금 쓸 수 있는 포인트 10P까지 줄일 수 있어요."
 - 정리: 소켓 API로 시험 사용자 4명과 팀을 영구 삭제했다. 승인받은 SQL 한 트랜잭션으로 시험 팀의 `rr_` 행을 지웠다(칭찬 3·받는 사람 3·글 3, 장부 8, 잔액 2, 교환 2, 항목 1, 담당자 1, 감사 13, 회사 가치 2, 팀 설정 1). 남은 행 0. 임시 비밀번호·토큰 파일을 지웠다.
 - 하지 못한 것: 테마 되돌리기는 로컬 소켓 API에 환경 설정 삭제 경로가 없어 404가 났다. 사용자를 영구 삭제하면서 환경 설정도 함께 지워졌다. 시간 측정은 스크립트 입력이라 사람의 입력 시간은 들어가지 않는다.
+
+## T029 수렴 (speckit-converge)
+
+- 방식: spec FR-001~021·SC-001~006, plan의 결정, tasks T001~T028을 현재 코드와 대조했다(읽기 전용). 결과는 **수렴**이다. tasks.md에 덧붙인 일은 없다.
+- 확인한 근거
+  - FR-012: 감사 동작 16종(`server/sqlstore/audit_store.go`의 상수)마다 쓰는 곳(조정·설정·담당자·항목·이미지·교환 다섯 동작·숨김)과 저장소 시험이 있다.
+  - FR-019: 바뀐 서버 파일의 로그·오류 문자열에 잔액·금액 값이 없다(고정 문구뿐).
+  - FR-020: 조정 시험이 끝날 때마다 `requireNoMismatch`로 매일 대조와 같은 조회가 비어 있음을 본다.
+  - FR-001·FR-016·FR-009·FR-010: T028 로컬 확인(포인트를 끈 뒤 탭 유지, "019 이전" 안내, DM, 패널 줄).
+- 성공 기준
+  - SC-001: 통과. 탭→내역 466ms, 페이지 로드 포함 약 7.4초(T028, 스크립트 입력). 30초 안.
+  - SC-002: 통과. 대화상자 열기→완료 571ms(T028, 스크립트 입력). 사람의 입력 시간은 재지 않았다.
+  - SC-003: 통과. 경로별 줄 수 시험(T016~T019)과 쓰기 실패 시험 `TestAuditFailureKeepsEverythingAsItWas` 6개 경로(T022).
+  - SC-004: 통과. `TestRaceLoweringAndRedemption`, `TestRaceLoweringAtTheFifteenMinuteEdge`, `TestRaceTheSameKeyTwice`(음수 잔액·중복 0, 장부 합계=잔액).
+  - SC-005: 통과. 세 API의 담당자·구성원·게스트·다른 팀 관리자 거부 시험, 자기 조정 403, `TestPersonPointsHidesTheSenderOfThankYouMessages`, `TestCanceledRecognitionLinesArePrivate`. T028에서도 M 403, 자기 403을 봤다.
+  - SC-006: 통과. 현재 HEAD(`ecbed86`)에서 `make check-style` 0, `make test` 0(Go RUN 984·FAIL 0, jest 45/485), `make dist` 0, `npx jest src/styles` 26 통과. T025(RUN 982) 대비 늘어난 2개는 T026·T028 회귀 시험이다.
