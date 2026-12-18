@@ -12,6 +12,35 @@ jest.mock('mattermost-redux/client', () => ({
     Client4: {autocompleteUsers: (...args: unknown[]) => mockAutocompleteUsers(...args)},
 }));
 
+// The dialog renders in place: Escape hides it, and it reports when it has opened.
+jest.mock('react-bootstrap', () => {
+    const pass = ({children}: {children?: React.ReactNode}) => children;
+    const {useEffect} = jest.requireActual('react');
+    const Modal = ({show, onHide, onEntered, children}: {show: boolean; onHide: () => void; onEntered?: () => void; children?: React.ReactNode}) => {
+        useEffect(() => {
+            if (show) {
+                onEntered?.();
+            }
+        }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
+        if (!show) {
+            return null;
+        }
+        return (
+            <div
+                data-modal='true'
+                onKeyDown={(e) => e.key === 'Escape' && onHide()}
+            >
+                {children}
+            </div>
+        );
+    };
+    Modal.Header = pass;
+    Modal.Title = ({children, id}: {children?: React.ReactNode; id?: string}) => <h2 id={id}>{children}</h2>;
+    Modal.Body = pass;
+    Modal.Footer = pass;
+    return {Modal};
+}, {virtual: true});
+
 const PEOPLE = [
     {id: 'u1', username: 'junho', first_name: '준호'},
     {id: 'bot1', username: 'helper', first_name: '도우미', is_bot: true},
@@ -180,5 +209,55 @@ describe('points admin tab: one person', () => {
     test('says when there is no history yet', async () => {
         await choose(fakeClient({getPersonPoints: jest.fn().mockResolvedValue({...PAGE, balance: 0, redeemable: 0, pending_recent: 0, entries: []})}));
         expect(text()).toContain('아직 포인트 내역이 없어요.');
+    });
+    test('adjusts the points: the new line on top, the new balance, and an announcement', async () => {
+        const result = {
+            user_id: 'u1',
+            balance: 70,
+            redeemable: 50,
+            entry: entry({id: 'l9', kind: 'adjustment', delta: 10, actor_id: 'a1', recognition_id: null, permalink: null, reason: '누락분'}),
+        };
+        const client = fakeClient({adjustPoints: jest.fn().mockResolvedValue(result)});
+        await choose(client);
+        const opener = Array.from(ui.container.querySelectorAll('button')).find((b) => b.textContent === '포인트 조정')!;
+        expect(opener).toBeTruthy();
+
+        await act(() => {
+            opener.click();
+        });
+        expect(ui.container.querySelector('[data-modal] h2')?.textContent).toBe('포인트 조정 · 준호');
+
+        // Closing without adjusting goes back to the button.
+        await act(() => {
+            ui.container.querySelector('[data-modal]')!.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+        });
+        expect(ui.container.querySelector('[data-modal]')).toBeNull();
+        expect(document.activeElement).toBe(opener);
+
+        await act(() => {
+            opener.click();
+        });
+        const set = (sel: string, value: string) => act(() => {
+            const el = ui.container.querySelector(sel) as HTMLInputElement | HTMLTextAreaElement;
+            const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+            Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
+            el.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        await set('#rr-adjust-amount', '10');
+        await set('#rr-adjust-reason', '누락분');
+        expect(ui.container.querySelector('[data-modal]')?.textContent).toContain('조정 뒤 포인트 70P');
+        await act(() => {
+            (ui.container.querySelector('[data-modal] button[type="submit"]') as HTMLButtonElement).click();
+        });
+        await flush();
+
+        expect(client.adjustPoints).toHaveBeenCalledWith('t1', expect.objectContaining({user_id: 'u1', delta: 10, reason: '누락분'}));
+        expect(ui.container.querySelector('[data-modal]')).toBeNull();
+        expect(rows()[0]).toContain('관리자 조정 · 하준');
+        expect(rows()[0]).toContain('사유: 누락분');
+        expect(rows()).toHaveLength(6);
+        expect(text()).toContain('잔액 70P · 지금 쓸 수 있는 포인트 50P');
+        expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('준호 님의 포인트를 10P 늘렸어요.');
+        expect(document.activeElement).toBe(opener);
     });
 });

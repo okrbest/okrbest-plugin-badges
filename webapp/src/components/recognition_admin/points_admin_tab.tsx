@@ -3,8 +3,9 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {navigateTo} from 'utils/history';
 
-import type {AdminPointEntry, PersonPoints} from 'types/recognition';
+import type {AdjustmentResult, AdminPointEntry, PersonPoints} from 'types/recognition';
 
+import {AdjustDialog} from './adjust_dialog';
 import Combobox from './combobox';
 import {displayName, managerOptions, usePeopleSearch} from './people_field';
 import type {UserLike} from './people_field';
@@ -44,6 +45,27 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
     const [person, setPerson] = useState<Person | null>(null);
     const [history, setHistory] = useState<History>({state: 'loading', points: null, moreFailed: false});
     const latest = useRef(0);
+    const [adjusting, setAdjusting] = useState(false);
+    const [announcement, setAnnouncement] = useState('');
+    const opener = useRef<HTMLButtonElement>(null);
+    const wasAdjusting = useRef(false);
+
+    // The dialog gives focus back to the button that opened it (018 dialog rule).
+    useEffect(() => {
+        if (wasAdjusting.current && !adjusting) {
+            opener.current?.focus();
+        }
+        wasAdjusting.current = adjusting;
+    }, [adjusting]);
+
+    const adjusted = (result: AdjustmentResult, message: string) => {
+        setHistory((h) => (h.points ? {
+            ...h,
+            points: {...h.points, balance: result.balance, redeemable: result.redeemable, entries: [result.entry, ...h.points.entries]},
+        } : h));
+        setAdjusting(false);
+        setAnnouncement(message);
+    };
 
     const load = useCallback(async (p: Person) => {
         const n = ++latest.current;
@@ -216,7 +238,29 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
                             {balance: pointsText(points.balance), redeemable: pointsText(points.redeemable)},
                         )}
                     </span>
+                    <button
+                        ref={opener}
+                        type='button'
+                        className='btn btn-tertiary PointsAdminTab__adjust'
+                        onClick={() => setAdjusting(true)}
+                    >
+                        <FormattedMessage
+                            id='rr.points_admin.adjust'
+                            defaultMessage='Adjust points'
+                        />
+                    </button>
                 </div>
+                {adjusting && (
+                    <AdjustDialog
+                        client={client}
+                        teamID={teamID}
+                        person={{id: person.id, name: person.name}}
+                        balance={points.balance}
+                        redeemable={points.redeemable}
+                        onClose={() => setAdjusting(false)}
+                        onDone={adjusted}
+                    />
+                )}
                 {points.entries.length === 0 ? (
                     <p className='RecognitionAdmin__help'>
                         <FormattedMessage
@@ -261,6 +305,11 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
 
     return (
         <div className='PointsAdminTab'>
+            <p
+                className='sr-only'
+                role='status'
+                aria-live='polite'
+            >{announcement}</p>
             <section
                 className='PointsAdminTab__section'
                 aria-labelledby='rr-points-person-heading'
