@@ -23,3 +23,10 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `audit_store_test.go`의 `TestAuditMigrationRoundTrip`(마이그레이션 파일 없음)과 `TestAuditTableRules`(`rr_audit_log` 없음)가 실패했다.
 - GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. up·down·up 왕복, 017·018 장부 줄 보존, 새 CHECK가 `adjustment`를 받고 다른 값은 거부, down 뒤 018 네 종류로 되돌아감, category·action CHECK, 같은 팀·한 사람의 요청 키 유일(키가 없는 줄은 겹치지 않음), `detail` 기본값 `{}`을 확인했다. 018 `TestRewardsMigrationRoundTrip`도 그대로 통과했다.
+
+## T003 감사 도우미와 읽기
+
+- RED: `TestAuditLinesWriteAndRead`가 컴파일되지 않았다(`AuditLine`·`addAuditLines`·`ListAuditLines` 없음).
+- GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. 빈 목록, 한 사람·대상 사람이 없으면 NULL로 저장하고 빈 값으로 읽음, 최근 것부터, 다른 팀 줄 제외, `detail` 왕복(없으면 `{}`), 종류·사람(한 사람 또는 대상 사람) 필터와 둘의 결합, 커서 이어 읽기를 확인했다.
+- 판정: `AuditLine.Detail`은 쓸 때 JSON 객체가 되는 아무 값, 읽을 때 `json.RawMessage`다. API가 저장된 JSON을 그대로 내보낸다.
+- `TestAuditLinesAreNeverChangedByStoreCode`(저장소 코드에 `rr_audit_log` UPDATE·DELETE·TRUNCATE가 없음)는 앞으로의 변경을 막는 지킴 시험이라 처음부터 통과한다. 위반(`UPDATE rr_audit_log` 주석이 든 임시 파일)을 넣으면 실패하고, 지우면 통과하는 것을 확인했다.

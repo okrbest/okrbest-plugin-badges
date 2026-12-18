@@ -1,6 +1,11 @@
 package sqlstore
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -90,4 +95,77 @@ func TestAuditTableRules(t *testing.T) {
 	var detail string
 	require.NoError(t, s.db.Get(&detail, `SELECT detail::text FROM rr_audit_log WHERE id = 'x1'`))
 	require.Equal(t, "{}", detail)
+}
+
+func TestAuditLinesWriteAndRead(t *testing.T) {
+	s := newTestStore(t)
+	write := func(lines ...AuditLine) {
+		tx, err := s.db.Beginx()
+		require.NoError(t, err)
+		require.NoError(t, addAuditLines(tx, lines...))
+		require.NoError(t, tx.Commit())
+	}
+
+	write() // no lines is fine and writes nothing
+	write(
+		AuditLine{TeamID: "team1", ActorID: "admin", SubjectID: "u1", Category: AuditCategoryAdjustment,
+			Action: AuditActionPointsAdjusted, EntityType: "adjustment", EntityID: "e1",
+			Detail: map[string]any{"delta": 10, "reason": "missed prize"}, CreatedAt: 100},
+		AuditLine{TeamID: "team1", ActorID: "u1", Category: AuditCategorySettings,
+			Action: AuditActionPointsSettingsChanged, EntityType: "team_settings", EntityID: "team1", CreatedAt: 200},
+		AuditLine{TeamID: "team1", SubjectID: "u2", Category: AuditCategoryRecognition,
+			Action: AuditActionRecognitionHidden, EntityType: "recognition", EntityID: "r1", CreatedAt: 300},
+		AuditLine{TeamID: "team2", ActorID: "u1", Category: AuditCategorySettings,
+			Action: AuditActionPointsSettingsChanged, EntityType: "team_settings", EntityID: "team2", CreatedAt: 400},
+	)
+
+	all, err := s.ListAuditLines("team1", AuditFilter{}, nil, 50)
+	require.NoError(t, err)
+	require.Len(t, all, 3, "another team's lines stay out")
+	require.Equal(t, []string{"r1", "team1", "e1"}, []string{all[0].EntityID, all[1].EntityID, all[2].EntityID}, "newest first")
+	require.Empty(t, all[0].ActorID, "no actor reads back empty")
+	require.Equal(t, "u2", all[0].SubjectID)
+	require.NotEmpty(t, all[2].ID)
+	require.JSONEq(t, `{"delta": 10, "reason": "missed prize"}`, string(all[2].Detail.(json.RawMessage)))
+	require.JSONEq(t, `{}`, string(all[1].Detail.(json.RawMessage)), "a line without detail reads back as an empty object")
+
+	byCategory, err := s.ListAuditLines("team1", AuditFilter{Category: AuditCategorySettings}, nil, 50)
+	require.NoError(t, err)
+	require.Len(t, byCategory, 1)
+	require.Equal(t, "team1", byCategory[0].EntityID)
+
+	byPerson, err := s.ListAuditLines("team1", AuditFilter{UserID: "u1"}, nil, 50)
+	require.NoError(t, err)
+	require.Len(t, byPerson, 2, "the person is the actor or the subject")
+	require.Equal(t, "team1", byPerson[0].EntityID)
+	require.Equal(t, "e1", byPerson[1].EntityID)
+
+	both, err := s.ListAuditLines("team1", AuditFilter{Category: AuditCategoryAdjustment, UserID: "u1"}, nil, 50)
+	require.NoError(t, err)
+	require.Len(t, both, 1)
+
+	page, err := s.ListAuditLines("team1", AuditFilter{}, nil, 2)
+	require.NoError(t, err)
+	require.Len(t, page, 2)
+	next, err := s.ListAuditLines("team1", AuditFilter{}, &AuditCursor{CreatedAt: page[1].CreatedAt, ID: page[1].ID}, 2)
+	require.NoError(t, err)
+	require.Len(t, next, 1)
+	require.Equal(t, "e1", next[0].EntityID)
+}
+
+func TestAuditLinesAreNeverChangedByStoreCode(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	require.NoError(t, err)
+	changing := regexp.MustCompile(`(?i)(UPDATE\s+rr_audit_log|DELETE\s+FROM\s+rr_audit_log|TRUNCATE\s+(TABLE\s+)?rr_audit_log)`)
+	checked := 0
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		require.NoError(t, err)
+		require.False(t, changing.Match(src), "%s changes rr_audit_log; the audit log is append only", f)
+		checked++
+	}
+	require.Positive(t, checked)
 }
