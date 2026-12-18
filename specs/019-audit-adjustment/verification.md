@@ -81,3 +81,9 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 확인한 것: 늘리기·줄이기의 장부 줄(kind·ref_type·ref_id=감사 줄 id·actor·memo·멱등 키), 잔액, 감사 줄 하나(subject, entity, detail delta·reason·balance_after, request_key), 잔액 기록이 없는 사람, 15분 안 포인트를 뺀 줄이기 한도(거절하면 감사 줄 없음, 같은 키로 다시 성공), 같은 키 두 번은 처음 결과(다른 관리자·다른 팀은 별개), 이번 달 지급 양·교환 기간 수·열린 신청 수 그대로(FR-008).
 - 서버 `AuditStore` 인터페이스와 어댑터에 `AdjustPoints`를 더했다. 메모리 구현은 T013에서 한다.
 - `golangci-lint`가 T003에서 들어온 3건(`cancelled` 철자 2건, 시험의 `os.ReadFile` gosec 1건)을 알려 기존 방식대로 `nolint` 주석을 달았다. 이제 0 issues다.
+
+## T012 조정 동시 시험
+
+- 시험(`adjustment_store_test.go`): `TestRaceLoweringAndRedemption`(60P에 40P 교환과 −40 조정 동시, 8팀), `TestRaceLoweringAtTheFifteenMinuteEdge`(15분 경계 칭찬 취소와 −60 조정 동시, 12팀), `TestRaceTheSameKeyTwice`(같은 키 동시 두 번, 8팀). 매번 음수 0, 장부 합계=잔액, `PointMismatches` 빈 목록, 30초 안에 끝남(멈춤 0)을 확인한다.
+- 잠금은 T011에 이미 있어 처음부터 통과했다(`-race -count=3` 9/9). 시험이 잡는지 보려고 `AdjustPoints`에서 잔액 검사를 잠금 앞으로 옮기자 `TestRaceLoweringAndRedemption`이 두 번 모두 실패했다("60P cannot pay 40P twice"). 되돌린 뒤 diff가 없음을 확인했다. 이 변형에서 나머지 둘은 통과한다. 칭찬 취소는 칭찬 행을 따로 잠그고, 같은 키 중복은 유일 인덱스가 막기 때문이다.
+- 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.

@@ -2,7 +2,9 @@ package sqlstore
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -178,4 +180,83 @@ func TestAdjustPointsLeavesAllowanceAndRewardLimitsAlone(t *testing.T) {
 	open, err := s.OpenRedemptionCount("t1", "u1")
 	require.NoError(t, err)
 	require.Zero(t, open)
+}
+
+// Concurrent adjustments against the real database (SC-004, FR-020).
+
+func TestRaceLoweringAndRedemption(t *testing.T) {
+	s := newTestStore(t)
+	for i := 0; i < 8; i++ {
+		team := fmt.Sprintf("race-redeem%d", i)
+		givePoints(t, s, team, "u1", 60, minutesAgo(60))
+		tumbler := stockReward(t, s, team, "Tumbler", 40, nil)
+
+		errs := runTogether(t, []func() error{
+			func() error { _, _, e := ask(s, team, "u1", tumbler, "k"); return e },
+			func() error { _, _, e := adjust(s, team, "u1", "admin", -40, "회수", adjustKey); return e },
+		})
+		var notEnough *NotEnoughPointsError
+		if errs[0] != nil {
+			require.ErrorAs(t, errs[0], &notEnough)
+		}
+		if errs[1] != nil {
+			require.ErrorIs(t, errs[1], ErrAdjustmentExceedsRedeemable)
+		}
+		require.False(t, errs[0] == nil && errs[1] == nil, "60P cannot pay 40P twice")
+		require.GreaterOrEqual(t, balanceOf(t, s, team, "u1"), 0)
+		requireNoMismatch(t, s, team)
+	}
+	requireLedgerMatchesBalances(t, s)
+}
+
+func TestRaceLoweringAtTheFifteenMinuteEdge(t *testing.T) {
+	s := newTestStore(t)
+	for i := 0; i < 12; i++ {
+		team := fmt.Sprintf("race-edge%d", i)
+		givePoints(t, s, team, "u1", 30, minutesAgo(60))
+		at := time.Now().UnixMilli() - recentWindow + int64((i%6)-3)*40
+		fresh := pointedRecognition(team, "sender-fresh", 30, at)
+		fresh.PointsLimit.MonthStart = 0
+		require.NoError(t, s.CreateRecognition(fresh, []string{"u1"}, nil))
+
+		// Taking all 60P is only possible once the fresh points count; the cancel only before.
+		errs := runTogether(t, []func() error{
+			func() error { _, _, e := adjust(s, team, "u1", "admin", -60, "회수", adjustKey); return e },
+			func() error { return s.CancelRecognition(fresh.ID, recentWindow) },
+		})
+		if errs[0] != nil {
+			require.ErrorIs(t, errs[0], ErrAdjustmentExceedsRedeemable)
+		}
+		if errs[1] != nil {
+			require.ErrorIs(t, errs[1], ErrEditWindowClosed)
+		}
+		require.False(t, errs[0] == nil && errs[1] == nil, "the lowering and the refund cannot both happen")
+		require.GreaterOrEqual(t, balanceOf(t, s, team, "u1"), 0)
+		requireNoMismatch(t, s, team)
+	}
+	requireLedgerMatchesBalances(t, s)
+}
+
+func TestRaceTheSameKeyTwice(t *testing.T) {
+	s := newTestStore(t)
+	for i := 0; i < 8; i++ {
+		team := fmt.Sprintf("race-key%d", i)
+		results := make([]bool, 2)
+		jobs := []func() error{}
+		for j := range results {
+			jobs = append(jobs, func() error {
+				_, created, e := adjust(s, team, "u1", "admin", 10, "누락", adjustKey)
+				results[j] = created
+				return e
+			})
+		}
+		for _, e := range runTogether(t, jobs) {
+			require.NoError(t, e)
+		}
+		require.True(t, results[0] != results[1], "exactly one of the two makes the adjustment")
+		require.Equal(t, 10, balanceOf(t, s, team, "u1"))
+		require.Len(t, adjustmentAudit(t, s, team), 1)
+		requireNoMismatch(t, s, team)
+	}
+	requireLedgerMatchesBalances(t, s)
 }
