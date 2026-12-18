@@ -261,3 +261,172 @@ describe('points admin tab: one person', () => {
         expect(document.activeElement).toBe(opener);
     });
 });
+
+const AUDIT = {
+    items: [
+        {id: 'x2', actor_id: 'a1', subject_id: 'm1', category: 'settings', action: 'reward_manager_added', entity_type: 'team_settings', entity_id: 't1', detail: {}, created_at: Date.UTC(2026, 11, 18, 2, 10)},
+        {id: 'x1', actor_id: null, subject_id: 'u1', category: 'recognition', action: 'recognition_hidden', entity_type: 'recognition', entity_id: 'r1', detail: {}, created_at: Date.UTC(2026, 11, 17, 6)},
+    ],
+    next_cursor: '',
+};
+
+describe('points admin tab: audit log', () => {
+    let ui: ReturnType<typeof mountUI>;
+    const loadNames = jest.fn();
+    beforeEach(() => {
+        loadNames.mockClear();
+        mockAutocompleteUsers.mockReset();
+        mockAutocompleteUsers.mockResolvedValue({users: PEOPLE});
+    });
+    afterEach(() => ui?.unmount());
+
+    const mount = async (client: Client) => {
+        ui = mountUI(
+            <PointsAdminTab
+                client={client}
+                teamID='t1'
+                nameOf={(id) => ({a1: '하준', m1: '민지', u1: '준호'}[id] ?? '')}
+                loadNames={loadNames}
+            />,
+        );
+        await flush();
+    };
+    const section = () => ui.container.querySelector('.PointsAdminTab__audit') as HTMLElement;
+    const auditText = () => (section().textContent ?? '').replace(/\s+/g, ' ');
+    const auditRows = () => Array.from(section().querySelectorAll('.PointsAdminTab__auditLine')).map((r) => (r.textContent ?? '').replace(/\s+/g, ' '));
+    const buttonIn = (text: string) => Array.from(section().querySelectorAll('button')).find((b) => b.textContent === text);
+    const chips = () => Array.from(section().querySelectorAll('.PointsAdminTab__chip')).map((c) => [c.textContent, c.getAttribute('aria-pressed')]);
+    const click = async (el: HTMLElement | undefined | null) => {
+        await act(() => {
+            el?.click();
+        });
+        await flush();
+    };
+    const choosePerson = async () => {
+        const input = section().querySelector('#rr-audit-person') as HTMLInputElement;
+        await act(() => {
+            input.focus();
+        });
+        await act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'jun');
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        await flush();
+        await click(section().querySelector('#rr-audit-person-option-0') as HTMLElement);
+    };
+
+    test('shows the newest lines with who did what, and that nothing older than 019 is kept', async () => {
+        const client = fakeClient({getAuditLines: jest.fn().mockResolvedValue(AUDIT)});
+        await mount(client);
+        expect(client.getAuditLines).toHaveBeenCalledWith('t1', {}, '');
+        expect(auditText()).toContain('감사 기록');
+        const r = auditRows();
+        expect(r).toHaveLength(2);
+        expect(r[0]).toContain('하준');
+        expect(r[0]).toContain('리워드 담당자에 민지 님을 더했어요');
+        expect(r[1]).toContain('시스템');
+        expect(r[1]).toContain('카드가 지워져 준호 님이 받은 칭찬을 숨겼어요');
+        expect(section().querySelector('.PointsAdminTab__auditLine time')?.getAttribute('dateTime')).toBe(new Date(AUDIT.items[0].created_at).toISOString());
+        expect(loadNames).toHaveBeenCalledWith(['a1', 'm1', 'u1']);
+        expect(auditText()).toContain('019 이전 기록은 없어요.');
+    });
+
+    test('kind chips pick one kind at a time and read from the start', async () => {
+        const client = fakeClient({getAuditLines: jest.fn().mockResolvedValue(AUDIT)});
+        await mount(client);
+        expect(chips()).toEqual([
+            ['전체', 'true'], ['잔액 조정', 'false'], ['설정', 'false'], ['리워드 항목', 'false'], ['교환 신청', 'false'], ['칭찬 숨김', 'false'],
+        ]);
+        await click(buttonIn('교환 신청'));
+        expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {category: 'redemption'}, '');
+        expect(chips().filter(([, pressed]) => pressed === 'true')).toEqual([['교환 신청', 'true']]);
+        await click(buttonIn('전체'));
+        expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {}, '');
+    });
+
+    test('filters by a person, together with the kind, and clears the person', async () => {
+        const client = fakeClient({getAuditLines: jest.fn().mockResolvedValue(AUDIT)});
+        await mount(client);
+        await click(buttonIn('설정'));
+        await choosePerson();
+        expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {category: 'settings', userID: 'u1'}, '');
+        await click(buttonIn('사람 거르기 지우기'));
+        expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {category: 'settings'}, '');
+        expect(buttonIn('사람 거르기 지우기')).toBeUndefined();
+    });
+
+    test('shows more lines from the cursor, keeping the filter', async () => {
+        const client = fakeClient({
+            getAuditLines: jest.fn().
+                mockResolvedValueOnce({...AUDIT, items: AUDIT.items.slice(0, 1), next_cursor: 'c1'}).
+                mockResolvedValueOnce({...AUDIT, items: AUDIT.items.slice(1), next_cursor: ''}),
+        });
+        await mount(client);
+        expect(auditRows()).toHaveLength(1);
+        await click(buttonIn('더 보기'));
+        expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {}, 'c1');
+        expect(auditRows()).toHaveLength(2);
+        expect(buttonIn('더 보기')).toBeUndefined();
+    });
+
+    test('says when there is nothing yet', async () => {
+        await mount(fakeClient());
+        expect(auditText()).toContain('아직 기록이 없어요.');
+        expect(auditText()).toContain('019 이전 기록은 없어요.');
+    });
+
+    test('says when the log could not be read and tries again', async () => {
+        const client = fakeClient({getAuditLines: jest.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(AUDIT)});
+        await mount(client);
+        expect(auditText()).toContain('감사 기록을 불러오지 못했어요.');
+        await click(buttonIn('다시 시도'));
+        expect(auditRows()).toHaveLength(2);
+    });
+
+    test('says when more lines could not be read', async () => {
+        const client = fakeClient({
+            getAuditLines: jest.fn().
+                mockResolvedValueOnce({...AUDIT, next_cursor: 'c1'}).
+                mockRejectedValueOnce(new Error('down')),
+        });
+        await mount(client);
+        await click(buttonIn('더 보기'));
+        expect(auditRows()).toHaveLength(2);
+        expect(section().querySelector('[role="alert"]')?.textContent).toBe('기록을 더 불러오지 못했어요.');
+    });
+
+    test('reads the log again after an adjustment', async () => {
+        const result = {
+            user_id: 'u1',
+            balance: 70,
+            redeemable: 50,
+            entry: entry({id: 'l9', kind: 'adjustment', delta: 10, actor_id: 'a1', recognition_id: null, permalink: null, reason: '누락분'}),
+        };
+        const getAuditLines = jest.fn().mockResolvedValue(AUDIT);
+        const client = fakeClient({getAuditLines, adjustPoints: jest.fn().mockResolvedValue(result)});
+        await mount(client);
+        const personInput = ui.container.querySelector('#rr-points-person') as HTMLInputElement;
+        await act(() => {
+            personInput.focus();
+        });
+        await act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(personInput, 'jun');
+            personInput.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        await flush();
+        await click(ui.container.querySelector('#rr-points-person-option-0') as HTMLElement);
+        await click(ui.buttonNamed('포인트 조정'));
+        const set = (sel: string, value: string) => act(() => {
+            const el = ui.container.querySelector(sel) as HTMLInputElement | HTMLTextAreaElement;
+            const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+            Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
+            el.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        await set('#rr-adjust-amount', '10');
+        await set('#rr-adjust-reason', '누락분');
+        const before = getAuditLines.mock.calls.length;
+        await click(ui.container.querySelector('[data-modal] button[type="submit"]') as HTMLButtonElement);
+        expect(getAuditLines.mock.calls.length).toBe(before + 1);
+        expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {}, '');
+    });
+});

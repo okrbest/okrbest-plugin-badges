@@ -1100,6 +1100,85 @@
     &__more {
         align-self: flex-start;
     }
+
+    // Audit log: kind chips follow the panel's filter pills (28, r14, 13/600); the selected one
+    // is tinted and heavier, so color is not the only cue.
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__chip {
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        border-radius: 14px; // pill: height 28
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+        white-space: nowrap;
+        touch-action: manipulation;
+        transition: background-color 80ms linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+
+        &[aria-pressed='true'] {
+            border-color: transparent;
+            background: rgba(var(--button-bg-rgb), 0.08);
+            color: var(--button-bg);
+            font-weight: 700;
+
+            &:hover {
+                background: rgba(var(--button-bg-rgb), 0.12);
+            }
+        }
+    }
+
+    &__personFilter {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-2, 8px);
+
+        > :first-child {
+            flex: 1 1 240px;
+            min-width: 0;
+        }
+    }
+
+    &__auditLine {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--okr-space-1, 4px) var(--okr-space-3, 12px);
+        padding: var(--okr-space-3, 12px) var(--okr-space-4, 16px);
+        font-size: 13px;
+        line-height: 20px;
+
+        & + & {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__actor {
+        font-weight: 600;
+    }
+
+    &__auditText {
+        flex: 1 1 240px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
 }
 
 // Adjust dialog (specs/019-audit-adjustment/contracts/ui.md §2): the direction, the amount with
