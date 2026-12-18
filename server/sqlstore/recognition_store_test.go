@@ -510,3 +510,15 @@ func TestSaveSettingsAuditsPointChanges(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, points, *got.Points)
 }
+
+// A team's first save compares with the defaults: turning points on is the only change.
+func TestFirstSettingsSaveAuditsOnlyWhatChanged(t *testing.T) {
+	s := newTestStore(t)
+	points := DefaultPointSettings()
+	points.Enabled = true
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "team1", Timezone: "UTC", UpdatedBy: "u1", UpdatedAt: 1, Points: &points}))
+	_, details := settingsAudit(t, s, "team1")
+	require.Equal(t, []map[string]any{{"changes": map[string]any{
+		"enabled": map[string]any{"from": false, "to": true},
+	}}}, details)
+}

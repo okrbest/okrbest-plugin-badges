@@ -154,10 +154,15 @@ type settingsBefore struct {
 // withManagers its reward managers. A team that has not saved settings yet has the defaults.
 func lockSettingsBefore(tx *sqlx.Tx, teamID string, withManagers bool) (*settingsBefore, error) {
 	b := &settingsBefore{points: DefaultPointSettings()}
-	err := tx.Get(&b.points, `SELECT points_enabled, points_monthly_allowance, points_per_recipient_max,
+	// Read into its own value: sqlx fills pointer fields before it knows there is no row.
+	var row PointSettings
+	err := tx.Get(&row, `SELECT points_enabled, points_monthly_allowance, points_per_recipient_max,
 			points_krw_value, points_show_on_card
 		FROM rr_team_settings WHERE team_id = $1 FOR UPDATE`, teamID)
-	if err != nil && err != sql.ErrNoRows {
+	switch {
+	case err == nil:
+		b.points = row
+	case err != sql.ErrNoRows:
 		return nil, errors.Wrap(err, "failed to lock team settings")
 	}
 	if withManagers {
