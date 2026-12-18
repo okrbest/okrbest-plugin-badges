@@ -34,7 +34,7 @@ func stockReward(t *testing.T, s *SQLStore, teamID, name string, price int, stoc
 	t.Helper()
 	r := newReward(teamID, name, price)
 	r.Stock = stock
-	created, err := s.CreateReward(r)
+	created, err := s.CreateReward(r, "hr")
 	require.NoError(t, err)
 	return created
 }
@@ -130,7 +130,7 @@ func TestRequestRedemptionRefusals(t *testing.T) {
 	// US1 AC7: the price changed since the screen was opened.
 	cheap := stockReward(t, s, "t1", "Cheap", 10, nil)
 	newPrice := 20
-	_, err = s.UpdateReward("t1", cheap.ID, RewardPatch{Price: &newPrice}, 5)
+	_, err = s.UpdateReward("t1", cheap.ID, RewardPatch{Price: &newPrice}, 5, "hr")
 	require.NoError(t, err)
 	_, _, err = ask(s, "t1", "u1", cheap, "k3")
 	var changed *PriceChangedError
@@ -139,7 +139,7 @@ func TestRequestRedemptionRefusals(t *testing.T) {
 
 	// A hidden item, or one of another team, is not found.
 	off := false
-	_, err = s.UpdateReward("t1", cheap.ID, RewardPatch{Active: &off}, 6)
+	_, err = s.UpdateReward("t1", cheap.ID, RewardPatch{Active: &off}, 6, "hr")
 	require.NoError(t, err)
 	cheap.Price = 20
 	_, _, err = ask(s, "t1", "u1", cheap, "k4")
@@ -182,7 +182,7 @@ func TestRequestRedemptionPerPersonLimit(t *testing.T) {
 	one, month := 1, "month"
 	r := newReward("t1", "Monthly", 10)
 	r.LimitCount, r.LimitPeriod = &one, &month
-	monthly, err := s.CreateReward(r)
+	monthly, err := s.CreateReward(r, "hr")
 	require.NoError(t, err)
 
 	thisMonth := minutesAgo(60 * 24)
@@ -220,7 +220,7 @@ func TestPriceChangeKeepsTheRequestedPrice(t *testing.T) {
 
 	// US4 AC6.
 	price := 90
-	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Price: &price}, 5)
+	_, err = s.UpdateReward("t1", coffee.ID, RewardPatch{Price: &price}, 5, "hr")
 	require.NoError(t, err)
 	stored, err := s.GetRedemption("t1", got.ID)
 	require.NoError(t, err)
@@ -316,11 +316,11 @@ func TestMyRedemptionPeriodCounts(t *testing.T) {
 	one, three, month, year := 1, 3, "month", "year"
 	m := newReward("t1", "Monthly", 10)
 	m.LimitCount, m.LimitPeriod = &three, &month
-	monthly, err := s.CreateReward(m)
+	monthly, err := s.CreateReward(m, "hr")
 	require.NoError(t, err)
 	y := newReward("t1", "Yearly", 10)
 	y.LimitCount, y.LimitPeriod = &one, &year
-	yearly, err := s.CreateReward(y)
+	yearly, err := s.CreateReward(y, "hr")
 	require.NoError(t, err)
 	free := stockReward(t, s, "t1", "Free", 10, nil)
 
@@ -484,7 +484,7 @@ func TestHiddenItemRequestsAreStillHandled(t *testing.T) {
 	toReject := requested(t, s, coffee, "k2")
 	toFulfill := requested(t, s, coffee, "k3")
 	hidden := false
-	_, err := s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &hidden}, 1)
+	_, err := s.UpdateReward("t1", coffee.ID, RewardPatch{Active: &hidden}, 1, "hr")
 	require.NoError(t, err)
 
 	_, err = change(s, toCancel, "u1", RedemptionCancelled, nil)
@@ -802,7 +802,7 @@ func TestRefundAtTheStockCeiling(t *testing.T) {
 	coffee := stockReward(t, s, "t1", "Coffee", 30, &five)
 	d := requested(t, s, coffee, "k1")
 	ceiling := 1_000_000
-	_, err := s.UpdateReward("t1", coffee.ID, RewardPatch{Stock: &OptionalInt{Value: &ceiling}}, 1)
+	_, err := s.UpdateReward("t1", coffee.ID, RewardPatch{Stock: &OptionalInt{Value: &ceiling}}, 1, "hr")
 	require.NoError(t, err)
 
 	_, err = change(s, d, "hr", RedemptionRejected, strPtr("no"))

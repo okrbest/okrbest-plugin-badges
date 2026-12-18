@@ -22,6 +22,8 @@ import (
 type memRewards struct {
 	items  map[string]*sqlstore.Reward
 	images map[string]*sqlstore.RewardImage
+	// actors lists who made each change, as "<change> <user ID>" (019 audit).
+	actors []string
 }
 
 func (m *memRecognitionStore) rewardNameTaken(r *sqlstore.Reward) bool {
@@ -33,9 +35,10 @@ func (m *memRecognitionStore) rewardNameTaken(r *sqlstore.Reward) bool {
 	return false
 }
 
-func (m *memRecognitionStore) CreateReward(r *sqlstore.Reward) (*sqlstore.Reward, error) {
+func (m *memRecognitionStore) CreateReward(r *sqlstore.Reward, actorID string) (*sqlstore.Reward, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.rewards.actors = append(m.rewards.actors, "create "+actorID)
 	created := *r
 	if created.ID == "" {
 		created.ID = model.NewId()
@@ -62,9 +65,10 @@ func (m *memRecognitionStore) GetReward(teamID, id string) (*sqlstore.Reward, er
 	return &out, nil
 }
 
-func (m *memRecognitionStore) UpdateReward(teamID, id string, patch sqlstore.RewardPatch, at int64) (*sqlstore.Reward, error) {
+func (m *memRecognitionStore) UpdateReward(teamID, id string, patch sqlstore.RewardPatch, at int64, actorID string) (*sqlstore.Reward, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.rewards.actors = append(m.rewards.actors, "update "+actorID)
 	r, ok := m.rewards.items[id]
 	if !ok || r.TeamID != teamID {
 		return nil, sqlstore.ErrRewardNotFound
@@ -283,15 +287,16 @@ func TestUpdateReward(t *testing.T) {
 	requireRecognitionError(t, env.do(http.MethodPatch, path, rrMember, map[string]any{"price": 1}), http.StatusForbidden, "rr.forbidden", "")
 
 	// An item of another team is not found through this team.
-	other, err := env.mem.CreateReward(&sqlstore.Reward{TeamID: rrOtherTeamID, Name: "Elsewhere", Price: 5, Active: true})
+	other, err := env.mem.CreateReward(&sqlstore.Reward{TeamID: rrOtherTeamID, Name: "Elsewhere", Price: 5, Active: true}, rrAdmin)
 	require.NoError(t, err)
 	requireRecognitionError(t, env.do(http.MethodPatch, "/rewards/"+other.ID+"?team_id="+rrTeam, rrHR2, map[string]any{"price": 1}),
 		http.StatusNotFound, "rr.rewards.not_found", "")
 }
 
-func (m *memRecognitionStore) PutRewardImage(teamID, id, contentType string, data []byte, at int64) error {
+func (m *memRecognitionStore) PutRewardImage(teamID, id, contentType string, data []byte, at int64, actorID string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.rewards.actors = append(m.rewards.actors, "image "+actorID)
 	r, ok := m.rewards.items[id]
 	if !ok || r.TeamID != teamID {
 		return sqlstore.ErrRewardNotFound
@@ -304,9 +309,10 @@ func (m *memRecognitionStore) PutRewardImage(teamID, id, contentType string, dat
 	return nil
 }
 
-func (m *memRecognitionStore) DeleteRewardImage(teamID, id string) error {
+func (m *memRecognitionStore) DeleteRewardImage(teamID, id string, _ int64, actorID string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.rewards.actors = append(m.rewards.actors, "remove image "+actorID)
 	r, ok := m.rewards.items[id]
 	if !ok || r.TeamID != teamID {
 		return sqlstore.ErrRewardNotFound
@@ -413,4 +419,17 @@ func TestRewardImageRejects(t *testing.T) {
 	rec := httptest.NewRecorder()
 	env.p.router.ServeHTTP(rec, req)
 	requireRecognitionError(t, rec, http.StatusBadRequest, "rr.request.invalid", "")
+}
+
+func TestRewardChangesNameWhoMadeThem(t *testing.T) {
+	env := newRewardEnv(t)
+	krw := 100
+	env.setRewardPoints(true, &krw)
+	id := env.newReward("Coffee")
+	require.Equal(t, http.StatusOK, env.do(http.MethodPatch, "/rewards/"+id+"?team_id="+rrTeam, rrHR2, map[string]any{"price": 70}).Code)
+	require.Equal(t, http.StatusOK, env.putImage(id, rrTeam, rrHR2, encodedImage(t, "png", 8, 8)).Code)
+	require.Equal(t, http.StatusOK, env.do(http.MethodDelete, "/rewards/"+id+"/image?team_id="+rrTeam, rrHR2, nil).Code)
+
+	// 019 research R11: each change is recorded with the person who made it.
+	require.Equal(t, []string{"create " + rrHR2, "update " + rrHR2, "image " + rrHR2, "remove image " + rrHR2}, env.mem.rewards.actors)
 }

@@ -3,6 +3,7 @@ package sqlstore
 import (
 	"database/sql"
 	stderrors "errors"
+	"reflect"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/lib/pq"
@@ -81,19 +82,95 @@ func rewardWriteError(err error, msg string) error {
 	return errors.Wrap(err, msg)
 }
 
-// CreateReward stores a new item. It sets the ID when empty; the caller checks the fields.
-func (s *SQLStore) CreateReward(r *Reward) (*Reward, error) {
+// CreateReward stores a new item and its audit line. It sets the ID when empty; the caller
+// checks the fields. actorID is who added it (019 research R11).
+func (s *SQLStore) CreateReward(r *Reward, actorID string) (*Reward, error) {
 	created := *r
 	if created.ID == "" {
 		created.ID = model.NewId()
 	}
-	_, err := s.db.NamedExec(`INSERT INTO rr_rewards (`+rewardColumns+`)
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+	_, err = tx.NamedExec(`INSERT INTO rr_rewards (`+rewardColumns+`)
 		VALUES (:id, :team_id, :name, :description, :emoji, :price, :stock, :limit_count, :limit_period,
 		        :fulfill_note, :active, :image_updated_at, :created_at, :updated_at)`, &created)
 	if err != nil {
 		return nil, rewardWriteError(err, "failed to insert reward")
 	}
+	err = addAuditLines(tx, rewardAuditLine(&created, actorID, AuditActionRewardCreated, map[string]any{
+		"name": created.Name, "price": created.Price, "stock": optionalInt(created.Stock), "limit": rewardLimitValue(&created),
+	}, created.CreatedAt))
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "failed to commit reward")
+	}
 	return &created, nil
+}
+
+// rewardAuditLine is an audit line about the item r.
+func rewardAuditLine(r *Reward, actorID, action string, detail any, at int64) AuditLine {
+	return AuditLine{
+		TeamID: r.TeamID, ActorID: actorID, Category: AuditCategoryReward, Action: action,
+		EntityType: "reward", EntityID: r.ID, Detail: detail, CreatedAt: at,
+	}
+}
+
+// rewardLimitValue is the item's per person limit in an audit line, nil for none.
+func rewardLimitValue(r *Reward) any {
+	if r.LimitCount == nil || r.LimitPeriod == nil {
+		return nil
+	}
+	return map[string]any{"count": *r.LimitCount, "period": *r.LimitPeriod}
+}
+
+func optionalString(p *string) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}
+
+// rewardChanges lists the item fields that differ, by their audit key.
+func rewardChanges(from, to *Reward) map[string]auditChange {
+	changes := map[string]auditChange{}
+	add := func(key string, a, b any) {
+		if !reflect.DeepEqual(a, b) {
+			changes[key] = auditChange{a, b}
+		}
+	}
+	add("name", from.Name, to.Name)
+	add("description", from.Description, to.Description)
+	add("emoji", optionalString(from.Emoji), optionalString(to.Emoji))
+	add("price", from.Price, to.Price)
+	add("stock", optionalInt(from.Stock), optionalInt(to.Stock))
+	add("limit", rewardLimitValue(from), rewardLimitValue(to))
+	add("fulfill_note", from.FulfillNote, to.FulfillNote)
+	add("active", from.Active, to.Active)
+	return changes
+}
+
+// rewardUpdateLine is the audit line of an update, or nil when nothing changed. A change of
+// active alone is hiding or showing the item; with other changes it is one update line.
+func rewardUpdateLine(from, to *Reward, actorID string, at int64) *AuditLine {
+	changes := rewardChanges(from, to)
+	if len(changes) == 0 {
+		return nil
+	}
+	if _, ok := changes["active"]; ok && len(changes) == 1 {
+		action := AuditActionRewardShown
+		if !to.Active {
+			action = AuditActionRewardHidden
+		}
+		line := rewardAuditLine(to, actorID, action, map[string]any{"name": to.Name}, at)
+		return &line
+	}
+	line := rewardAuditLine(to, actorID, AuditActionRewardUpdated, map[string]any{"name": to.Name, "changes": changes}, at)
+	return &line
 }
 
 // GetReward returns an item of the team, hidden or not.
@@ -118,7 +195,8 @@ func getReward(q sqlx.Queryer, teamID, id string, lock bool) (*Reward, error) {
 }
 
 // UpdateReward changes the fields set in patch on an item of the team.
-func (s *SQLStore) UpdateReward(teamID, id string, patch RewardPatch, at int64) (*Reward, error) {
+// It writes an audit line with the fields that changed; actorID is who changed them.
+func (s *SQLStore) UpdateReward(teamID, id string, patch RewardPatch, at int64, actorID string) (*Reward, error) {
 	tx, err := s.db.Beginx()
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to begin transaction")
@@ -129,6 +207,7 @@ func (s *SQLStore) UpdateReward(teamID, id string, patch RewardPatch, at int64) 
 	if err != nil {
 		return nil, err
 	}
+	before := *r
 	applyRewardPatch(r, patch)
 	r.UpdatedAt = at
 	_, err = tx.NamedExec(`UPDATE rr_rewards SET name = :name, description = :description, emoji = :emoji,
@@ -137,6 +216,11 @@ func (s *SQLStore) UpdateReward(teamID, id string, patch RewardPatch, at int64) 
 		WHERE id = :id`, r)
 	if err != nil {
 		return nil, rewardWriteError(err, "failed to update reward")
+	}
+	if line := rewardUpdateLine(&before, r, actorID, at); line != nil {
+		if err = addAuditLines(tx, *line); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, errors.Wrap(err, "failed to commit reward")
@@ -191,41 +275,51 @@ func (s *SQLStore) ListRewards(teamID string, includeInactive bool) ([]*Reward, 
 }
 
 // PutRewardImage stores or replaces the item's image and sets the item's image version to at.
-// The caller checks the content.
-func (s *SQLStore) PutRewardImage(teamID, id, contentType string, data []byte, at int64) error {
-	return s.changeRewardImage(teamID, id, func(tx *sqlx.Tx) error {
+// The caller checks the content. actorID is who set it.
+func (s *SQLStore) PutRewardImage(teamID, id, contentType string, data []byte, at int64, actorID string) error {
+	return s.changeRewardImage(teamID, id, func(tx *sqlx.Tx, r *Reward) error {
 		if _, err := tx.Exec(`INSERT INTO rr_reward_images (reward_id, content_type, data, updated_at) VALUES ($1, $2, $3, $4)
 			ON CONFLICT (reward_id) DO UPDATE SET content_type = EXCLUDED.content_type, data = EXCLUDED.data,
 			    updated_at = EXCLUDED.updated_at`, id, contentType, data, at); err != nil {
 			return errors.Wrap(err, "failed to save reward image")
 		}
-		_, err := tx.Exec(`UPDATE rr_rewards SET image_updated_at = $2 WHERE id = $1`, id, at)
-		return errors.Wrap(err, "failed to set reward image version")
+		if _, err := tx.Exec(`UPDATE rr_rewards SET image_updated_at = $2 WHERE id = $1`, id, at); err != nil {
+			return errors.Wrap(err, "failed to set reward image version")
+		}
+		return addAuditLines(tx, rewardAuditLine(r, actorID, AuditActionRewardImageSet, map[string]any{"name": r.Name}, at))
 	})
 }
 
-// DeleteRewardImage removes the item's image, if any.
-func (s *SQLStore) DeleteRewardImage(teamID, id string) error {
-	return s.changeRewardImage(teamID, id, func(tx *sqlx.Tx) error {
-		if _, err := tx.Exec(`DELETE FROM rr_reward_images WHERE reward_id = $1`, id); err != nil {
+// DeleteRewardImage removes the item's image, if any. Removing an image writes an audit line at
+// at; removing none changes nothing.
+func (s *SQLStore) DeleteRewardImage(teamID, id string, at int64, actorID string) error {
+	return s.changeRewardImage(teamID, id, func(tx *sqlx.Tx, r *Reward) error {
+		res, err := tx.Exec(`DELETE FROM rr_reward_images WHERE reward_id = $1`, id)
+		if err != nil {
 			return errors.Wrap(err, "failed to delete reward image")
 		}
-		_, err := tx.Exec(`UPDATE rr_rewards SET image_updated_at = NULL WHERE id = $1`, id)
-		return errors.Wrap(err, "failed to clear reward image version")
+		if _, err = tx.Exec(`UPDATE rr_rewards SET image_updated_at = NULL WHERE id = $1`, id); err != nil {
+			return errors.Wrap(err, "failed to clear reward image version")
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil
+		}
+		return addAuditLines(tx, rewardAuditLine(r, actorID, AuditActionRewardImageRemoved, map[string]any{"name": r.Name}, at))
 	})
 }
 
-// changeRewardImage locks the team's item and runs fn in the same transaction.
-func (s *SQLStore) changeRewardImage(teamID, id string, fn func(tx *sqlx.Tx) error) error {
+// changeRewardImage locks the team's item and runs fn with it in the same transaction.
+func (s *SQLStore) changeRewardImage(teamID, id string, fn func(tx *sqlx.Tx, r *Reward) error) error {
 	tx, err := s.db.Beginx()
 	if err != nil {
 		return errors.Wrap(err, "failed to begin transaction")
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := getReward(tx, teamID, id, true); err != nil {
+	r, err := getReward(tx, teamID, id, true)
+	if err != nil {
 		return err
 	}
-	if err := fn(tx); err != nil {
+	if err := fn(tx, r); err != nil {
 		return err
 	}
 	return errors.Wrap(tx.Commit(), "failed to commit reward image")
