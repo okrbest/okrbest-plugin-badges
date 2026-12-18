@@ -168,3 +168,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 확인한 것: 받는 사람 둘 → 두 줄, 두 번 숨김 → 추가 줄 없음, 첫 숨김 시각 유지, 없는 칭찬 → `ErrRecognitionNotFound`(기존 시험), 15분 안 취소(`CancelRecognition`) → 칭찬 감사 줄 없음.
 - 훅: 잠금 경로와 잠금 실패 경로(`hideRecognitionOfDeletedCard`)는 모두 이 저장소 메서드를 부르므로 둘 다 기록된다. 기존 `TestHostDeletesCardLater`·`TestHostDeletesCardWhenItCannotLock`가 두 경로의 호출을 확인한다.
 - 감사 메시지 카드: `TestHostDeletesThankYouCardLater`(잠금·잠금 실패 둘 다)를 더했다. 기존 동작이라 처음부터 통과했다. 훅의 공개 범위와 카드 id 검사를 함께 없애면 실패하는 것을 확인하고 되돌렸다. 공개 범위 검사만 없애면 통과한다. 감사 메시지는 카드 id가 없어 카드 id 검사도 막아 주기 때문이다.
+
+## T020 `GET /audit`
+
+- RED: `TestAuditChecksTheCaller`·`TestAuditChecksTheRequest`·`TestAuditLines`·`TestAuditPages`가 경로가 없어(404) 실패했다.
+- GREEN: 통과. 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
+- 구현: `server/audit_api.go`의 `getAudit`. 경로 등록은 `initializePointsAdminAPI`에 한 줄을 더했다(`server/api.go`는 그대로). 검사 순서는 team id·category·user_id·cursor 400 `rr.request.invalid` → `adminAccess` 403. 50줄씩 최근 것부터, 51번째가 있으면 `next_cursor`. 빈 actor·subject는 null, 빈 detail은 `{}`. 요청 키는 응답에 넣지 않는다.
+- 확인한 것: 담당자·구성원·게스트·팀 밖·떠난 사람·다른 팀 관리자 403, 팀 관리자·시스템 관리자 200, 잘못된 팀·종류·사람·커서 400, 종류 필터, 사람 필터(대상 사람·한 사람·종류와 함께), 다른 팀 줄 안 보임, 51줄 → 50 + 커서 → 1.
+- 메모리 저장소에 SQL과 같은 규칙의 `ListAuditLines`를 시험 파일에 더했다.
