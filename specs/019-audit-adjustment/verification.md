@@ -213,3 +213,13 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 서버 `server/i18n/{ko,en}.json`: 키 317개씩 같음. 새 키 9개(조정 오류와 DM 문구). 같은 검사에서 차이 0.
 - 검사 방법: 갈래점의 카탈로그와 비교하는 일회용 스크립트(스크래치), `src/components/recognition_admin/i18n.test.ts`(T021 전체 jest), `server/i18n` 시험(T022 전체 go test).
 - 동적 키(`rr.audit.action.<action>`, `rr.audit.chip.<kind>`, `rr.audit.settings_field.*`, `rr.audit.reward_field.*`)는 `audit_lines.test.ts`와 탭 시험이 실제 한국어 문장으로 확인한다.
+
+## T025 품질 게이트
+
+| 명령 | 종료 코드 | 결과 | 기준선(T001) 대비 |
+|---|---|---|---|
+| `go vet ./server/... ./badgesmodel/...` | 0 | 통과 | 같음 |
+| `make check-style` | 0 | golangci-lint 0 issues, 웹앱 lint·타입 통과 | 같음 |
+| `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | 0 | `=== RUN` 982, SKIP 0, FAIL 0. jest 45 suites / 485 tests | RUN 884 → 982, jest 42/447 → 45/485. 새 실패 0 |
+| `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` | 같음 |
+| `cd webapp && npx jest src/styles` | 0 | 26 tests | 같음 |

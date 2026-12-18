@@ -120,7 +120,7 @@ description: "019 감사 기록과 잔액 조정 실행 태스크"
 ## Phase 7: Polish & Cross-Cutting Concerns
 
 - [X] T024 i18n을 검사한다(FR-021). 웹앱·서버 ko/en 키 집합이 같고, 새 키에 빠진 언어가 없으며 자리표시자가 맞는지 확인해 verification.md에 적는다.
-- [ ] T025 품질 게이트를 돌린다(SC-006). `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB), `make dist`, `cd webapp && npx jest src/styles`. 기준선(T001) 대비 새 실패 0을 verification.md에 적는다.
+- [X] T025 품질 게이트를 돌린다(SC-006). `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB), `make dist`, `cd webapp && npx jest src/styles`. 기준선(T001) 대비 새 실패 0을 verification.md에 적는다.
 - [ ] T026 독립 코드 리뷰(Opus 서브에이전트, requesting-code-review)를 받는다. plan.md의 Review Focus를 넘긴다. Critical·Important는 회귀 시험을 먼저 실패시킨 뒤 고치고(receiving-code-review), Minor는 판정과 함께 verification.md에 남긴다.
 - [ ] T027 web-design-guidelines로 포인트 관리 탭, 조정 대화상자, 패널 포인트 탭 변경 파일과 관련 공통 컴포넌트를 검토하고 지적을 고치거나 판정을 적는다.
 - [ ] T028 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 4절 1~9단계를 실행한다(배포는 사용자 승인 뒤). SC-001·SC-002 시간을 재고, 기본·어두운 테마 화면을 확인한다. 시험 사용자·팀은 로컬 API로 지우고, `rr_` 행 SQL 정리는 사용자 승인 뒤 한다. 임시 비밀번호·토큰 파일은 지운다.
