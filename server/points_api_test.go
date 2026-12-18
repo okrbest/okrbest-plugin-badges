@@ -159,3 +159,22 @@ func TestMyPointsPages(t *testing.T) {
 	require.Equal(t, "", body["next_cursor"])
 	require.Equal(t, float64(100), body["allowance"], "the summary comes with every page")
 }
+
+func TestMyPointsShowAdjustments(t *testing.T) {
+	env := newCardEnv(t)
+	env.addCelebrationPeople()
+	env.turnPointsOn(t)
+	env.addPointEntry(rrMember, &sqlstore.PointEntry{ID: "l2aaaaaaaaaaaaaaaaaaaaaaaa", Kind: sqlstore.PointKindAdjustment, Delta: -5,
+		ActorID: model.NewPointer(rrAdmin), Memo: "double paid", CreatedAt: 2000})
+	env.addPointEntry(rrMember, &sqlstore.PointEntry{ID: "l1aaaaaaaaaaaaaaaaaaaaaaaa", Kind: sqlstore.PointKindRedemption, Delta: -50,
+		ActorID: model.NewPointer(rrMember), RewardName: model.NewPointer("Coffee"), CreatedAt: 1000})
+
+	entries := decodeJSON(t, env.do(http.MethodGet, pointsMePath(rrTeam, ""), rrMember, nil))["entries"].([]any)
+	require.Len(t, entries, 2)
+	// FR-010: the person sees who adjusted their points and why.
+	require.Equal(t, map[string]any{
+		"id": "l2aaaaaaaaaaaaaaaaaaaaaaaa", "kind": "adjustment", "delta": float64(-5), "actor_id": rrAdmin,
+		"recognition_id": nil, "permalink": nil, "reason": "double paid", "created_at": float64(2000),
+	}, entries[0])
+	require.NotContains(t, entries[1], "reason", "only an adjustment has a reason")
+}

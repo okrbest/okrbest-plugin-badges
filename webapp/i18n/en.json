@@ -418,6 +418,8 @@
     "rr.redeem.done": "Requested",
     "rr.points.entry_redemption": "Reward: {name}",
     "rr.points.entry_refund": "Refund: {name}",
+    "rr.points.entry.adjustment": "Admin adjustment · {name}",
+    "rr.points.entry.adjustment_reason": "Reason: {reason}",
     "rr.admin.tab.redemptions": "Requests",
     "rr.admin.tab.points": "Points",
     "rr.points_admin.person_heading": "Member points",

@@ -106,3 +106,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 알림을 꺼 둔 사람도 DM을 받고, 알림 설정은 읽지 않는다(FR-009).
   - DM이 실패해도 조정은 남는다. 로그에는 user_id와 kind만 있고 금액·사유는 없다(FR-019).
 - 판정: 응답 `entry.id`가 내역 목록의 장부 줄 ID와 같도록 `sqlstore.Adjustment`에 `LineID`를 더했다. 같은 키 조회는 장부의 유일 멱등 키로 잇는다. 저장 시험에 `LineID` 단언을 먼저 넣어 빌드 실패(RED)를 본 뒤 고쳤다.
+
+## T014 본인 포인트 탭의 조정 줄
+
+- RED: `TestMyPointsShowAdjustments` 실패(`reason` 없음). `points_tab.test.tsx`의 조정 줄 시험 실패(조정한 사람 이름을 불러오지 않음).
+- GREEN: `go test -race ./server -run TestMyPoints` 통과. `npx jest src/components/recognition_panel src/styles` → 10 suites/111. 전체 `npx jest` → 43 suites/461. `check-types`·eslint 종료 코드 0, `golangci-lint` 0 issues.
+- 확인한 것: `/points/me`의 조정 줄에 `actor_id`·`reason`이 있고 다른 줄에는 `reason`이 없다(FR-010). 패널 줄은 "관리자 조정 · {이름}", 둘째 줄 "사유: …", 금액 −5P/+10P, 링크 없는 줄이다. 모르는 사람은 "알 수 없는 사용자"로 보인다. 조정한 사람 이름을 불러온다.
+- 판정: 사유 줄 문구 키 `rr.points.entry.adjustment_reason`을 더했다(계약에는 `rr.points.entry.adjustment`만 적혀 있다). 금액 칸은 세 줄에 걸치도록 `grid-row: 1 / span 3`으로 바꿨다.
+- 미검증: 브라우저 확인은 T028에서 한다.

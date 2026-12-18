@@ -119,6 +119,26 @@ describe('points tab', () => {
         ui.unmount();
     });
 
+    test('an adjustment names the admin and the reason (019 contracts/ui.md §3)', async () => {
+        const client = fakeClient();
+        const loadNames = jest.fn();
+        const ui = mountTab(client, jest.fn(), loadNames);
+        await answer(client.calls[0], points([
+            entry('l2', {kind: 'adjustment', delta: -5, actor_id: 'jihoon', recognition_id: null, permalink: null, reason: '중복 지급 회수'}),
+            entry('l1', {kind: 'adjustment', delta: 10, actor_id: 'nobody', recognition_id: null, permalink: null, reason: '행사 상품 누락'}),
+        ]));
+
+        expect(loadNames).toHaveBeenCalledWith(['jihoon', 'nobody']);
+        const rows = Array.from(ui.container.querySelectorAll('.PointsTab__entry'));
+        expect(rows.map((r) => r.tagName)).toEqual(['DIV', 'DIV']);
+        expect(rows[0].querySelector('.PointsTab__what')?.textContent).toBe('관리자 조정 · 지훈');
+        expect(rows[0].querySelector('.PointsTab__reason')?.textContent).toBe('사유: 중복 지급 회수');
+        expect(rows[0].querySelector('.PointsTab__delta')?.textContent).toBe('−5P');
+        expect(rows[1].querySelector('.PointsTab__what')?.textContent).toBe('관리자 조정 · 알 수 없는 사용자');
+        expect(rows[1].querySelector('.PointsTab__delta')?.textContent).toBe('+10P');
+        ui.unmount();
+    });
+
     test('an entry from another year shows its year', async () => {
         const now = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 5, 3, 0));
         const client = fakeClient();
