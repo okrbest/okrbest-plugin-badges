@@ -223,3 +223,20 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 | `make test`(DB 있음, `BADGES_TEST_REQUIRE_DB=true`) | 0 | `=== RUN` 982, SKIP 0, FAIL 0. jest 45 suites / 485 tests | RUN 884 → 982, jest 42/447 → 45/485. 새 실패 0 |
 | `make dist` | 0 | `dist/com.okrbest.badges-0.3.0.tar.gz` | 같음 |
 | `cd webapp && npx jest src/styles` | 0 | 26 tests | 같음 |
+
+## T026 독립 코드 리뷰
+
+- 리뷰어: 새 맥락의 Opus 서브에이전트(requesting-code-review 양식), 범위 `238c969..5ee08c3`, plan.md Review Focus 전달. 판정: "With fixes".
+- 리뷰어가 확인한 강점: 경로마다 같은 트랜잭션의 감사 줄, 조정의 잠금·DB 시계·줄이기 한도·요청 키와 23505 경합 처리, 교착 없음(잔액 행 하나만 잠금), 0줄 조건, 권한, 로그의 금액 없음, 원본 소유 파일 무변경.
+- Critical 1(고침): 감사 메시지를 취소하면 칭찬 행이 지워져 `ListPointEntries`의 LEFT JOIN이 NULL이 되고 `private`가 false가 되어, 관리자 응답에 보낸 사람(`actor_id`)이 나갔다(FR-004 위반).
+  - RED: `TestCanceledRecognitionLinesArePrivate`(감사 메시지·공개 칭찬을 만들고 둘 다 취소 → 네 줄 모두 private)가 `recognition_cancel` 줄에서 실패했다.
+  - 고침: 칭찬 줄은 칭찬이 남아 있고 공개일 때만 private가 아니다(`l.ref_type = 'recognition' AND COALESCE(r.visibility <> 'public', TRUE)`). 칭찬이 아닌 줄은 늘 false다.
+  - GREEN: 통과. 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
+  - 대가: 취소된 공개 칭찬의 줄도 관리자 화면에서 이름 없이 "감사 메시지 받음/취소"로 보인다. 금액은 그대로다. 원장 판정으로 남겼다.
+- Important: 없음.
+- Minor(미룸, 고치지 않음)
+  1. 조정 완료 알림이 서버 결과(`result.entry.delta`) 대신 입력값으로 문장을 만든다. 같은 키로 금액을 바꿔 다시 보내면 첫 조정이 돌아와도 새 금액을 알린다.
+  2. 같은 키 재전송으로 돌아온 조정 줄이 이미 목록에 있으면 맨 위에 한 번 더 붙는다.
+  3. 설정 행이 아직 없는 팀의 첫 저장 두 개가 동시에 오면 두 번째 감사 줄의 "이전 값"이 기본값으로 적힐 수 있다.
+  4. 커밋된 조정을 대상이 팀을 떠난 뒤 다시 보내면 원래 결과 대신 404가 된다.
+- 리뷰어가 판단하지 않은 항목과 판정: 원장의 `Final: Ruling:` 줄에 적었다(잠금 실패 경로의 숨김 감사, 감사 줄의 가격·재고, 조정 DM의 알림 상한 제외, down 마이그레이션, 화면·브라우저 확인은 T027·T028).

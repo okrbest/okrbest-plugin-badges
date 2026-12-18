@@ -644,3 +644,23 @@ func TestListPointEntriesShowsPrivacyAndMemo(t *testing.T) {
 	require.False(t, all[2].Private)
 	require.Equal(t, 22, balanceOf(t, s, "team1", "me"), "10 + 5 + the adjustment of 7")
 }
+
+// Canceling deletes the recognition, so its lines can no longer say whether it was a thank-you
+// message. They are private from then on: the sender never reaches an admin (019 FR-004).
+func TestCanceledRecognitionLinesArePrivate(t *testing.T) {
+	s := newTestStore(t)
+	thanks := pointedRecognition("team1", "b", 5, 2000)
+	thanks.Visibility = RecognitionPrivate
+	require.NoError(t, s.CreateRecognition(thanks, []string{"me"}, nil))
+	public := pointedRecognition("team1", "a", 10, 3000)
+	require.NoError(t, s.CreateRecognition(public, []string{"me"}, nil))
+	require.NoError(t, s.CancelRecognition(thanks.ID, 0))
+	require.NoError(t, s.CancelRecognition(public.ID, 0))
+
+	all, err := s.ListPointEntries("team1", "me", nil, 10)
+	require.NoError(t, err)
+	require.Len(t, all, 4)
+	for _, e := range all {
+		require.True(t, e.Private, "%s of a canceled recognition", e.Kind)
+	}
+}
