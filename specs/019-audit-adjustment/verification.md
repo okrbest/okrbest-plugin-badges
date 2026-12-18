@@ -176,3 +176,17 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 구현: `server/audit_api.go`의 `getAudit`. 경로 등록은 `initializePointsAdminAPI`에 한 줄을 더했다(`server/api.go`는 그대로). 검사 순서는 team id·category·user_id·cursor 400 `rr.request.invalid` → `adminAccess` 403. 50줄씩 최근 것부터, 51번째가 있으면 `next_cursor`. 빈 actor·subject는 null, 빈 detail은 `{}`. 요청 키는 응답에 넣지 않는다.
 - 확인한 것: 담당자·구성원·게스트·팀 밖·떠난 사람·다른 팀 관리자 403, 팀 관리자·시스템 관리자 200, 잘못된 팀·종류·사람·커서 400, 종류 필터, 사람 필터(대상 사람·한 사람·종류와 함께), 다른 팀 줄 안 보임, 51줄 → 50 + 커서 → 1.
 - 메모리 저장소에 SQL과 같은 규칙의 `ListAuditLines`를 시험 파일에 더했다.
+
+## T021 감사 기록 묶음
+
+- RED: `audit_lines.test.ts`는 모듈이 없어 실패했다. `points_admin_tab.test.tsx`의 감사 기록 시험 8개가 묶음이 없어 실패했다(기존 8개는 통과).
+- GREEN: 두 파일 24개 통과. 전체 `npx jest` 45 suites/485 통과, `npm run check-types` 0, `npx eslint src` 오류 0(경고 14는 원본 소유 파일의 기존 경고), `npx jest src/styles` 통과.
+- 구현
+  - `audit_lines.ts`: `auditLineText`(action마다 `rr.audit.action.<action>` 문장, detail과 대상 이름으로 채움, 바뀐 값은 `rr.audit.change` "이전 → 새")와 `auditActorName`(한 사람 없음 → "시스템", 이름 모름 → "알 수 없는 사용자").
+  - 값 표기: 포인트 `{n}P`, 원화 가치 `{n}원`·비면 "없음", 켜짐·꺼짐, 재고 `{n}개`·NULL "무제한", 한도는 018 `rr.rewards.limit_*`·없으면 "없음", 보임·숨김, 빈 글은 "없음".
+  - `points_admin_tab.tsx`의 `AuditSection`: 종류 칩 6개(단일 선택, `aria-pressed`, `role=group`), 사람으로 거르기(사람 검색 칸, 고르면 "사람 거르기 지우기" 단추), 바꾸면 처음부터 다시 읽음, 더 보기, 읽기·더 읽기 실패와 다시 시도, 빈 목록, 끝에 늘 "019 이전 기록은 없어요." 조정이 성공하면 `auditReload`를 올려 다시 읽는다.
+  - 이름은 탭의 `nameOf`·`loadNames`(칭찬 관리 화면이 `use_fetched_users`로 넘김)로 한 사람과 대상 사람을 함께 불러온다.
+  - scss: 칩은 패널 필터 알약 공식(28, r14, 13/600, 선택은 `--button-bg-rgb` 0.08 틴트와 굵기), 인접 간격 8, 포커스 2px 링. 줄은 내역 줄과 같은 공식이다.
+  - i18n: `rr.audit.*` 54개를 ko·en에 더했다.
+- 기존 act() 경고(`people_field.ts` setFound)는 HEAD에서도 18번 나는 기존 경고다. 이 태스크에서 새로 생기지 않았다.
+- 브라우저 확인은 T028에서 한다.
