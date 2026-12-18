@@ -19,6 +19,7 @@ func adjust(s *SQLStore, teamID, userID, actorID string, delta int, reason, key 
 }
 
 type ledgerLine struct {
+	ID             string  `db:"id"`
 	Kind           string  `db:"kind"`
 	Delta          int     `db:"delta"`
 	RefType        string  `db:"ref_type"`
@@ -31,7 +32,7 @@ type ledgerLine struct {
 func adjustmentLines(t *testing.T, s *SQLStore, teamID, userID string) []ledgerLine {
 	t.Helper()
 	var lines []ledgerLine
-	require.NoError(t, s.db.Select(&lines, `SELECT kind, delta, ref_type, ref_id, actor_id, memo, idempotency_key
+	require.NoError(t, s.db.Select(&lines, `SELECT id, kind, delta, ref_type, ref_id, actor_id, memo, idempotency_key
 		FROM rr_point_ledger WHERE team_id = $1 AND user_id = $2 AND kind = 'adjustment' ORDER BY created_at, id`, teamID, userID))
 	return lines
 }
@@ -68,6 +69,7 @@ func TestAdjustPointsUpAndDown(t *testing.T) {
 	require.Len(t, lines, 2)
 	for i, want := range []*Adjustment{up, down} {
 		l := lines[i]
+		require.Equal(t, want.LineID, l.ID, "the adjustment names its ledger line")
 		require.Equal(t, PointKindAdjustment, l.Kind)
 		require.Equal(t, want.Delta, l.Delta)
 		require.Equal(t, "adjustment", l.RefType)

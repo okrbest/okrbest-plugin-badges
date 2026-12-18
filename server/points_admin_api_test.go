@@ -3,9 +3,12 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
@@ -171,4 +174,211 @@ func TestPersonPointsPages(t *testing.T) {
 	require.Len(t, entries, 1)
 	require.Equal(t, "l01aaaaaaaaaaaaaaaaaaaaaaa", entries[0].(map[string]any)["id"])
 	require.Equal(t, "", body["next_cursor"])
+}
+
+// memAdjustments are the adjustments a test made, keyed by team, admin and request key.
+type memAdjustments struct {
+	byKey map[string]*sqlstore.Adjustment
+	audit []*sqlstore.AuditLine
+}
+
+// AdjustPoints follows the SQL store: a lowering takes at most what the person can spend now,
+// and a request key used again returns the first adjustment.
+func (m *memSendStore) AdjustPoints(req sqlstore.AdjustmentRequest) (*sqlstore.Adjustment, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := req.TeamID + ":" + req.ActorID + ":" + req.RequestKey
+	if a := m.adjustments.byKey[key]; a != nil {
+		c := *a
+		return &c, false, nil
+	}
+	if m.redemptions.redeemable == nil {
+		m.redemptions.redeemable = map[string]int{}
+	}
+	redeemable := m.redemptions.redeemable[req.UserID]
+	if req.Delta < 0 && -req.Delta > redeemable {
+		return nil, false, sqlstore.ErrAdjustmentExceedsRedeemable
+	}
+	m.redemptions.redeemable[req.UserID] = redeemable + req.Delta
+	a := &sqlstore.Adjustment{
+		ID: model.NewId(), LineID: model.NewId(), TeamID: req.TeamID, UserID: req.UserID, ActorID: req.ActorID,
+		Delta: req.Delta, Reason: req.Reason, BalanceAfter: redeemable + req.Delta + m.redemptions.pending[req.UserID],
+		CreatedAt: model.GetMillis(),
+	}
+	if m.adjustments.byKey == nil {
+		m.adjustments.byKey = map[string]*sqlstore.Adjustment{}
+	}
+	m.adjustments.byKey[key] = a
+	if m.pointEntries == nil {
+		m.pointEntries = map[string][]*sqlstore.PointEntry{}
+	}
+	ledger := req.TeamID + ":" + req.UserID
+	m.pointEntries[ledger] = append([]*sqlstore.PointEntry{{
+		ID: a.LineID, Kind: sqlstore.PointKindAdjustment, Delta: a.Delta, ActorID: model.NewPointer(a.ActorID),
+		Memo: a.Reason, CreatedAt: a.CreatedAt,
+	}}, m.pointEntries[ledger]...)
+	m.adjustments.audit = append(m.adjustments.audit, &sqlstore.AuditLine{
+		ID: a.ID, TeamID: a.TeamID, ActorID: a.ActorID, SubjectID: a.UserID,
+		Category: sqlstore.AuditCategoryAdjustment, Action: sqlstore.AuditActionPointsAdjusted,
+		EntityType: "adjustment", EntityID: a.ID, RequestKey: req.RequestKey, CreatedAt: a.CreatedAt,
+		Detail: map[string]any{"delta": a.Delta, "reason": a.Reason, "balance_after": a.BalanceAfter},
+	})
+	c := *a
+	return &c, true, nil
+}
+
+const adjustKey = "adjust-key-0123456789abcdef"
+
+func adjustPath(teamID string) string { return "/points/adjustments?team_id=" + teamID }
+
+func adjustBody(userID string, delta any, reason, key string) map[string]any {
+	return map[string]any{"user_id": userID, "delta": delta, "reason": reason, "request_key": key}
+}
+
+// dmsTo returns the messages the bot sent to userID in this environment.
+func (e *cardEnv) dmsTo(userID string) []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := []string{}
+	for _, post := range *e.flow.posts {
+		if post.ChannelId == "dm-"+userID {
+			out = append(out, post.Message)
+		}
+	}
+	return out
+}
+
+func TestAdjustPointsChecksTheCaller(t *testing.T) {
+	env := newPointsAdminEnv(t)
+	body := adjustBody(sdJunho, 10, "누락", adjustKey)
+
+	for name, caller := range map[string]string{
+		"reward manager": rrHR1,
+		"member":         rrMember,
+		"guest":          rrGuest,
+		"outsider":       rrOutsider,
+		"left the team":  rrLeftMember,
+	} {
+		t.Run(name, func(t *testing.T) {
+			requireRecognitionError(t, env.do(http.MethodPost, adjustPath(rrTeam), caller, body), http.StatusForbidden, "rr.forbidden", "")
+		})
+	}
+	requireRecognitionError(t, env.do(http.MethodPost, adjustPath(rrOtherTeamID), rrAdmin, body), http.StatusForbidden, "rr.forbidden", "")
+	require.Empty(t, env.flow.store.adjustments.byKey, "SC-005: nothing changed")
+	require.Equal(t, http.StatusOK, env.do(http.MethodPost, adjustPath(rrTeam), rrSysadmin, body).Code)
+}
+
+func TestAdjustPointsChecksTheRequest(t *testing.T) {
+	env := newPointsAdminEnv(t)
+	post := func(body any) *httptest.ResponseRecorder {
+		return env.do(http.MethodPost, adjustPath(rrTeam), rrAdmin, body)
+	}
+
+	requireRecognitionError(t, env.do(http.MethodPost, adjustPath("team"), rrAdmin, adjustBody(sdJunho, 10, "누락", adjustKey)),
+		http.StatusBadRequest, "rr.request.invalid", "")
+	requireRecognitionError(t, post("not an object"), http.StatusBadRequest, "rr.request.invalid", "")
+	requireRecognitionError(t, post(adjustBody("nobody", 10, "누락", adjustKey)), http.StatusBadRequest, "rr.request.invalid", "")
+	requireRecognitionError(t, post(map[string]any{"user_id": sdJunho, "delta": 10, "reason": "누락"}), http.StatusBadRequest, "rr.request.invalid", "")
+	requireRecognitionError(t, post(adjustBody(sdJunho, 10, "누락", "short")), http.StatusBadRequest, "rr.request.invalid", "")
+
+	for name, delta := range map[string]any{"zero": 0, "fraction": 1.5, "text": "10", "too much": 100001, "too little": -100001, "missing": nil} {
+		t.Run(name, func(t *testing.T) {
+			requireRecognitionError(t, post(adjustBody(sdJunho, delta, "누락", adjustKey)), http.StatusBadRequest, "rr.adjust.amount_invalid", "delta")
+		})
+	}
+	requireRecognitionError(t, post(adjustBody(sdJunho, 10, "   ", adjustKey)), http.StatusBadRequest, "rr.adjust.reason_required", "reason")
+	requireRecognitionError(t, post(adjustBody(sdJunho, 10, strings.Repeat("가", 501), adjustKey)), http.StatusBadRequest, "rr.adjust.reason_length", "reason")
+	requireRecognitionError(t, post(adjustBody(rrAdmin, 10, "누락", adjustKey)), http.StatusForbidden, "rr.adjust.self", "")
+
+	for name, target := range map[string]string{
+		"bot":           sdBot,
+		"guest":         sdGuest,
+		"inactive":      sdInactive,
+		"outsider":      rrOutsider,
+		"left the team": rrLeftMember,
+	} {
+		t.Run(name, func(t *testing.T) {
+			requireRecognitionError(t, post(adjustBody(target, 10, "누락", adjustKey)), http.StatusNotFound, "rr.points.person_not_found", "")
+		})
+	}
+	require.Empty(t, env.flow.store.adjustments.byKey)
+	require.Empty(t, *env.flow.posts, "no DM for a refused adjustment")
+}
+
+func TestAdjustPointsRaisesAndLowers(t *testing.T) {
+	env := newPointsAdminEnv(t)
+	// Points are off in this team: the adjustment still works (FR-007).
+	env.flow.store.redemptions.redeemable = map[string]int{sdJunho: 40, sdSora: 30}
+	env.flow.store.redemptions.pending = map[string]int{sdJunho: 20}
+
+	rec := env.do(http.MethodPost, adjustPath(rrTeam), rrAdmin, adjustBody(sdJunho, 10, "  행사 상품 누락 ", adjustKey))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body := decodeJSON(t, rec)
+	entry := body["entry"].(map[string]any)
+	require.NotEmpty(t, entry["id"])
+	require.NotZero(t, entry["created_at"])
+	delete(entry, "id")
+	delete(entry, "created_at")
+	require.Equal(t, map[string]any{
+		"kind": "adjustment", "delta": float64(10), "actor_id": rrAdmin, "recognition_id": nil, "permalink": nil,
+		"private": false, "reason": "행사 상품 누락",
+	}, entry)
+	require.Equal(t, sdJunho, body["user_id"])
+	require.Equal(t, float64(70), body["balance"])
+	require.Equal(t, float64(50), body["redeemable"])
+	// FR-009: who, how much, why and the points now, in the person's language.
+	require.Equal(t, []string{"teamadmin 님이 포인트를 10P 늘렸어요. 지금 포인트는 70P예요.\n> 사유: 행사 상품 누락"}, env.dmsTo(sdJunho))
+
+	// The same key again: the first result, nothing changed, no DM.
+	again := env.do(http.MethodPost, adjustPath(rrTeam), rrAdmin, adjustBody(sdJunho, 10, "행사 상품 누락", adjustKey))
+	require.Equal(t, http.StatusOK, again.Code, again.Body.String())
+	require.Equal(t, rec.Body.String(), again.Body.String())
+	require.Len(t, env.dmsTo(sdJunho), 1)
+
+	rec = env.do(http.MethodPost, adjustPath(rrTeam), rrAdmin, adjustBody(sdSora, -5, "double paid", adjustKey+"-2"))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, float64(-5), decodeJSON(t, rec)["entry"].(map[string]any)["delta"])
+	require.Equal(t, []string{"teamadmin removed 5P from your points. You now have 25P.\n> Reason: double paid"}, env.dmsTo(sdSora))
+
+	// A lowering above what Sora can spend now (25P).
+	refused := requireRecognitionError(t, env.do(http.MethodPost, adjustPath(rrTeam), rrAdmin, adjustBody(sdSora, -26, "too much", adjustKey+"-3")),
+		http.StatusConflict, "rr.adjust.not_enough_redeemable", "")
+	for _, amount := range []string{"26", "25"} {
+		require.NotContains(t, refused["message"], amount, "no amount in the message")
+	}
+	require.Len(t, env.dmsTo(sdSora), 1)
+}
+
+func TestAdjustmentDMSkipsTheNotificationGate(t *testing.T) {
+	env := newPointsAdminEnv(t)
+	off := model.Preferences{}
+	for _, kind := range []string{"recognition", "weekly_thanks", "celebration", "weekly_summary"} {
+		off = append(off, model.Preference{UserId: sdJunho, Category: notificationPreferenceCategory(), Name: notificationPreferenceName(kind), Value: "off"})
+	}
+	env.api.On("GetPreferencesForUser", sdJunho).Return(off, nil).Maybe()
+
+	require.Equal(t, http.StatusOK, env.do(http.MethodPost, adjustPath(rrTeam), rrAdmin, adjustBody(sdJunho, 10, "누락", adjustKey)).Code)
+	// FR-009: notifications turned off or a reached daily cap do not hold the DM back.
+	require.Len(t, env.dmsTo(sdJunho), 1)
+	env.api.AssertNotCalled(t, "GetPreferencesForUser", mock.Anything)
+}
+
+func TestAdjustmentDMFailureKeepsTheAdjustment(t *testing.T) {
+	env := newPointsAdminEnv(t)
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "GetDirectChannel")
+	env.api.On("GetDirectChannel", "bot", mock.Anything).
+		Return(nil, model.NewAppError("GetDirectChannel", "x", nil, "", http.StatusInternalServerError))
+
+	rec := env.do(http.MethodPost, adjustPath(rrTeam), rrAdmin, adjustBody(sdJunho, 37, "secret reason", adjustKey))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Len(t, env.flow.store.adjustments.byKey, 1)
+
+	warnings := strings.Join(env.loggedWarnings(), "\n")
+	require.Contains(t, warnings, "Failed to send an adjustment DM")
+	require.Contains(t, warnings, sdJunho)
+	require.Contains(t, warnings, "increased")
+	// FR-019: no amount, balance or reason in the log.
+	for _, secret := range []string{"37", "secret reason"} {
+		require.NotContains(t, warnings, secret)
+	}
 }

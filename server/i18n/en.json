@@ -1254,5 +1254,17 @@
     {
         "id": "badges.server.rr.points_person_not_found",
         "translation": "We couldn't find that member of this team."
+    },
+    {
+        "id": "badges.server.rr.adjust.dm.increased",
+        "translation": "%[1]s added %[2]dP to your points. You now have %[3]dP."
+    },
+    {
+        "id": "badges.server.rr.adjust.dm.decreased",
+        "translation": "%[1]s removed %[2]dP from your points. You now have %[3]dP."
+    },
+    {
+        "id": "badges.server.rr.adjust.dm.reason",
+        "translation": "Reason: %s"
     }
 ]

@@ -382,6 +382,8 @@ type memSendStore struct {
 	failCreate   error
 	failSetPost  error
 	failDelete   error
+	// adjustments are the balance adjustments of 019.
+	adjustments memAdjustments
 }
 
 func (m *memSendStore) CreateRecognition(r sqlstore.Recognition, recipientIDs, valueIDs []string) error {
