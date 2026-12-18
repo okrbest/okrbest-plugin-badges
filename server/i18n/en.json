@@ -1230,5 +1230,29 @@
     {
         "id": "badges.server.rr.settings_reward_managers_invalid",
         "translation": "Reward managers must be active members of this team, up to 20."
+    },
+    {
+        "id": "badges.server.rr.adjust_amount_invalid",
+        "translation": "Enter between 1 and 100,000 points."
+    },
+    {
+        "id": "badges.server.rr.adjust_reason_required",
+        "translation": "Enter a reason."
+    },
+    {
+        "id": "badges.server.rr.adjust_reason_length",
+        "translation": "The reason can be up to 500 characters."
+    },
+    {
+        "id": "badges.server.rr.adjust_self",
+        "translation": "You can't adjust your own points."
+    },
+    {
+        "id": "badges.server.rr.adjust_not_enough_redeemable",
+        "translation": "You can't remove more than the points available now. Points received in the last 15 minutes can't be removed."
+    },
+    {
+        "id": "badges.server.rr.points_person_not_found",
+        "translation": "We couldn't find that member of this team."
     }
 ]

@@ -41,3 +41,9 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - 판정: 018 T004와 같이 `AdjustPoints`는 구현하는 T011에서 인터페이스·어댑터에 함께 더한다. 메모리 저장소는 `Store`를 끼워 넣어 넓어진 인터페이스로도 컴파일되므로, 메모리 구현(조정, 감사 줄 모으기)은 그것을 쓰는 핸들러 태스크(T013, T020)에서 더한다.
 - `server/audit_store.go`에 `AuditStore`(`ListAuditLines`)와 어댑터를 두고 `RecognitionStore`에 끼웠다. 동작 변경이 없는 전달 코드라 새 시험은 없다. `go vet ./server/...` 통과, `go test ./server/` → ok.
+
+## T006 조정 입력 검증과 오류 ID
+
+- RED: `points_admin_test.go`의 `TestValidateAdjustment`가 컴파일되지 않았다(`rrErrAdjustAmountInvalid`·`validateAdjustment` 없음). 오류 키 개수 시험을 56으로 올렸다.
+- GREEN: `go test ./server/ ./server/i18n/` → ok. 금액 0·±1·±100,000·±100,001, 공백 사유, 500자(앞뒤 공백 제거 뒤 포함)·501자, 요청 키 없음·25·26·64·65자·공백 포함을 표 테스트로 확인했다. 새 오류 ID 6개가 ko·en 문구로 이어진다(`TestRecognitionErrorIDsAllTranslate`).
+- 서버 i18n 파일은 정렬하지 않고 기존 `badges.server.rr.*` 키 뒤에 새 키만 넣었다(첫 시도의 정렬이 파일 전체 순서를 바꿔 되돌렸다).
