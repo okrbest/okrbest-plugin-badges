@@ -92,10 +92,10 @@ func TestRedemptionLedgerLineIsKeyedByRedemption(t *testing.T) {
 	defer func() { _ = tx.Rollback() }()
 
 	require.NoError(t, lockPointBalances(tx, "team1", []string{"u1"}, 1))
-	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemption, -5, pointRefRedemption, "d1", "u1", 1))
-	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemption, -5, pointRefRedemption, "d1", "u1", 2),
+	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemption, -5, pointRefRedemption, "d1", "u1", "", 1))
+	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemption, -5, pointRefRedemption, "d1", "u1", "", 2),
 		"the same redemption is taken once")
-	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemptionRefund, 5, pointRefRedemption, "d1", "boss", 3))
+	require.NoError(t, addPointLine(tx, "team1", "u1", PointKindRedemptionRefund, 5, pointRefRedemption, "d1", "boss", "", 3))
 
 	type line struct {
 		Kind    string `db:"kind"`

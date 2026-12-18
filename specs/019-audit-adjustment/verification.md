@@ -30,3 +30,9 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - GREEN: `go test -race ./server/sqlstore/`(DB 필수) → ok. 빈 목록, 한 사람·대상 사람이 없으면 NULL로 저장하고 빈 값으로 읽음, 최근 것부터, 다른 팀 줄 제외, `detail` 왕복(없으면 `{}`), 종류·사람(한 사람 또는 대상 사람) 필터와 둘의 결합, 커서 이어 읽기를 확인했다.
 - 판정: `AuditLine.Detail`은 쓸 때 JSON 객체가 되는 아무 값, 읽을 때 `json.RawMessage`다. API가 저장된 JSON을 그대로 내보낸다.
 - `TestAuditLinesAreNeverChangedByStoreCode`(저장소 코드에 `rr_audit_log` UPDATE·DELETE·TRUNCATE가 없음)는 앞으로의 변경을 막는 지킴 시험이라 처음부터 통과한다. 위반(`UPDATE rr_audit_log` 주석이 든 임시 파일)을 넣으면 실패하고, 지우면 통과하는 것을 확인했다.
+
+## T004 장부 확장
+
+- RED: `TestListPointEntriesShowsPrivacyAndMemo`가 컴파일되지 않았다(`PointKindAdjustment`·`pointRefAdjustment` 없음, `addPointLine` 인자 수).
+- GREEN: `go test -race ./server/...`(DB 필수) → ok. 조정 줄의 memo·한 사람·잔액 반영, 감사 메시지 줄의 `Private`, 공개 칭찬 줄은 `Private` 거짓을 확인했다. 기존 호출 4곳과 018 시험 3곳은 memo 인자(빈 값)만 더했다.
+- 첫 GREEN 실행의 실패 1건은 시험의 기대 잔액 오기(17, 실제 10+5+7=22)였다. 기대값을 고쳤다.

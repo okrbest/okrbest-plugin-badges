@@ -11,14 +11,16 @@ import (
 )
 
 // Ledger kinds and reference types (specs/017-points-foundation/data-model.md,
-// specs/018-reward-redemption/data-model.md).
+// specs/018-reward-redemption/data-model.md, specs/019-audit-adjustment/data-model.md).
 const (
 	PointKindRecognition       = "recognition"
 	PointKindRecognitionCancel = "recognition_cancel"
 	PointKindRedemption        = "redemption"
 	PointKindRedemptionRefund  = "redemption_refund"
+	PointKindAdjustment        = "adjustment"
 	pointRefRecognition        = "recognition"
 	pointRefRedemption         = "redemption"
+	pointRefAdjustment         = "adjustment"
 )
 
 // PointsLimit is what CreateRecognition checks points against: the sender's allowance from
@@ -129,14 +131,15 @@ func checkPoints(tx *sqlx.Tx, r *Recognition, recipientIDs []string) error {
 
 // addPointLine adds a ledger line about refType refID and changes the person's balance by delta.
 // The idempotency key is <kind>:<refID>:<userID>, so a line whose key is already used changes
-// nothing (017 research R4). The balance row must be locked.
-func addPointLine(tx *sqlx.Tx, teamID, userID, kind string, delta int, refType, refID, actorID string, at int64) error {
+// nothing (017 research R4). The balance row must be locked. An empty memo is stored as NULL;
+// an adjustment keeps its reason there (019 research R4).
+func addPointLine(tx *sqlx.Tx, teamID, userID, kind string, delta int, refType, refID, actorID, memo string, at int64) error {
 	key := fmt.Sprintf("%s:%s:%s", kind, refID, userID)
 	res, err := tx.Exec(
-		`INSERT INTO rr_point_ledger (id, team_id, user_id, kind, delta, ref_type, ref_id, actor_id, idempotency_key, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		`INSERT INTO rr_point_ledger (id, team_id, user_id, kind, delta, ref_type, ref_id, actor_id, memo, idempotency_key, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), $10, $11)
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
-		model.NewId(), teamID, userID, kind, delta, refType, refID, actorID, key, at)
+		model.NewId(), teamID, userID, kind, delta, refType, refID, actorID, memo, key, at)
 	if err != nil {
 		return errors.Wrap(err, "failed to add point ledger line")
 	}
@@ -211,7 +214,7 @@ func refundRecognitionPoints(tx *sqlx.Tx, recognitionID string, window, at int64
 		}
 	}
 	for _, rc := range recipients {
-		if err := addPointLine(tx, r.TeamID, rc.UserID, PointKindRecognitionCancel, -rc.Points, pointRefRecognition, recognitionID, r.SenderID, at); err != nil {
+		if err := addPointLine(tx, r.TeamID, rc.UserID, PointKindRecognitionCancel, -rc.Points, pointRefRecognition, recognitionID, r.SenderID, "", at); err != nil {
 			return false, err
 		}
 	}
@@ -249,7 +252,11 @@ type PointEntry struct {
 	// (the name stored with the request).
 	RecognitionID *string `db:"ref_id"`
 	RewardName    *string `db:"reward_name"`
-	CreatedAt     int64   `db:"created_at"`
+	// Private is set on lines about a thank-you message (a private recognition). Memo is the
+	// line's note: the reason on an adjustment.
+	Private   bool   `db:"private"`
+	Memo      string `db:"memo"`
+	CreatedAt int64  `db:"created_at"`
 }
 
 // PointCursor is where a page of ledger lines ends: the last line's time and ID.
@@ -262,9 +269,11 @@ type PointCursor struct {
 // before when it is set (specs/017-points-foundation research R10).
 func (s *SQLStore) ListPointEntries(teamID, userID string, before *PointCursor, limit int) ([]*PointEntry, error) {
 	query := `SELECT l.id, l.kind, l.delta, l.actor_id, l.created_at,
-		CASE WHEN l.ref_type = '` + pointRefRecognition + `' THEN l.ref_id END AS ref_id, d.reward_name
+		CASE WHEN l.ref_type = '` + pointRefRecognition + `' THEN l.ref_id END AS ref_id, d.reward_name,
+		COALESCE(r.visibility = '` + RecognitionPrivate + `', FALSE) AS private, COALESCE(l.memo, '') AS memo
 		FROM rr_point_ledger l
 		LEFT JOIN rr_redemptions d ON l.ref_type = '` + pointRefRedemption + `' AND d.id = l.ref_id
+		LEFT JOIN rr_recognitions r ON l.ref_type = '` + pointRefRecognition + `' AND r.id = l.ref_id
 		WHERE l.team_id = $1 AND l.user_id = $2`
 	args := []any{teamID, userID}
 	if before != nil {
