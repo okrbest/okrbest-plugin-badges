@@ -129,6 +129,10 @@ func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognit
 			_ = tx.Rollback()
 		}
 	}()
+	before, err := lockSettingsBefore(tx, settings.TeamID, settings.RewardManagerIDs != nil)
+	if err != nil {
+		return err
+	}
 	if err := saveTeamRecognitionSettings(tx, settings); err != nil {
 		return err
 	}
@@ -152,6 +156,9 @@ func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognit
 		if err := replaceRewardManagers(tx, settings.TeamID, *settings.RewardManagerIDs); err != nil {
 			return err
 		}
+	}
+	if err := addSettingsAudit(tx, settings, before); err != nil {
+		return err
 	}
 	return errors.Wrap(tx.Commit(), "failed to commit transaction")
 }

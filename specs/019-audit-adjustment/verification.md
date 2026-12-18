@@ -131,3 +131,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 글자 수는 앞뒤 공백을 포함한 입력 그대로 센다(`maxLength`와 같은 기준).
   - "감사 기록도 다시 읽는다"는 감사 기록 묶음을 만드는 T021에서 잇는다.
 - 미검증: 실제 react-bootstrap 모달의 초점 가두기와 브라우저 동작은 T028에서 확인한다.
+
+## T016 설정 저장 감사
+
+- RED: `TestSaveSettingsAuditsPointChanges`(`recognition_store_test.go`)와 `TestSaveSettingsAuditsRewardManagers`(`org_store_test.go`)가 감사 줄 0개로 실패했다.
+- GREEN: 두 시험 통과. 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
+- 구현: 두 저장 경로가 같은 트랜잭션에서 설정 행을 잠그고 이전 포인트 설정(행이 없으면 기본값)과, 담당자를 저장할 때는 이전 담당자를 읽는다. 저장 뒤 바뀐 포인트 항목을 `points_settings_changed` 한 줄로, 더하거나 뺀 담당자를 한 사람씩 한 줄로 쓴다. 한 사람은 `UpdatedBy`, 시각은 `UpdatedAt`이다. `SaveTeamRecognitionSettings`를 트랜잭션으로 바꿨다.
+- 확인한 것: 포인트 없는 요청·같은 값은 0줄, 한도만 바꾸면 한 키, enabled와 원화 가치 함께 바꾸면 한 줄에 두 키, 원화 가치 NULL ↔ 500, 담당자 x 추가 뒤 [a,b]로 바꾸면 세 줄(a·b 추가, x 제외, 중복 ID는 한 번), 담당자 생략·같은 집합은 0줄, 포인트와 담당자를 함께 바꾸면 포인트 줄 하나와 담당자 줄.
+- 판정: 한 번의 저장에서 나온 줄은 같은 시각이라 서로 간 순서를 정하지 않는다. 시험은 집합으로 비교한다.

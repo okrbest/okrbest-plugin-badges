@@ -319,3 +319,59 @@ func TestOrgAdapterMigrationDownAndUp(t *testing.T) {
 	require.NoError(t, s.db.Get(&exists, "SELECT to_regclass('rr_leader_duties') IS NOT NULL"))
 	require.True(t, exists)
 }
+
+func TestSaveSettingsAuditsRewardManagers(t *testing.T) {
+	s := newTestStore(t)
+	save := func(at int64, managers *[]string, p *PointSettings) {
+		t.Helper()
+		require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{
+			TeamID: "team1", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: at, RewardManagerIDs: managers, Points: p,
+		}, nil))
+	}
+
+	save(1, &[]string{"x"}, nil)
+	save(2, &[]string{"b", "a", "a"}, nil)
+	lines, details := settingsAudit(t, s, "team1")
+	require.Len(t, lines, 4, "x added, then a and b added and x removed")
+	type change struct{ action, subject string }
+	got := []change{}
+	for i, l := range lines {
+		got = append(got, change{l.Action, l.SubjectID})
+		require.Equal(t, "admin", l.ActorID)
+		require.Equal(t, map[string]any{}, details[i])
+	}
+	// Lines of one save share its time; their order among themselves is not fixed.
+	require.Equal(t, change{AuditActionRewardManagerAdded, "x"}, got[0])
+	require.ElementsMatch(t, []change{
+		{AuditActionRewardManagerAdded, "a"},
+		{AuditActionRewardManagerAdded, "b"},
+		{AuditActionRewardManagerRemoved, "x"},
+	}, got[1:])
+
+	// Leaving the managers out of the request, or keeping the same ones, writes nothing.
+	save(3, nil, nil)
+	save(4, &[]string{"a", "b"}, nil)
+	lines, _ = settingsAudit(t, s, "team1")
+	require.Len(t, lines, 4)
+
+	// Points and managers in one save: one points line and one line per manager.
+	points := DefaultPointSettings()
+	points.PerRecipientMax = 50
+	save(5, &[]string{"a"}, &points)
+	lines, details = settingsAudit(t, s, "team1")
+	require.Len(t, lines, 6)
+	last := map[string]int{}
+	for i := 4; i < 6; i++ {
+		last[lines[i].Action] = i
+	}
+	require.Contains(t, last, AuditActionPointsSettingsChanged)
+	require.Equal(t, map[string]any{"changes": map[string]any{
+		"per_recipient_max": map[string]any{"from": float64(30), "to": float64(50)},
+	}}, details[last[AuditActionPointsSettingsChanged]])
+	require.Contains(t, last, AuditActionRewardManagerRemoved)
+	require.Equal(t, "b", lines[last[AuditActionRewardManagerRemoved]].SubjectID)
+
+	ids, err := s.RewardManagerIDs("team1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"a"}, ids)
+}
