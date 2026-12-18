@@ -101,6 +101,7 @@ server/
 │   ├── recognition_card_store.go       # MarkRecognitionPostMissing 트랜잭션·감사
 │   └── *_test.go                       # 동시 시험 포함
 ├── recognition_store.go, reward_store.go    # 인터페이스·어댑터 시그니처
+├── points_admin.go                     # 조정 입력 검증(금액·사유·요청 키)
 ├── points_admin_api.go                 # GET /points/people/{id}, POST /points/adjustments
 ├── audit_api.go                        # GET /audit
 ├── points_admin_notify.go              # 조정 DM
