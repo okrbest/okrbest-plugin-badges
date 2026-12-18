@@ -296,3 +296,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - `spec-docs/recognition/03-roadmap.md` 3단계: 019~022 분할과 만료·보너스 미룸 결정, 019 완료.
 - `spec-docs/recognition/02-design.md` 5.5 잔액 조정 [결정], 7절 `rr_audit_log` 실제 열(`000012_audit` 기준).
 - 검사: `git diff --check` 문제 없음. 쪽수(20개씩·50줄씩)와 상수 이름은 코드와 대조했다.
+
+## T031 마무리
+
+- 사용자 승인(2026-12-18)을 받아 `019-audit-adjustment`를 push하고 PR #23(https://github.com/okrbest/okrbest-plugin-badges/pull/23)을 만들었다. 반영은 rebase merge로 한다.
+- 병합 뒤 worktree와 테스트 DB 컨테이너 `badges-test-pg-019`를 정리한다.
