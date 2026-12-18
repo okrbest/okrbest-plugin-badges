@@ -65,3 +65,11 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - RED: `api.test.ts`의 `points admin client` 시험 3개가 실패했다(`getPersonPoints`·`adjustPoints`·`getAuditLines` 없음). 기존 `newRequestKey`가 조정 키 규칙(26~64자)에 맞는지도 확인한다(통과, 새 코드 없음).
 - GREEN: `npx jest src/client` → 31/31, `npm run check-types` 통과, eslint 통과. 경로·필터·커서 이스케이프, 설정된 필터만 보냄, 조정 요청 본문을 확인했다.
 - 판정: 감사 줄의 `actor_id`·`subject_id`는 비었으면 `null`로 보낸다(타입 `string | null`). T020 서버 응답이 이를 따른다.
+
+## T010 포인트 관리 탭의 "한 사람의 포인트" 묶음
+
+- RED: `tabs.test.ts`의 탭 시험 2개 실패(`points` 없음), `points_admin_tab.test.tsx`는 모듈이 없어 실패했다.
+- GREEN: `npx jest src/styles src/components/recognition_admin` → 19 suites/265, 전체 `npx jest` → 43 suites/460, `npm run check-types` 통과. eslint는 오류 0이다. 경고 14개는 모두 원본 소유 파일(`rhs/`, `user_popover/`, `src/index.tsx` 등)의 기존 경고다.
+- 첫 GREEN 시도에서 두 가지를 고쳤다. ① 이름이 보이지 않는 줄(교환·감사 메시지)의 행위자까지 이름을 불러왔다. 이름이 보이는 줄(조정, 공개 칭찬·취소)만 부르게 했다(FR-004). ② 요약 줄 글자 크기 14px가 디자인 규칙의 크기 단계에 없어 15px로 바꿨다.
+- 스타일: `.PointsAdminTab`은 `.RedemptionsTab`과 같은 공식(토큰 간격, `--center-channel-color-rgb` 투명도)을 따른다. `npx jest src/styles` 통과.
+- 미검증: 브라우저 확인은 T028에서 한다.
