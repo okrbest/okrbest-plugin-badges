@@ -1014,3 +1014,86 @@
         align-self: flex-start;
     }
 }
+
+// Points tab (specs/019-audit-adjustment/contracts/ui.md §1): the member's balance line, then
+// one row per point entry with the time, what it was, any reason and the signed amount.
+.PointsAdminTab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--okr-space-4, 16px);
+
+    &__section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-3, 12px);
+    }
+
+    &__summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--okr-space-1, 4px) var(--okr-space-3, 12px);
+        font-size: 15px;
+        line-height: 20px;
+    }
+
+    &__person {
+        font-weight: 600;
+    }
+
+    &__balance {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__entries {
+        margin: 0;
+        padding: 0;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        border-radius: 8px;
+        list-style: none;
+    }
+
+    &__entry {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--okr-space-1, 4px) var(--okr-space-3, 12px);
+        padding: var(--okr-space-3, 12px) var(--okr-space-4, 16px);
+        font-size: 13px;
+        line-height: 20px;
+
+        & + & {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__time {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__what {
+        display: inline-flex;
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        gap: var(--okr-space-1, 4px) var(--okr-space-2, 8px);
+        min-width: 0;
+    }
+
+    &__reason {
+        flex-basis: 100%;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        overflow-wrap: anywhere;
+    }
+
+    &__delta {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+
+    &__more {
+        align-self: flex-start;
+    }
+}

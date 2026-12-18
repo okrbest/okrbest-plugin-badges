@@ -14,6 +14,16 @@ describe('admin tabs', () => {
         expect(adminTabs(true, true)).toEqual(['settings', 'values', 'celebrations', 'rewards', 'redemptions']);
     });
 
+    test('team admins see the points tab last, also without the rewards tabs', () => {
+        expect(adminTabs(false, false, true)).toEqual(['settings', 'values', 'points']);
+        expect(adminTabs(true, true, true)).toEqual(['settings', 'values', 'celebrations', 'rewards', 'redemptions', 'points']);
+        expect(adminTabs(true, true, false)).not.toContain('points');
+    });
+
+    test('the points tab can be opened from the address', () => {
+        expect(readTab('?tab=points')).toBe('points');
+    });
+
     test('the rewards tab can be opened from the address', () => {
         expect(readTab('?tab=rewards')).toBe('rewards');
         expect(readTab('?tab=redemptions')).toBe('redemptions');

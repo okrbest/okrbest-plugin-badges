@@ -18,6 +18,7 @@ import type {TeamRecognitionSettings} from 'types/recognition';
 import AdminView from './admin_view';
 import type {AdminStatus} from './admin_view';
 import CelebrationsTab from './celebrations_tab';
+import PointsAdminTab from './points_admin_tab';
 import RedemptionsTab from './redemptions_tab';
 import RewardsTab from './rewards_tab';
 import SettingsTab from './settings_tab';
@@ -86,7 +87,7 @@ const RecognitionAdminScreen = () => {
         load();
     }, [load]);
 
-    const tabs = adminTabs(Boolean(settings?.can_manage_celebrations), Boolean(settings?.can_manage_rewards));
+    const tabs = adminTabs(Boolean(settings?.can_manage_celebrations), Boolean(settings?.can_manage_rewards), Boolean(settings?.can_manage));
 
     const onTabChange = (next: AdminTab) => {
         setTab(next);
@@ -131,6 +132,15 @@ const RecognitionAdminScreen = () => {
             )}
             redemptionsPanel={settings?.can_manage_rewards && (
                 <RedemptionsTab
+                    key={settings.team_id}
+                    client={client}
+                    teamID={settings.team_id}
+                    nameOf={nameOf}
+                    loadNames={loadNames}
+                />
+            )}
+            pointsPanel={settings?.can_manage && (
+                <PointsAdminTab
                     key={settings.team_id}
                     client={client}
                     teamID={settings.team_id}
