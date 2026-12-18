@@ -86,7 +86,7 @@ func TestAuditTableRules(t *testing.T) {
 		require.NoError(t, line("w"+string(rune('a'+i)), "reward", action, nil), action)
 	}
 	for i, action := range []string{
-		"redemption_requested", "redemption_approved", "redemption_rejected", "redemption_fulfilled", "redemption_cancelled",
+		"redemption_requested", "redemption_approved", "redemption_rejected", "redemption_fulfilled", "redemption_cancelled", //nolint:misspell // value in migration 000012
 	} {
 		require.NoError(t, line("d"+string(rune('a'+i)), "redemption", action, nil), action)
 	}
@@ -162,7 +162,7 @@ func TestAuditLinesAreNeverChangedByStoreCode(t *testing.T) {
 		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
-		src, err := os.ReadFile(f)
+		src, err := os.ReadFile(f) //nolint:gosec // the package's own source files, listed by the test
 		require.NoError(t, err)
 		require.False(t, changing.Match(src), "%s changes rr_audit_log; the audit log is append only", f)
 		checked++
