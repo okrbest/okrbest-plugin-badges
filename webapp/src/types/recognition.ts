@@ -362,14 +362,19 @@ export type RecognitionPage = {
 // gone or the reader cannot see it.
 export type PointEntry = {
     id: string;
-    kind: 'recognition' | 'recognition_cancel' | 'redemption' | 'redemption_refund';
+    kind: 'recognition' | 'recognition_cancel' | 'redemption' | 'redemption_refund' | 'adjustment';
     delta: number;
+
+    // actor_id is the sender of a recognition line or the admin who made an adjustment.
     actor_id: string | null;
     recognition_id: string | null;
     permalink: string | null;
 
     // reward_name names the item of an exchange or refund line (018 research R12).
     reward_name?: string;
+
+    // reason is why an adjustment was made (019 research R7).
+    reason?: string;
     created_at: number;
 };
 
@@ -388,6 +393,70 @@ export type MyPoints = {enabled: false; open_redemptions: number} | {
     entries: PointEntry[];
     next_cursor: string;
 };
+
+// Points admin and audit log (specs/019-audit-adjustment/contracts/api.md).
+
+// AdminPointEntry is a ledger line as a team admin sees it. A private line (a thank-you message)
+// has no actor, recognition or link (FR-004).
+export type AdminPointEntry = PointEntry & {private: boolean};
+
+export type PersonPoints = {
+    user_id: string;
+    balance: number;
+    redeemable: number;
+    pending_recent: number;
+    entries: AdminPointEntry[];
+    next_cursor: string;
+};
+
+export type AdjustmentRequest = {
+    user_id: string;
+
+    // delta is positive to add points and negative to remove them.
+    delta: number;
+    reason: string;
+
+    // request_key is made when the dialog opens, so a retry is applied once.
+    request_key: string;
+};
+
+export type AdjustmentResult = {
+    user_id: string;
+    balance: number;
+    redeemable: number;
+    entry: AdminPointEntry;
+};
+
+export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' | 'recognition';
+
+export type AuditAction =
+    | 'points_adjusted'
+    | 'points_settings_changed' | 'reward_manager_added' | 'reward_manager_removed'
+    | 'reward_created' | 'reward_updated' | 'reward_hidden' | 'reward_shown' | 'reward_image_set' | 'reward_image_removed'
+    | 'redemption_requested' | 'redemption_approved' | 'redemption_rejected' | 'redemption_fulfilled' | 'redemption_cancelled'
+    | 'recognition_hidden';
+
+// AuditChange is an old and a new value of one field.
+export type AuditChange<T = unknown> = {from: T; to: T};
+
+// AuditLine is one line of the audit log. actor_id is null when the system did it or the person
+// is unknown; subject_id is null when the line is about no one in particular. detail follows the
+// table in data-model.md.
+export type AuditLine = {
+    id: string;
+    actor_id: string | null;
+    subject_id: string | null;
+    category: AuditCategory;
+    action: AuditAction;
+    entity_type: string;
+    entity_id: string;
+    detail: Record<string, unknown>;
+    created_at: number;
+};
+
+export type AuditFilter = {category?: AuditCategory; userID?: string};
+
+export type AuditPage = {items: AuditLine[]; next_cursor: string};
 
 // Celebrations (specs/016-celebrations/contracts/api.md).
 

@@ -97,6 +97,41 @@ describe('points client', () => {
     });
 });
 
+describe('points admin client', () => {
+    test('getPersonPoints reads one person, then from the cursor, escaped', async () => {
+        const page = {user_id: 'u 1', balance: 0, redeemable: 0, pending_recent: 0, entries: [], next_cursor: ''};
+        const fetchMock = respond(200, page);
+        await expect(new Client().getPersonPoints('team 1', 'u/1')).resolves.toEqual(page);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/points/people/u%2F1?team_id=team%201`, expect.objectContaining({method: 'get'}));
+
+        await new Client().getPersonPoints('team1', 'u1', '1002_l/2');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/people/u1?team_id=team1&cursor=1002_l%2F2`, expect.anything());
+    });
+
+    test('adjustPoints posts the person, the amount, the reason and the key', async () => {
+        const result = {user_id: 'u1', balance: 70, redeemable: 70, entry: {id: 'l1'}};
+        const fetchMock = respond(200, result);
+        await expect(new Client().adjustPoints('team 1', {user_id: 'u1', delta: 10, reason: '누락', request_key: 'k1'})).
+            resolves.toEqual(result);
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/points/adjustments?team_id=team%201`,
+            expect.objectContaining({method: 'post', body: '{"user_id":"u1","delta":10,"reason":"누락","request_key":"k1"}'}));
+    });
+
+    test('getAuditLines passes only the filters that are set', async () => {
+        const page = {items: [], next_cursor: ''};
+        const fetchMock = respond(200, page);
+        await expect(new Client().getAuditLines('team 1')).resolves.toEqual(page);
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/audit?team_id=team%201`, expect.objectContaining({method: 'get'}));
+
+        await new Client().getAuditLines('team1', {category: 'redemption', userID: 'u/1'}, '1002_l/2');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/audit?team_id=team1&category=redemption&user_id=u%2F1&cursor=1002_l%2F2`, expect.anything());
+    });
+
+    test('a new request key fits an adjustment key (26 to 64 characters)', () => {
+        expect(newRequestKey()).toMatch(/^[A-Za-z0-9_-]{26,64}$/);
+    });
+});
+
 describe('reward catalog client', () => {
     const reward = {id: 'w1', name: '커피', price: 50};
 

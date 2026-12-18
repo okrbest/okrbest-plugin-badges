@@ -59,3 +59,9 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
   - 포인트가 꺼진 팀에서도 200. 20줄 페이지와 커서.
 - 판정: 잔액은 `RedeemablePoints`가 함께 돌려주는 `Balance`를 쓴다(조회 한 번으로 잔액·교환할 수 있는 포인트·15분 안 포인트를 얻음).
 - `server/api.go`는 `p.initializePointsAdminAPI(apiRouter)` 한 줄만 더했다. 감사 기록 라우트(T020)도 같은 함수에 둔다.
+
+## T009 웹앱 클라이언트와 타입
+
+- RED: `api.test.ts`의 `points admin client` 시험 3개가 실패했다(`getPersonPoints`·`adjustPoints`·`getAuditLines` 없음). 기존 `newRequestKey`가 조정 키 규칙(26~64자)에 맞는지도 확인한다(통과, 새 코드 없음).
+- GREEN: `npx jest src/client` → 31/31, `npm run check-types` 통과, eslint 통과. 경로·필터·커서 이스케이프, 설정된 필터만 보냄, 조정 요청 본문을 확인했다.
+- 판정: 감사 줄의 `actor_id`·`subject_id`는 비었으면 `null`로 보낸다(타입 `string | null`). T020 서버 응답이 이를 따른다.
