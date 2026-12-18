@@ -125,7 +125,7 @@ description: "019 감사 기록과 잔액 조정 실행 태스크"
 - [X] T027 web-design-guidelines로 포인트 관리 탭, 조정 대화상자, 패널 포인트 탭 변경 파일과 관련 공통 컴포넌트를 검토하고 지적을 고치거나 판정을 적는다.
 - [X] T028 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 4절 1~9단계를 실행한다(배포는 사용자 승인 뒤). SC-001·SC-002 시간을 재고, 기본·어두운 테마 화면을 확인한다. 시험 사용자·팀은 로컬 API로 지우고, `rr_` 행 SQL 정리는 사용자 승인 뒤 한다. 임시 비밀번호·토큰 파일은 지운다.
 - [X] T029 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-006별 결과를 verification.md에 적는다. 남은 일은 tasks.md에 덧붙인다.
-- [ ] T030 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(4-3절 019 상태, 020~022로 넘기는 사항: 끈 팀의 잔액 화면, 감사 줄을 남길 새 경로, 비활성 사용자 찾기, 15분 뒤 숨김의 지운 사람 미상), `spec-docs/recognition/03-roadmap.md`(3단계를 019~022로 나눈 결정과 019 완료, 만료·보너스 미룸), `spec-docs/recognition/02-design.md` 5.5(조정 규칙 [결정])·7절(`rr_audit_log` 실제 열).
+- [X] T030 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(4-3절 019 상태, 020~022로 넘기는 사항: 끈 팀의 잔액 화면, 감사 줄을 남길 새 경로, 비활성 사용자 찾기, 15분 뒤 숨김의 지운 사람 미상), `spec-docs/recognition/03-roadmap.md`(3단계를 019~022로 나눈 결정과 019 완료, 만료·보너스 미룸), `spec-docs/recognition/02-design.md` 5.5(조정 규칙 [결정])·7절(`rr_audit_log` 실제 열).
 - [ ] T031 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
 
 ---

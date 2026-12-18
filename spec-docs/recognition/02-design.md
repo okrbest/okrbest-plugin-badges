@@ -182,6 +182,14 @@ OKR.BEST 안에서 노력·태도·기여에 대한 감사와 칭찬을 자연�
 - 시상 수상, 생일·입사기념일에 회사 예산으로 보너스 포인트를 줄 수 있다. 이 포인트는 지급 한도와 별개로 회사 계정에서 나간다.
 - 관리자는 사유를 적고 잔액을 조정할 수 있다. 모든 조정은 감사 기록에 남는다.
 
+**잔액 조정 [결정, 2026-12-18, 019]** (`specs/019-audit-adjustment/`)
+
+- 팀 관리자와 시스템 관리자만 그 팀의 다른 활성 구성원(봇·게스트 제외)을 조정한다. 리워드 담당자는 못 한다. 자기 잔액은 조정하지 못한다.
+- 금액은 1~100,000P, 사유는 1~500자로 필수다. 줄이는 양은 대상의 지금 쓸 수 있는 포인트(받은 지 15분이 지난 포인트) 이하이고, 대상 잔액을 잠근 뒤 DB 시각으로 판정한다. 그래서 잔액이 음수가 되지 않는다.
+- 장부 새 종류 `adjustment`(±금액, 조정한 사람, 사유), 잔액, 감사 줄을 한 트랜잭션에서 쓴다. 같은 요청 키는 한 번만 반영한다. 월 지급 한도, 1인당 최대, 리워드 1인당 한도에는 영향이 없고, 포인트가 꺼진 팀에서도 조정할 수 있다.
+- 당사자에게 조정한 사람·양·사유·조정 뒤 잔액이 든 DM을 알림 설정·하루 상한과 상관없이 보낸다. DM이 실패해도 조정은 되돌리지 않는다. 사유와 조정한 사람 이름은 당사자의 포인트 내역에도 보인다.
+- 관리자가 보는 한 사람의 내역에서 감사 메시지(비공개 칭찬)와 취소된 칭찬 줄은 금액과 시각만 보인다. 보낸 사람은 응답에도 넣지 않는다.
+
 **잔액 동결·보존 [결정]**
 
 | 상황 | 처리 |
@@ -308,7 +316,7 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 | `rr_feedback_requests` | id, team_id, requester_id, topic, source_post_id, due_at, status | |
 | `rr_feedback` | id, request_id(없으면 먼저 주기), team_id, giver_id, receiver_id, strengths, suggestions, created_at | |
 | `rr_celebration_profiles` | team_id, user_id, birth_month, birth_day, hire_date, birthday_opt_in, anniversary_opt_in | |
-| `rr_audit_log` | id, team_id, actor_id, action, entity_type, entity_id, before, after, created_at | 포인트 조정, 숨김, 설정 변경 |
+| `rr_audit_log` | id, team_id, actor_id(비울 수 있음), subject_id(비울 수 있음), category, action, entity_type, entity_id, detail(JSONB, 바뀐 값의 이전·새 값과 사유·메모), request_key, created_at | 추가만 한다. 019(`000012_audit`)에서 만들었다. category는 adjustment·settings·reward·redemption·recognition, action은 16종을 CHECK로 막는다. 요청 키는 (team_id, actor_id, request_key) 유일 |
 
 - 기존 `badge_ownership`에 `recognition_id`(NULL 허용) 열을 추가해서, 칭찬이나 시상으로 받은 배지를 원래 칭찬과 연결한다.
 - 수평 문화 지표의 원천으로, 칭찬 시점의 관계를 `rr_recognition_recipients`에 함께 저장한다(relation, same_unit, sender_unit_id, recipient_unit_id). 인사 이동 뒤에도 당시 관계를 보존하기 위해서다.
