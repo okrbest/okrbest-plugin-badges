@@ -87,3 +87,22 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - 시험(`adjustment_store_test.go`): `TestRaceLoweringAndRedemption`(60P에 40P 교환과 −40 조정 동시, 8팀), `TestRaceLoweringAtTheFifteenMinuteEdge`(15분 경계 칭찬 취소와 −60 조정 동시, 12팀), `TestRaceTheSameKeyTwice`(같은 키 동시 두 번, 8팀). 매번 음수 0, 장부 합계=잔액, `PointMismatches` 빈 목록, 30초 안에 끝남(멈춤 0)을 확인한다.
 - 잠금은 T011에 이미 있어 처음부터 통과했다(`-race -count=3` 9/9). 시험이 잡는지 보려고 `AdjustPoints`에서 잔액 검사를 잠금 앞으로 옮기자 `TestRaceLoweringAndRedemption`이 두 번 모두 실패했다("60P cannot pay 40P twice"). 되돌린 뒤 diff가 없음을 확인했다. 이 변형에서 나머지 둘은 통과한다. 칭찬 취소는 칭찬 행을 따로 잠그고, 같은 키 중복은 유일 인덱스가 막기 때문이다.
 - 전체 `go test -race ./server/...`(DB) 통과, `golangci-lint` 0 issues.
+
+## T013 `POST /points/adjustments`와 조정 DM
+
+- RED: `points_admin_api_test.go`의 새 시험 5개가 실패했다(경로가 없어 404).
+- GREEN: `go test -race ./server -run TestAdjust` → 5/5. 전체 `go test -race ./server/...`(DB) 통과, `go vet` 통과, `golangci-lint` 0 issues.
+- 확인한 것
+  - 호출자: 리워드 담당자·구성원·게스트·팀 밖·탈퇴자·다른 팀 관리자는 403이고 아무것도 바뀌지 않는다(SC-005). 시스템 관리자는 된다.
+  - 요청: 팀 ID, 본문, 대상 ID, 요청 키(없음·짧음)가 잘못되면 400 `rr.request.invalid`(field 없음).
+  - 금액: 0, 소수, 문자열, 범위 밖, 없음은 `rr.adjust.amount_invalid`/`delta`.
+  - 사유: 공백뿐이면 `reason_required`, 501자면 `reason_length`.
+  - 자기 조정은 403 `rr.adjust.self`. 봇·게스트·비활성·팀 밖·탈퇴자 대상은 404.
+  - 성공 응답: entry 모양, 잔액, 교환 가능 포인트. 사유는 앞뒤 공백을 뺀다.
+  - 같은 키로 다시 보내면 같은 본문이고 DM은 보내지 않는다.
+  - 줄이기 한도를 넘으면 409이고, 문구에 금액이 없고 DM도 없다.
+  - 포인트가 꺼진 팀에서도 된다.
+  - DM은 받는 사람의 언어로 보낸다(ko 늘리기, en 줄이기). 내용은 조정한 사람·양·사유 인용·지금 포인트다.
+  - 알림을 꺼 둔 사람도 DM을 받고, 알림 설정은 읽지 않는다(FR-009).
+  - DM이 실패해도 조정은 남는다. 로그에는 user_id와 kind만 있고 금액·사유는 없다(FR-019).
+- 판정: 응답 `entry.id`가 내역 목록의 장부 줄 ID와 같도록 `sqlstore.Adjustment`에 `LineID`를 더했다. 같은 키 조회는 장부의 유일 멱등 키로 잇는다. 저장 시험에 `LineID` 단언을 먼저 넣어 빌드 실패(RED)를 본 뒤 고쳤다.

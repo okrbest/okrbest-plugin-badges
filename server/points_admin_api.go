@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/gorilla/mux"
@@ -13,6 +15,7 @@ import (
 // (specs/019-audit-adjustment/contracts/api.md).
 func (p *Plugin) initializePointsAdminAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/points/people/{user_id}", p.extractUserMiddleWare(p.getPersonPoints, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/points/adjustments", p.extractUserMiddleWare(p.adjustPoints, ResponseTypeJSON)).Methods(http.MethodPost)
 }
 
 // adminPointEntryBody is a ledger line as a team admin sees it. A line about a thank-you message
@@ -119,4 +122,80 @@ func (p *Plugin) adminPointEntry(e *sqlstore.PointEntry, adminID string, lookups
 		entry.Permalink = p.pointEntryLink(id, adminID, lookups)
 	}
 	return entry
+}
+
+type adjustmentBody struct {
+	UserID     string              `json:"user_id"`
+	Balance    int                 `json:"balance"`
+	Redeemable int                 `json:"redeemable"`
+	Entry      adminPointEntryBody `json:"entry"`
+}
+
+// adjustPoints raises or lowers a member's points for a team admin, also with points off, and
+// tells the member (FR-005~FR-009). A request key used again gets the first result back.
+func (p *Plugin) adjustPoints(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	if !model.IsValidId(teamID) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	if !p.adminAccess(w, userID, teamID) {
+		return
+	}
+	var in struct {
+		UserID     string          `json:"user_id"`
+		Delta      json.RawMessage `json:"delta"`
+		Reason     string          `json:"reason"`
+		RequestKey string          `json:"request_key"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || !model.IsValidId(in.UserID) ||
+		!adjustmentKeyPattern.MatchString(in.RequestKey) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	// Only a JSON integer is an amount: not a fraction, a string or nothing.
+	var delta int
+	if err := json.Unmarshal(in.Delta, &delta); err != nil || len(in.Delta) == 0 || in.Delta[0] == '"' {
+		p.writeRecognitionError(w, userID, *badField(rrErrAdjustAmountInvalid, "delta"))
+		return
+	}
+	reason, bad := validateAdjustment(delta, in.Reason, in.RequestKey)
+	if bad != nil {
+		p.writeRecognitionError(w, userID, *bad)
+		return
+	}
+	if in.UserID == userID {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrAdjustSelf, status: http.StatusForbidden})
+		return
+	}
+	if !p.pointsPerson(w, userID, teamID, in.UserID) {
+		return
+	}
+	a, created, err := p.store.AdjustPoints(sqlstore.AdjustmentRequest{
+		TeamID: teamID, UserID: in.UserID, ActorID: userID, Delta: delta, Reason: reason,
+		RequestKey: in.RequestKey, RecentWindow: recognitionEditWindow,
+	})
+	if errors.Is(err, sqlstore.ErrAdjustmentExceedsRedeemable) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrAdjustNotEnoughRedeemable, status: http.StatusConflict})
+		return
+	}
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	points, err := p.store.RedeemablePoints(teamID, a.UserID, recognitionEditWindow)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, adjustmentBody{
+		UserID: a.UserID, Balance: points.Balance, Redeemable: points.Redeemable,
+		Entry: adminPointEntryBody{
+			ID: a.LineID, Kind: sqlstore.PointKindAdjustment, Delta: a.Delta, ActorID: model.NewPointer(a.ActorID),
+			Reason: a.Reason, CreatedAt: a.CreatedAt,
+		},
+	})
+	if created {
+		p.notifyAdjustment(a)
+	}
 }

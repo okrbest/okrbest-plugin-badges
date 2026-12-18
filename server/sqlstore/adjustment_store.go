@@ -29,10 +29,11 @@ type AdjustmentRequest struct {
 	RecentWindow int64
 }
 
-// Adjustment is a stored adjustment: its audit line ID, who did it to whom, and the balance it
-// left.
+// Adjustment is a stored adjustment: its audit line ID and ledger line ID, who did it to whom,
+// and the balance it left.
 type Adjustment struct {
 	ID           string
+	LineID       string
 	TeamID       string
 	UserID       string
 	ActorID      string
@@ -84,6 +85,10 @@ func (s *SQLStore) AdjustPoints(req AdjustmentRequest) (*Adjustment, bool, error
 	if err = addPointLine(tx, req.TeamID, req.UserID, PointKindAdjustment, req.Delta, pointRefAdjustment, a.ID, req.ActorID, req.Reason, now); err != nil {
 		return nil, false, err
 	}
+	if err = tx.Get(&a.LineID, `SELECT id FROM rr_point_ledger WHERE idempotency_key = $1`,
+		PointKindAdjustment+":"+a.ID+":"+req.UserID); err != nil {
+		return nil, false, errors.Wrap(err, "failed to read the adjustment ledger line")
+	}
 	err = addAuditLines(tx, AuditLine{
 		ID: a.ID, TeamID: req.TeamID, ActorID: req.ActorID, SubjectID: req.UserID,
 		Category: AuditCategoryAdjustment, Action: AuditActionPointsAdjusted,
@@ -110,12 +115,16 @@ func (s *SQLStore) AdjustPoints(req AdjustmentRequest) (*Adjustment, bool, error
 func adjustmentByKey(q sqlx.Queryer, teamID, actorID, key string) (*Adjustment, error) {
 	var row struct {
 		ID        string `db:"id"`
+		LineID    string `db:"line_id"`
 		UserID    string `db:"subject_id"`
 		Detail    []byte `db:"detail"`
 		CreatedAt int64  `db:"created_at"`
 	}
-	err := sqlx.Get(q, &row, `SELECT id, COALESCE(subject_id, '') AS subject_id, detail, created_at FROM rr_audit_log
-		WHERE team_id = $1 AND actor_id = $2 AND request_key = $3`, teamID, actorID, key)
+	err := sqlx.Get(q, &row, `SELECT a.id, COALESCE(l.id, '') AS line_id, COALESCE(a.subject_id, '') AS subject_id,
+			a.detail, a.created_at
+		FROM rr_audit_log a
+		LEFT JOIN rr_point_ledger l ON l.idempotency_key = '`+PointKindAdjustment+`:' || a.id || ':' || a.subject_id
+		WHERE a.team_id = $1 AND a.actor_id = $2 AND a.request_key = $3`, teamID, actorID, key)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -127,7 +136,7 @@ func adjustmentByKey(q sqlx.Queryer, teamID, actorID, key string) (*Adjustment, 
 		return nil, errors.Wrap(err, "failed to read adjustment detail")
 	}
 	return &Adjustment{
-		ID: row.ID, TeamID: teamID, UserID: row.UserID, ActorID: actorID,
+		ID: row.ID, LineID: row.LineID, TeamID: teamID, UserID: row.UserID, ActorID: actorID,
 		Delta: d.Delta, Reason: d.Reason, BalanceAfter: d.BalanceAfter, CreatedAt: row.CreatedAt,
 	}, nil
 }
