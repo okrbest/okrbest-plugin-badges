@@ -42,8 +42,8 @@ description: "023 시상 프로그램 실행 태스크"
 - [X] T004 [US1] 프로그램·위원·회차 저장을 만든다(`server/sqlstore/award_store.go`, `server/award_store.go`, `server/recognition_store.go`, research R2·R3·R4). 시험을 먼저 쓴다: 저장·수정·끝내기, 동시에 열기 8건에 한 번, 회차 복사 값, 시각 칸 차지와 되돌리기, 다른 팀
 - [X] T005 [US1] 매일 9시 작업을 만든다(`server/award_job.go`, `server/notification_kinds.go`, `server/i18n/{ko,en}.json`, research R5). 시험을 먼저 쓴다(`server/award_job_test.go`): 열기, 안내·독려 한 번(SC-003), 이틀 이하 독려 없음, 채널 없음과 복구, 게시 실패 뒤 다시, 끝낸 프로그램, 프로그램이 없는 팀
 - [X] T006 [US1] 관리자 API를 만든다(`server/award_programs_api.go`, `server/award_access.go`, `server/celebration_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md)). 시험을 먼저 쓴다(`server/award_programs_api_test.go`): 권한, 값 검증과 필드, 배지 권한, 바꾸지 않은 값, 저장할 때 바로 열기, 다음 회차, 끝내기
-- [ ] T007 [P] [US1] 웹앱 타입과 클라이언트를 더한다(`webapp/src/types/recognition.ts`, `webapp/src/client/api.ts`, 시험 `webapp/src/client/api.test.ts`)
-- [ ] T008 [US1] 칭찬 설정의 시상 탭과 대화상자를 만든다(`webapp/src/components/recognition_admin/{awards_tab,award_modal,tabs,admin_view,index}.tsx`, `recognition_admin.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 1·2절). 시험을 먼저 쓴다: 줄과 상태, 채널·위원 안내, 만들기·수정·끝내기, 오류 필드 초점, 배지 없음
+- [X] T007 [P] [US1] 웹앱 타입과 클라이언트를 더한다(`webapp/src/types/recognition.ts`, `webapp/src/client/api.ts`, 시험 `webapp/src/client/api.test.ts`)
+- [X] T008 [US1] 칭찬 설정의 시상 탭과 대화상자를 만든다(`webapp/src/components/recognition_admin/{awards_tab,award_modal,tabs,admin_view,index}.tsx`, `recognition_admin.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 1·2절). 시험을 먼저 쓴다: 줄과 상태, 채널·위원 안내, 만들기·수정·끝내기, 오류 필드 초점, 배지 없음
 
 **Checkpoint**: 관리자가 시상을 열 수 있다.
 

@@ -23,6 +23,7 @@ type Props = {
     // tabs are the tabs to show, in order; the celebrations tab is shown only to some.
     tabs?: AdminTab[];
     celebrationsPanel?: React.ReactNode;
+    awardsPanel?: React.ReactNode;
     rewardsPanel?: React.ReactNode;
     redemptionsPanel?: React.ReactNode;
     settlementPanel?: React.ReactNode;
@@ -33,6 +34,7 @@ const TAB_LABELS: Record<AdminTab, {id: string; defaultMessage: string}> = {
     settings: {id: 'rr.admin.tab.settings', defaultMessage: 'Settings'},
     values: {id: 'rr.admin.tab.values', defaultMessage: 'Company values'},
     celebrations: {id: 'rr.admin.tab.celebrations', defaultMessage: 'Celebrations'},
+    awards: {id: 'rr.admin.tab.awards', defaultMessage: 'Awards'},
     rewards: {id: 'rr.admin.tab.rewards', defaultMessage: 'Rewards'},
     redemptions: {id: 'rr.admin.tab.redemptions', defaultMessage: 'Requests'},
     settlement: {id: 'rr.admin.tab.settlement', defaultMessage: 'Settlement'},
@@ -44,8 +46,8 @@ const PANEL_ID = 'rr-admin-panel';
 
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
-const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel}: Props) => {
-    const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, rewards: null, redemptions: null, settlement: null, points: null});
+const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, awardsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel}: Props) => {
+    const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, awards: null, rewards: null, redemptions: null, settlement: null, points: null});
 
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') {
@@ -112,7 +114,7 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
                 </div>
             );
         } else {
-            panel = {settings: settingsPanel, values: valuesPanel, celebrations: celebrationsPanel, rewards: rewardsPanel, redemptions: redemptionsPanel, settlement: settlementPanel, points: pointsPanel}[tab];
+            panel = {settings: settingsPanel, values: valuesPanel, celebrations: celebrationsPanel, awards: awardsPanel, rewards: rewardsPanel, redemptions: redemptionsPanel, settlement: settlementPanel, points: pointsPanel}[tab];
         }
 
         body = (

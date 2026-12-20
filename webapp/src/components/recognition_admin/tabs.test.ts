@@ -36,4 +36,10 @@ describe('admin tabs', () => {
         expect(adminTabs(true, true, true)).not.toContain('settlement');
         expect(readTab('?tab=settlement')).toBe('settlement');
     });
+
+    test('team admins see awards after celebrations', () => {
+        expect(adminTabs(true, true, true, true, true)).toEqual(['settings', 'values', 'celebrations', 'awards', 'rewards', 'redemptions', 'settlement', 'points']);
+        expect(adminTabs(true, true, true, true)).not.toContain('awards');
+        expect(readTab('?tab=awards')).toBe('awards');
+    });
 });

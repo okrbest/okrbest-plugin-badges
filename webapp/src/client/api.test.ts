@@ -342,6 +342,25 @@ describe('redemption client', () => {
             expect.objectContaining({method: 'post', body: '{}'}));
     });
 
+    test.each([
+        ['getAwardPrograms', ['team 1'], 'get', '/award_programs?team_id=team%201', undefined],
+        ['createAwardProgram', ['team 1', {name: 'a'}], 'post', '/award_programs?team_id=team%201', '{"name":"a"}'],
+        ['updateAwardProgram', ['team 1', 'p/1', {name: 'a'}], 'put', '/award_programs/p%2F1?team_id=team%201', '{"name":"a"}'],
+        ['endAwardProgram', ['team 1', 'p/1'], 'post', '/award_programs/p%2F1/end?team_id=team%201', undefined],
+        ['getAwards', ['team 1'], 'get', '/awards?team_id=team%201', undefined],
+        ['getAwardCycle', ['c/1'], 'get', '/awards/cycles/c%2F1', undefined],
+        ['nominate', ['c/1', 'u1', '이유'], 'put', '/awards/cycles/c%2F1/nomination', '{"nominee_id":"u1","reason":"이유"}'],
+        ['withdrawNomination', ['c/1'], 'delete', '/awards/cycles/c%2F1/nomination', undefined],
+        ['getAwardNominations', ['c/1'], 'get', '/awards/cycles/c%2F1/nominations', undefined],
+        ['decideAward', ['c/1', ['u1']], 'post', '/awards/cycles/c%2F1/decision', '{"winner_ids":["u1"]}'],
+    ] as const)('%s calls the award API', async (method, args, httpMethod, path, body) => {
+        const fetchMock = respond(200, {id: 'x'});
+        const call = new Client()[method] as unknown as (...a: readonly unknown[]) => Promise<unknown>;
+        await expect(call.apply(new Client(), args as unknown as unknown[])).resolves.toEqual({id: 'x'});
+        expect(fetchMock).toHaveBeenCalledWith(base + path, expect.objectContaining({method: httpMethod}));
+        expect(fetchMock.mock.calls[0][1].body).toBe(body);
+    });
+
     test('newRequestKey makes a key the server takes, different each time', () => {
         const a = newRequestKey();
         const b = newRequestKey();

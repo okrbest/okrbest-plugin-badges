@@ -644,3 +644,123 @@ export type CelebrationImportResult = {
     errors: Array<{line: number; value: string; reason: CelebrationImportReason}>;
     applied: boolean;
 };
+
+// Award programs (specs/023-award-programs/contracts/api.md).
+export type AwardCadence = 'monthly' | 'quarterly' | 'once';
+
+export type AwardCycleStatus = 'nominating' | 'selecting' | 'decided' | 'no_award';
+
+export type AwardUnit = {
+    id: string;
+
+    // name is empty when the unit is gone.
+    name: string;
+};
+
+export type AwardPerson = {
+    id: string;
+    username: string;
+    display_name: string;
+};
+
+// AwardCycleSummary is a cycle as admins see it in their list of programs.
+export type AwardCycleSummary = {
+    id: string;
+
+    // starts_on and ends_on are YYYY-MM-DD, as every award date.
+    starts_on: string;
+    ends_on: string;
+    status: AwardCycleStatus;
+    nominations: number;
+};
+
+export type AwardProgram = {
+    id: string;
+    name: string;
+    description: string;
+    cadence: AwardCadence;
+    active: boolean;
+
+    // next is the next cycle to open, null when there is none.
+    next: {start_on: string; end_on: string} | null;
+
+    // scope_unit is the unit the award is open to, null for the whole team.
+    scope_unit: AwardUnit | null;
+
+    // badge has an empty name when it was deleted.
+    badge: RecognitionCardBadge;
+    committee: RewardManager[];
+    cycles: AwardCycleSummary[];
+};
+
+export type AwardProgramList = {
+    today: string;
+    channel_ready: boolean;
+    programs: AwardProgram[];
+    units: AwardUnit[];
+
+    // badges are the ones the viewer may give.
+    badges: RecognitionCardBadge[];
+};
+
+export type AwardProgramInput = {
+    name: string;
+    description: string;
+    cadence: AwardCadence;
+
+    // Both dates null leave the schedule as it is.
+    start_on: string | null;
+    end_on: string | null;
+    scope_unit_id: string | null;
+    badge_id: string;
+    committee_ids: string[];
+};
+
+// AwardCycle is a cycle as a member sees it. Others' nominations are never in it.
+export type AwardCycle = {
+    id: string;
+    name: string;
+    description: string;
+    starts_on: string;
+    ends_on: string;
+    status: AwardCycleStatus;
+    scope_unit: AwardUnit | null;
+    badge: RecognitionCardBadge;
+    can_nominate: boolean;
+    is_committee: boolean;
+    my_nomination: {nominee: AwardPerson; reason: string} | null;
+};
+
+export type AwardResult = {
+    id: string;
+    name: string;
+    decided_at: number;
+
+    // winners is empty for a cycle that ended without one; permalink is empty without a card.
+    winners: Array<{user: AwardPerson; permalink: string}>;
+};
+
+export type AwardList = {
+    cycles: AwardCycle[];
+    results: AwardResult[];
+};
+
+export type AwardNominee = {
+    user: AwardPerson;
+
+    // can_win is false for the viewer and for someone who is no longer an active member.
+    can_win: boolean;
+    nominations: Array<{nominator: AwardPerson; reason: string}>;
+};
+
+export type AwardNominations = {
+    cycle: AwardCycle;
+    nominees: AwardNominee[];
+};
+
+export type AwardDecision = {
+    cycle: AwardCycle;
+
+    // unposted counts the cards that are not up yet; the server tries them again.
+    unposted: number;
+};

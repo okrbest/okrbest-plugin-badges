@@ -14,7 +14,7 @@ function usedKeys(): string[] {
     files.push(path.join(dir, '../../index.tsx'));
 
     // The send dialog, the cards (016 cheer dialog included) and the Settings window sections.
-    for (const other of ['../recognition_send', '../recognition_card', '../celebration_card', '../../notifications']) {
+    for (const other of ['../recognition_send', '../recognition_card', '../celebration_card', '../awards', '../../notifications']) {
         const otherDir = path.join(dir, other);
         files.push(...fs.readdirSync(otherDir).
             filter((f) => (/\.tsx?$/).test(f) && !(/\.test\.tsx?$/).test(f)).

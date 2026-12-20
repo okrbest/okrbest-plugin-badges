@@ -14,6 +14,13 @@ import type {
     AdjustmentResult,
     AuditFilter,
     AuditPage,
+    AwardCycle,
+    AwardDecision,
+    AwardList,
+    AwardNominations,
+    AwardProgram,
+    AwardProgramInput,
+    AwardProgramList,
     CelebrationDates,
     CelebrationImportResult,
     CelebrationMember,
@@ -347,6 +354,53 @@ export default class Client {
         const url = `${this.url}/redemptions/${encodeURIComponent(id)}/cancel?team_id=${encodeURIComponent(teamID)}`;
         const result: {redemption: Redemption} = await this.doJSON('post', url, {});
         return result.redemption;
+    }
+
+    // Award programs for team admins (specs/023-award-programs/contracts/api.md).
+    getAwardPrograms(teamID: string): Promise<AwardProgramList> {
+        return this.doJSON('get', `${this.url}/award_programs?team_id=${encodeURIComponent(teamID)}`);
+    }
+
+    createAwardProgram(teamID: string, program: AwardProgramInput): Promise<AwardProgram> {
+        return this.doJSON('post', `${this.url}/award_programs?team_id=${encodeURIComponent(teamID)}`, program);
+    }
+
+    updateAwardProgram(teamID: string, id: string, program: AwardProgramInput): Promise<AwardProgram> {
+        return this.doJSON('put', `${this.url}/award_programs/${encodeURIComponent(id)}?team_id=${encodeURIComponent(teamID)}`, program);
+    }
+
+    endAwardProgram(teamID: string, id: string): Promise<void> {
+        return this.doJSON('post', `${this.url}/award_programs/${encodeURIComponent(id)}/end?team_id=${encodeURIComponent(teamID)}`);
+    }
+
+    getAwards(teamID: string): Promise<AwardList> {
+        return this.doJSON('get', `${this.url}/awards?team_id=${encodeURIComponent(teamID)}`);
+    }
+
+    getAwardCycle(id: string): Promise<AwardCycle> {
+        return this.doJSON('get', this.awardCycleURL(id));
+    }
+
+    // nominate sets the viewer's one nomination in the cycle, replacing an earlier one.
+    nominate(cycleID: string, nomineeID: string, reason: string): Promise<AwardCycle> {
+        return this.doJSON('put', this.awardCycleURL(cycleID, '/nomination'), {nominee_id: nomineeID, reason});
+    }
+
+    withdrawNomination(cycleID: string): Promise<AwardCycle> {
+        return this.doJSON('delete', this.awardCycleURL(cycleID, '/nomination'));
+    }
+
+    getAwardNominations(cycleID: string): Promise<AwardNominations> {
+        return this.doJSON('get', this.awardCycleURL(cycleID, '/nominations'));
+    }
+
+    // decideAward ends the cycle; no winners means it ends without one.
+    decideAward(cycleID: string, winnerIDs: string[]): Promise<AwardDecision> {
+        return this.doJSON('post', this.awardCycleURL(cycleID, '/decision'), {winner_ids: winnerIDs});
+    }
+
+    private awardCycleURL(id: string, suffix = '') {
+        return `${this.url}/awards/cycles/${encodeURIComponent(id)}${suffix}`;
     }
 
     private rewardURL(teamID: string, rewardID: string, suffix = '') {

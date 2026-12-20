@@ -1,4 +1,4 @@
-export type AdminTab = 'settings' | 'values' | 'celebrations' | 'rewards' | 'redemptions' | 'settlement' | 'points';
+export type AdminTab = 'settings' | 'values' | 'celebrations' | 'awards' | 'rewards' | 'redemptions' | 'settlement' | 'points';
 
 export const ADMIN_TABS: AdminTab[] = ['settings', 'values'];
 
@@ -7,11 +7,15 @@ export const ADMIN_TABS: AdminTab[] = ['settings', 'values'];
 // reward managers, followed by their requests tab (specs/018-reward-redemption/contracts/ui.md §3, §4),
 // then the settlement tab for team admins and settlement managers
 // (specs/020-krw-settlement/contracts/ui.md §1), and the points tab last, only for team admins.
+// The awards tab follows celebrations, only for team admins (specs/023-award-programs/contracts/ui.md §1).
 // The last two are there also with points off (specs/019-audit-adjustment/contracts/ui.md §1).
-export function adminTabs(canManageCelebrations: boolean, canManageRewards = false, canManage = false, canViewSettlement = false): AdminTab[] {
+export function adminTabs(canManageCelebrations: boolean, canManageRewards = false, canManage = false, canViewSettlement = false, canManageAwards = false): AdminTab[] {
     const tabs = [...ADMIN_TABS];
     if (canManageCelebrations) {
         tabs.push('celebrations');
+    }
+    if (canManageAwards) {
+        tabs.push('awards');
     }
     if (canManageRewards) {
         tabs.push('rewards', 'redemptions');
@@ -33,7 +37,7 @@ export function shownTab(tab: AdminTab, tabs: AdminTab[]): AdminTab {
 // readTab returns the tab named in a location search string, or settings.
 export function readTab(search: string): AdminTab {
     const tab = new URLSearchParams(search).get('tab');
-    return tab === 'values' || tab === 'celebrations' || tab === 'rewards' || tab === 'redemptions' || tab === 'settlement' || tab === 'points' ? tab : 'settings';
+    return tab === 'values' || tab === 'celebrations' || tab === 'awards' || tab === 'rewards' || tab === 'redemptions' || tab === 'settlement' || tab === 'points' ? tab : 'settings';
 }
 
 // writeTab returns the search string for a tab, keeping other parameters.
