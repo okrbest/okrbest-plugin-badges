@@ -1372,6 +1372,10 @@
         "translation": "You can nominate in the Awards tab of the recognition panel."
     },
     {
+        "id": "badges.server.rr.awards.dm.select",
+        "translation": "Nominations for **%s** have ended. People nominated: %d. Choose the winners in the Awards tab of the recognition panel."
+    },
+    {
         "id": "badges.server.rr.awards.date_layout",
         "translation": "January 2"
     },

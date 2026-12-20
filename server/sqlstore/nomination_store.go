@@ -5,6 +5,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 	"github.com/lib/pq"
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/pkg/errors"
 )
 
@@ -84,4 +85,124 @@ func (s *SQLStore) NominationsBy(nominatorID string, cycleIDs []string) (map[str
 		byCycle[n.CycleID] = n
 	}
 	return byCycle, nil
+}
+
+var (
+	// ErrAwardStillOpen: nominations have not ended, so there is nothing to decide yet.
+	ErrAwardStillOpen = errors.New("nominations still open")
+	// ErrAwardDecided: the cycle was decided before.
+	ErrAwardDecided = errors.New("award cycle already decided")
+	// ErrAwardWinnersInvalid: a winner is named twice or was not nominated.
+	ErrAwardWinnersInvalid = errors.New("invalid award winners")
+)
+
+// AwardWinner is a winner of a cycle. RecognitionID is the card's recognition, chosen when the
+// winner was decided; PostedAt is nil until the card is out.
+type AwardWinner struct {
+	CycleID       string `db:"cycle_id"`
+	UserID        string `db:"user_id"`
+	RecognitionID string `db:"recognition_id"`
+	PostedAt      *int64 `db:"posted_at"`
+}
+
+// AwardNominations lists the cycle's nominations grouped by nominee: the most nominated first,
+// then the one nominated first. Within a nominee the oldest comes first.
+func (s *SQLStore) AwardNominations(cycleID string) ([]*Nomination, error) {
+	nominations := []*Nomination{}
+	err := s.db.Select(&nominations, `SELECT `+nominationColumns+` FROM rr_nominations WHERE cycle_id = $1
+		WINDOW w AS (PARTITION BY nominee_id)
+		ORDER BY count(*) OVER w DESC, min(created_at) OVER w, nominee_id, created_at, nominator_id`, cycleID)
+	return nominations, errors.Wrap(err, "failed to list nominations")
+}
+
+// lockAwardCycle holds the cycle for a decision, waiting for nominations being saved. It returns
+// an error unless the cycle is open and its nominations ended, by the database's clock.
+func lockAwardCycle(tx *sqlx.Tx, cycleID string) error {
+	var now struct {
+		Status string `db:"status"`
+		Ended  bool   `db:"ended"`
+	}
+	err := tx.Get(&now, `SELECT status, (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint >= nominate_until AS ended
+		FROM rr_award_cycles WHERE id = $1 FOR UPDATE`, cycleID)
+	switch {
+	case err == sql.ErrNoRows:
+		return ErrAwardNotFound
+	case err != nil:
+		return errors.Wrap(err, "failed to lock an award cycle")
+	case now.Status != AwardOpen:
+		return ErrAwardDecided
+	case !now.Ended:
+		return ErrAwardStillOpen
+	}
+	return nil
+}
+
+// DecideAwardCycle ends the cycle with the winners, or without one when winnerIDs is empty. Of
+// several calls one succeeds; the others get ErrAwardDecided (research R13).
+func (s *SQLStore) DecideAwardCycle(cycleID, by string, winnerIDs []string, at int64) error {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err = lockAwardCycle(tx, cycleID); err != nil {
+		return err
+	}
+	status := AwardNoAward
+	if len(winnerIDs) > 0 {
+		status = AwardDecided
+		var nominated int
+		if err = tx.Get(&nominated, `SELECT count(DISTINCT nominee_id) FROM rr_nominations WHERE cycle_id = $1 AND nominee_id = ANY($2)`,
+			cycleID, pq.Array(winnerIDs)); err != nil {
+			return errors.Wrap(err, "failed to check award winners")
+		}
+		if nominated != len(winnerIDs) {
+			return ErrAwardWinnersInvalid
+		}
+	}
+	for _, userID := range winnerIDs {
+		if _, err = tx.Exec(`INSERT INTO rr_award_winners (cycle_id, user_id, recognition_id) VALUES ($1, $2, $3)`,
+			cycleID, userID, model.NewId()); err != nil {
+			return errors.Wrap(err, "failed to add an award winner")
+		}
+	}
+	if _, err = tx.Exec(`UPDATE rr_award_cycles SET status = $2, decided_by = $3, decided_at = $4 WHERE id = $1`, cycleID, status, by, at); err != nil {
+		return errors.Wrap(err, "failed to decide an award cycle")
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit an award decision")
+}
+
+// CloseEmptyAwardCycle ends a cycle no one was nominated in. It returns false when there is
+// something to decide, or nothing left to close.
+func (s *SQLStore) CloseEmptyAwardCycle(cycleID string, at int64) (bool, error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return false, errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+	err = lockAwardCycle(tx, cycleID)
+	if err == ErrAwardDecided || err == ErrAwardStillOpen {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	res, err := tx.Exec(`UPDATE rr_award_cycles SET status = 'no_award', decided_at = $2
+		WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM rr_nominations WHERE cycle_id = $1)`, cycleID, at)
+	if err != nil {
+		return false, errors.Wrap(err, "failed to close an award cycle")
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, errors.Wrap(err, "failed to close an award cycle")
+	}
+	return n == 1, errors.Wrap(tx.Commit(), "failed to commit an award cycle")
+}
+
+// AwardWinners lists the winners of the cycles, by cycle and person.
+func (s *SQLStore) AwardWinners(cycleIDs []string) ([]*AwardWinner, error) {
+	winners := []*AwardWinner{}
+	err := s.db.Select(&winners, `SELECT cycle_id, user_id, recognition_id, posted_at FROM rr_award_winners
+		WHERE cycle_id = ANY($1) ORDER BY cycle_id, user_id`, pq.Array(cycleIDs))
+	return winners, errors.Wrap(err, "failed to list award winners")
 }

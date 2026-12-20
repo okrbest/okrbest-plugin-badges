@@ -64,7 +64,7 @@ description: "023 시상 프로그램 실행 태스크"
 
 **Independent Test**: 추천 두 건이 있는 회차를 마감하고 한 명을 확정해 카드와 배지를 본다.
 
-- [ ] T011 [US3] 선정 저장, 추천 목록·확정 API, 마감 작업을 만든다(`server/sqlstore/award_store.go`, `server/awards_api.go`, `server/award_job.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, research R6·R13). 시험을 먼저 쓴다: 순서, 위원 아님, 추천 기간, 동시 확정 한 번, 자기 자신, 떠난 사람, 1~5명, 수상 없음, 거둔 추천, 추천 0건, DM 한 번, 1,000건 2초(SC-007)
+- [X] T011 [US3] 선정 저장, 추천 목록·확정 API, 마감 작업을 만든다(`server/sqlstore/award_store.go`, `server/awards_api.go`, `server/award_job.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, research R6·R13). 시험을 먼저 쓴다: 순서, 위원 아님, 추천 기간, 동시 확정 한 번, 자기 자신, 떠난 사람, 1~5명, 수상 없음, 거둔 추천, 추천 0건, DM 한 번, 1,000건 2초(SC-007)
 - [ ] T012 [US3] 수상 카드를 올린다(`server/award_publish.go`, `server/awards_api.go`, `server/award_job.go`, research R7·R8·R14). 시험을 먼저 쓴다(`server/award_publish_test.go`): 카드 글·사유 10건·배지, 단계마다 실패한 뒤 이어 가기, 중복 없음(SC-003), 지운 배지, 채널 밖 수상자 DM, 로그에 사유 없음
 - [ ] T013 [US3] 수상 카드 제목과 통계를 맞춘다(`server/recognition_card.go`, `server/weekly_summary.go`, `server/sqlstore/weekly_store.go`, `webapp/src/components/recognition_card/card_view.tsx`, `webapp/src/types/recognition.ts`, `webapp/i18n/{ko,en}.json`, research R9·R10). 시험을 먼저 쓴다: `award` 값, 보통 카드 무변경, 통계에서 빠짐(FR-017), 요약의 시상 이름, 웹앱 제목
 - [ ] T014 [US3] 추천 보기·수상자 정하기 대화상자를 만든다(`webapp/src/components/awards/`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 6절). 시험을 먼저 쓴다: 목록, 고를 수 없는 사람, 5명 제한, 확인 단계, 수상 없음, 보내는 동안 닫히지 않음, 409

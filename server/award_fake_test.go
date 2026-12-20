@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"sort"
 	"sync"
 	"testing"
@@ -21,6 +22,7 @@ type memAwards struct {
 	cycles   []*sqlstore.AwardCycle
 	// nominations are in the order they were made.
 	nominations []*sqlstore.Nomination
+	winners     []*sqlstore.AwardWinner
 	// changes makes that many program updates fail as if a cycle had opened meanwhile.
 	changes int
 }
@@ -251,6 +253,120 @@ func (m *memRecognitionStore) NominationsBy(nominatorID string, cycleIDs []strin
 		}
 	}
 	return out, nil
+}
+
+func (m *memRecognitionStore) AwardNominations(cycleID string) ([]*sqlstore.Nomination, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	out := []*sqlstore.Nomination{}
+	count, first := map[string]int{}, map[string]int64{}
+	for _, n := range m.awards.nominations {
+		if n.CycleID != cycleID {
+			continue
+		}
+		one := *n
+		out = append(out, &one)
+		if count[n.NomineeID]++; count[n.NomineeID] == 1 {
+			first[n.NomineeID] = n.CreatedAt
+		}
+		first[n.NomineeID] = min(first[n.NomineeID], n.CreatedAt)
+	}
+	at := map[string]int{}
+	for i, n := range out {
+		if _, ok := at[n.NomineeID]; !ok {
+			at[n.NomineeID] = i
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i].NomineeID, out[j].NomineeID
+		switch {
+		case count[a] != count[b]:
+			return count[a] > count[b]
+		case first[a] != first[b]:
+			return first[a] < first[b]
+		}
+		return at[a] < at[b]
+	})
+	return out, nil
+}
+
+func (m *memRecognitionStore) DecideAwardCycle(cycleID, by string, winnerIDs []string, at int64) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	switch err := m.awards.nominating(cycleID); {
+	case err == nil:
+		return sqlstore.ErrAwardStillOpen
+	case !errors.Is(err, sqlstore.ErrAwardClosed):
+		return err
+	}
+	c := m.awards.cycle(cycleID)
+	if c.Status != sqlstore.AwardOpen {
+		return sqlstore.ErrAwardDecided
+	}
+	nominated := map[string]bool{}
+	for _, n := range m.awards.nominations {
+		if n.CycleID == cycleID {
+			nominated[n.NomineeID] = true
+		}
+	}
+	winners := []*sqlstore.AwardWinner{}
+	for _, id := range winnerIDs {
+		if !nominated[id] {
+			return sqlstore.ErrAwardWinnersInvalid
+		}
+		nominated[id] = false
+		winners = append(winners, &sqlstore.AwardWinner{CycleID: cycleID, UserID: id, RecognitionID: model.NewId()})
+	}
+	c.Status = sqlstore.AwardNoAward
+	if len(winners) > 0 {
+		c.Status = sqlstore.AwardDecided
+	}
+	c.DecidedBy, c.DecidedAt = &by, &at
+	m.awards.winners = append(m.awards.winners, winners...)
+	return nil
+}
+
+func (m *memRecognitionStore) CloseEmptyAwardCycle(cycleID string, at int64) (bool, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	if err := m.awards.nominating(cycleID); !errors.Is(err, sqlstore.ErrAwardClosed) {
+		return false, err
+	}
+	for _, n := range m.awards.nominations {
+		if n.CycleID == cycleID {
+			return false, nil
+		}
+	}
+	c := m.awards.cycle(cycleID)
+	if c.Status != sqlstore.AwardOpen {
+		return false, nil
+	}
+	c.Status, c.DecidedAt = sqlstore.AwardNoAward, &at
+	return true, nil
+}
+
+func (m *memRecognitionStore) AwardWinners(cycleIDs []string) ([]*sqlstore.AwardWinner, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	out := []*sqlstore.AwardWinner{}
+	for _, w := range m.awards.winners {
+		for _, id := range cycleIDs {
+			if w.CycleID == id {
+				one := *w
+				out = append(out, &one)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (m *memAwards) cycle(id string) *sqlstore.AwardCycle {
+	for _, c := range m.cycles {
+		if c.ID == id {
+			return c
+		}
+	}
+	return nil
 }
 
 // Award badges of the tests: an admin may give awBadge.

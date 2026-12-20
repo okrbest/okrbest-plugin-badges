@@ -25,6 +25,13 @@ type AwardStore interface {
 	SaveNomination(n sqlstore.Nomination) error
 	DeleteNomination(cycleID, nominatorID string) error
 	NominationsBy(nominatorID string, cycleIDs []string) (map[string]*sqlstore.Nomination, error)
+	AwardNominations(cycleID string) ([]*sqlstore.Nomination, error)
+
+	// DecideAwardCycle returns sqlstore.ErrAwardStillOpen, ErrAwardDecided or ErrAwardWinnersInvalid
+	// when it changed nothing.
+	DecideAwardCycle(cycleID, by string, winnerIDs []string, at int64) error
+	CloseEmptyAwardCycle(cycleID string, at int64) (bool, error)
+	AwardWinners(cycleIDs []string) ([]*sqlstore.AwardWinner, error)
 }
 
 func (s *sqlStoreAdapter) AwardPrograms(teamID string) ([]*sqlstore.AwardProgram, error) {
@@ -79,4 +86,20 @@ func (s *sqlStoreAdapter) DeleteNomination(cycleID, nominatorID string) error {
 
 func (s *sqlStoreAdapter) NominationsBy(nominatorID string, cycleIDs []string) (map[string]*sqlstore.Nomination, error) {
 	return s.sql.NominationsBy(nominatorID, cycleIDs)
+}
+
+func (s *sqlStoreAdapter) AwardNominations(cycleID string) ([]*sqlstore.Nomination, error) {
+	return s.sql.AwardNominations(cycleID)
+}
+
+func (s *sqlStoreAdapter) DecideAwardCycle(cycleID, by string, winnerIDs []string, at int64) error {
+	return s.sql.DecideAwardCycle(cycleID, by, winnerIDs, at)
+}
+
+func (s *sqlStoreAdapter) CloseEmptyAwardCycle(cycleID string, at int64) (bool, error) {
+	return s.sql.CloseEmptyAwardCycle(cycleID, at)
+}
+
+func (s *sqlStoreAdapter) AwardWinners(cycleIDs []string) ([]*sqlstore.AwardWinner, error) {
+	return s.sql.AwardWinners(cycleIDs)
 }

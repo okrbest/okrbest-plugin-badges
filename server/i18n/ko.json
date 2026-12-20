@@ -1372,6 +1372,10 @@
         "translation": "칭찬 패널의 시상 탭에서 추천할 수 있어요."
     },
     {
+        "id": "badges.server.rr.awards.dm.select",
+        "translation": "**%s** 추천이 끝났어요. %d명이 추천을 받았어요. 칭찬 패널의 시상 탭에서 수상자를 정해 주세요."
+    },
+    {
         "id": "badges.server.rr.awards.date_layout",
         "translation": "1월 2일"
     },

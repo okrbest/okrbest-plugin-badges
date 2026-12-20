@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -14,10 +15,17 @@ import (
 // Award cycles as members see them (specs/023-award-programs/contracts/api.md). A nomination is
 // only ever shown to its author and to the committee (FR-010).
 
-// Limits of a nomination's reason (data-model.md Nomination.reason).
+// Limits of a nomination's reason (data-model.md Nomination.reason) and of a cycle's winners.
 const (
-	minAwardReason = 10
-	maxAwardReason = 500
+	minAwardReason  = 10
+	maxAwardReason  = 500
+	maxAwardWinners = 5
+)
+
+// Why a decision is refused before it reaches the store.
+var (
+	errAwardWinnerSelf      = errors.New("a committee member named themselves")
+	errAwardChannelRequired = errors.New("no recognition channel to announce winners in")
 )
 
 type awardNominationBody struct {
@@ -63,6 +71,19 @@ func (p *Plugin) visitAward(r *http.Request, userID string) (*awardVisit, error)
 	return v, err
 }
 
+// awardCycleOf describes the cycle as the visitor sees it now.
+func (p *Plugin) awardCycleOf(v *awardVisit) (awardCycleBody, error) {
+	ctx, err := p.newAwardContext(v.cycle.TeamID)
+	if err != nil {
+		return awardCycleBody{}, err
+	}
+	mine, err := p.store.NominationsBy(v.member.id, []string{v.cycle.ID})
+	if err != nil {
+		return awardCycleBody{}, err
+	}
+	return p.awardCycleBody(ctx, v, mine[v.cycle.ID])
+}
+
 func (p *Plugin) awardCycleBody(ctx *awardContext, v *awardVisit, mine *sqlstore.Nomination) (awardCycleBody, error) {
 	c := v.cycle
 	body := awardCycleBody{
@@ -80,17 +101,7 @@ func (p *Plugin) awardCycleBody(ctx *awardContext, v *awardVisit, mine *sqlstore
 
 // writeAwardCycle answers with the cycle as the visitor sees it now.
 func (p *Plugin) writeAwardCycle(w http.ResponseWriter, v *awardVisit) {
-	ctx, err := p.newAwardContext(v.cycle.TeamID)
-	if err != nil {
-		p.writeRecognitionInternalError(w, v.member.id, err)
-		return
-	}
-	mine, err := p.store.NominationsBy(v.member.id, []string{v.cycle.ID})
-	if err != nil {
-		p.writeRecognitionInternalError(w, v.member.id, err)
-		return
-	}
-	body, err := p.awardCycleBody(ctx, v, mine[v.cycle.ID])
+	body, err := p.awardCycleOf(v)
 	if err != nil {
 		p.writeRecognitionInternalError(w, v.member.id, err)
 		return
@@ -175,4 +186,132 @@ func (p *Plugin) deleteNomination(w http.ResponseWriter, r *http.Request, userID
 		return
 	}
 	p.writeAwardCycle(w, v)
+}
+
+// The committee's part: reading every nomination and deciding the winners.
+
+type awardGivenNominationBody struct {
+	Nominator recognitionStateUser `json:"nominator"`
+	Reason    string               `json:"reason"`
+}
+
+type awardNomineeBody struct {
+	User        recognitionStateUser       `json:"user"`
+	CanWin      bool                       `json:"can_win"`
+	Nominations []awardGivenNominationBody `json:"nominations"`
+}
+
+// committeeVisit reads the cycle of a committee member's request, answering anyone else.
+func (p *Plugin) committeeVisit(w http.ResponseWriter, r *http.Request, userID string) (*awardVisit, bool) {
+	v, err := p.visitAward(r, userID)
+	if err != nil {
+		p.writeAwardError(w, userID, err)
+		return nil, false
+	}
+	if !v.member.onCommittee(v.program) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return nil, false
+	}
+	return v, true
+}
+
+func (p *Plugin) getAwardNominations(w http.ResponseWriter, r *http.Request, userID string) {
+	v, ok := p.committeeVisit(w, r, userID)
+	if !ok {
+		return
+	}
+	cycle, err := p.awardCycleOf(v)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	nominations, err := p.store.AwardNominations(v.cycle.ID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	lookups := newStateLookups()
+	nominees := []*awardNomineeBody{}
+	for _, n := range nominations {
+		if len(nominees) == 0 || nominees[len(nominees)-1].User.ID != n.NomineeID {
+			nominees = append(nominees, &awardNomineeBody{
+				User:   p.lookupUser(lookups, n.NomineeID),
+				CanWin: n.NomineeID != userID && p.activeCelebrationMember(v.cycle.TeamID, n.NomineeID),
+			})
+		}
+		last := nominees[len(nominees)-1]
+		last.Nominations = append(last.Nominations, awardGivenNominationBody{Nominator: p.lookupUser(lookups, n.NominatorID), Reason: n.Reason})
+	}
+	writeRecognitionJSON(w, http.StatusOK, map[string]any{"cycle": cycle, "nominees": nominees})
+}
+
+// checkAwardWinners checks what the store cannot: who decides and whether the winners are still
+// members of the team. The store checks that they were nominated, once each.
+func (p *Plugin) checkAwardWinners(v *awardVisit, winnerIDs []string) error {
+	for _, id := range winnerIDs {
+		if id == v.member.id {
+			return errAwardWinnerSelf
+		}
+	}
+	if len(winnerIDs) > maxAwardWinners {
+		return sqlstore.ErrAwardWinnersInvalid
+	}
+	for _, id := range winnerIDs {
+		if !p.activeCelebrationMember(v.cycle.TeamID, id) {
+			return sqlstore.ErrAwardWinnersInvalid
+		}
+	}
+	if len(winnerIDs) == 0 {
+		return nil
+	}
+	settings, err := p.store.GetTeamRecognitionSettings(v.cycle.TeamID)
+	if err != nil {
+		return err
+	}
+	channelID, err := p.awardChannel(settings)
+	if err == nil && channelID == "" {
+		return errAwardChannelRequired
+	}
+	return err
+}
+
+// decideAward ends a cycle with its winners, or without one when none is named.
+func (p *Plugin) decideAward(w http.ResponseWriter, r *http.Request, userID string) {
+	var req struct {
+		WinnerIDs *[]string `json:"winner_ids"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.WinnerIDs == nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	v, ok := p.committeeVisit(w, r, userID)
+	if !ok {
+		return
+	}
+	now := notificationNow().UnixMilli()
+	var err error
+	switch awardStatus(v.cycle, now) {
+	case awardNominating:
+		err = sqlstore.ErrAwardStillOpen
+	case awardSelecting:
+		if err = p.checkAwardWinners(v, *req.WinnerIDs); err == nil {
+			err = p.store.DecideAwardCycle(v.cycle.ID, userID, *req.WinnerIDs, now)
+		}
+	default:
+		err = sqlstore.ErrAwardDecided
+	}
+	if err != nil {
+		p.writeAwardError(w, userID, err)
+		return
+	}
+	if v.cycle, err = p.store.AwardCycle(v.cycle.ID); err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	body, err := p.awardCycleOf(v)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, map[string]any{"cycle": body, "unposted": len(*req.WinnerIDs)})
 }

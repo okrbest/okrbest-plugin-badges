@@ -55,6 +55,8 @@ func (p *Plugin) initializeAwardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/awards/cycles/{id}", p.extractUserMiddleWare(p.getAwardCycle, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/awards/cycles/{id}/nomination", p.extractUserMiddleWare(p.saveNomination, ResponseTypeJSON)).Methods(http.MethodPut)
 	apiRouter.HandleFunc("/awards/cycles/{id}/nomination", p.extractUserMiddleWare(p.deleteNomination, ResponseTypeJSON)).Methods(http.MethodDelete)
+	apiRouter.HandleFunc("/awards/cycles/{id}/nominations", p.extractUserMiddleWare(p.getAwardNominations, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/awards/cycles/{id}/decision", p.extractUserMiddleWare(p.decideAward, ResponseTypeJSON)).Methods(http.MethodPost)
 }
 
 type awardUnitBody struct {
@@ -519,9 +521,14 @@ func (p *Plugin) endAwardProgram(w http.ResponseWriter, r *http.Request, userID 
 // writeAwardError answers a failed award call by what the store said.
 func (p *Plugin) writeAwardError(w http.ResponseWriter, userID string, err error) {
 	for known, e := range map[error]recognitionError{
-		sqlstore.ErrAwardNotFound: {id: rrErrAwardNotFound, status: http.StatusNotFound},
-		sqlstore.ErrAwardEnded:    {id: rrErrAwardEnded, status: http.StatusConflict},
-		sqlstore.ErrAwardClosed:   {id: rrErrAwardClosed, status: http.StatusConflict},
+		sqlstore.ErrAwardNotFound:       {id: rrErrAwardNotFound, status: http.StatusNotFound},
+		sqlstore.ErrAwardEnded:          {id: rrErrAwardEnded, status: http.StatusConflict},
+		sqlstore.ErrAwardClosed:         {id: rrErrAwardClosed, status: http.StatusConflict},
+		sqlstore.ErrAwardStillOpen:      {id: rrErrAwardStillOpen, status: http.StatusConflict},
+		sqlstore.ErrAwardDecided:        {id: rrErrAwardAlreadyDecided, status: http.StatusConflict},
+		errAwardWinnerSelf:              {id: rrErrAwardWinnerSelf, status: http.StatusForbidden},
+		errAwardChannelRequired:         {id: rrErrAwardChannelRequired, status: http.StatusConflict},
+		sqlstore.ErrAwardWinnersInvalid: *badField(rrErrAwardWinnersInvalid, "winner_ids"),
 	} {
 		if errors.Is(err, known) {
 			p.writeRecognitionError(w, userID, e)

@@ -59,7 +59,8 @@ func (f awardFailures) err() error {
 	return errors.Errorf("%d award steps failed: %s", len(f), strings.Join(f[:min(len(f), 5)], "; "))
 }
 
-// runAwards opens the cycles that start, then announces and reminds. A step that fails returns an
+// runAwards opens the cycles that start, ends the nominations that are due, then announces and
+// reminds. A step that fails returns an
 // error, which makes the runner try the day again; steps already done are not repeated.
 func (p *Plugin) runAwards(teamID string) error {
 	settings, err := p.store.GetTeamRecognitionSettings(teamID)
@@ -75,7 +76,9 @@ func (p *Plugin) runAwards(teamID string) error {
 		return err
 	}
 	var failed awardFailures
+	byID := map[string]*sqlstore.AwardProgram{}
 	for _, program := range programs {
+		byID[program.ID] = program
 		if err = p.openDueAwardCycle(program, clock); err != nil {
 			failed.add("open", program.ID, err)
 		}
@@ -84,8 +87,16 @@ func (p *Plugin) runAwards(teamID string) error {
 	if err != nil {
 		return err
 	}
+	for _, c := range cycles {
+		if clock.now < c.NominateUntil || byID[c.ProgramID] == nil {
+			continue
+		}
+		if err = p.endAwardNominations(c, byID[c.ProgramID], clock); err != nil {
+			failed.add("end nominations", c.ID, err)
+		}
+	}
 	if err = p.postAwardCycles(settings, cycles, clock, &failed); err != nil {
-		return err
+		failed.add("post", teamID, err)
 	}
 	return failed.err()
 }
@@ -241,4 +252,53 @@ func (p *Plugin) awardUnits(teamID string) (map[string]sqlstore.OrgUnit, error) 
 		byID[u.ID] = u
 	}
 	return byID, orgUnavailableIsNil(err)
+}
+
+// endAwardNominations ends a cycle no one was nominated in, or asks the committee to decide it.
+// With no committee member left to ask it waits for a later day.
+func (p *Plugin) endAwardNominations(c *sqlstore.AwardCycle, program *sqlstore.AwardProgram, clock awardClock) error {
+	closed, err := p.store.CloseEmptyAwardCycle(c.ID, clock.now)
+	if err != nil || closed || c.NotifiedAt != nil {
+		return err
+	}
+	committee := []string{}
+	for _, id := range program.CommitteeIDs {
+		if p.activeCelebrationMember(c.TeamID, id) {
+			committee = append(committee, id)
+		}
+	}
+	if len(committee) == 0 {
+		p.mm.Log.Warn("No committee member can decide an award cycle", "cycle_id", c.ID)
+		return nil
+	}
+	nominations, err := p.store.AwardNominations(c.ID)
+	if err != nil {
+		return err
+	}
+	nominees := map[string]bool{}
+	for _, n := range nominations {
+		nominees[n.NomineeID] = true
+	}
+	return p.awardStepOnce(c.ID, sqlstore.AwardStepNotified, clock.now, func() error {
+		return p.askAwardCommittee(c, committee, len(nominees))
+	})
+}
+
+// askAwardCommittee sends the committee a DM in their language. It fails only when no one got it.
+func (p *Plugin) askAwardCommittee(c *sqlstore.AwardCycle, committee []string, nominees int) error {
+	var last error
+	sent := 0
+	for _, id := range committee {
+		post := &model.Post{Message: p.userT(id)("badges.server.rr.awards.dm.select", c.Name, nominees)}
+		if err := p.mm.Post.DM(p.BotUserID, id, post); err != nil {
+			p.mm.Log.Warn("Failed to tell a committee member about an award cycle", "cycle_id", c.ID, "user_id", id, "error", err.Error())
+			last = err
+			continue
+		}
+		sent++
+	}
+	if sent > 0 {
+		return nil
+	}
+	return last
 }

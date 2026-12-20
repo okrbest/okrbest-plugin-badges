@@ -181,3 +181,115 @@ func TestUnitAncestry(t *testing.T) {
 	require.False(t, org.isUnder("nobody", ""))
 	require.False(t, (*orgSnapshot)(nil).isUnder("u", "a"))
 }
+
+func (e *awardEnv) nominations(cycleID, who string) *httptest.ResponseRecorder {
+	return e.do(http.MethodGet, cyclePath(cycleID)+"/nominations", who, nil)
+}
+
+func (e *awardEnv) decide(cycleID, who string, winners ...string) *httptest.ResponseRecorder {
+	return e.do(http.MethodPost, cyclePath(cycleID)+"/decision", who, map[string]any{"winner_ids": append([]string{}, winners...)})
+}
+
+// selecting opens a cycle where sora has two nominations, junho one and the member one, and ends
+// the nominations. junho and the admin are the committee.
+func (e *awardEnv) selecting() *sqlstore.AwardCycle {
+	e.t.Helper()
+	c := e.openCycle(func(p *sqlstore.AwardProgram) { p.CommitteeIDs = []string{sdJunho, rrAdmin} })
+	for _, n := range [][2]string{{rrAdmin, sdJunho}, {sdSora, rrMember}, {rrMember, sdSora}, {sdJunho, sdSora}} {
+		require.Equal(e.t, http.StatusOK, e.nominate(c.ID, n[0], n[1], awReason+" "+n[0][:4]).Code)
+	}
+	e.at("2027-01-11", 10)
+	return c
+}
+
+func TestCommitteeReadsNominations(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.selecting()
+	rec := env.nominations(c.ID, sdJunho)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body := decodeJSON(t, rec)
+	require.Equal(t, "selecting", body["cycle"].(map[string]any)["status"])
+	nominees := body["nominees"].([]any)
+	require.Len(t, nominees, 3)
+	first := nominees[0].(map[string]any)
+	require.Equal(t, sdSora, first["user"].(map[string]any)["id"], "most nominated first")
+	require.Equal(t, true, first["can_win"])
+	require.Equal(t, []any{
+		map[string]any{"nominator": map[string]any{"id": rrMember, "username": "member", "display_name": "member"}, "reason": awReason + " " + rrMember[:4]},
+		map[string]any{"nominator": map[string]any{"id": sdJunho, "username": "junho", "display_name": "junho"}, "reason": awReason + " " + sdJunho[:4]},
+	}, first["nominations"])
+	self := nominees[1].(map[string]any)
+	require.Equal(t, sdJunho, self["user"].(map[string]any)["id"])
+	require.Equal(t, false, self["can_win"], "not themselves")
+	require.Equal(t, true, nominees[2].(map[string]any)["can_win"])
+
+	for who, status := range map[string]int{rrMember: 403, sdSora: 403, rrSysadmin: 403, sdGuest: 403, rrOutsider: 404, rrLeftMember: 404} {
+		rec = env.nominations(c.ID, who)
+		require.Equal(t, status, rec.Code, who)
+		require.NotContains(t, rec.Body.String(), awReason)
+	}
+}
+
+func TestCommitteeReadsNominationsWhileTheyComeIn(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.openCycle(nil)
+	require.Empty(t, decodeJSON(t, env.nominations(c.ID, sdJunho))["nominees"])
+	require.Equal(t, http.StatusOK, env.nominate(c.ID, rrMember, sdSora, awReason).Code)
+	require.Len(t, decodeJSON(t, env.nominations(c.ID, sdJunho))["nominees"], 1)
+	requireRecognitionError(t, env.decide(c.ID, sdJunho, sdSora), http.StatusConflict, "rr.awards.still_open", "")
+	requireRecognitionError(t, env.decide(c.ID, sdJunho), http.StatusConflict, "rr.awards.still_open", "")
+}
+
+func TestDecideWinners(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.selecting()
+	rec := env.decide(c.ID, sdJunho, sdSora, rrMember)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "decided", decodeJSON(t, rec)["cycle"].(map[string]any)["status"])
+	require.Len(t, env.mem.awards.winners, 2)
+	require.Equal(t, sdJunho, *env.mem.awards.cycles[0].DecidedBy)
+	requireRecognitionError(t, env.decide(c.ID, rrAdmin, sdSora), http.StatusConflict, "rr.awards.already_decided", "")
+	requireRecognitionError(t, env.decide(c.ID, rrAdmin), http.StatusConflict, "rr.awards.already_decided", "")
+	require.Equal(t, http.StatusOK, env.nominations(c.ID, sdJunho).Code)
+}
+
+func TestDecideChecksWinners(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.selecting()
+	for _, id := range []string{sdInactive, rrLeftMember} {
+		env.mem.awards.nominations = append(env.mem.awards.nominations, &sqlstore.Nomination{CycleID: c.ID, NominatorID: "x" + id, NomineeID: id, Reason: awReason})
+	}
+	requireRecognitionError(t, env.decide(c.ID, sdJunho, sdSora, sdJunho), http.StatusForbidden, "rr.awards.winner_self", "")
+	for name, winners := range map[string][]string{
+		"not nominated": {rrAdmin}, "twice": {sdSora, sdSora}, "deactivated": {sdInactive}, "left the team": {sdSora, rrLeftMember},
+		"six": {sdSora, rrMember, "a", "b", "c", "d"}, "no one": {""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			requireRecognitionError(t, env.decide(c.ID, sdJunho, winners...), http.StatusBadRequest, "rr.awards.winners_invalid", "winner_ids")
+		})
+	}
+	requireRecognitionError(t, env.do(http.MethodPost, cyclePath(c.ID)+"/decision", sdJunho, map[string]any{}), http.StatusBadRequest, "rr.request.invalid", "")
+	for who, want := range map[string]struct {
+		status int
+		id     string
+	}{rrMember: {403, "rr.forbidden"}, rrSysadmin: {403, "rr.forbidden"}, rrOutsider: {404, "rr.awards.not_found"}} {
+		requireRecognitionError(t, env.decide(c.ID, who, sdSora), want.status, want.id, "")
+	}
+	env.mem.awards.programs[0].CommitteeIDs = []string{rrAdmin}
+	requireRecognitionError(t, env.decide(c.ID, sdJunho, sdSora), http.StatusForbidden, "rr.forbidden", "")
+	require.Empty(t, env.mem.awards.winners)
+	require.Equal(t, sqlstore.AwardOpen, env.mem.awards.cycles[0].Status)
+}
+
+func TestDecideNeedsAChannelForWinners(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.selecting()
+	env.saveChannel("")
+	requireRecognitionError(t, env.decide(c.ID, sdJunho, sdSora), http.StatusConflict, "rr.awards.channel_required", "")
+	rec := env.decide(c.ID, sdJunho)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	body := decodeJSON(t, rec)
+	require.Equal(t, "no_award", body["cycle"].(map[string]any)["status"])
+	require.EqualValues(t, 0, body["unposted"])
+	require.Len(t, env.awardPosts(chPublic), 1, "ending without a winner is not announced")
+}

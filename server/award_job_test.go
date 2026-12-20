@@ -176,3 +176,83 @@ func TestAwardsJobWithNoPrograms(t *testing.T) {
 	require.Empty(t, *env.flow.posts)
 	require.Empty(t, env.loggedErrors())
 }
+
+const awSelect = "**이달의 동료** 추천이 끝났어요. 2명이 추천을 받았어요. 칭찬 패널의 시상 탭에서 수상자를 정해 주세요."
+
+// committeeCycle has two people nominated and junho, the admin and a guest on its committee.
+func (e *awardEnv) committeeCycle() *sqlstore.AwardCycle {
+	e.t.Helper()
+	c := e.openCycle(func(p *sqlstore.AwardProgram) { p.CommitteeIDs = []string{sdJunho, rrAdmin, sdGuest} })
+	for _, n := range [][2]string{{rrMember, sdSora}, {sdJunho, sdSora}, {sdSora, rrMember}} {
+		require.Equal(e.t, 200, e.nominate(c.ID, n[0], n[1], awReason).Code)
+	}
+	e.at("2027-01-11", 9)
+	return c
+}
+
+func TestAwardsJobTellsTheCommittee(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.committeeCycle()
+	env.runAwards()
+	env.runAwards()
+	for who, want := range map[string][]string{sdJunho: {awSelect}, rrAdmin: {awSelect}, sdGuest: {}, sdSora: {}} {
+		require.Equal(t, want, env.dmsTo(who), who)
+	}
+	require.Equal(t, sqlstore.AwardOpen, env.mem.awards.cycles[0].Status)
+	require.NotNil(t, c.NotifiedAt)
+}
+
+func TestAwardsJobTriesAFailedCommitteeNoticeAgain(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.committeeCycle()
+	env.failPost("dm-"+sdJunho, true)
+	env.runAwards()
+	require.NotNil(t, c.NotifiedAt, "one of them was told")
+	require.Equal(t, []string{awSelect}, env.dmsTo(rrAdmin))
+
+	env = newAwardEnv(t)
+	c = env.committeeCycle()
+	env.failPost("dm-"+sdJunho, true)
+	env.failPost("dm-"+rrAdmin, true)
+	require.Error(t, env.p.runAwards(rrTeam))
+	require.Nil(t, c.NotifiedAt, "no one was told")
+	env.failPost("dm-"+sdJunho, false)
+	env.failPost("dm-"+rrAdmin, false)
+	env.runAwards()
+	require.Equal(t, []string{awSelect}, env.dmsTo(sdJunho))
+}
+
+func TestAwardsJobWaitsForACommittee(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.committeeCycle()
+	env.mem.awards.programs[0].CommitteeIDs = []string{sdGuest, sdInactive}
+	env.runAwards()
+	require.Nil(t, c.NotifiedAt, "no one could be told")
+	env.mem.awards.programs[0].CommitteeIDs = []string{sdJunho}
+	env.at("2027-01-12", 9)
+	env.runAwards()
+	require.Equal(t, []string{awSelect}, env.dmsTo(sdJunho), "told the day after someone was named")
+}
+
+func TestAwardsJobClosesAnEmptyCycle(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.openCycle(nil)
+	env.at("2027-01-10", 9)
+	env.runAwards()
+	require.Equal(t, sqlstore.AwardOpen, c.Status)
+	env.at("2027-01-11", 9)
+	env.runAwards()
+	require.Equal(t, sqlstore.AwardNoAward, c.Status)
+	require.Nil(t, c.DecidedBy)
+	require.Empty(t, env.dmsTo(sdJunho))
+	require.Len(t, env.awardPosts(chPublic), 1, "nothing more in the channel")
+}
+
+func TestAwardsJobClosesWithoutAChannel(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.openCycle(nil)
+	env.saveChannel("")
+	env.at("2027-01-11", 9)
+	env.runAwards()
+	require.Equal(t, sqlstore.AwardNoAward, c.Status)
+}

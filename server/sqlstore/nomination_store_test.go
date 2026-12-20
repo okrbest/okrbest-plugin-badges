@@ -1,6 +1,9 @@
 package sqlstore
 
 import (
+	"fmt"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -66,4 +69,146 @@ func TestNominationsCloseOnTime(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "u2", found[id].NomineeID)
 	}
+}
+
+// endNominations moves the cycle past its last day.
+func endNominations(t *testing.T, s *SQLStore, cycleID string) {
+	t.Helper()
+	_, err := s.db.Exec(`UPDATE rr_award_cycles SET nominate_until = 1 WHERE id = $1`, cycleID)
+	require.NoError(t, err)
+}
+
+func TestAwardNominationsInOrder(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "이달의 동료"), time.Hour)
+	nominate(t, s, c.ID, "u1", "late", 50)
+	nominate(t, s, c.ID, "u2", "early", 40)
+	nominate(t, s, c.ID, "u3", "most", 70)
+	nominate(t, s, c.ID, "u4", "most", 60)
+	got, err := s.AwardNominations(c.ID)
+	require.NoError(t, err)
+	pairs := []string{}
+	for _, n := range got {
+		pairs = append(pairs, n.NomineeID+"<"+n.NominatorID)
+	}
+	require.Equal(t, []string{"most<u4", "most<u3", "early<u2", "late<u1"}, pairs, "most nominated first, then the first nominated")
+	require.Equal(t, "u4의 추천 사유예요", got[0].Reason)
+	got, err = s.AwardNominations("nope")
+	require.NoError(t, err)
+	require.Empty(t, got)
+}
+
+func TestDecideAwardCycle(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "이달의 동료"), time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	nominate(t, s, c.ID, "u2", "u3", 30)
+	nominate(t, s, c.ID, "u4", "u5", 30)
+	require.NoError(t, s.DeleteNomination(c.ID, "u4"))
+	require.ErrorIs(t, s.DecideAwardCycle(c.ID, "boss", []string{"u2"}, 90), ErrAwardStillOpen)
+	endNominations(t, s, c.ID)
+	require.ErrorIs(t, s.DecideAwardCycle("nope", "boss", nil, 90), ErrAwardNotFound)
+	for name, winners := range map[string][]string{
+		"never nominated": {"u2", "u9"}, "withdrawn": {"u5"}, "twice": {"u2", "u2"}, "only a nominator": {"u1"},
+	} {
+		require.ErrorIs(t, s.DecideAwardCycle(c.ID, "boss", winners, 90), ErrAwardWinnersInvalid, name)
+	}
+	got, err := s.AwardCycle(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, AwardOpen, got.Status)
+
+	require.NoError(t, s.DecideAwardCycle(c.ID, "boss", []string{"u3", "u2"}, 90))
+	got, err = s.AwardCycle(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, AwardDecided, got.Status)
+	require.Equal(t, "boss", *got.DecidedBy)
+	require.EqualValues(t, 90, *got.DecidedAt)
+	winners, err := s.AwardWinners([]string{c.ID, "nope"})
+	require.NoError(t, err)
+	require.Len(t, winners, 2)
+	require.Equal(t, []string{"u2", "u3"}, []string{winners[0].UserID, winners[1].UserID})
+	require.NotEqual(t, winners[0].RecognitionID, winners[1].RecognitionID)
+	require.Len(t, winners[0].RecognitionID, 26)
+	require.Nil(t, winners[0].PostedAt)
+	require.ErrorIs(t, s.DecideAwardCycle(c.ID, "other", nil, 95), ErrAwardDecided)
+}
+
+func TestDecideAwardCycleWithoutWinners(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "이달의 동료"), time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	endNominations(t, s, c.ID)
+	require.NoError(t, s.DecideAwardCycle(c.ID, "boss", nil, 90))
+	got, err := s.AwardCycle(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, AwardNoAward, got.Status)
+	require.Equal(t, "boss", *got.DecidedBy)
+	winners, err := s.AwardWinners([]string{c.ID})
+	require.NoError(t, err)
+	require.Empty(t, winners)
+}
+
+// Of several members deciding at the same moment one wins (FR-013, SC-003).
+func TestDecideAwardCycleOnce(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "이달의 동료"), time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	nominate(t, s, c.ID, "u2", "u3", 30)
+	endNominations(t, s, c.ID)
+	var wg sync.WaitGroup
+	var won, late atomic.Int32
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			switch err := s.DecideAwardCycle(c.ID, "boss", []string{[]string{"u2", "u3"}[i%2]}, 90); err {
+			case nil:
+				won.Add(1)
+			case ErrAwardDecided:
+				late.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	require.EqualValues(t, 1, won.Load())
+	require.EqualValues(t, 7, late.Load())
+	winners, err := s.AwardWinners([]string{c.ID})
+	require.NoError(t, err)
+	require.Len(t, winners, 1)
+}
+
+func TestCloseEmptyAwardCycle(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "이달의 동료"), time.Hour)
+	closed := func() bool {
+		ok, err := s.CloseEmptyAwardCycle(c.ID, 90)
+		require.NoError(t, err)
+		return ok
+	}
+	require.False(t, closed(), "still taking nominations")
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	endNominations(t, s, c.ID)
+	require.False(t, closed(), "someone was nominated")
+	_, err := s.db.Exec(`DELETE FROM rr_nominations`)
+	require.NoError(t, err)
+	require.True(t, closed())
+	require.False(t, closed(), "already closed")
+	got, err := s.AwardCycle(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, AwardNoAward, got.Status)
+	require.Nil(t, got.DecidedBy)
+	require.EqualValues(t, 90, *got.DecidedAt)
+}
+
+func TestAwardNominationsAtScale(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "이달의 동료"), time.Hour)
+	_, err := s.db.Exec(`INSERT INTO rr_nominations (cycle_id, nominator_id, nominee_id, reason, created_at, updated_at)
+		SELECT $1, 'n' || i, 'w' || (i % 50), repeat('가', 500), i, i FROM generate_series(1, 1000) i`, c.ID)
+	require.NoError(t, err)
+	start := time.Now()
+	got, err := s.AwardNominations(c.ID)
+	require.NoError(t, err)
+	require.Len(t, got, 1000)
+	require.Less(t, time.Since(start), 2*time.Second, fmt.Sprint("SC-007 ", time.Since(start)))
 }
