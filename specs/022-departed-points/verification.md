@@ -53,3 +53,41 @@
 web-design-guidelines(`references/command.md`)로 `departed_section.tsx`, `departed_dialog.tsx`, `point_entry_row.tsx`, `points_admin_tab.tsx`, `settlement_tab.tsx`, `recognition_admin.scss`의 새 부분을 작성자가 직접 검토했다. 위 초점 문제 말고 찾은 문제는 없다. 브라우저 확인은 T016에서 한다.
 
 수정 뒤: Go 1,120 통과·실패 0·건너뜀 0(`-race`), jest 49 suites·570, tsc·lint·go vet·golangci-lint 0.
+
+## 로컬 서버 확인(T016)
+
+사용자 승인(2026-12-20)을 받아 로컬 서버에 배포했다(스키마 15). 시험 팀 하나, 시스템 권한이 없는 팀 관리자 한 명, 구성원 네 명으로 헤드리스 Chromium에서 봤다. quickstart의 15분 대기 대신 포인트를 관리자 조정으로 줬고, 방금 칭찬받은 사람을 따로 두어 15분 규칙을 봤다.
+
+| 확인 | 결과 |
+|---|---|
+| 목록 | 모두 활동 중이면 비어 있다. 비활성 1명과 팀에서 빠진 2명만 나오고 남은 구성원은 없다 |
+| 권한 | 일반 구성원의 목록 요청 403, 자기 정산 403 `rr.departed.self`, 떠난 시스템 관리자의 교환 신청 403 |
+| 15분 규칙 | 409 `rr.departed.recent`. 대화상자에 안내가 보이고 정산 단추는 계속 쓸 수 있다 |
+| 대화상자 | 안 고르고 누르면 안내가 보이고 첫 라디오로 초점이 간다. Escape 뒤 초점은 연 단추로 돌아간다 |
+| 정산 | 지급함(메모), 정산 없음이 모두 목록에서 빠지고 감사 기록에 한 줄씩 남는다. 완료 문구를 읽고 초점이 구획 제목으로 간다 |
+| 정산 탭·CSV | 지급함 1건·80P·8,000원만 합계, 줄, CSV에 같다. "그중 떠난 사람 몫"은 120P에서 10P가 됐다 |
+| 복귀 | 다시 활성화한 사람의 패널에 잔액 0과 "팀을 떠났을 때 정산" 줄이 보인다. 메모와 처리한 사람은 응답에 없다 |
+| 어두운 테마, 375px | 가로로 넘치지 않는다. 어두운 테마에서 문제 하나를 찾아 고쳤다(아래) |
+| 콘솔 | 페이지 오류 0건 |
+
+찾아 고친 문제: 어두운 테마에서 대화상자의 "결과" 제목이 호스트의 고정 색(`rgb(51, 51, 51)`)이라 보이지 않았다. 019의 "조정 방향"도 같았다. 공유 규칙에 `color: inherit`를 더했고, 다시 배포해 두 제목의 색이 다른 이름표와 같음(`rgb(227, 228, 232)`)을 브라우저에서 쟀다. jest는 SCSS를 계산하지 않아 자동 회귀 시험은 없다. 고친 뒤 jest 49 suites·570, lint 통과.
+
+SC-003: 스크립트로 탭을 열어 한 사람을 정산하기까지 1.3초다. 사람이 직접 잰 시간은 미검증이다.
+
+정리: 시험 사용자·팀은 API로 지웠고, 그 팀의 `rr_` 행은 승인을 받아 팀 ID로만 골라 SQL로 지웠다. 남은 행 0, 다른 팀의 행 수는 앞뒤가 같다. 로컬 서버에는 022 판 플러그인이 남아 있다.
+
+## 수렴 확인(T017)
+
+FR-001~FR-017, 인수 시나리오, 계획의 결정, constitution을 코드와 대조했다. 남은 구현 일은 없다.
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 | 통과 | `TestListDepartedFindsWhoLeft` |
+| SC-002 | 통과 | `TestSettleDepartedAtOnce`, `TestSettleDepartedAgainAfterARefund`, `TestSettleDepartedIsAllOrNothing` |
+| SC-003 | 스크립트로만 확인 | T016. 사람이 잰 시간은 미검증 |
+| SC-004 | 통과 | `TestSettlementIncludesDepartedPayments`, `TestSettlementFileNamesDepartedPayments`, T016 |
+| SC-005 | 통과 | `TestDepartedChecksTheCaller`, `TestSettleDepartedPersonRefusals`, T016 |
+| SC-006 | 통과 | `TestListDepartedIsQuick`: 4ms. 운영 크기의 실제 DB에서는 재지 않았다 |
+| SC-007 | 통과 | 새 실패 0건 |
+
+미검증: 모바일 앱, 일반 데스크톱 브라우저, 엑셀로 CSV 열기, 영어 화면의 브라우저 확인.
