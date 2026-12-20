@@ -48,6 +48,10 @@ export type TeamRecognitionSettings = {
     // server leaves them out (specs/018-reward-redemption/contracts/api.md).
     reward_managers?: RewardManager[];
 
+    // can_view_settlement says the viewer may read the settlement; an older server leaves it out
+    // (specs/020-krw-settlement/contracts/api.md).
+    can_view_settlement?: boolean;
+
     // points is the team's point setting (specs/017-points-foundation/contracts/api.md §1). An
     // older server leaves it out.
     points?: PointSettings;
@@ -457,6 +461,41 @@ export type AuditLine = {
 export type AuditFilter = {category?: AuditCategory; userID?: string};
 
 export type AuditPage = {items: AuditLine[]; next_cursor: string};
+
+// Settlement (specs/020-krw-settlement/contracts/api.md).
+
+// SettlementSum is points with their worth in won, null when there is no won value to use.
+export type SettlementSum = {points: number; krw_amount: number | null};
+
+export type SettlementCount = SettlementSum & {count: number};
+
+// Payout is one delivery. fulfilled_date is a day (YYYY-MM-DD) in the team's time zone. Only a
+// recorded payout has won figures: none means the team had no value then, unknown that the
+// delivery is older than the record. A person whose account is gone has empty names.
+export type Payout = {
+    id: string;
+    fulfilled_date: string;
+    user: {id: string; username: string; display_name: string; org_unit_name: string | null};
+    reward_name: string;
+    price: number;
+    krw_status: 'recorded' | 'none' | 'unknown';
+    krw_value: number | null;
+    krw_amount: number | null;
+};
+
+export type PayoutPage = {items: Payout[]; next_cursor: string};
+
+// Settlement is what the team owes now and what it paid in month (YYYY-MM). krw_value is the
+// won value of a point now; paid.krw_amount adds up only the recorded payouts.
+export type Settlement = PayoutPage & {
+    month: string;
+    first_month: string | null;
+    current_month: string;
+    krw_value: number | null;
+    outstanding: SettlementSum;
+    pending: {requested: SettlementCount; approved: SettlementCount};
+    paid: SettlementCount & {unknown_count: number; none_count: number};
+};
 
 // Celebrations (specs/016-celebrations/contracts/api.md).
 

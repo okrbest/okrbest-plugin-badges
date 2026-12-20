@@ -1233,3 +1233,114 @@
         font-variant-numeric: tabular-nums;
     }
 }
+
+// Settlement tab (specs/020-krw-settlement/contracts/ui.md §1): what is owed now as name and
+// figure pairs, then one month of deliveries in a table that scrolls on its own.
+.SettlementTab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--okr-space-8, 32px);
+
+    &__section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-3, 12px);
+        min-width: 0;
+    }
+
+    &__owed {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+        margin: 0;
+        font-size: 15px;
+        line-height: 22px;
+
+        > div {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 var(--okr-space-4, 16px);
+        }
+
+        dt {
+            flex: 0 0 160px;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
+            font-weight: 400;
+        }
+
+        dd {
+            margin: 0;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+    }
+
+    &__bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__month.form-control {
+        width: auto;
+        min-width: 160px;
+    }
+
+    &__total {
+        margin: 0;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        line-height: 22px;
+    }
+
+    &__scroll {
+        overflow-x: auto;
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
+    &__table {
+        min-width: 560px;
+
+        td {
+            padding: var(--okr-space-2, 8px);
+            vertical-align: top;
+        }
+    }
+
+    &__date {
+        white-space: nowrap;
+    }
+
+    &__person,
+    &__reward {
+        overflow-wrap: anywhere;
+    }
+
+    &__table &__number {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    &__sub {
+        display: block;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__noAmount {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__more {
+        align-self: flex-start;
+    }
+}

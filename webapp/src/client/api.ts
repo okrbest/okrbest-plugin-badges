@@ -22,6 +22,7 @@ import type {
     CompanyValuePatch,
     NewCompanyValue,
     OrgMe,
+    PayoutPage,
     PersonPoints,
     RecognitionCardState,
     RecognitionErrorBody,
@@ -40,6 +41,7 @@ import type {
     RewardList,
     RewardPatch,
     SaveTeamRecognitionSettings,
+    Settlement,
     TeamRecognitionSettings,
 } from 'types/recognition';
 
@@ -169,6 +171,18 @@ export default class Client {
             query += `&cursor=${encodeURIComponent(cursor)}`;
         }
         return this.doJSON('get', `${this.url}/audit?${query}`);
+    }
+
+    // getSettlement reads what the team owes now and what it paid in a month (YYYY-MM, this month
+    // when empty) (specs/020-krw-settlement/contracts/api.md).
+    getSettlement(teamID: string, month = ''): Promise<Settlement> {
+        const of = month ? `&month=${encodeURIComponent(month)}` : '';
+        return this.doJSON('get', `${this.url}/settlement?team_id=${encodeURIComponent(teamID)}${of}`);
+    }
+
+    // getSettlementPayouts reads the next page of a month's payouts.
+    getSettlementPayouts(teamID: string, month: string, cursor: string): Promise<PayoutPage> {
+        return this.doJSON('get', `${this.url}/settlement/payouts?team_id=${encodeURIComponent(teamID)}&month=${encodeURIComponent(month)}&cursor=${encodeURIComponent(cursor)}`);
     }
 
     // getMyCelebrations answers the current user's own dates in the team.

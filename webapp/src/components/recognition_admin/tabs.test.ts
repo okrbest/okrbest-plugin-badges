@@ -29,4 +29,11 @@ describe('admin tabs', () => {
         expect(readTab('?tab=redemptions')).toBe('redemptions');
         expect(readTab('?tab=other')).toBe('settings');
     });
+
+    test('people who read the settlement see it after the requests and before points', () => {
+        expect(adminTabs(false, false, false, true)).toEqual(['settings', 'values', 'settlement']);
+        expect(adminTabs(true, true, true, true)).toEqual(['settings', 'values', 'celebrations', 'rewards', 'redemptions', 'settlement', 'points']);
+        expect(adminTabs(true, true, true)).not.toContain('settlement');
+        expect(readTab('?tab=settlement')).toBe('settlement');
+    });
 });

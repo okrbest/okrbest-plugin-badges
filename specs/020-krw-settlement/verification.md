@@ -49,3 +49,15 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `TestSettingsSayWhoSeesTheSettlement`가 값 없음으로 실패했다.
 - GREEN: `go test ./server` → ok, 기존 설정 시험 그대로 통과. `server/sqlstore` 전체(-race, DB 필수) 177 통과·0 실패·0 건너뜀, `golangci-lint run ./server/...` 0건.
+
+## T008 웹앱 클라이언트와 타입
+
+- RED: `getSettlement`·`getSettlementPayouts` 시험 2개가 실패했다(메서드 없음).
+- GREEN: `npx jest src/client` 통과, `tsc` 0.
+
+## T009 정산 탭
+
+- RED: `settlement_tab.test.tsx`가 모듈 없음으로, 탭 순서와 패널 시험 2개가 실패했다.
+- GREEN: jest 전체 46 suites·503개 통과(`src/styles` 포함), `tsc` 0, eslint 0.
+- 날짜 시험은 `timeZone: 'UTC'`를 잠시 빼면 실패한다(10월 31일로 밀림). 확인 뒤 되돌렸다.
+- 검사는 같은 파일을 리눅스 디스크에 동기화한 사본에서 돌렸다. 마지막 품질 검사(T026)는 작업 폴더에서 `make`로 돌린다.

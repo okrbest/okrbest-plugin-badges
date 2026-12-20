@@ -129,3 +129,11 @@ describe('readTab', () => {
         expect(readTab('?tab=unknown')).toBe('settings');
     });
 });
+
+describe('settlement tab in the shell', () => {
+    test('shows its panel', () => {
+        const html = view({tabs: adminTabs(false, false, false, true), tab: 'settlement', settlementPanel: <p>{'settlement-panel'}</p>});
+        expect(html).toMatch(/aria-selected="true"[^>]*>정산<\/button>/);
+        expect(html).toContain('settlement-panel');
+    });
+});
