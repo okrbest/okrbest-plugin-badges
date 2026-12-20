@@ -190,3 +190,8 @@ spec FR-001~024와 plan의 결정, tasks T001~T027을 현재 코드와 대조했
 ## T029 문서
 
 `spec-docs/recognition/HANDOFF.md` 4-3절(020 상태, 021·022로 넘기는 사항), `03-roadmap.md`(020 완료), `02-design.md` 5.5(원화 고정·정산 담당자 [결정])·7절(`rr_redemptions`·`rr_settlement_managers`·감사 동작 18종)을 고쳤다.
+
+## T030 마무리
+
+- 사용자 승인(2026-12-20)을 받아 `020-krw-settlement`를 push하고 PR #24(https://github.com/okrbest/okrbest-plugin-badges/pull/24)를 만들었다. 병합은 승인받지 않았다. 반영은 rebase merge로 한다.
+- 병합 뒤 worktree와 테스트 DB 컨테이너 `badges-test-pg-020`을 정리한다.
