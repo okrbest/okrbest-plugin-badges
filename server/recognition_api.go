@@ -71,6 +71,9 @@ type recognitionSettingsResponse struct {
 	// only, are the named reward managers (specs/018-reward-redemption/contracts/api.md).
 	CanManageRewards bool                 `json:"can_manage_rewards"`
 	RewardManagers   *[]rewardManagerBody `json:"reward_managers,omitempty"`
+	// CanViewSettlement says whether the requester reads the settlement
+	// (specs/020-krw-settlement/contracts/api.md).
+	CanViewSettlement bool `json:"can_view_settlement"`
 }
 
 type pointsBody struct {
@@ -393,6 +396,9 @@ func (p *Plugin) getRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	if err == nil {
 		body, err = p.withRewardManagers(body, userID, access.admin)
 	}
+	if err == nil {
+		body, err = p.withSettlementManagers(body, userID)
+	}
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
@@ -512,6 +518,9 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	}
 	if err == nil {
 		body, err = p.withRewardManagers(body, userID, true)
+	}
+	if err == nil {
+		body, err = p.withSettlementManagers(body, userID)
 	}
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)

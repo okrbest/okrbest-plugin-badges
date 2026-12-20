@@ -28,3 +28,24 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `settlement_test.go`가 컴파일되지 않았다(`parseSettlementMonth`·`settlementDate` 없음).
 - GREEN: `go test ./server -run Settlement` → ok. 자정 전후 1분, 12월 → 1월, 뉴욕의 서머타임 시작·끝 달 길이, 다른 형식 11가지 거부.
+
+## T004 담당자 읽기와 권한 판정
+
+- RED: `TestSettlementAccess`가 컴파일되지 않았다(`settlementAccess` 없음).
+- GREEN: `go test ./server` → ok. 팀·시스템 관리자와 지정된 활성 구성원만 참이고, 리워드 담당자·구성원·지정된 게스트·봇·비활성·떠난 사람·다른 팀 사람은 거짓이다. 두 역할을 겸하면 둘 다 참이다.
+
+## T005 정산 읽기 저장소
+
+- RED: `settlement_store_test.go`가 컴파일되지 않았다(`GetSettlement`·`ListPayouts`·`Payout` 없음).
+- GREEN: `go test -race ./server/sqlstore -run Settlement`(DB 필수) → ok. 떠난 사람 잔액 포함, 다른 팀 제외, 상태별 지급 예정, 달 시작 포함·끝 제외, 원화 상태별 건수, 기록된 줄이 없으면 원화 합 NULL, 합계 = 모든 쪽 줄의 합(같은 시각의 줄 포함), INT 범위를 넘는 금액, 데이터가 없는 팀을 확인했다.
+- 판정: `ListPayouts`의 `limit` 0이 그 달 전체를 한 문장으로 읽는다. T013의 CSV가 이를 쓴다. 지금 1P 원화 가치도 같은 트랜잭션에서 읽는다. 미교환 잔액·지급 예정의 곱셈은 Go `int64`로 한다(research R8의 범위 조건은 같다).
+
+## T006 정산 API
+
+- RED: `settlement_api_test.go`의 시험이 404로 실패했다(라우트 없음).
+- GREEN: `go test ./server` → ok. 권한 표의 두 호출, 400 조건, 달 경계와 팀 시간대 날짜, 원화 상태 셋, 지금 원화 가치가 없을 때, 빈 달, 120줄을 50·50·20으로 읽기, 비활성·영구 삭제된 사람, 사람 조회 실패 500, 꺼진 팀 200, 이메일·처리한 사람이 응답에 없음을 확인했다.
+
+## T007 설정 응답의 `can_view_settlement`
+
+- RED: `TestSettingsSayWhoSeesTheSettlement`가 값 없음으로 실패했다.
+- GREEN: `go test ./server` → ok, 기존 설정 시험 그대로 통과. `server/sqlstore` 전체(-race, DB 필수) 177 통과·0 실패·0 건너뜀, `golangci-lint run ./server/...` 0건.
