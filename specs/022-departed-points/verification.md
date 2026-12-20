@@ -1,0 +1,13 @@
+# 검증 기록: 떠난 사람의 포인트 정산
+
+## 작업 격리와 기준선(T001)
+
+- 분류: 전체 결합 흐름. 사용자가 설계 판단을 맡겨 clarify는 건너뛰었다.
+- worktree `.worktrees/022-departed-points`, 브랜치 `022-departed-points`, 시작 `master` `2355fa5`
+- 기준선(2026-12-20): Go 1,068 통과·실패 0·건너뜀 0(PostgreSQL 15, `-race`), jest 48 suites·546 통과, 타입·lint 통과
+- 실행 방식: executing-plans(순차, TDD)
+
+## 태스크 기록
+
+| 태스크 | RED | GREEN |
+|---|---|---|
