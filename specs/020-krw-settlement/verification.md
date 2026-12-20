@@ -94,3 +94,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: 목록 없음, 21명·중복·봇 등이 200으로 받아들여져 실패했다. `TestSettlementManagersDoNothingElse`(FR-003)는 기존 권한 검사를 지키는 시험이라 처음부터 통과한다.
 - GREEN: `go test ./server ./server/i18n` → ok, `golangci-lint` 0건. 서로 다른 20명은 저장되고 21명은 거부된다.
+
+## T017 설정 탭의 정산 담당자 칸, T018 담당자 감사 문장
+
+- RED: 칸과 문구가 없어 시험 8개가 실패했고, `AuditAction`에 새 동작이 없어 타입 오류 2건이 났다.
+- GREEN: jest 전체 47 suites·521개 통과, `tsc` 0, eslint 0. 목록을 받을 때만 보임, 더하기·빼기·20명 한도, 바꿨을 때만 요청에 넣음, 저장 뒤 갱신, 서버 오류의 칸 표시와 초점을 확인했다. 저장 응답의 `can_view_settlement`는 기존 `onSaved` 경로로 탭에 반영된다.

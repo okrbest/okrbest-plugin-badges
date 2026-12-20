@@ -585,5 +585,11 @@
     "rr.audit.won_per_point": "{won} per point",
     "rr.settlement.csv": "Download CSV",
     "rr.settlement.csv_busy": "Downloading",
-    "rr.settlement.csv_failed": "Couldn't download the CSV. Try again."
+    "rr.settlement.csv_failed": "Couldn't download the CSV. Try again.",
+    "rr.settings.settlement_managers.legend": "Settlement managers",
+    "rr.settings.settlement_managers.add": "Add a settlement manager",
+    "rr.settings.settlement_managers.limit": "You can name up to {count} settlement managers.",
+    "rr.settings.settlement_managers.help": "Settlement managers see deliveries in the Settlement tab and download the CSV, which has recipients' emails. Team admins can see them without being named.",
+    "rr.audit.action.settlement_manager_added": "Added {subject} as a settlement manager",
+    "rr.audit.action.settlement_manager_removed": "Removed {subject} as a settlement manager"
 }

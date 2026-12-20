@@ -585,5 +585,11 @@
     "rr.audit.won_per_point": "1P {won}",
     "rr.settlement.csv": "CSV 내려받기",
     "rr.settlement.csv_busy": "내려받는 중",
-    "rr.settlement.csv_failed": "CSV를 내려받지 못했어요. 다시 시도해 주세요."
+    "rr.settlement.csv_failed": "CSV를 내려받지 못했어요. 다시 시도해 주세요.",
+    "rr.settings.settlement_managers.legend": "정산 담당자",
+    "rr.settings.settlement_managers.add": "정산 담당자 추가",
+    "rr.settings.settlement_managers.limit": "정산 담당자는 {count}명까지 고를 수 있어요.",
+    "rr.settings.settlement_managers.help": "정산 탭에서 지급 내역을 보고 CSV를 내려받아요. CSV에는 받은 사람의 이메일이 들어 있어요. 팀 관리자는 따로 고르지 않아도 볼 수 있어요.",
+    "rr.audit.action.settlement_manager_added": "정산 담당자에 {subject} 님을 더했어요",
+    "rr.audit.action.settlement_manager_removed": "정산 담당자에서 {subject} 님을 뺐어요"
 }

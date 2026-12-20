@@ -52,6 +52,10 @@ export type TeamRecognitionSettings = {
     // (specs/020-krw-settlement/contracts/api.md).
     can_view_settlement?: boolean;
 
+    // settlement_managers are the named settlement managers; only a team admin gets them, and an
+    // older server leaves them out.
+    settlement_managers?: RewardManager[];
+
     // points is the team's point setting (specs/017-points-foundation/contracts/api.md §1). An
     // older server leaves it out.
     points?: PointSettings;
@@ -128,6 +132,9 @@ export type SaveTeamRecognitionSettings = {
 
     // reward_managers replaces the reward managers; left out, the saved ones stay.
     reward_managers?: string[];
+
+    // settlement_managers replaces the settlement managers; left out, the saved ones stay.
+    settlement_managers?: string[];
 };
 
 export type CompanyValue = {
@@ -436,6 +443,7 @@ export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' 
 export type AuditAction =
     | 'points_adjusted'
     | 'points_settings_changed' | 'reward_manager_added' | 'reward_manager_removed'
+    | 'settlement_manager_added' | 'settlement_manager_removed'
     | 'reward_created' | 'reward_updated' | 'reward_hidden' | 'reward_shown' | 'reward_image_set' | 'reward_image_removed'
     | 'redemption_requested' | 'redemption_approved' | 'redemption_rejected' | 'redemption_fulfilled' | 'redemption_cancelled'
     | 'recognition_hidden';
@@ -499,7 +507,7 @@ export type Settlement = PayoutPage & {
 
 // Celebrations (specs/016-celebrations/contracts/api.md).
 
-// RewardManager is a named reward manager as a team admin sees them.
+// RewardManager is a named reward or settlement manager as a team admin sees them.
 export type RewardManager = {
     id: string;
     username: string;

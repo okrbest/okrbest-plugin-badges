@@ -1058,3 +1058,168 @@ describe('settings tab: reward managers', () => {
         }
     });
 });
+
+// specs/020-krw-settlement/contracts/ui.md §2: the same field below the reward managers.
+describe('settings tab: settlement managers', () => {
+    const settings = {
+        team_id: 'team1',
+        recognition_channel: null,
+        timezone: 'Asia/Seoul',
+        updated_by: '',
+        updated_at: 0,
+        can_manage: true,
+        leader_duty_ids: [],
+        org: {available: false, duties: []},
+        points: {enabled: true, monthly_allowance: 100, per_recipient_max: 30, krw_value: null, show_on_card: true},
+        can_view_settlement: true,
+        settlement_managers: [
+            {id: 'r1', username: 'minji', display_name: '민지 김', active: true},
+            {id: 'r2', username: 'junho', display_name: 'junho', active: false},
+        ],
+    };
+
+    beforeAll(() => {
+        Element.prototype.scrollIntoView = jest.fn();
+    });
+
+    beforeEach(() => {
+        mockGetProfilesByIds.mockReset().mockResolvedValue([]);
+        mockAutocompleteUsers.mockReset().mockResolvedValue({users: [
+            {id: 'r1', username: 'minji', first_name: '민지', last_name: '김', nickname: '', roles: 'system_user'},
+            {id: 'u3', username: 'sora', first_name: '', last_name: '', nickname: '소라', roles: 'system_user'},
+            {id: 'g1', username: 'guest', first_name: '', last_name: '', nickname: '', roles: 'system_guest'},
+            {id: 'b1', username: 'helper', first_name: '', last_name: '', nickname: '', roles: 'system_user', is_bot: true},
+        ]});
+    });
+
+    async function mountTab(save: jest.Mock, given: Record<string, unknown> = settings) {
+        const client = {saveTeamRecognitionSettings: save} as unknown as React.ComponentProps<typeof SettingsTab>['client'];
+        let ui!: ReturnType<typeof mountUI>;
+        await act(async () => {
+            ui = mountUI(
+                <SettingsTab
+                    client={client}
+                    settings={given as React.ComponentProps<typeof SettingsTab>['settings']}
+                    orgEnabled={false}
+                    onSaved={jest.fn()}
+                />,
+            );
+        });
+        const submit = () => act(async () => {
+            ui.container.querySelector('form')?.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+        });
+        return {...ui, submit};
+    }
+    const removeButton = (ui: {container: HTMLElement}, name: string) => ui.container.querySelector<HTMLButtonElement>(`button[aria-label="${name} 제거"]`)!;
+
+    test('names the saved managers below the points group, with the help, and marks who left', async () => {
+        const ui = await mountTab(jest.fn());
+        const text = ui.container.textContent ?? '';
+        expect(text).toContain('정산 담당자');
+        expect(text.indexOf('감사 포인트 사용')).toBeLessThan(text.indexOf('정산 담당자'));
+        expect(text).toContain('정산 탭에서 지급 내역을 보고 CSV를 내려받아요. CSV에는 받은 사람의 이메일이 들어 있어요. 팀 관리자는 따로 고르지 않아도 볼 수 있어요.');
+        expect(text).toContain('민지 김 (@minji)');
+        expect(text).toContain('junho (@junho)');
+        expect(text).toContain('팀을 떠났어요');
+        expect(mockGetProfilesByIds).not.toHaveBeenCalled();
+        ui.unmount();
+    });
+
+    test('adds a person found in the team, leaving out the chosen, guests and bots, and saves the list', async () => {
+        const save = jest.fn().mockResolvedValue({...settings,
+            settlement_managers: [
+                ...settings.settlement_managers,
+                {id: 'u3', username: 'sora', display_name: '소라', active: true},
+            ]});
+        const ui = await mountTab(save);
+        const input = ui.container.querySelector<HTMLInputElement>('#rr-settings-settlement-managers')!;
+        await act(async () => {
+            input.focus();
+            input.click();
+        });
+        expect(mockAutocompleteUsers).toHaveBeenCalledWith('', 'team1', '');
+        const options = () => Array.from(ui.container.querySelectorAll<HTMLElement>('#rr-settings-settlement-managers-listbox [role="option"]'));
+        expect(options().map((o) => o.textContent)).toEqual(['소라@sora']);
+        await act(async () => options()[0].click());
+        expect(ui.container.textContent).toContain('소라 (@sora)');
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', settlement_managers: ['r1', 'r2', 'u3']});
+        ui.unmount();
+    });
+
+    test('removes a person, moves the focus on, and saves without them', async () => {
+        const save = jest.fn().mockResolvedValue({...settings, settlement_managers: [settings.settlement_managers[1]]});
+        const ui = await mountTab(save);
+        await act(async () => {
+            removeButton(ui, '민지 김').focus();
+            removeButton(ui, '민지 김').click();
+        });
+        expect(document.activeElement).toBe(removeButton(ui, 'junho'));
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', settlement_managers: ['r2']});
+        expect(ui.container.textContent).not.toContain('민지 김 (@minji)');
+        ui.unmount();
+    });
+
+    test('shows a refused list under the field and moves the focus to its search', async () => {
+        const save = jest.fn().mockRejectedValue(new RecognitionApiError({id: 'rr.settings.settlement_managers_invalid', message: '정산 담당자는 이 팀의 활성 구성원 중에서 20명까지 고를 수 있어요.', status_code: 400, field: 'settlement_managers'}));
+        const ui = await mountTab(save);
+        await act(async () => removeButton(ui, 'junho').click());
+        await ui.submit();
+        await act(async () => {
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+        });
+        const error = ui.container.querySelector('#rr-settings-settlement-managers-error');
+        expect(error?.textContent).toContain('20명까지');
+        expect(ui.container.querySelector('#rr-settings-settlement-managers')?.getAttribute('aria-describedby')).toContain('rr-settings-settlement-managers-error');
+        expect(document.activeElement?.id).toBe('rr-settings-settlement-managers');
+        ui.unmount();
+    });
+
+    test('saves another setting without sending the unchanged list, which keeps a manager who left', async () => {
+        const given = {...settings, leader_nudge: {enabled: true}};
+        const save = jest.fn().mockResolvedValue({...given, leader_nudge: {enabled: false}});
+        const ui = await mountTab(save, given);
+        await act(async () => ui.container.querySelector<HTMLInputElement>(`#${weeklyIds.nudgeEnabled}`)!.click());
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', leader_nudge: {enabled: false}});
+        expect(ui.container.textContent).toContain('팀을 떠났어요');
+        ui.unmount();
+    });
+
+    test('a member, a named manager and an older server see no field', async () => {
+        const member: Record<string, unknown> = {...settings, can_manage: false, can_view_settlement: false};
+        delete member.settlement_managers;
+        const manager = {...member, can_view_settlement: true};
+        const old: Record<string, unknown> = {...settings};
+        delete old.settlement_managers;
+        delete old.can_view_settlement;
+        for (const given of [member, manager, old]) {
+            // eslint-disable-next-line no-await-in-loop
+            const ui = await mountTab(jest.fn(), given);
+            expect(ui.container.textContent).not.toContain('정산 담당자');
+            expect(ui.container.querySelector('#rr-settings-settlement-managers')).toBeNull();
+            ui.unmount();
+        }
+    });
+
+    test('comes right after the reward managers, and each list is saved on its own', async () => {
+        const given = {...settings, can_manage_rewards: true, reward_managers: [{id: 'w1', username: 'hajun', display_name: '하준', active: true}]};
+        const save = jest.fn().mockResolvedValue(given);
+        const ui = await mountTab(save, given);
+        const text = ui.container.textContent ?? '';
+        expect(text.indexOf('리워드 담당자')).toBeGreaterThan(-1);
+        expect(text.indexOf('리워드 담당자')).toBeLessThan(text.indexOf('정산 담당자'));
+        await act(async () => removeButton(ui, 'junho').click());
+        await ui.submit();
+        expect(save).toHaveBeenCalledWith('team1', {recognition_channel_id: null, timezone: 'Asia/Seoul', settlement_managers: ['r1']});
+        ui.unmount();
+    });
+
+    test('stops at twenty people', async () => {
+        const twenty = Array.from({length: 20}, (_, i) => ({id: `p${i}`, username: `p${i}`, display_name: `p${i}`, active: true}));
+        const ui = await mountTab(jest.fn(), {...settings, settlement_managers: twenty});
+        expect(ui.container.textContent).toContain('정산 담당자는 20명까지 고를 수 있어요.');
+        ui.unmount();
+    });
+});
