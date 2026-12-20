@@ -126,3 +126,33 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - 웹 594개, 서버 329개로 한국어·영어 키 집합이 같다. 자리표시자 차이는 기존 10개 문구의 한국어 조사뿐이고 새 키(웹 37, 서버 12)에는 없다. 기존 문구는 바뀌지 않았다.
 - 새 키는 모두 쓰인다. `rr.audit.action.settlement_manager_*`는 `audit_lines.ts`가 동작 이름으로 만들어 쓴다.
+
+## T024 품질 게이트
+
+리뷰 지적을 고친 뒤 작업 폴더에서 다시 돌린 결과다.
+
+- `go vet ./server/... ./badgesmodel/...` 0, `make check-style` 0, `make dist` 0.
+- `make test`(DB 필수): Go 1,026개 통과·0 실패·0 건너뜀(기준선 984), jest 47 suites·526개 통과(기준선 485). 새 실패 0. 주석만 바뀐 Go 패키지 둘(`server`, `server/sqlstore`)은 직전 전체 실행의 캐시 결과다.
+- `npx jest src/styles` 26개 통과, `check-workflow-wiring.mjs` OK.
+
+## T025 독립 코드 리뷰
+
+서브에이전트(Opus)가 `4ea0af3..7a8b328`을 Review Focus로 검토했다. Critical 0, Important 0, Minor 4, 병합 가능 판정이다. DB 시험은 리뷰어가 돌리지 않고 SQL과 시험 코드를 읽어 판단했다.
+
+| 지적 | 판정 |
+|---|---|
+| 달을 옮긴 뒤 CSV가 실패하면 아무 안내가 없다 | Important로 올려 고쳤다. 급여 담당자가 실패를 놓칠 수 있다. 안내에 실패한 달을 넣는다. 시험 2개 RED → GREEN, 전체 통과 |
+| 운영에서 쓰지 않는 `SaveTeamRecognitionSettings`가 담당자 감사만 쓰고 목록은 바꾸지 않는다 | 미룸. 리워드 담당자도 같은 기존 모양이고 API는 이 경로를 쓰지 않는다 |
+| "더 보기"·"다시 시도"가 사라질 때 초점이 사라지고 더해진 줄을 알리지 않는다 | 미룸. 포인트 관리 탭의 "더 보기"와 같은 기존 모양이라 함께 고치는 편이 낫다 |
+| 주석의 요구 번호 세 곳이 틀렸다 | 고쳤다 |
+
+리뷰어가 판단하지 않은 항목은 그대로 둔다: 시간대 변경 때 달 이동(T029에서 문서화), 수식 막기 작은따옴표와 이메일(research R10), 전각 기호(FR-018의 글자 목록 밖), 표시 이름 설정, CSV 내려받기 감사(R14), 관리자 권한 봇(계약), 화면을 연 채 담당자에서 빠진 사람의 오류 문구, 첫 설정 저장 둘이 동시에 올 때의 잠금(기존 모양).
+
+## T026 web-design-guidelines 검토
+
+대상: `settlement_tab.tsx`, `settlement_manager_fields.tsx`, `points_tab.tsx`, 바뀐 `.scss` 둘, 공통 `PeopleFields`(`celebration_fields.tsx`).
+
+- 고침: 받는 중 문구가 "…"로 끝나지 않았다(`rr.settlement.csv_busy`).
+- 통과: 표·`dl`·`label` 의미 요소, `focus-visible` 테두리, 숫자 열 `tabular-nums`, 긴 이름 줄바꿈, `Intl` 날짜·숫자, 빈 상태, 오류 `role='alert'`, 달 변경 알림.
+- 미룸: "더 보기" 뒤의 초점과 알림(T025 표), 고른 달이 주소에 남지 않음(관리 화면의 다른 탭과 같다).
+- 어두운 테마와 좁은 화면은 T027에서 브라우저로 본다.
