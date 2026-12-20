@@ -103,3 +103,171 @@ func TestSettlementTableRules(t *testing.T) {
 	require.Error(t, row("r6", 0, true))
 	require.Error(t, row("r7", 1000001, true))
 }
+
+func TestSettlementManagerIDs(t *testing.T) {
+	s := newTestStore(t)
+	ids, err := s.SettlementManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{}, ids)
+
+	_, err = s.db.Exec(`INSERT INTO rr_settlement_managers (team_id, user_id) VALUES ('t1', 'u2'), ('t1', 'u1'), ('t2', 'u9')`)
+	require.NoError(t, err)
+	ids, err = s.SettlementManagerIDs("t1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u2"}, ids)
+}
+
+// payoutRow is a request put straight into the table. Won is the value kept at delivery: nil
+// with recorded means none was set then.
+type payoutRow struct {
+	id, team, user, status string
+	price                  int
+	at                     int64
+	recorded               bool
+	won                    any
+}
+
+func addPayoutRows(t *testing.T, s *SQLStore, rows ...payoutRow) {
+	t.Helper()
+	for _, r := range rows {
+		var at, by any
+		if r.status == RedemptionFulfilled {
+			at, by = r.at, "hr"
+		}
+		_, err := s.db.Exec(`INSERT INTO rr_redemptions (id, team_id, user_id, reward_id, reward_name, price, status,
+				request_key, requested_at, fulfilled_by, fulfilled_at, fulfilled_krw_value, krw_recorded)
+			VALUES ($1, $2, $3, 'w1', 'Coffee', $4, $5, $1, 1, $6, $7, $8, $9)`,
+			r.id, r.team, r.user, r.price, r.status, by, at, r.won, r.recorded)
+		require.NoError(t, err)
+	}
+}
+
+func payoutIDs(items []*Payout) []string {
+	ids := []string{}
+	for _, p := range items {
+		ids = append(ids, p.ID)
+	}
+	return ids
+}
+
+func won(v int64) *int64 { return &v }
+
+func TestSettlementCountsWhatIsOwedAndPaid(t *testing.T) {
+	s := newTestStore(t)
+	value := 120
+	points := DefaultPointSettings()
+	points.KRWValue = &value
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: "t1", Timezone: "UTC", UpdatedBy: "a", UpdatedAt: 1, Points: &points}))
+	// The store does not know who left the team, so everyone's balance counts (FR-008).
+	_, err := s.db.Exec(`INSERT INTO rr_point_balances (team_id, user_id, balance, updated_at)
+		VALUES ('t1', 'u1', 40, 1), ('t1', 'left', 60, 1), ('t2', 'u1', 1000, 1)`)
+	require.NoError(t, err)
+	addPayoutRows(t, s,
+		payoutRow{id: "q1", team: "t1", user: "u1", status: RedemptionRequested, price: 30},
+		payoutRow{id: "q2", team: "t1", user: "u2", status: RedemptionRequested, price: 50},
+		payoutRow{id: "a1", team: "t1", user: "u1", status: RedemptionApproved, price: 40},
+		payoutRow{id: "x1", team: "t1", user: "u1", status: RedemptionRejected, price: 7},
+		payoutRow{id: "x2", team: "t1", user: "u1", status: RedemptionCancelled, price: 7},
+		payoutRow{id: "q9", team: "t2", user: "u1", status: RedemptionRequested, price: 9},
+
+		payoutRow{id: "old", team: "t1", user: "u1", status: RedemptionFulfilled, price: 11, at: 500},
+		payoutRow{id: "f1", team: "t1", user: "u1", status: RedemptionFulfilled, price: 40, at: 1000, recorded: true, won: 100},
+		payoutRow{id: "f2", team: "t1", user: "u2", status: RedemptionFulfilled, price: 30, at: 1500, recorded: true, won: 200},
+		payoutRow{id: "f3", team: "t1", user: "left", status: RedemptionFulfilled, price: 20, at: 1600, recorded: true},
+		payoutRow{id: "f4", team: "t1", user: "u1", status: RedemptionFulfilled, price: 10, at: 1999},
+		payoutRow{id: "next", team: "t1", user: "u1", status: RedemptionFulfilled, price: 13, at: 2000, recorded: true, won: 100},
+		payoutRow{id: "other", team: "t2", user: "u1", status: RedemptionFulfilled, price: 17, at: 1500, recorded: true, won: 100},
+	)
+
+	got, err := s.GetSettlement("t1", 1000, 2000, 50)
+	require.NoError(t, err)
+	require.Equal(t, &value, got.KRWValue)
+	require.EqualValues(t, 100, got.Outstanding)
+	require.Equal(t, SettlementCount{Count: 2, Points: 80}, got.Requested)
+	require.Equal(t, SettlementCount{Count: 1, Points: 40}, got.Approved)
+	require.EqualValues(t, 500, *got.FirstFulfilledAt)
+	require.Equal(t, SettlementPaid{
+		SettlementCount: SettlementCount{Count: 4, Points: 100}, KRWAmount: won(40*100 + 30*200), UnknownCount: 1, NoneCount: 1,
+	}, got.Paid, "from start on and before end")
+	require.Equal(t, []string{"f4", "f3", "f2", "f1"}, payoutIDs(got.Payouts), "newest first")
+	require.Equal(t, &Payout{ID: "f2", UserID: "u2", RewardName: "Coffee", Price: 30, FulfilledBy: "hr", FulfilledAt: 1500,
+		KRWRecorded: true, KRWValue: won(200), KRWAmount: won(6000)}, got.Payouts[2])
+	require.Nil(t, got.Payouts[1].KRWAmount)
+	require.True(t, got.Payouts[1].KRWRecorded)
+	require.Nil(t, got.Payouts[0].KRWAmount)
+	require.False(t, got.Payouts[0].KRWRecorded)
+
+	// A month with deliveries but no recorded value has no won sum, which is not 0.
+	got, err = s.GetSettlement("t1", 500, 1000, 50)
+	require.NoError(t, err)
+	require.Equal(t, SettlementPaid{SettlementCount: SettlementCount{Count: 1, Points: 11}, UnknownCount: 1}, got.Paid)
+
+	got, err = s.GetSettlement("t3", 0, 5000, 50)
+	require.NoError(t, err)
+	require.Equal(t, &Settlement{Payouts: []*Payout{}}, got, "a team with nothing")
+}
+
+func TestSettlementPagesAddUpToTheTotals(t *testing.T) {
+	s := newTestStore(t)
+	rows := []payoutRow{}
+	for i := 0; i < 11; i++ {
+		// Several deliveries share a time, so pages must also go by ID.
+		rows = append(rows, payoutRow{id: "p" + string(rune('a'+i)), team: "t1", user: "u1", status: RedemptionFulfilled,
+			price: i + 1, at: int64(1000 + i/4), recorded: i%3 != 0, won: map[bool]any{true: 10 + i, false: nil}[i%3 == 1]})
+	}
+	addPayoutRows(t, s, rows...)
+
+	first, err := s.GetSettlement("t1", 1000, 2000, 3)
+	require.NoError(t, err)
+	all := first.Payouts
+	require.Len(t, all, 3)
+	for {
+		last := all[len(all)-1]
+		page, err := s.ListPayouts("t1", 1000, 2000, &PayoutCursor{FulfilledAt: last.FulfilledAt, ID: last.ID}, 3)
+		require.NoError(t, err)
+		if len(page) == 0 {
+			break
+		}
+		all = append(all, page...)
+	}
+	require.Equal(t, []string{"pk", "pj", "pi", "ph", "pg", "pf", "pe", "pd", "pc", "pb", "pa"}, payoutIDs(all), "each once")
+	sum := SettlementPaid{KRWAmount: new(int64)}
+	for _, p := range all {
+		sum.Count++
+		sum.Points += int64(p.Price)
+		switch {
+		case p.KRWAmount != nil:
+			*sum.KRWAmount += *p.KRWAmount
+		case p.KRWRecorded:
+			sum.NoneCount++
+		default:
+			sum.UnknownCount++
+		}
+	}
+	require.Equal(t, first.Paid, sum)
+
+	whole, err := s.ListPayouts("t1", 1000, 2000, nil, 0)
+	require.NoError(t, err)
+	require.Equal(t, payoutIDs(all), payoutIDs(whole), "no limit lists the month")
+	none, err := s.ListPayouts("t1", 3000, 4000, nil, 0)
+	require.NoError(t, err)
+	require.Empty(t, none)
+}
+
+func TestSettlementAmountsBeyondInt32(t *testing.T) {
+	s := newTestStore(t)
+	const price = 1_000_000
+	addPayoutRows(t, s,
+		payoutRow{id: "b1", team: "t1", user: "u1", status: RedemptionFulfilled, price: price, at: 10, recorded: true, won: 1_000_000},
+		payoutRow{id: "b2", team: "t1", user: "u1", status: RedemptionFulfilled, price: price, at: 11, recorded: true, won: 999_999},
+	)
+	_, err := s.db.Exec(`INSERT INTO rr_point_balances (team_id, user_id, balance, updated_at)
+		VALUES ('t1', 'u1', 2000000000, 1), ('t1', 'u2', 2000000001, 1)`)
+	require.NoError(t, err)
+
+	got, err := s.GetSettlement("t1", 0, 100, 50)
+	require.NoError(t, err)
+	require.EqualValues(t, 4_000_000_001, got.Outstanding)
+	require.EqualValues(t, 1_999_999_000_000, *got.Paid.KRWAmount)
+	require.EqualValues(t, 1_000_000_000_000, *got.Payouts[1].KRWAmount)
+}
