@@ -1268,6 +1268,10 @@
         "translation": "이미 확인했거나 기준에 맞는 기록이 줄어 목록에서 빠졌어요. 목록을 새로 불러와 주세요."
     },
     {
+        "id": "badges.server.rr.departed_returned",
+        "translation": "지금은 팀에 있는 사람이에요. 목록을 새로 불러와 주세요."
+    },
+    {
         "id": "badges.server.rr.points_person_not_found",
         "translation": "이 팀의 구성원을 찾을 수 없어요."
     },

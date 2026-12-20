@@ -1268,6 +1268,10 @@
         "translation": "This was already reviewed or no longer meets the criteria. Reload the list."
     },
     {
+        "id": "badges.server.rr.departed_returned",
+        "translation": "This person is on the team now. Reload the list."
+    },
+    {
         "id": "badges.server.rr.points_person_not_found",
         "translation": "We couldn't find that member of this team."
     },
