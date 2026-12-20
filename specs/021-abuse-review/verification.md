@@ -84,3 +84,7 @@ speckit-converge로 FR 15개, SC 6개, 수용 시나리오 16개와 원칙을 �
 | SC-004 | 통과 | `TestMutualPairsAreFastEnough`: 10,000건, 준비 포함 0.72초. 운영 크기의 실제 DB에서는 재지 않았다 |
 | SC-005 | 통과 | `TestMutualReviewChecksTheCaller`, `TestMutualReviewRefusals` |
 | SC-006 | 통과 | 새 실패 0건. 보내기·장부·교환·알림 코드는 diff가 없다 |
+
+## 마무리(T017)
+
+사용자 승인(2026-12-20)을 받아 push하고 PR #25를 만들었다. 병합은 rebase merge로 하고 사용자가 정한다.
