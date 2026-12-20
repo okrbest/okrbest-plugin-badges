@@ -66,7 +66,7 @@ type settlementUserBody struct {
 }
 
 // payoutBody is a delivery as settlement people see it. Email and who handled it are only in the
-// CSV file (FR-013).
+// CSV file (FR-016).
 type payoutBody struct {
 	ID            string             `json:"id"`
 	FulfilledDate string             `json:"fulfilled_date"`
@@ -132,7 +132,7 @@ func (p *Plugin) readSettlementRequest(w http.ResponseWriter, r *http.Request, u
 	return req, true
 }
 
-// getSettlement answers with what the team owes now and what it paid in a month (FR-005, FR-006).
+// getSettlement answers with what the team owes now and what it paid in a month (FR-008 to FR-011).
 // It answers also with points off: what was earned is still owed (FR-015).
 func (p *Plugin) getSettlement(w http.ResponseWriter, r *http.Request, userID string) {
 	req, ok := p.readSettlementRequest(w, r, userID, true)
@@ -203,7 +203,7 @@ func (p *Plugin) getSettlementPayouts(w http.ResponseWriter, r *http.Request, us
 }
 
 // getSettlementCSV answers with every payout of a month as a file for payroll, emails included
-// (FR-011, FR-012). When people cannot be read there is no file, rather than one without emails.
+// (FR-016, FR-019). When people cannot be read there is no file, rather than one without emails.
 func (p *Plugin) getSettlementCSV(w http.ResponseWriter, r *http.Request, userID string) {
 	req, ok := p.readSettlementRequest(w, r, userID, false)
 	if !ok {

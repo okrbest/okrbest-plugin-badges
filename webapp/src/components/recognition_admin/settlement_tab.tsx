@@ -124,11 +124,9 @@ const SettlementTab = ({client, teamID}: Props) => {
             const file = await client.getSettlementFile(teamID, data.month);
             saveFile(file.blob, file.filename);
         } catch (err) {
-            // Another month may be on screen by now; its button did not fail.
-            if (n === latest.current) {
-                setSaveError((err instanceof RecognitionApiError && err.body.message) ||
-                    intl.formatMessage({id: 'rr.settlement.csv_failed', defaultMessage: "Couldn't download the CSV. Try again."}));
-            }
+            // Another month may be on screen by now, so the message names the one that failed.
+            const named = intl.formatMessage({id: 'rr.settlement.csv_failed', defaultMessage: "Couldn't download the CSV for {month}. Try again."}, {month: monthText(data.month)});
+            setSaveError((n === latest.current && err instanceof RecognitionApiError && err.body.message) || named);
         }
         setSaving(false);
     };
@@ -417,7 +415,7 @@ const SettlementTab = ({client, teamID}: Props) => {
                         {saving ? (
                             <FormattedMessage
                                 id='rr.settlement.csv_busy'
-                                defaultMessage='Downloading'
+                                defaultMessage='Downloading…'
                             />
                         ) : (
                             <FormattedMessage
