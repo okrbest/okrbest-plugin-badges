@@ -51,6 +51,7 @@ type RecognitionStore interface {
 	RewardStore
 	AuditStore
 	SettlementStore
+	MutualReviewStore
 }
 
 func (s *sqlStoreAdapter) OrgProfiles(teamID string, userIDs []string) ([]sqlstore.OrgProfile, error) {

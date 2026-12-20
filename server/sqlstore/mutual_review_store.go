@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"github.com/jmoiron/sqlx"
 	"github.com/pkg/errors"
 )
 
@@ -101,4 +102,109 @@ func (s *SQLStore) ListMutualRecognitions(teamID, userA, userB string, since, th
 		return nil, errors.Wrap(err, "failed to list mutual recognitions")
 	}
 	return list, nil
+}
+
+var (
+	// ErrMutualAlreadyReviewed: an admin already reviewed the pair up to that time.
+	ErrMutualAlreadyReviewed = errors.New("mutual pair already reviewed")
+	// ErrMutualNotListed: what is left to review up to that time does not meet the criteria.
+	ErrMutualNotListed = errors.New("mutual pair does not meet the criteria")
+)
+
+// MutualReviewRequest is an admin's review of a pair: the recognitions counted since Since that
+// the admin saw, the last of them at ThroughAt. UserA is the smaller ID.
+type MutualReviewRequest struct {
+	TeamID    string
+	UserA     string
+	UserB     string
+	ActorID   string
+	Note      string
+	Since     int64
+	ThroughAt int64
+}
+
+// mutualReviewDetail is the audit detail of a review (data-model.md).
+type mutualReviewDetail struct {
+	CountAB   int    `json:"count_ab"`
+	PointsAB  int    `json:"points_ab"`
+	CountBA   int    `json:"count_ba"`
+	PointsBA  int    `json:"points_ba"`
+	ThroughAt int64  `json:"through_at"`
+	Note      string `json:"note,omitempty"`
+}
+
+// mutualPairThrough counts the pair up to throughAt. It returns ErrMutualAlreadyReviewed or
+// ErrMutualNotListed when there is nothing to review.
+func mutualPairThrough(q sqlx.Queryer, teamID, userA, userB string, since, throughAt int64) (*MutualPair, error) {
+	var reviewed int64
+	err := sqlx.Get(q, &reviewed, `SELECT COALESCE(MAX(through_at), 0) FROM rr_mutual_reviews
+		WHERE team_id = $1 AND user_a = $2 AND user_b = $3`, teamID, userA, userB)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to read the last mutual review")
+	}
+	if reviewed >= throughAt {
+		return nil, ErrMutualAlreadyReviewed
+	}
+	pairs := []*MutualPair{}
+	err = sqlx.Select(q, &pairs, `SELECT `+mutualPairColumns+` FROM (`+mutualSent+`) m
+		WHERE user_a = $3 AND user_b = $4 AND created_at <= $5 GROUP BY user_a, user_b`,
+		teamID, since, userA, userB, throughAt)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to count a mutual pair")
+	}
+	if len(pairs) == 0 || !pairs[0].meetsCriteria() {
+		return nil, ErrMutualNotListed
+	}
+	return pairs[0], nil
+}
+
+// CheckMutualPair says whether the pair is on the review list with what was sent up to throughAt.
+func (s *SQLStore) CheckMutualPair(teamID, userA, userB string, since, throughAt int64) error {
+	_, err := mutualPairThrough(s.db, teamID, userA, userB, since, throughAt)
+	return err
+}
+
+// ReviewMutualPair marks what the admin saw as reviewed, with one audit line in the same
+// transaction. The pair's row is locked before counting, so of two admins one gets
+// ErrMutualAlreadyReviewed (research R4). The time kept is that of the last recognition counted,
+// so a ThroughAt in the future reviews nothing that is yet to be sent.
+func (s *SQLStore) ReviewMutualPair(req MutualReviewRequest) error {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err = tx.Exec(`INSERT INTO rr_mutual_reviews (team_id, user_a, user_b, through_at) VALUES ($1, $2, $3, 0)
+		ON CONFLICT DO NOTHING`, req.TeamID, req.UserA, req.UserB); err != nil {
+		return errors.Wrap(err, "failed to add a mutual review")
+	}
+	if _, err = tx.Exec(`SELECT 1 FROM rr_mutual_reviews WHERE team_id = $1 AND user_a = $2 AND user_b = $3 FOR UPDATE`,
+		req.TeamID, req.UserA, req.UserB); err != nil {
+		return errors.Wrap(err, "failed to lock a mutual review")
+	}
+	pair, err := mutualPairThrough(tx, req.TeamID, req.UserA, req.UserB, req.Since, req.ThroughAt)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`UPDATE rr_mutual_reviews SET through_at = $4 WHERE team_id = $1 AND user_a = $2 AND user_b = $3`,
+		req.TeamID, req.UserA, req.UserB, pair.LastAt); err != nil {
+		return errors.Wrap(err, "failed to store a mutual review")
+	}
+	now, err := dbNowMillis(tx)
+	if err != nil {
+		return err
+	}
+	if err = addAuditLines(tx, AuditLine{
+		TeamID: req.TeamID, ActorID: req.ActorID, SubjectID: req.UserA,
+		Category: AuditCategoryReview, Action: AuditActionMutualReviewed, EntityType: "user", EntityID: req.UserB,
+		Detail: mutualReviewDetail{
+			CountAB: pair.CountAB, PointsAB: pair.PointsAB, CountBA: pair.CountBA, PointsBA: pair.PointsBA,
+			ThroughAt: pair.LastAt, Note: req.Note,
+		},
+		CreatedAt: now,
+	}); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit a mutual review")
 }

@@ -1252,6 +1252,22 @@
         "translation": "You can't remove more than the points available now. Points received in the last 15 minutes can't be removed."
     },
     {
+        "id": "badges.server.rr.reviews_note_length",
+        "translation": "Notes can be up to 500 characters."
+    },
+    {
+        "id": "badges.server.rr.reviews_self",
+        "translation": "Another admin has to review records that include you."
+    },
+    {
+        "id": "badges.server.rr.reviews_already_reviewed",
+        "translation": "This has already been reviewed. Reload the list."
+    },
+    {
+        "id": "badges.server.rr.reviews_not_listed",
+        "translation": "This was already reviewed or no longer meets the criteria. Reload the list."
+    },
+    {
         "id": "badges.server.rr.points_person_not_found",
         "translation": "We couldn't find that member of this team."
     },
