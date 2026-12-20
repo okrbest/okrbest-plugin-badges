@@ -26,8 +26,9 @@ type SettlementPaid struct {
 	NoneCount    int    `db:"none_count"`
 }
 
-// Payout is a delivered request. KRWValue is what a point was worth at delivery, nil when none
-// was set (KRWRecorded) or when it is unknown (not KRWRecorded).
+// Payout is a delivered request, or points paid to someone who left (Departed), which has no
+// RewardName and counts as delivered when an admin settled it. KRWValue is what a point was worth
+// at delivery, nil when none was set (KRWRecorded) or when it is unknown (not KRWRecorded).
 type Payout struct {
 	ID          string `db:"id"`
 	UserID      string `db:"user_id"`
@@ -38,7 +39,20 @@ type Payout struct {
 	KRWRecorded bool   `db:"krw_recorded"`
 	KRWValue    *int64 `db:"fulfilled_krw_value"`
 	KRWAmount   *int64 `db:"krw_amount"`
+	Departed    bool   `db:"departed"`
 }
+
+// payoutLines is everything team $1 paid: delivered requests and points paid to people who left
+// (specs/022-departed-points/research.md R6). The month's sum, its list, its file and the first
+// month all read it, so they count the same lines.
+const payoutLines = `(
+	SELECT id, user_id, reward_name, price, COALESCE(fulfilled_by, '') AS fulfilled_by, fulfilled_at,
+		krw_recorded, fulfilled_krw_value, FALSE AS departed
+	FROM rr_redemptions WHERE team_id = $1 AND status = 'fulfilled'
+	UNION ALL
+	SELECT id, user_id, '', points, actor_id, created_at, TRUE, krw_value, TRUE
+	FROM rr_departed_settlements WHERE team_id = $1 AND outcome = 'paid'
+) p`
 
 // PayoutCursor is where a page of payouts ends.
 type PayoutCursor struct {
@@ -86,6 +100,15 @@ func replaceSettlementManagers(tx sqlx.Execer, teamID string, ids []string) erro
 	return nil
 }
 
+// DepartedOutstanding adds up the balances ListDeparted lists. It is the part of
+// Settlement.Outstanding that belongs to people who left.
+func (s *SQLStore) DepartedOutstanding(teamID string) (int64, error) {
+	var sum int64
+	err := s.db.Get(&sum, `SELECT COALESCE(SUM(b.balance), 0)::BIGINT FROM rr_point_balances b`+
+		departedHost("b.team_id", "b.user_id")+`WHERE b.team_id = $1 AND b.balance > 0 AND `+departedWhere, teamID)
+	return sum, errors.Wrap(err, "failed to add up departed balances")
+}
+
 // GetSettlement reads the balances, the open requests and the deliveries from start on and before
 // end, with the first limit payouts, all at one moment so that they agree (research R7).
 func (s *SQLStore) GetSettlement(teamID string, start, end int64, limit int) (*Settlement, error) {
@@ -110,15 +133,14 @@ func (s *SQLStore) GetSettlement(teamID string, start, end int64, limit int) (*S
 		}
 	}
 	if err = tx.Get(&out.FirstFulfilledAt,
-		`SELECT MIN(fulfilled_at) FROM rr_redemptions WHERE team_id = $1 AND status = 'fulfilled'`, teamID); err != nil {
+		`SELECT MIN(fulfilled_at) FROM `+payoutLines, teamID); err != nil {
 		return nil, errors.Wrap(err, "failed to get the first payout")
 	}
 	if err = tx.Get(&out.Paid, `SELECT count(*) AS count, COALESCE(SUM(price), 0)::BIGINT AS points,
 			SUM(price::BIGINT * fulfilled_krw_value)::BIGINT AS krw_amount,
 			count(*) FILTER (WHERE NOT krw_recorded) AS unknown_count,
 			count(*) FILTER (WHERE krw_recorded AND fulfilled_krw_value IS NULL) AS none_count
-		FROM rr_redemptions
-		WHERE team_id = $1 AND status = 'fulfilled' AND fulfilled_at >= $2 AND fulfilled_at < $3`, teamID, start, end); err != nil {
+		FROM `+payoutLines+` WHERE fulfilled_at >= $2 AND fulfilled_at < $3`, teamID, start, end); err != nil {
 		return nil, errors.Wrap(err, "failed to add up payouts")
 	}
 	if out.Payouts, err = listPayouts(tx, teamID, start, end, nil, limit); err != nil {
@@ -134,10 +156,8 @@ func (s *SQLStore) ListPayouts(teamID string, start, end int64, before *PayoutCu
 }
 
 func listPayouts(q sqlx.Queryer, teamID string, start, end int64, before *PayoutCursor, limit int) ([]*Payout, error) {
-	query := `SELECT id, user_id, reward_name, price, COALESCE(fulfilled_by, '') AS fulfilled_by, fulfilled_at,
-			krw_recorded, fulfilled_krw_value, price::BIGINT * fulfilled_krw_value AS krw_amount
-		FROM rr_redemptions
-		WHERE team_id = $1 AND status = 'fulfilled' AND fulfilled_at >= $2 AND fulfilled_at < $3`
+	query := `SELECT p.*, price::BIGINT * fulfilled_krw_value AS krw_amount
+		FROM ` + payoutLines + ` WHERE fulfilled_at >= $2 AND fulfilled_at < $3`
 	args := []any{teamID, start, end}
 	if before != nil {
 		query += ` AND (fulfilled_at, id) < ($4, $5)`

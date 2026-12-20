@@ -559,6 +559,8 @@
     "rr.admin.tab.settlement": "Settlement",
     "rr.settlement.owed_heading": "Points not paid out yet",
     "rr.settlement.outstanding": "Balances not exchanged",
+    "rr.settlement.departed": "Of which, people who left",
+    "rr.settlement.departed_row": "Departed member settlement",
     "rr.settlement.requested": "To deliver, awaiting approval",
     "rr.settlement.approved": "To deliver, approved",
     "rr.settlement.requests": "{count, plural, one {# request} other {# requests}}",

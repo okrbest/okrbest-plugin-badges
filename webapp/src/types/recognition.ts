@@ -556,6 +556,9 @@ export type Payout = {
     krw_status: 'recorded' | 'none' | 'unknown';
     krw_value: number | null;
     krw_amount: number | null;
+
+    // departed is set on points paid to someone who left; such a payout has no reward_name (022).
+    departed?: boolean;
 };
 
 export type PayoutPage = {items: Payout[]; next_cursor: string};
@@ -568,6 +571,9 @@ export type Settlement = PayoutPage & {
     current_month: string;
     krw_value: number | null;
     outstanding: SettlementSum;
+
+    // departed is the part of outstanding of people who left, only when there is some (022).
+    departed?: SettlementSum;
     pending: {requested: SettlementCount; approved: SettlementCount};
     paid: SettlementCount & {unknown_count: number; none_count: number};
 };

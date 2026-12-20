@@ -205,7 +205,7 @@ const SettlementTab = ({client, teamID}: Props) => {
                 {p.user.username ? `${p.user.display_name} (@${p.user.username})` : p.user.id}
                 {p.user.org_unit_name && <span className='SettlementTab__sub'>{p.user.org_unit_name}</span>}
             </td>
-            <td className='SettlementTab__reward'>{p.reward_name}</td>
+            <td className='SettlementTab__reward'>{p.departed ? intl.formatMessage({id: 'rr.settlement.departed_row', defaultMessage: 'Departed member settlement'}) : p.reward_name}</td>
             <td className='SettlementTab__number'>{points(p.price)}</td>
             <td className='SettlementTab__number'>{wonCell(p)}</td>
         </tr>
@@ -332,6 +332,17 @@ const SettlementTab = ({client, teamID}: Props) => {
                         </dt>
                         <dd>{sum(data.outstanding)}</dd>
                     </div>
+                    {data.departed && (
+                        <div>
+                            <dt>
+                                <FormattedMessage
+                                    id='rr.settlement.departed'
+                                    defaultMessage='Of which, people who left'
+                                />
+                            </dt>
+                            <dd>{sum(data.departed)}</dd>
+                        </div>
+                    )}
                     <div>
                         <dt>
                             <FormattedMessage
