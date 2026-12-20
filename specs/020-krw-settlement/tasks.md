@@ -38,7 +38,7 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 
 **Purpose**: 격리 환경과 기준선
 
-- [ ] T001 메인 체크아웃을 `master`로 돌린 뒤 worktree `.worktrees/020-krw-settlement`를 `020-krw-settlement` 브랜치로 만들고, 그 안의 `.specify/feature.json`이 `specs/020-krw-settlement`를 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-020`(PostgreSQL 15)을 띄운다. 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`, `cd webapp && npx jest src/styles`)을 재고 `specs/020-krw-settlement/verification.md`를 시작한다.
+- [X] T001 메인 체크아웃을 `master`로 돌린 뒤 worktree `.worktrees/020-krw-settlement`를 `020-krw-settlement` 브랜치로 만들고, 그 안의 `.specify/feature.json`이 `specs/020-krw-settlement`를 가리키게 한다. 테스트 DB 컨테이너 `badges-test-pg-020`(PostgreSQL 15)을 띄운다. 기준선(`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test` DB 있음, `make dist`, `cd webapp && npx jest src/styles`)을 재고 `specs/020-krw-settlement/verification.md`를 시작한다.
 
 ---
 
@@ -46,8 +46,8 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 
 **Purpose**: 모든 스토리가 기대는 스키마·권한·달 계산
 
-- [ ] T002 마이그레이션 `server/sqlstore/migrations/000013_settlement.{up,down}.sql`을 만든다(research R3). 표 `rr_settlement_managers`는 data-model.md `SettlementManager.team_id`와 data-model.md `SettlementManager.user_id`, 새 열은 data-model.md `Redemption.fulfilled_krw_value`와 data-model.md `Redemption.krw_recorded`를 따른다. `rr_redemptions_krw_check`, `idx_rr_redemptions_team_fulfilled`를 더하고 data-model.md `AuditLine.action`대로 `rr_audit_log_action_check`를 다시 만든다. down은 data-model.md "down 마이그레이션"을 따른다. 시험을 먼저 쓴다(`server/sqlstore/settlement_store_test.go`): up·down·up 왕복, 기존 지급 완료 줄은 기록 없음으로 남음, 원화 제약이 어긋난 조합·범위 거부, 새 동작 둘 허용·기존 16개 동작 허용·모르는 동작 거부.
-- [ ] T003 [P] 달 계산을 만든다(`server/settlement.go`, 시험 `server/settlement_test.go`, research R6). `YYYY-MM` 읽기와 형식 거부, 팀 시간대의 달 시작·다음 달 시작(ms), 시각 → 달 문자열, 시각 → 날짜 문자열. 시험을 먼저 쓴다: 자정 전후 1분, 12월 → 1월, 서머타임이 있는 시간대, `2026-13`·`2026-1`·빈 값·뒤에 글자가 붙은 값 거부.
+- [X] T002 마이그레이션 `server/sqlstore/migrations/000013_settlement.{up,down}.sql`을 만든다(research R3). 표 `rr_settlement_managers`는 data-model.md `SettlementManager.team_id`와 data-model.md `SettlementManager.user_id`, 새 열은 data-model.md `Redemption.fulfilled_krw_value`와 data-model.md `Redemption.krw_recorded`를 따른다. `rr_redemptions_krw_check`, `idx_rr_redemptions_team_fulfilled`를 더하고 data-model.md `AuditLine.action`대로 `rr_audit_log_action_check`를 다시 만든다. down은 data-model.md "down 마이그레이션"을 따른다. 시험을 먼저 쓴다(`server/sqlstore/settlement_store_test.go`): up·down·up 왕복, 기존 지급 완료 줄은 기록 없음으로 남음, 원화 제약이 어긋난 조합·범위 거부, 새 동작 둘 허용·기존 16개 동작 허용·모르는 동작 거부.
+- [X] T003 [P] 달 계산을 만든다(`server/settlement.go`, 시험 `server/settlement_test.go`, research R6). `YYYY-MM` 읽기와 형식 거부, 팀 시간대의 달 시작·다음 달 시작(ms), 시각 → 달 문자열, 시각 → 날짜 문자열. 시험을 먼저 쓴다: 자정 전후 1분, 12월 → 1월, 서머타임이 있는 시간대, `2026-13`·`2026-1`·빈 값·뒤에 글자가 붙은 값 거부.
 - [ ] T004 담당자 읽기와 권한 판정을 만든다(research R4). `SettlementManagerIDs(teamID)`(`server/sqlstore/settlement_store.go`), 인터페이스 `SettlementStore`와 어댑터(`server/settlement_store.go`), `server/recognition_store.go`의 인터페이스에 끼우기, 테스트용 메모리 저장소(`server/recognition_send_test.go`의 `memSendStore`) 맞추기, `settlementAccess`(`server/settlement_access.go`). 시험을 먼저 쓴다(`server/settlement_access_test.go`): 팀 관리자·시스템 관리자·지정된 활성 구성원은 참, 리워드 담당자·구성원·게스트·팀 관리 권한이 없는 봇·비활성 담당자·떠난 담당자·다른 팀 담당자는 거짓, 두 역할을 겸하면 참.
 
 **Checkpoint**: 스키마, 권한 판정, 달 계산이 준비됐다.
