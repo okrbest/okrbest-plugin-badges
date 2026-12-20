@@ -27,7 +27,7 @@ description: "022 떠난 사람의 포인트 정산 실행 태스크"
 
 ## Phase 2: Foundational
 
-- [ ] T002 마이그레이션 `server/sqlstore/migrations/000015_departed_settlements.{up,down}.sql`을 만들고 `server/sqlstore/points_store.go`에 장부 종류, `server/sqlstore/audit_store.go`에 종류 `departure`와 동작 `departed_settled`를 더한다. 표는 data-model.md `DepartedSettlement.id`, `DepartedSettlement.team_id`, `DepartedSettlement.user_id`, `DepartedSettlement.outcome`, `DepartedSettlement.points`, `DepartedSettlement.krw_value`, `DepartedSettlement.actor_id`, `DepartedSettlement.created_at`의 규칙(모두 data-model.md)을 따른다. 시험을 먼저 쓴다(`server/sqlstore/departed_store_test.go`): 왕복과 잔액 되돌림, 기존 종류 유지, 표 규칙
+- [X] T002 마이그레이션 `server/sqlstore/migrations/000015_departed_settlements.{up,down}.sql`을 만들고 `server/sqlstore/points_store.go`에 장부 종류, `server/sqlstore/audit_store.go`에 종류 `departure`와 동작 `departed_settled`를 더한다. 표는 data-model.md `DepartedSettlement.id`, `DepartedSettlement.team_id`, `DepartedSettlement.user_id`, `DepartedSettlement.outcome`, `DepartedSettlement.points`, `DepartedSettlement.krw_value`, `DepartedSettlement.actor_id`, `DepartedSettlement.created_at`의 규칙(모두 data-model.md)을 따른다. 시험을 먼저 쓴다(`server/sqlstore/departed_store_test.go`): 왕복과 잔액 되돌림, 기존 종류 유지, 표 규칙
 
 **Checkpoint**: 스키마와 종류가 준비됐다.
 
