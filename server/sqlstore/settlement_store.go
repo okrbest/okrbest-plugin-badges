@@ -77,9 +77,8 @@ func (s *SQLStore) GetSettlement(teamID string, start, end int64, limit int) (*S
 	defer func() { _ = tx.Rollback() }()
 
 	out := &Settlement{}
-	err = tx.Get(&out.KRWValue, `SELECT points_krw_value FROM rr_team_settings WHERE team_id = $1`, teamID)
-	if err != nil && err != sql.ErrNoRows {
-		return nil, errors.Wrap(err, "failed to get the point value")
+	if out.KRWValue, err = pointKRWValue(tx, teamID); err != nil {
+		return nil, err
 	}
 	if err = tx.Get(&out.Outstanding,
 		`SELECT COALESCE(SUM(balance), 0)::BIGINT FROM rr_point_balances WHERE team_id = $1`, teamID); err != nil {
