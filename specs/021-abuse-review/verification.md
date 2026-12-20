@@ -71,3 +71,16 @@ web-design-guidelines(`references/command.md`)로 `mutual_review_section.tsx`, `
 SC-003: 스크립트로 탭을 열어 근거 다섯 줄이 보이기까지 0.3초다. 확인은 단추 두 번과 선택 메모다. 사람이 직접 잰 시간은 미검증이다.
 
 정리: 시험 사용자·팀은 API로 지웠고, 그 팀의 `rr_` 행은 승인을 받아 팀 ID로만 골라 SQL로 지웠다. 남은 행 0, 다른 팀의 행 수는 앞뒤가 같다. 로컬 서버에는 021 판 플러그인이 남아 있다.
+
+## 수렴 확인(T015)
+
+speckit-converge로 FR 15개, SC 6개, 수용 시나리오 16개와 원칙을 코드와 대조했다. 남은 일이 없어 태스크를 더하지 않았다.
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 | 통과 | `TestMutualPairsMeetTheCriteria` 등 저장소 시험, 로컬 서버의 횟수와 합 일치 |
+| SC-002 | 통과 | `TestMutualPairsCountOnlyPublicRecognitionsWithPoints`, `TestMutualRecognitions` |
+| SC-003 | 스크립트로만 확인 | T014. 사람이 잰 시간은 미검증 |
+| SC-004 | 통과 | `TestMutualPairsAreFastEnough`: 10,000건, 준비 포함 0.72초. 운영 크기의 실제 DB에서는 재지 않았다 |
+| SC-005 | 통과 | `TestMutualReviewChecksTheCaller`, `TestMutualReviewRefusals` |
+| SC-006 | 통과 | 새 실패 0건. 보내기·장부·교환·알림 코드는 diff가 없다 |
