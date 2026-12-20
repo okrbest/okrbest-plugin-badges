@@ -1354,5 +1354,25 @@
     {
         "id": "badges.server.rr.settings_settlement_managers_invalid",
         "translation": "Choose up to 20 settlement managers from this team's active members. Bots and guests can't be chosen."
+    },
+    {
+        "id": "badges.server.rr.awards.started",
+        "translation": "Nominations for **%[1]s** are open. Nominate a teammate you want to celebrate by %[2]s."
+    },
+    {
+        "id": "badges.server.rr.awards.ending",
+        "translation": "Nominations for **%[1]s** close tomorrow (%[2]s). Is there a teammate you still want to nominate?"
+    },
+    {
+        "id": "badges.server.rr.awards.scope",
+        "translation": "Open to: %[1]s"
+    },
+    {
+        "id": "badges.server.rr.awards.where",
+        "translation": "You can nominate in the Awards tab of the recognition panel."
+    },
+    {
+        "id": "badges.server.rr.awards.date_layout",
+        "translation": "January 2"
     }
 ]

@@ -1354,5 +1354,25 @@
     {
         "id": "badges.server.rr.settings_settlement_managers_invalid",
         "translation": "정산 담당자는 이 팀의 활성 구성원 중에서 20명까지 고를 수 있어요. 봇과 게스트는 고를 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.awards.started",
+        "translation": "**%[1]s** 추천을 시작했어요. %[2]s까지 함께 축하하고 싶은 동료를 추천해 주세요."
+    },
+    {
+        "id": "badges.server.rr.awards.ending",
+        "translation": "**%[1]s** 추천이 내일(%[2]s) 끝나요. 아직 추천하지 않았다면 동료를 떠올려 보세요."
+    },
+    {
+        "id": "badges.server.rr.awards.scope",
+        "translation": "추천 대상: %[1]s"
+    },
+    {
+        "id": "badges.server.rr.awards.where",
+        "translation": "칭찬 패널의 시상 탭에서 추천할 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.awards.date_layout",
+        "translation": "1월 2일"
     }
 ]

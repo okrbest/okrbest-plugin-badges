@@ -33,6 +33,8 @@ type memRecognitionStore struct {
 	settlement         memSettlement
 	rewards            memRewards
 	redemptions        memRedemptions
+	// awards are the award programs of 023.
+	awards memAwards
 }
 
 func (m *memRecognitionStore) teamValues(teamID string, includeInactive bool) []*sqlstore.CompanyValue {

@@ -1,0 +1,274 @@
+package main
+
+import (
+	"sort"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+)
+
+// memAwards keeps award programs in memory with the semantics of the SQL store.
+type memAwards struct {
+	mu       sync.Mutex
+	programs []*sqlstore.AwardProgram
+	cycles   []*sqlstore.AwardCycle
+	// changes makes that many program updates fail as if a cycle had opened meanwhile.
+	changes int
+}
+
+func cloneAwardProgram(p *sqlstore.AwardProgram) *sqlstore.AwardProgram {
+	c := *p
+	c.CommitteeIDs = append([]string{}, p.CommitteeIDs...)
+	sort.Strings(c.CommitteeIDs)
+	return &c
+}
+
+func (m *memRecognitionStore) AwardPrograms(teamID string) ([]*sqlstore.AwardProgram, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	out := []*sqlstore.AwardProgram{}
+	for _, active := range []bool{true, false} {
+		for _, p := range m.awards.programs {
+			if p.TeamID == teamID && p.Active == active {
+				out = append(out, cloneAwardProgram(p))
+			}
+		}
+	}
+	return out, nil
+}
+
+func (m *memAwards) program(teamID, id string) *sqlstore.AwardProgram {
+	for _, p := range m.programs {
+		if p.ID == id && p.TeamID == teamID {
+			return p
+		}
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) AwardProgram(teamID, id string) (*sqlstore.AwardProgram, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	if p := m.awards.program(teamID, id); p != nil {
+		return cloneAwardProgram(p), nil
+	}
+	return nil, sqlstore.ErrAwardNotFound
+}
+
+func (m *memRecognitionStore) CreateAwardProgram(p sqlstore.AwardProgram) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	p.Active = true
+	m.awards.programs = append(m.awards.programs, cloneAwardProgram(&p))
+	return nil
+}
+
+func (m *memRecognitionStore) UpdateAwardProgram(p sqlstore.AwardProgram, wasOpened int) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	old := m.awards.program(p.TeamID, p.ID)
+	switch {
+	case old == nil:
+		return sqlstore.ErrAwardNotFound
+	case !old.Active:
+		return sqlstore.ErrAwardEnded
+	case old.Opened != wasOpened || m.awards.changes > 0:
+		m.awards.changes--
+		return sqlstore.ErrAwardChanged
+	}
+	*old = *cloneAwardProgram(&p)
+	return nil
+}
+
+func (m *memRecognitionStore) EndAwardProgram(teamID, id, by string, at int64) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	p := m.awards.program(teamID, id)
+	if p == nil {
+		return sqlstore.ErrAwardNotFound
+	}
+	if p.Active {
+		p.Active, p.UpdatedBy, p.UpdatedAt = false, by, at
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) OpenAwardCycle(p sqlstore.AwardProgram, dates sqlstore.AwardCycleDates, at int64) (bool, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	now := m.awards.program(p.TeamID, p.ID)
+	if now == nil || !now.Active || now.Opened != p.Opened || now.Cadence != p.Cadence || now.StartOn != p.StartOn || now.EndOn != p.EndOn {
+		return false, nil
+	}
+	now.Opened = dates.Opened
+	m.awards.cycles = append(m.awards.cycles, &sqlstore.AwardCycle{
+		ID: model.NewId(), ProgramID: p.ID, TeamID: p.TeamID, Name: now.Name, Description: now.Description, ScopeUnitID: now.ScopeUnitID,
+		BadgeID: now.BadgeID, StartsOn: dates.StartsOn, EndsOn: dates.EndsOn, NominateUntil: dates.NominateUntil,
+		Status: sqlstore.AwardOpen, CreatedAt: at,
+	})
+	return true, nil
+}
+
+// awardCycles returns copies of the cycles keep selects.
+func (m *memRecognitionStore) awardCycles(keep func(*sqlstore.AwardCycle) bool) []*sqlstore.AwardCycle {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	out := []*sqlstore.AwardCycle{}
+	for _, c := range m.awards.cycles {
+		if keep(c) {
+			one := *c
+			out = append(out, &one)
+		}
+	}
+	return out
+}
+
+func (m *memRecognitionStore) OpenAwardCycles(teamID string) ([]*sqlstore.AwardCycle, error) {
+	out := m.awardCycles(func(c *sqlstore.AwardCycle) bool { return c.TeamID == teamID && c.Status == sqlstore.AwardOpen })
+	sort.SliceStable(out, func(i, j int) bool { return out[i].NominateUntil < out[j].NominateUntil })
+	return out, nil
+}
+
+func (m *memRecognitionStore) AwardProgramCycles(teamID string) ([]*sqlstore.AwardCycle, error) {
+	last := map[string]string{}
+	for _, c := range m.awardCycles(func(c *sqlstore.AwardCycle) bool { return c.Status != sqlstore.AwardOpen }) {
+		last[c.ProgramID] = c.ID
+	}
+	return m.awardCycles(func(c *sqlstore.AwardCycle) bool {
+		return c.TeamID == teamID && (c.Status == sqlstore.AwardOpen || last[c.ProgramID] == c.ID)
+	}), nil
+}
+
+func (m *memRecognitionStore) AwardCycle(id string) (*sqlstore.AwardCycle, error) {
+	out := m.awardCycles(func(c *sqlstore.AwardCycle) bool { return c.ID == id })
+	if len(out) == 0 {
+		return nil, sqlstore.ErrAwardNotFound
+	}
+	return out[0], nil
+}
+
+func (m *memAwards) step(cycleID, step string) **int64 {
+	for _, c := range m.cycles {
+		if c.ID == cycleID {
+			return map[string]**int64{
+				sqlstore.AwardStepAnnounced: &c.AnnouncedAt, sqlstore.AwardStepReminded: &c.RemindedAt, sqlstore.AwardStepNotified: &c.NotifiedAt,
+			}[step]
+		}
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) ClaimAwardStep(cycleID, step string, at int64) (bool, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	v := m.awards.step(cycleID, step)
+	if *v != nil {
+		return false, nil
+	}
+	*v = &at
+	return true, nil
+}
+
+func (m *memRecognitionStore) ReleaseAwardStep(cycleID, step string) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	*m.awards.step(cycleID, step) = nil
+	return nil
+}
+
+// Award badges of the tests: an admin may give awBadge.
+const awBadge = "awardbadgeaaaaaaaaaaaaaaaa"
+
+// awardEnv is rrTeam in Seoul, posting in chPublic, with a clock the test sets.
+type awardEnv struct {
+	*cardEnv
+	seoul *time.Location
+	now   time.Time
+	// failPosts makes posts in these channels ("dm-<user>" for a DM) fail.
+	failPosts map[string]bool
+}
+
+func newAwardEnv(t *testing.T) *awardEnv {
+	t.Helper()
+	seoul, err := time.LoadLocation("Asia/Seoul")
+	require.NoError(t, err)
+	env := &awardEnv{cardEnv: newCardEnv(t), seoul: seoul, failPosts: map[string]bool{}}
+	env.saveChannel(chPublic)
+	create := env.flow.posts
+	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "CreatePost")
+	env.api.On("CreatePost", mock.Anything).Return(func(post *model.Post) *model.Post {
+		env.mu.Lock()
+		defer env.mu.Unlock()
+		if env.failPosts[post.ChannelId] {
+			return nil
+		}
+		created := post.Clone()
+		created.Id = model.NewId()
+		*create = append(*create, created)
+		return created
+	}, func(post *model.Post) *model.AppError {
+		env.mu.Lock()
+		defer env.mu.Unlock()
+		if env.failPosts[post.ChannelId] {
+			return model.NewAppError("CreatePost", "app.post.save.app_error", nil, "", 500)
+		}
+		return nil
+	}).Maybe()
+	previous := notificationNow
+	notificationNow = func() time.Time {
+		env.mu.Lock()
+		defer env.mu.Unlock()
+		return env.now
+	}
+	t.Cleanup(func() { notificationNow = previous })
+	env.at("2027-01-01", 9)
+	return env
+}
+
+// at sets the clock to the hour of a day in Seoul.
+func (e *awardEnv) at(day string, hour int) {
+	e.t.Helper()
+	d, err := parseCivilDate(day)
+	require.NoError(e.t, err)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.now = time.Date(d.Year, d.Month, d.Day, hour, 0, 0, 0, e.seoul)
+}
+
+func (e *awardEnv) failPost(channel string, fail bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.failPosts[channel] = fail
+}
+
+// addProgram stores a monthly program of January 1 to 10, changed by edit when given.
+func (e *awardEnv) addProgram(edit func(*sqlstore.AwardProgram)) *sqlstore.AwardProgram {
+	e.t.Helper()
+	p := sqlstore.AwardProgram{
+		ID: model.NewId(), TeamID: rrTeam, Name: "이달의 동료", Description: "서로 도운 동료", Cadence: sqlstore.AwardMonthly,
+		StartOn: "2027-01-01", EndOn: "2027-01-10", BadgeID: awBadge, CreatedBy: rrAdmin, CreatedAt: 1, UpdatedBy: rrAdmin, UpdatedAt: 1,
+		CommitteeIDs: []string{sdJunho},
+	}
+	if edit != nil {
+		edit(&p)
+	}
+	require.NoError(e.t, e.mem.CreateAwardProgram(p))
+	return &p
+}
+
+// awardPosts are the messages of the award posts in a channel.
+func (e *awardEnv) awardPosts(channelID string) []string {
+	out := []string{}
+	for _, post := range e.flow.postsIn(channelID) {
+		if post.Type == awardCyclePostType {
+			out = append(out, post.Message)
+		}
+	}
+	return out
+}
