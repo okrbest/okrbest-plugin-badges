@@ -147,7 +147,7 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 - [X] T027 로컬 12.2 서버에서 [quickstart.md](quickstart.md) 4절 1~12단계를 실행한다(배포와 SQL 쓰기는 각각 사용자 승인 뒤). SC-001 시간을 재고, LibreOffice로 CSV를 열고, 기본·어두운 테마와 좁은 화면을 본다. 시험 사용자·팀은 로컬 API로 지우고 임시 비밀번호·토큰 파일도 지운다. 하지 못한 확인은 미검증으로 적는다.
 - [X] T028 speckit-converge로 spec·plan·tasks와 구현을 맞춰 보고 SC-001~SC-006별 결과를 `specs/020-krw-settlement/verification.md`에 적는다. 남은 일은 tasks.md에 덧붙인다.
 - [X] T029 문서를 갱신한다. `spec-docs/recognition/HANDOFF.md`(020 상태, 021·022로 넘기는 사항, 팀 시간대를 바꾸면 달 경계 근처 지급이 옮겨 가는 한계), `spec-docs/recognition/03-roadmap.md`(020 완료), `spec-docs/recognition/02-design.md` 5.5(지급 때 원화 고정, 정산 담당자)·7절(새 표와 열).
-- [ ] T030 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 `specs/020-krw-settlement/verification.md`에 기록한다. 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
+- [X] T030 finishing-a-development-branch로 마무리한다. 사용자 승인 뒤 push·PR(rebase merge)을 하고 `specs/020-krw-settlement/verification.md`에 기록한다. 병합 뒤 worktree와 테스트 DB 컨테이너를 정리한다.
 
 ---
 
