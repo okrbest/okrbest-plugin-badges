@@ -71,9 +71,9 @@ description: "022 떠난 사람의 포인트 정산 실행 태스크"
 - [X] T013 원본 소유 파일, `server/api.go`, `badgesmodel/`, 배포한 마이그레이션, 칭찬 보내기에 diff가 없고 기존 시험에서 바뀐 줄이 공통 규칙 안인지 확인해 `specs/022-departed-points/verification.md`에 적는다(FR-015, FR-016)
 - [X] T014 i18n 키 집합과 자리표시자를 대조하고 품질 게이트([quickstart.md](quickstart.md) 4절)를 돌려 verification.md에 적는다(FR-017, SC-007)
 - [X] T015 독립 코드 리뷰를 받고 web-design-guidelines로 변경 화면(`webapp/src/components/recognition_admin/`)을 검토한다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
-- [ ] T016 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤). SC-003을 재고 어두운 테마와 좁은 화면을 본다
-- [ ] T017 speckit-converge로 구현을 대조하고 SC별 결과를 verification.md에 적는다
-- [ ] T018 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`, `spec-docs/recognition/03-roadmap.md`(021의 반영 상태 포함), `spec-docs/recognition/02-design.md` 5.5·6·7절
+- [X] T016 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤). SC-003을 재고 어두운 테마와 좁은 화면을 본다
+- [X] T017 speckit-converge로 구현을 대조하고 SC별 결과를 verification.md에 적는다
+- [X] T018 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`, `spec-docs/recognition/03-roadmap.md`(021의 반영 상태 포함), `spec-docs/recognition/02-design.md` 5.5·6·7절
 - [ ] T019 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다. 결과를 verification.md에 적는다
 
 ## Dependencies & Execution Order

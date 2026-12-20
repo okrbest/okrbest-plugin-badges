@@ -204,10 +204,18 @@ OKR.BEST 안에서 노력·태도·기여에 대한 감사와 칭찬을 자연�
 | 상황 | 처리 |
 |---|---|
 | 포인트 기능을 끈다 | 새 지급과 새 교환 신청을 막는다. 승인 대기 중인 신청은 끝까지 처리한다. 잔액은 그대로 보존하고, 다시 켜면 그대로 쓸 수 있다 |
-| 구성원이 비활성화된다(퇴사 등) | 승인 대기 중인 신청은 담당자가 끝까지 처리한다. 잔액은 동결하고, 관리자가 정산 여부(지급함·정산 없음)와 메모를 기록한다. 다시 활성화되면 동결을 푼다 |
+| 구성원이 비활성화된다(퇴사 등) | 승인 대기 중인 신청은 담당자가 끝까지 처리한다. 잔액은 동결하고, 관리자가 정산 여부(지급함·정산 없음)와 메모를 기록한다. 다시 활성화되면 동결을 푼다. 팀에서만 빠진 사람도 같다(022) |
 | 잔액 만료를 켠다 | 만료 30일 전에 DM으로 알린다. 만료는 장부에 별도 거래 종류로 기록한다 |
 
-자동 소멸은 하지 않는다. 동결·정산 기록은 모두 장부와 감사 기록에 남는다.
+자동 소멸은 하지 않는다. 정산은 장부와 감사 기록에 남는다.
+
+**떠난 사람의 정산 [결정, 2026-12-20, 022]** (`specs/022-departed-points/`)
+
+- 떠난 상태는 저장하지 않고 볼 때마다 계정과 팀 구성원 상태로 판정한다. 그래서 동결과 해제는 따로 기록하지 않고, 돌아오면 남은 잔액을 바로 쓴다.
+- 팀 관리자와 시스템 관리자만 보고 정산한다. 자기 자신은 정산하지 못한다. 일부 정산과 정산 취소는 없다.
+- 잔액 전부를 정산한다. 관리자가 본 잔액과 다르거나, 그 사람이 돌아왔거나, 받은 지 15분이 지나지 않은 포인트가 있으면 거부한다. 진행 중인 교환 신청은 막지 않고, 반려되면 환불된 만큼 목록에 다시 나온다.
+- 지급함은 그 시각의 1P 원화 가치와 함께 저장하고 정산 탭의 달 합계·줄·CSV에 리워드 지급과 함께 들어간다. 정산 없음은 들어가지 않는다.
+- 돌아온 사람의 내역에는 정산 줄만 보이고, 처리한 사람과 메모는 감사 기록에만 있다.
 
 **장부 [결정, 2026-12-17, 017]**: 모든 포인트 변동을 추가만 하는 거래 장부에 기록한다. 잔액 캐시는 칭찬 저장과 같은 트랜잭션에서 행 잠금(`SELECT … FOR UPDATE`, 사용자 ID 순서)으로 갱신한다. 멱등 키는 거래 종류·칭찬·받는 사람으로 만든 자연 키이고 한 번만 기록된다. 매일 3시(팀 시각)에 팀마다 장부 합계와 잔액을 대조해 어긋난 사람을 운영 로그에 남기고, 값은 자동으로 고치지 않는다.
 
@@ -295,7 +303,7 @@ OKR.BEST 안에서 노력·태도·기여에 대한 감사와 칭찬을 자연�
 | 리더 | 관리자가 "리더 직책"으로 지정한 직책(예: 팀장, 파트장, 본부장)을 가진 사람 | 구성원 권한 + 소속 부서(본부장은 하위 부서 포함)의 집계 분석, 리더 독려 수신 |
 | 리워드 담당자 | 관리자가 지정한 사용자 | 카탈로그 관리, 교환 승인·반려·지급 처리 |
 | 시상 위원 | 프로그램마다 지정 | 추천 열람과 수상자 선정 |
-| 칭찬 관리자 | 해당 팀의 팀 관리자와 시스템 관리자 **[결정]** | 그 팀의 모든 설정, 가치, 프로그램, 포인트 조정, 칭찬 숨기기, 전체 분석 |
+| 칭찬 관리자 | 해당 팀의 팀 관리자와 시스템 관리자 **[결정]** | 그 팀의 모든 설정, 가치, 프로그램, 포인트 조정, 떠난 사람의 포인트 정산, 칭찬 숨기기, 전체 분석 |
 
 - 리더는 okrbest 조직 모델에서 추론한다. **[제안]** 상사 필드가 없기 때문이다.
   사용자의 `PrimaryDutyID`가 리더 직책이면, 그 사용자는 `PrimaryOrgUnitID` 부서의 리더다. 본부(Type=division)의 리더는 하위 부서까지 본다.
@@ -321,6 +329,7 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 | `rr_redemptions` | id, team_id, user_id, reward_id, price, status, requested_at, decided_by, decided_at, decision_note, fulfilled_at, fulfilled_krw_value(비울 수 있음), krw_recorded | status: requested·approved·rejected·cancelled·fulfilled |
 | `rr_settlement_managers` | team_id, user_id | 정산 담당자. 020(`000013_settlement`)에서 만들었다 |
 | `rr_mutual_reviews` | team_id, user_a, user_b, through_at | 검토 목록에서 두 사람을 어느 칭찬까지 확인했는지. PK(team_id, user_a, user_b), user_a < user_b. 021(`000014_mutual_reviews`)에서 만들었다 |
+| `rr_departed_settlements` | id, team_id, user_id, outcome(paid·none), points, krw_value(비울 수 있음), actor_id, created_at | 떠난 사람의 잔액 정산. 추가만 한다. 022(`000015_departed_settlements`)에서 만들었다 |
 | `rr_award_programs` | id, team_id, name, cadence, scope_org_unit_id, selection, badge_id, bonus_points, active | |
 | `rr_award_cycles` | id, program_id, starts_at, nominate_until, vote_until, status | |
 | `rr_nominations` | id, cycle_id, nominee_id, nominator_id, reason, created_at | |
@@ -329,7 +338,7 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 | `rr_feedback_requests` | id, team_id, requester_id, topic, source_post_id, due_at, status | |
 | `rr_feedback` | id, request_id(없으면 먼저 주기), team_id, giver_id, receiver_id, strengths, suggestions, created_at | |
 | `rr_celebration_profiles` | team_id, user_id, birth_month, birth_day, hire_date, birthday_opt_in, anniversary_opt_in | |
-| `rr_audit_log` | id, team_id, actor_id(비울 수 있음), subject_id(비울 수 있음), category, action, entity_type, entity_id, detail(JSONB, 바뀐 값의 이전·새 값과 사유·메모), request_key, created_at | 추가만 한다. 019(`000012_audit`)에서 만들었다. category는 adjustment·settings·reward·redemption·recognition·review, action은 19종(020의 `000013_settlement`에서 둘, 021의 `000014_mutual_reviews`에서 하나 추가)을 CHECK로 막는다. 요청 키는 (team_id, actor_id, request_key) 유일 |
+| `rr_audit_log` | id, team_id, actor_id(비울 수 있음), subject_id(비울 수 있음), category, action, entity_type, entity_id, detail(JSONB, 바뀐 값의 이전·새 값과 사유·메모), request_key, created_at | 추가만 한다. 019(`000012_audit`)에서 만들었다. category는 adjustment·settings·reward·redemption·recognition·review·departure, action은 20종(020의 `000013_settlement`에서 둘, 021의 `000014_mutual_reviews`와 022의 `000015_departed_settlements`에서 하나씩 추가)을 CHECK로 막는다. 요청 키는 (team_id, actor_id, request_key) 유일 |
 
 - 기존 `badge_ownership`에 `recognition_id`(NULL 허용) 열을 추가해서, 칭찬이나 시상으로 받은 배지를 원래 칭찬과 연결한다.
 - 수평 문화 지표의 원천으로, 칭찬 시점의 관계를 `rr_recognition_recipients`에 함께 저장한다(relation, same_unit, sender_unit_id, recipient_unit_id). 인사 이동 뒤에도 당시 관계를 보존하기 위해서다.
