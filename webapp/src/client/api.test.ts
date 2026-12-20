@@ -159,6 +159,25 @@ describe('review list client', () => {
     });
 });
 
+describe('departed members client', () => {
+    test('getDeparted reads on from a cursor', async () => {
+        const page = {krw_value: null, items: [], next_cursor: ''};
+        const fetchMock = respond(200, page);
+        await expect(new Client().getDeparted('team 1')).resolves.toEqual(page);
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/departed?team_id=team%201`, expect.objectContaining({method: 'get'}));
+        await new Client().getDeparted('team1', '5_a/b');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/departed?team_id=team1&cursor=5_a%2Fb`, expect.anything());
+    });
+
+    test('getDepartedPoints reads the history of one person', async () => {
+        const fetchMock = respond(200, {entries: []});
+        await expect(new Client().getDepartedPoints('team 1', 'u1')).resolves.toEqual({entries: []});
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/departed/u1?team_id=team%201`, expect.objectContaining({method: 'get'}));
+        await new Client().getDepartedPoints('team1', 'u1', '5_l');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/departed/u1?team_id=team1&cursor=5_l`, expect.anything());
+    });
+});
+
 describe('settlement client', () => {
     test('getSettlement asks for this month unless one is given', async () => {
         const fetchMock = respond(200, {month: '2026-12'});
