@@ -132,6 +132,22 @@ describe('points admin client', () => {
     });
 });
 
+describe('settlement client', () => {
+    test('getSettlement asks for this month unless one is given', async () => {
+        const fetchMock = respond(200, {month: '2026-12'});
+        await expect(new Client().getSettlement('team 1')).resolves.toEqual({month: '2026-12'});
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/settlement?team_id=team%201`, expect.objectContaining({method: 'get'}));
+        await new Client().getSettlement('team1', '2026-11');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/settlement?team_id=team1&month=2026-11`, expect.anything());
+    });
+
+    test('getSettlementPayouts reads on from a cursor', async () => {
+        const fetchMock = respond(200, {items: [], next_cursor: ''});
+        await expect(new Client().getSettlementPayouts('team1', '2026-11', '1_a/b')).resolves.toEqual({items: [], next_cursor: ''});
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/settlement/payouts?team_id=team1&month=2026-11&cursor=1_a%2Fb`, expect.objectContaining({method: 'get'}));
+    });
+});
+
 describe('reward catalog client', () => {
     const reward = {id: 'w1', name: '커피', price: 50};
 
