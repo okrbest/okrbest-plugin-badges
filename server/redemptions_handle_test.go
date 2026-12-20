@@ -336,3 +336,50 @@ func TestRedemptionsFinishAfterPointsOffHiddenItemAndInactiveRequester(t *testin
 	env.setRewardPoints(false, nil)
 	requireRecognitionError(t, env.redeem(rrMember, coffee, 50, "k4"), http.StatusConflict, rrErrRedemptionPointsDisabled, "")
 }
+
+// 020 FR-022, FR-023: the won value a delivery keeps is for the settlement screen and the audit
+// log. The exchange answers and messages stay as they were in 018.
+func TestDeliveryAnswersHaveNoWonValue(t *testing.T) {
+	own := []string{"cancelled_at", "decided_at", "decided_by", "decision_note", "fulfill_memo", "fulfilled_at", //nolint:misspell // API field name
+		"fulfilled_by", "id", "mine", "price", "requested_at", "reward_id", "reward_name", "status"}
+	handler := append([]string{"fulfilled_count", "user"}, own...)
+	keys := func(item any) []string {
+		out := []string{}
+		for k := range item.(map[string]any) {
+			out = append(out, k)
+		}
+		return out
+	}
+	messages := map[string][]string{}
+	for name, value := range map[string]*int{"without a won value": nil, "with a won value": model.NewPointer(1357)} {
+		t.Run(name, func(t *testing.T) {
+			env, coffee := rewardWithPoints(t)
+			id := env.requested(coffee, "k1")
+			require.Equal(t, http.StatusOK, env.handleRedemption(rrHR2, id, "approve", map[string]any{}).Code)
+			require.Len(t, env.mem.redemptions.items, 1)
+			env.mem.redemptions.items[0].FulfilledKRWValue, env.mem.redemptions.items[0].KRWRecorded = value, true
+			*env.dms = nil
+
+			rec := env.handleRedemption(rrHR2, id, "fulfill", map[string]any{"note": "handed over"})
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			body := decodeJSON(t, rec)
+			require.ElementsMatch(t, []string{"redemption"}, keys(body))
+			require.ElementsMatch(t, own, keys(body["redemption"]))
+			messages[name] = env.dmsTo(rrMember)
+			require.Len(t, messages[name], 1)
+
+			mine := env.do(http.MethodGet, redemptionsPath(rrTeam, "mine=1"), rrMember, nil)
+			closed := env.do(http.MethodGet, redemptionsPath(rrTeam, "status=closed"), rrHR2, nil)
+			items := decodeJSON(t, mine)["items"].([]any)
+			require.Len(t, items, 1)
+			require.ElementsMatch(t, own, keys(items[0]))
+			items = decodeJSON(t, closed)["items"].([]any)
+			require.Len(t, items, 1)
+			require.ElementsMatch(t, handler, keys(items[0]))
+			for _, answer := range []string{rec.Body.String(), mine.Body.String(), closed.Body.String()} {
+				require.NotContains(t, answer, "1357")
+			}
+		})
+	}
+	require.Equal(t, messages["without a won value"], messages["with a won value"])
+}

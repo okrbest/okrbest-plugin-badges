@@ -280,6 +280,13 @@ a.RecognitionPanel__where:focus-visible {
         border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
     }
 
+    &__notice {
+        margin: 0;
+        padding: 12px 20px 0;
+        font-size: 13px;
+        line-height: 20px;
+    }
+
     &__label,
     &__remaining {
         color: rgba(var(--center-channel-color-rgb), 0.72);

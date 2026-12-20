@@ -390,8 +390,15 @@ export type PointEntry = {
 };
 
 // MyPoints is the reader's points in a team. With points off there is only how many of the
-// reader's requests are still open (018 research R12).
-export type MyPoints = {enabled: false; open_redemptions: number} | {
+// reader's requests are still open (018 research R12), and, for someone who still has points or
+// ledger lines, the balance and the lines (020 research R12).
+export type MyPoints = {
+    enabled: false;
+    open_redemptions: number;
+    balance?: number;
+    entries?: PointEntry[];
+    next_cursor?: string;
+} | {
     enabled: true;
     balance: number;
     allowance: number;

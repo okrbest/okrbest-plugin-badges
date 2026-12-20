@@ -118,8 +118,8 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 
 **Independent Test**: 포인트를 켜고 칭찬을 받은 뒤 끈다. 받은 사람에게는 안내가 있는 탭이 보이고, 받은 적 없는 사람에게는 탭이 없다.
 
-- [ ] T019 [US5] 끈 팀의 `GET /points/me`를 넓힌다(`server/points_api.go`, research R12, [contracts/api.md](contracts/api.md) "기존 API 변경"). 줄 만들기는 켜진 팀과 같은 함수로 묶는다. 시험을 먼저 쓴다(`server/points_api_test.go`): 잔액과 줄, 줄만(잔액 0), 잔액만, 둘 다 없으면 기존 모양 그대로, 조정 줄의 조정한 사람·사유, 커서 이어 읽기, 한도·교환 필드 없음. 기존 `TestMyPointsWhenOff`는 고치지 않는다.
-- [ ] T020 [US5] 패널 포인트 탭의 읽기 전용 모양을 만든다(`webapp/src/components/recognition_panel/index.tsx`, `points_tab.tsx`, `recognition_panel.scss`, `webapp/src/types/recognition.ts`의 `MyPoints`, [contracts/ui.md](contracts/ui.md) 4절). 시험을 먼저 쓴다(`points_tab.test.tsx`, `connected_panel.test.tsx`): 안내·잔액·줄이 보이고 남은 한도 없음, 잔액만 있을 때 빈 상태 문구 없음, `entries`가 없으면 탭 없음, 더 보기, 리워드 탭 조건 그대로, 켜진 팀 그대로. i18n `rr.points.off_notice`.
+- [X] T019 [US5] 끈 팀의 `GET /points/me`를 넓힌다(`server/points_api.go`, research R12, [contracts/api.md](contracts/api.md) "기존 API 변경"). 줄 만들기는 켜진 팀과 같은 함수로 묶는다. 시험을 먼저 쓴다(`server/points_api_test.go`): 잔액과 줄, 줄만(잔액 0), 잔액만, 둘 다 없으면 기존 모양 그대로, 조정 줄의 조정한 사람·사유, 커서 이어 읽기, 한도·교환 필드 없음. 기존 `TestMyPointsWhenOff`는 고치지 않는다.
+- [X] T020 [US5] 패널 포인트 탭의 읽기 전용 모양을 만든다(`webapp/src/components/recognition_panel/index.tsx`, `points_tab.tsx`, `recognition_panel.scss`, `webapp/src/types/recognition.ts`의 `MyPoints`, [contracts/ui.md](contracts/ui.md) 4절). 시험을 먼저 쓴다(`points_tab.test.tsx`, `connected_panel.test.tsx`): 안내·잔액·줄이 보이고 남은 한도 없음, 잔액만 있을 때 빈 상태 문구 없음, `entries`가 없으면 탭 없음, 더 보기, 리워드 탭 조건 그대로, 켜진 팀 그대로. i18n `rr.points.off_notice`.
 
 **Checkpoint**: 끈 팀의 구성원이 남은 포인트를 확인한다.
 
@@ -131,8 +131,8 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 
 **Independent Test**: 기존 시험을 고치지 않고 모두 통과하고, 교환 응답에 원화 필드가 없다.
 
-- [ ] T021 [US6] 교환 응답 무변경 시험을 더한다(`server/redemptions_handle_test.go`). 원화 가치가 저장된 신청의 지급 완료 응답, 내 신청 목록, 담당자 목록에 원화 가치 필드가 없고 필드 집합이 018 계약과 같은지, 지급 완료 DM 문구가 원화 가치와 상관없이 같은지 본다(FR-022, FR-023). 무변경 확인이라 처음부터 통과하는 시험이다. RED 대신 응답에 원화 필드를 잠시 넣어 시험이 실패하는지 확인하고 되돌린 결과를 `specs/020-krw-settlement/verification.md`에 적는다.
-- [ ] T022 [US6] 바뀌지 않는 것을 대조해 `specs/020-krw-settlement/verification.md`에 적는다. `git diff master -- '*_test.go' '*.test.ts' '*.test.tsx'`에서 기존 단언이 바뀌거나 지워지지 않았는지, 원본 소유 파일이 그대로이고 `server/api.go`가 한 줄인지, `/papi/v1`·분석 코드에 정산 값이 없는지, 새 로그·오류 문자열에 금액이 없는지, 017 대조(`PointMismatches`) 시험이 통과하는지 확인한다. 차이가 나오면 원인을 찾아 고친다.
+- [X] T021 [US6] 교환 응답 무변경 시험을 더한다(`server/redemptions_handle_test.go`). 원화 가치가 저장된 신청의 지급 완료 응답, 내 신청 목록, 담당자 목록에 원화 가치 필드가 없고 필드 집합이 018 계약과 같은지, 지급 완료 DM 문구가 원화 가치와 상관없이 같은지 본다(FR-022, FR-023). 무변경 확인이라 처음부터 통과하는 시험이다. RED 대신 응답에 원화 필드를 잠시 넣어 시험이 실패하는지 확인하고 되돌린 결과를 `specs/020-krw-settlement/verification.md`에 적는다.
+- [X] T022 [US6] 바뀌지 않는 것을 대조해 `specs/020-krw-settlement/verification.md`에 적는다. `git diff master -- '*_test.go' '*.test.ts' '*.test.tsx'`에서 기존 단언이 바뀌거나 지워지지 않았는지, 원본 소유 파일이 그대로이고 `server/api.go`가 한 줄인지, `/papi/v1`·분석 코드에 정산 값이 없는지, 새 로그·오류 문자열에 금액이 없는지, 017 대조(`PointMismatches`) 시험이 통과하는지 확인한다. 차이가 나오면 원인을 찾아 고친다.
 
 **Checkpoint**: 기존 동작이 그대로임을 확인했다.
 
@@ -140,7 +140,7 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T023 i18n을 검사한다(FR-024). `webapp/i18n/{ko,en}.json`과 `server/i18n/{ko,en}.json`의 키 집합과 자리표시자가 같고 새 키가 모두 쓰이는지 확인해 verification.md에 적는다.
+- [X] T023 i18n을 검사한다(FR-024). `webapp/i18n/{ko,en}.json`과 `server/i18n/{ko,en}.json`의 키 집합과 자리표시자가 같고 새 키가 모두 쓰이는지 확인해 verification.md에 적는다.
 - [ ] T024 품질 게이트를 돌린다(SC-006). `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB), `make dist`, `cd webapp && npx jest src/styles`. T001 기준선 대비 새 실패가 0인지 `specs/020-krw-settlement/verification.md`에 적는다.
 - [ ] T025 독립 코드 리뷰(서브에이전트, requesting-code-review)를 받는다. [plan.md](plan.md)의 Review Focus를 넘긴다. Critical·Important는 회귀 시험을 먼저 실패시킨 뒤 고치고(receiving-code-review), Minor는 판정과 함께 `specs/020-krw-settlement/verification.md`에 남긴다.
 - [ ] T026 web-design-guidelines로 `settlement_tab.tsx`, `settlement_manager_fields.tsx`, `points_tab.tsx`, 바뀐 `.scss`와 관련 공통 컴포넌트(`webapp/src/components/recognition_admin/`, `webapp/src/components/recognition_panel/`)를 검토한다. 지적을 고치거나 판정을 verification.md에 적는다.

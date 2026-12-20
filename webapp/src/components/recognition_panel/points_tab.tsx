@@ -22,7 +22,8 @@ type Props = {
     loadNames: (userIds: string[]) => void;
 };
 
-type Summary = {balance: number; allowance: number; remaining: number};
+// Summary has no month when the team has points off: there is no allowance to spend.
+type Summary = {balance: number; month: {allowance: number; remaining: number} | null};
 
 type Status = 'loading' | 'ready' | 'loadingMore' | 'failed' | 'moreFailed';
 
@@ -43,7 +44,8 @@ function reasonOf(err: unknown): string {
 
 // PointsTab is the reader's own points: the balance, what is left of this month's allowance and
 // the entries that changed the balance, newest first (specs/017-points-foundation/contracts/ui.md
-// §4). Gains and losses differ by sign and words, never by color, and nothing counts down.
+// §4). With points off it is read-only: a notice, the balance and the entries
+// (specs/020-krw-settlement/contracts/ui.md §4). Gains and losses differ by sign and words, never by color, and nothing counts down.
 export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}: Props) {
     const intl = useIntl();
     const [state, setState] = useState<TabState>(firstLoad);
@@ -57,21 +59,25 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
                 return;
             }
             inFlight.current = false;
-            if (!page.enabled) {
+            const entries = page.entries;
+            if (!entries) {
                 setState({...firstLoad, status: 'ready'});
                 return;
             }
 
             // Recognition and adjustment lines name a person; exchange lines name the item.
-            const fromPeople = page.entries.filter((e) => e.kind === 'recognition' || e.kind === 'recognition_cancel' || e.kind === 'adjustment');
+            const fromPeople = entries.filter((e) => e.kind === 'recognition' || e.kind === 'recognition_cancel' || e.kind === 'adjustment');
             const actors = Array.from(new Set(fromPeople.map((e) => e.actor_id).filter((id): id is string => Boolean(id))));
             if (actors.length > 0) {
                 loadNames(actors);
             }
             setState((s) => ({
-                summary: {balance: page.balance, allowance: page.allowance, remaining: page.remaining},
-                entries: cursor ? [...s.entries, ...page.entries] : page.entries,
-                cursor: page.next_cursor,
+                summary: {
+                    balance: page.balance ?? 0,
+                    month: page.enabled ? {allowance: page.allowance, remaining: page.remaining} : null,
+                },
+                entries: cursor ? [...s.entries, ...entries] : entries,
+                cursor: page.next_cursor ?? '',
                 status: 'ready',
                 reason: '',
             }));
@@ -175,16 +181,23 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
                     aria-hidden='true'
                 />
             )}
+            {state.summary && !state.summary.month && (
+                <p className='PointsTab__notice'>
+                    {intl.formatMessage({id: 'rr.points.off_notice', defaultMessage: 'Points are turned off. Your balance and history are still here.'})}
+                </p>
+            )}
             {state.summary && (
                 <div className='PointsTab__summary'>
                     <span className='PointsTab__label'>{intl.formatMessage({id: 'rr.points.balance_label', defaultMessage: 'My balance'})}</span>
                     <span className='PointsTab__balance'>{pointsText(state.summary.balance)}</span>
-                    <span className='PointsTab__remaining'>
-                        {intl.formatMessage(
-                            {id: 'rr.points.remaining', defaultMessage: '{remaining}P of {allowance}P left this month'},
-                            {remaining: intl.formatNumber(state.summary.remaining), allowance: intl.formatNumber(state.summary.allowance)},
-                        )}
-                    </span>
+                    {state.summary.month && (
+                        <span className='PointsTab__remaining'>
+                            {intl.formatMessage(
+                                {id: 'rr.points.remaining', defaultMessage: '{remaining}P of {allowance}P left this month'},
+                                {remaining: intl.formatNumber(state.summary.month.remaining), allowance: intl.formatNumber(state.summary.month.allowance)},
+                            )}
+                        </span>
+                    )}
                 </div>
             )}
             {state.entries.length > 0 && (
@@ -195,7 +208,7 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
                     {state.entries.map((e) => <li key={e.id}>{entryRow(e)}</li>)}
                 </ul>
             )}
-            {state.status === 'ready' && state.summary && state.entries.length === 0 && (
+            {state.status === 'ready' && state.summary?.month && state.entries.length === 0 && (
                 <p className='PointsTab__empty'>
                     {intl.formatMessage({id: 'rr.points.empty', defaultMessage: "You haven't received points yet. You can send points along when you recognize a teammate."})}
                 </p>

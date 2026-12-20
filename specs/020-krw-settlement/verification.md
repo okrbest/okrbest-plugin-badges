@@ -99,3 +99,30 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: 칸과 문구가 없어 시험 8개가 실패했고, `AuditAction`에 새 동작이 없어 타입 오류 2건이 났다.
 - GREEN: jest 전체 47 suites·521개 통과, `tsc` 0, eslint 0. 목록을 받을 때만 보임, 더하기·빼기·20명 한도, 바꿨을 때만 요청에 넣음, 저장 뒤 갱신, 서버 오류의 칸 표시와 초점을 확인했다. 저장 응답의 `can_view_settlement`는 기존 `onSaved` 경로로 탭에 반영된다.
+
+## T019 끈 팀의 `GET /points/me`
+
+- RED: `TestMyPointsWhenOffKeepWhatIsLeft`의 경우들과 `TestMyPointsWhenOffPages`가 잔액·줄이 없어 실패했다.
+- GREEN: `go test ./server` → ok, `golangci-lint` 0건. 잔액과 줄, 줄만, 잔액만, 음수 잔액, 조정한 사람·사유, 커서 이어 읽기를 확인했다. 응답 필드는 다섯 개뿐이다(한도·교환 필드 없음). 둘 다 없는 경우는 고치지 않은 `TestMyPointsWhenOff`가 지킨다.
+
+## T020 포인트 탭 읽기 전용
+
+- RED: 새 시험 5개 중 4개가 실패했다. 나머지 하나(켜진 팀에는 안내 없음)는 무변경을 지키는 시험이라 처음부터 통과한다.
+- GREEN: jest 전체 47 suites·526개 통과(`src/styles` 포함), `tsc` 0, eslint 0.
+
+## T021 교환 응답 무변경
+
+- `TestDeliveryAnswersHaveNoWonValue`는 처음부터 통과한다. 응답에 `fulfilled_krw_value`를 잠시 넣자 이 시험과 기존 `TestListHandlerRedemptionsAPI`가 "extra elements"로 실패했다. 되돌린 뒤 다시 통과했고 `server/redemptions_api.go`에는 차이가 없다.
+
+## T022 바뀌지 않는 것 대조
+
+- 기존 시험에서 지워진 줄은 세 줄뿐이다. 두 줄은 모의 저장소 필드의 정렬이고, 한 줄은 오류 키 개수(56 → 58)다. 기존 단언은 바뀌지 않았다.
+- 원본 소유 파일은 그대로이고 `server/api.go`는 라우트 등록 한 줄만 늘었다. 마이그레이션은 000013만 더했다.
+- `/papi/v1`과 분석을 다루는 파일에 원화·정산 값이 없다(`server/api.go`의 라우트 등록 줄 제외).
+- 새 오류 문자열 11개에 금액·잔액 값이 없고 새 로그 줄은 없다.
+- `PointMismatches` 대조 시험을 포함한 `server/sqlstore` 전체(-race, DB 필수) 181 통과·0 실패·0 건너뜀.
+
+## T023 i18n
+
+- 웹 594개, 서버 329개로 한국어·영어 키 집합이 같다. 자리표시자 차이는 기존 10개 문구의 한국어 조사뿐이고 새 키(웹 37, 서버 12)에는 없다. 기존 문구는 바뀌지 않았다.
+- 새 키는 모두 쓰인다. `rr.audit.action.settlement_manager_*`는 `audit_lines.ts`가 동작 이름으로 만들어 쓴다.

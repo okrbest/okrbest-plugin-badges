@@ -258,6 +258,18 @@ describe('recognition panel points tab', () => {
         ui.unmount();
     });
 
+    test('points off keeps the tab for someone with points or lines left, and not the rewards tab (020 contracts/ui.md §4)', async () => {
+        mockGetMyPoints.mockResolvedValue({enabled: false, open_redemptions: 0, balance: 60, entries: [], next_cursor: ''});
+        const ui = mountPanel();
+        await act(async () => undefined);
+        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '포인트', '배지']);
+        act(() => ui.buttonNamed('포인트')?.click());
+        await act(async () => undefined);
+        expect(ui.selected()).toBe('포인트');
+        expect(ui.container.querySelector('.PointsTab__balance')?.textContent).toBe('60P');
+        ui.unmount();
+    });
+
     test('moving to a team with points off leaves points for all', async () => {
         mockGetMyPoints.mockImplementation((teamId: string) => Promise.resolve(teamId === 'team1' ? pointsOn : {enabled: false}));
         const ui = mountPanel();

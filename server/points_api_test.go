@@ -178,3 +178,56 @@ func TestMyPointsShowAdjustments(t *testing.T) {
 	}, entries[0])
 	require.NotContains(t, entries[1], "reason", "only an adjustment has a reason")
 }
+
+// 020 FR-021: a person whose team turned points off still sees what they have, without the
+// allowance or the exchange fields (specs/020-krw-settlement/research.md R12).
+func TestMyPointsWhenOffKeepWhatIsLeft(t *testing.T) {
+	adjustment := &sqlstore.PointEntry{ID: "l2aaaaaaaaaaaaaaaaaaaaaaaa", Kind: sqlstore.PointKindAdjustment, Delta: 10,
+		ActorID: model.NewPointer(rrAdmin), Memo: "missed event prize", CreatedAt: 2000}
+	line := map[string]any{
+		"id": "l2aaaaaaaaaaaaaaaaaaaaaaaa", "kind": "adjustment", "delta": float64(10), "actor_id": rrAdmin,
+		"recognition_id": nil, "permalink": nil, "reason": "missed event prize", "created_at": float64(2000),
+	}
+	for name, tc := range map[string]struct {
+		balance int
+		entries []*sqlstore.PointEntry
+		want    []any
+	}{
+		"a balance and lines":       {60, []*sqlstore.PointEntry{adjustment}, []any{line}},
+		"lines that add up to none": {0, []*sqlstore.PointEntry{adjustment}, []any{line}},
+		"a balance without lines":   {60, nil, []any{}},
+		"a negative balance":        {-5, nil, []any{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newCardEnv(t)
+			env.flow.store.balances = map[string]int{rrTeam + ":" + rrMember: tc.balance}
+			for _, e := range tc.entries {
+				env.addPointEntry(rrMember, e)
+			}
+
+			rec := env.do(http.MethodGet, pointsMePath(rrTeam, ""), rrMember, nil)
+
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.Equal(t, map[string]any{
+				"enabled": false, "open_redemptions": float64(0), "balance": float64(tc.balance),
+				"entries": tc.want, "next_cursor": "",
+			}, decodeJSON(t, rec))
+		})
+	}
+}
+
+func TestMyPointsWhenOffPages(t *testing.T) {
+	env := newCardEnv(t)
+	for i := 21; i >= 1; i-- {
+		env.addPointEntry(rrMember, &sqlstore.PointEntry{ID: fmt.Sprintf("l%025d", i), Kind: sqlstore.PointKindRecognition, Delta: 1, CreatedAt: int64(1000 + i)})
+	}
+
+	body := decodeJSON(t, env.do(http.MethodGet, pointsMePath(rrTeam, ""), rrMember, nil))
+	require.Len(t, body["entries"], 20)
+	require.Equal(t, fmt.Sprintf("1002_l%025d", 2), body["next_cursor"])
+
+	body = decodeJSON(t, env.do(http.MethodGet, pointsMePath(rrTeam, body["next_cursor"].(string)), rrMember, nil))
+	require.Equal(t, false, body["enabled"])
+	require.Len(t, body["entries"], 1)
+	require.Equal(t, "", body["next_cursor"])
+}
