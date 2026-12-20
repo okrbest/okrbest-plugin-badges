@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -267,4 +268,116 @@ func TestMutualPairsAreFastEnough(t *testing.T) {
 	start := time.Now()
 	require.Len(t, mutualPairs(t, s, 0), 1)
 	require.Less(t, time.Since(start), 2*time.Second)
+}
+
+func reviewOf(through int64) MutualReviewRequest {
+	return MutualReviewRequest{TeamID: "t1", UserA: "u1", UserB: "u2", ActorID: "admin", ThroughAt: through}
+}
+
+func reviewLines(t *testing.T, s *SQLStore) []*AuditLine {
+	t.Helper()
+	lines, err := s.ListAuditLines("t1", AuditFilter{Category: AuditCategoryReview}, nil, 50)
+	require.NoError(t, err)
+	return lines
+}
+
+func reviewedThrough(t *testing.T, s *SQLStore) []int64 {
+	t.Helper()
+	var at []int64
+	require.NoError(t, s.db.Select(&at, `SELECT through_at FROM rr_mutual_reviews WHERE team_id = 't1'`))
+	return at
+}
+
+func TestReviewTakesThePairOffTheList(t *testing.T) {
+	s := newTestStore(t)
+	addExchanges(t, s, swaps("a", "u1", "u2", 3, 2, 1000)...)
+	req := reviewOf(1004)
+	req.Note = "same project"
+	require.NoError(t, s.ReviewMutualPair(req))
+	require.Empty(t, mutualPairs(t, s, 0))
+
+	lines := reviewLines(t, s)
+	require.Len(t, lines, 1)
+	l := lines[0]
+	require.Equal(t, []string{"admin", "u1", "user", "u2", AuditActionMutualReviewed},
+		[]string{l.ActorID, l.SubjectID, l.EntityType, l.EntityID, l.Action})
+	require.JSONEq(t, `{"count_ab": 3, "points_ab": 30, "count_ba": 2, "points_ba": 20, "through_at": 1004, "note": "same project"}`,
+		string(l.Detail.(json.RawMessage)))
+	require.Positive(t, l.CreatedAt)
+
+	addExchanges(t, s, swaps("b", "u1", "u2", 2, 2, 2000)...)
+	require.Empty(t, mutualPairs(t, s, 0), "four more")
+	addExchanges(t, s, exchange{id: "b99", sender: "u1", to: []string{"u2"}, points: 10, at: 3000})
+	require.Len(t, mutualPairs(t, s, 0), 1, "five more")
+	require.NoError(t, s.ReviewMutualPair(reviewOf(3000)))
+	lines = reviewLines(t, s)
+	require.Len(t, lines, 2)
+	require.NotContains(t, string(lines[0].Detail.(json.RawMessage)), "note", "no note, no key")
+}
+
+func TestReviewCoversOnlyWhatTheAdminSaw(t *testing.T) {
+	s := newTestStore(t)
+	addExchanges(t, s, swaps("a", "u1", "u2", 3, 2, 1000)...)
+	addExchanges(t, s, swaps("b", "u1", "u2", 3, 2, 2000)...) // arrived after the list was read
+	require.NoError(t, s.ReviewMutualPair(reviewOf(1004)))
+	require.Equal(t, []int64{1004}, reviewedThrough(t, s))
+	require.Equal(t, []MutualPair{{UserA: "u1", UserB: "u2", CountAB: 3, PointsAB: 30, CountBA: 2, PointsBA: 20, LastAt: 2004}},
+		mutualPairs(t, s, 0))
+
+	require.NoError(t, s.ReviewMutualPair(reviewOf(1<<60)))
+	require.Equal(t, []int64{2004}, reviewedThrough(t, s), "a time in the future reviews no future recognition")
+}
+
+func TestReviewRefusesWhatIsNotListed(t *testing.T) {
+	s := newTestStore(t)
+	addExchanges(t, s, swaps("a", "u1", "u2", 3, 2, 1000)...)
+
+	late := reviewOf(1004)
+	late.Since = 1001
+	for name, req := range map[string]MutualReviewRequest{"too few so far": reviewOf(1003), "left the window": late} {
+		require.ErrorIs(t, s.ReviewMutualPair(req), ErrMutualNotListed, name)
+		require.ErrorIs(t, s.CheckMutualPair("t1", "u1", "u2", req.Since, req.ThroughAt), ErrMutualNotListed, name)
+	}
+	require.Empty(t, reviewedThrough(t, s), "a refusal leaves no row")
+
+	require.NoError(t, s.CheckMutualPair("t1", "u1", "u2", 0, 1004))
+	require.NoError(t, s.ReviewMutualPair(reviewOf(1004)))
+	require.ErrorIs(t, s.ReviewMutualPair(reviewOf(1004)), ErrMutualAlreadyReviewed)
+	require.ErrorIs(t, s.CheckMutualPair("t1", "u1", "u2", 0, 1004), ErrMutualAlreadyReviewed)
+	addExchanges(t, s, exchange{id: "b1", sender: "u1", to: []string{"u2"}, points: 10, at: 2000})
+	require.ErrorIs(t, s.ReviewMutualPair(reviewOf(2000)), ErrMutualNotListed)
+	require.Equal(t, []int64{1004}, reviewedThrough(t, s))
+	require.Len(t, reviewLines(t, s), 1)
+}
+
+func TestReviewsAtTheSameTimeLeaveOneLine(t *testing.T) {
+	s := newTestStore(t)
+	addExchanges(t, s, swaps("a", "u1", "u2", 3, 2, 1000)...)
+	errs := make(chan error, 8)
+	for i := range 8 {
+		go func() {
+			req := reviewOf(1004)
+			req.ActorID = fmt.Sprintf("admin%d", i)
+			errs <- s.ReviewMutualPair(req)
+		}()
+	}
+	done := 0
+	for range 8 {
+		if err := <-errs; err == nil {
+			done++
+		} else {
+			require.ErrorIs(t, err, ErrMutualAlreadyReviewed)
+		}
+	}
+	require.Equal(t, 1, done)
+	require.Len(t, reviewLines(t, s), 1)
+}
+
+func TestReviewIsUndoneWhenTheAuditLineFails(t *testing.T) {
+	s := newTestStore(t)
+	addExchanges(t, s, swaps("a", "u1", "u2", 3, 2, 1000)...)
+	failAuditWrites(t, s)
+	require.Error(t, s.ReviewMutualPair(reviewOf(1004)))
+	require.Empty(t, reviewedThrough(t, s))
+	require.Len(t, mutualPairs(t, s, 0), 1)
 }

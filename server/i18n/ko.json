@@ -1252,6 +1252,22 @@
         "translation": "지금 쓸 수 있는 포인트보다 많이 줄일 수 없어요. 받은 지 15분이 안 된 포인트는 줄일 수 없어요."
     },
     {
+        "id": "badges.server.rr.reviews_note_length",
+        "translation": "메모는 500자까지 쓸 수 있어요."
+    },
+    {
+        "id": "badges.server.rr.reviews_self",
+        "translation": "내가 포함된 기록은 다른 관리자가 확인해야 해요."
+    },
+    {
+        "id": "badges.server.rr.reviews_already_reviewed",
+        "translation": "다른 관리자가 이미 확인했어요. 목록을 새로 불러와 주세요."
+    },
+    {
+        "id": "badges.server.rr.reviews_not_listed",
+        "translation": "이미 확인했거나 기준에 맞는 기록이 줄어 목록에서 빠졌어요. 목록을 새로 불러와 주세요."
+    },
+    {
         "id": "badges.server.rr.points_person_not_found",
         "translation": "이 팀의 구성원을 찾을 수 없어요."
     },

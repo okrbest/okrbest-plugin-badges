@@ -12,11 +12,14 @@ import (
 )
 
 // initializePointsAdminAPI registers the team admin's points and audit calls
-// (specs/019-audit-adjustment/contracts/api.md).
+// (specs/019-audit-adjustment/contracts/api.md, specs/021-abuse-review/contracts/api.md).
 func (p *Plugin) initializePointsAdminAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/points/people/{user_id}", p.extractUserMiddleWare(p.getPersonPoints, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/points/adjustments", p.extractUserMiddleWare(p.adjustPoints, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/audit", p.extractUserMiddleWare(p.getAudit, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/points/reviews", p.extractUserMiddleWare(p.getMutualPairs, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/points/reviews", p.extractUserMiddleWare(p.reviewMutualPair, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/points/reviews/recognitions", p.extractUserMiddleWare(p.getMutualRecognitions, ResponseTypeJSON)).Methods(http.MethodGet)
 }
 
 // adminPointEntryBody is a ledger line as a team admin sees it. A line about a thank-you message

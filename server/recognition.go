@@ -130,6 +130,10 @@ var recognitionErrorKeys = map[string]string{
 	rrErrAdjustSelf:                "badges.server.rr.adjust_self",
 	rrErrAdjustNotEnoughRedeemable: "badges.server.rr.adjust_not_enough_redeemable",
 	rrErrPointsPersonNotFound:      "badges.server.rr.points_person_not_found",
+	rrErrReviewNoteLength:          "badges.server.rr.reviews_note_length",
+	rrErrReviewSelf:                "badges.server.rr.reviews_self",
+	rrErrReviewAlreadyReviewed:     "badges.server.rr.reviews_already_reviewed",
+	rrErrReviewNotListed:           "badges.server.rr.reviews_not_listed",
 }
 
 // recognitionError is an expected failure of a recognition API request.

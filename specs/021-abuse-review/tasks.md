@@ -38,7 +38,7 @@ description: "021 상호 지급 검토 목록 실행 태스크"
 **Independent Test**: 기준 안팎의 짝을 만들고 넘는 짝만 올바른 횟수·포인트로 보이는지 본다.
 
 - [X] T003 [US1] 짝 목록과 근거 읽기를 만든다(`server/sqlstore/mutual_review_store.go`, research R1·R2·R6·R7). 시험을 먼저 쓴다(`server/sqlstore/mutual_review_store_test.go`): 3+2는 있고 5+1·2+2는 없음, 감사 메시지·0P·다른 팀 제외, 여러 받는 사람, 취소 제외와 숨김 포함, 30일 경계, 확인 시각 뒤만 세기, 순서와 커서, 근거의 `through_at`과 커서, 10,000건 2초(SC-004)
-- [ ] T004 [US1] `GET /points/reviews`와 `GET /points/reviews/recognitions`를 만든다(`server/mutual_review_api.go`, `server/mutual_review_store.go`, `server/recognition_store.go`, `server/points_admin_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md)). 시험을 먼저 쓴다(`server/mutual_review_api_test.go`): 역할별 권한, 형식 오류, `can_review`, 쪽 나누기, 링크가 보이는 카드에만 있음, 본문 없음, 409 둘
+- [X] T004 [US1] `GET /points/reviews`와 `GET /points/reviews/recognitions`를 만든다(`server/mutual_review_api.go`, `server/mutual_review_store.go`, `server/recognition_store.go`, `server/points_admin_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md)). 시험을 먼저 쓴다(`server/mutual_review_api_test.go`): 역할별 권한, 형식 오류, `can_review`, 쪽 나누기, 링크가 보이는 카드에만 있음, 본문 없음, 409 둘
 - [ ] T005 [P] [US1] 웹앱 타입과 클라이언트를 더한다(`webapp/src/types/recognition.ts`, `webapp/src/client/api.ts`, 시험 `webapp/src/client/api.test.ts`)
 - [ ] T006 [US1] 목록 구획을 만든다(`webapp/src/components/recognition_admin/mutual_review_section.tsx`, `points_admin_tab.tsx`, `recognition_admin.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md)). 시험을 먼저 쓴다(`mutual_review_section.test.tsx`): 안내, 줄, 빈 목록, 실패와 다시 시도, 더 보기, 펼치기와 링크, 이름 불러오기
 
@@ -50,8 +50,8 @@ description: "021 상호 지급 검토 목록 실행 태스크"
 
 **Independent Test**: 확인 뒤 빠지고, 새로 기준을 넘으면 다시 나오고, 감사 줄이 하나인지 본다.
 
-- [ ] T007 [US2] 확인 저장을 만든다(`server/sqlstore/mutual_review_store.go`, research R3·R4·R5). 시험을 먼저 쓴다: 빠짐과 다시 올라옴(4회·5회), 본 것까지만 확인, 미래 시각을 보내도 센 칭찬까지만 저장, 두 번째 확인 거부, 기준 아래 거부, 동시 확인은 한 줄, 감사 실패 때 되돌림(`failAuditWrites`), 감사 줄의 값
-- [ ] T008 [US2] `POST /points/reviews`를 만든다(`server/mutual_review_api.go`, `server/mutual_review_store.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`). 시험을 먼저 쓴다(`server/mutual_review_api_test.go`): 권한, 형식, 메모 500자, 자기 줄 거부, 204와 감사 응답, 409 둘, `GET /audit?category=review`
+- [X] T007 [US2] 확인 저장을 만든다(`server/sqlstore/mutual_review_store.go`, research R3·R4·R5). 시험을 먼저 쓴다: 빠짐과 다시 올라옴(4회·5회), 본 것까지만 확인, 미래 시각을 보내도 센 칭찬까지만 저장, 두 번째 확인 거부, 기준 아래 거부, 동시 확인은 한 줄, 감사 실패 때 되돌림(`failAuditWrites`), 감사 줄의 값
+- [X] T008 [US2] `POST /points/reviews`를 만든다(`server/mutual_review_api.go`, `server/mutual_review_store.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`). 시험을 먼저 쓴다(`server/mutual_review_api_test.go`): 권한, 형식, 메모 500자, 자기 줄 거부, 204와 감사 응답, 409 둘, `GET /audit?category=review`
 - [ ] T009 [US2] 확인 대화상자를 만든다(`webapp/src/components/recognition_admin/mutual_review_dialog.tsx`, `mutual_review_section.tsx`, `points_admin_tab.tsx`, `webapp/src/client/api.ts`, `webapp/i18n/{ko,en}.json`). 시험을 먼저 쓴다: 요청 값, 줄이 빠지고 알림·초점·감사 다시 읽기, 자기 줄에는 단추 없음, 오류, 409 뒤 닫으면 다시 읽기, 취소 초점
 - [ ] T010 [P] [US2] 감사 기록의 "검토" 칩과 문장을 더한다(`webapp/src/components/recognition_admin/audit_lines.ts`, `points_admin_tab.tsx`, `webapp/src/types/recognition.ts`, `webapp/i18n/{ko,en}.json`, 시험 `audit_lines.test.ts`, `points_admin_tab.test.tsx`). 둘째 사람의 이름도 불러온다
 
