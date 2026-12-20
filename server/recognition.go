@@ -119,6 +119,7 @@ var recognitionErrorKeys = map[string]string{
 	rrErrRedemptionNoteLength:      "badges.server.rr.redemptions_note_length",
 	rrErrRedemptionNotFound:        "badges.server.rr.redemptions_not_found",
 	rrErrRedemptionAlreadyDecided:  "badges.server.rr.redemptions_already_decided",
+	rrErrSettlementEmpty:           "badges.server.rr.settlement_empty",
 	rrErrRedemptionOwnRequest:      "badges.server.rr.redemptions_own_request",
 	rrErrRewardManagersInvalid:     "badges.server.rr.settings_reward_managers_invalid",
 

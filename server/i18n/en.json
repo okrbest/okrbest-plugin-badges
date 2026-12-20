@@ -1266,5 +1266,49 @@
     {
         "id": "badges.server.rr.adjust.dm.reason",
         "translation": "Reason: %s"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_date",
+        "translation": "Delivery date"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_name",
+        "translation": "Name"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_username",
+        "translation": "Username"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_email",
+        "translation": "Email"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_department",
+        "translation": "Department"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_reward",
+        "translation": "Reward"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_points",
+        "translation": "Points"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_krw_value",
+        "translation": "KRW per point"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_krw_amount",
+        "translation": "KRW amount"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_handler",
+        "translation": "Delivered by"
+    },
+    {
+        "id": "badges.server.rr.settlement_empty",
+        "translation": "No rewards were delivered this month."
     }
 ]
