@@ -90,6 +90,20 @@ describe('settlement tab', () => {
     };
     const rows = () => Array.from(ui.container.querySelectorAll('tbody tr')).map((r) => Array.from(r.children).map((c) => c.textContent));
 
+    test('says what people who left still have, only when there is some (022)', async () => {
+        await mount(fakeClient());
+        expect(owed()).not.toContain('떠난 사람');
+        ui.unmount();
+        await mount(fakeClient({getSettlement: jest.fn().mockResolvedValue(settlement({departed: {points: 300, krw_amount: 36000}}))}));
+        expect(Array.from(ui.container.querySelectorAll('dt')).map((d) => d.textContent).slice(0, 2)).toEqual(['미교환 잔액', '그중 떠난 사람 몫']);
+        expect(ui.container.querySelectorAll('dd')[1].textContent).toBe('300P · 36,000원');
+    });
+
+    test('names a payment to someone who left (022)', async () => {
+        await mount(fakeClient({getSettlement: jest.fn().mockResolvedValue(settlement({items: [payout({reward_name: '', departed: true}), payout({id: 'p2'})]}))}));
+        expect(Array.from(ui.container.querySelectorAll('.SettlementTab__reward')).map((d) => d.textContent)).toEqual(['떠난 사람 정산', '커피 쿠폰']);
+    });
+
     test('keeps what is owed now apart from what was paid in the month', async () => {
         const client = fakeClient();
         await mount(client);

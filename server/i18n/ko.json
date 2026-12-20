@@ -1344,6 +1344,10 @@
         "translation": "처리한 사람"
     },
     {
+        "id": "badges.server.rr.settlement_csv_departed",
+        "translation": "떠난 사람 정산"
+    },
+    {
         "id": "badges.server.rr.settlement_empty",
         "translation": "이 달에 지급한 리워드가 없어요."
     },

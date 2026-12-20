@@ -64,7 +64,7 @@ description: "022 떠난 사람의 포인트 정산 실행 태스크"
 
 **Independent Test**: 지급함과 정산 없음을 하나씩 처리하고 합계, 줄, CSV를 본다.
 
-- [ ] T012 [US3] 지급 줄에 정산을 합치고 떠난 사람 몫을 보인다(`server/sqlstore/settlement_store.go`, `server/settlement_api.go`, `server/i18n/{ko,en}.json`, `webapp/src/components/recognition_admin/settlement_tab.tsx`, `webapp/src/types/recognition.ts`, research R6). 시험을 먼저 쓴다(`departed_store_test.go`, `server/departed_api_test.go`, `settlement_tab.test.tsx`): 합계·첫 달·쪽 나누기·CSV 일치(SC-004), 정산 없음 제외, 원화 값 바꾼 뒤 그대로, 값 없음, 떠난 사람이 없으면 필드 없음
+- [X] T012 [US3] 지급 줄에 정산을 합치고 떠난 사람 몫을 보인다(`server/sqlstore/settlement_store.go`, `server/settlement_api.go`, `server/i18n/{ko,en}.json`, `webapp/src/components/recognition_admin/settlement_tab.tsx`, `webapp/src/types/recognition.ts`, research R6). 시험을 먼저 쓴다(`departed_store_test.go`, `server/departed_api_test.go`, `settlement_tab.test.tsx`): 합계·첫 달·쪽 나누기·CSV 일치(SC-004), 정산 없음 제외, 원화 값 바꾼 뒤 그대로, 값 없음, 떠난 사람이 없으면 필드 없음
 
 ## Phase 6: Polish & Cross-Cutting
 

@@ -43,6 +43,10 @@ func (m *memSendStore) SettleDeparted(req sqlstore.DepartedSettlementRequest) er
 	return nil
 }
 
+func (m *memRecognitionStore) DepartedOutstanding(string) (int64, error) {
+	return m.settlement.departed, nil
+}
+
 func departedPath(teamID, cursor string) string {
 	return "/points/departed?" + url.Values{"team_id": {teamID}, "cursor": {cursor}}.Encode()
 }
@@ -240,4 +244,37 @@ func TestAuditTakesTheDepartureCategory(t *testing.T) {
 		Category: sqlstore.AuditCategoryDeparture, Action: sqlstore.AuditActionDepartedSettled, EntityType: "departed_settlement", EntityID: "s1", CreatedAt: 1})
 	items := decodeJSON(t, env.do(http.MethodGet, auditPath(rrTeam, "departure", "", ""), rrAdmin, nil))["items"].([]any)
 	require.Len(t, items, 1)
+}
+
+func TestSettlementTellsDepartedPaymentsApart(t *testing.T) {
+	env := newSettlementEnv(t)
+	env.usersByIDs(minsu())
+	left := payout("d1", rrMember, 80, novAt(5, 12, 0), 100)
+	left.RewardName, left.Departed = "", true
+	env.mem.settlement.payouts = []*sqlstore.Payout{left, payout("p1", rrMember, 40, novAt(3, 12, 0), 100)}
+
+	rec := env.do(http.MethodGet, "/settlement?month=2026-11&team_id="+rrTeam, rrHR2, nil)
+	body := decodeJSON(t, rec)
+	require.NotContains(t, body, "departed", "nothing more is said when no one who left has points")
+	items := body["items"].([]any)
+	require.Equal(t, true, items[0].(map[string]any)["departed"])
+	require.Equal(t, "", items[0].(map[string]any)["reward_name"])
+	require.NotContains(t, items[1], "departed")
+
+	env.mem.settlement.departed = 300
+	body = decodeJSON(t, env.do(http.MethodGet, "/settlement?month=2026-11&team_id="+rrTeam, rrHR2, nil))
+	require.Equal(t, map[string]any{"points": float64(300), "krw_amount": float64(36000)}, body["departed"])
+	env.setRewardPoints(true, nil)
+	body = decodeJSON(t, env.do(http.MethodGet, "/settlement?month=2026-11&team_id="+rrTeam, rrHR2, nil))
+	require.Equal(t, map[string]any{"points": float64(300), "krw_amount": nil}, body["departed"])
+}
+
+func TestSettlementFileNamesDepartedPayments(t *testing.T) {
+	env := newSettlementEnv(t)
+	env.usersByIDs(minsu())
+	left := payout("d1", rrMember, 80, novAt(5, 12, 0), 100)
+	left.RewardName, left.Departed = "", true
+	env.mem.settlement.payouts = []*sqlstore.Payout{left}
+	require.Equal(t, "떠난 사람 정산", readCSV(t, env.getSettlementCSV(rrHR2, "2026-11").Body.Bytes())[1][5])
+	require.Equal(t, "Departed member settlement", readCSV(t, env.getSettlementCSV(rrSysadmin, "2026-11").Body.Bytes())[1][5])
 }

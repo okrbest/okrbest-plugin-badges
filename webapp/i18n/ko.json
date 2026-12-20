@@ -559,6 +559,8 @@
     "rr.admin.tab.settlement": "정산",
     "rr.settlement.owed_heading": "아직 지급하지 않은 포인트",
     "rr.settlement.outstanding": "미교환 잔액",
+    "rr.settlement.departed": "그중 떠난 사람 몫",
+    "rr.settlement.departed_row": "떠난 사람 정산",
     "rr.settlement.requested": "지급 예정 승인 전",
     "rr.settlement.approved": "지급 예정 승인됨",
     "rr.settlement.requests": "{count}건",

@@ -1344,6 +1344,10 @@
         "translation": "Delivered by"
     },
     {
+        "id": "badges.server.rr.settlement_csv_departed",
+        "translation": "Departed member settlement"
+    },
+    {
         "id": "badges.server.rr.settlement_empty",
         "translation": "No rewards were delivered this month."
     },

@@ -406,3 +406,78 @@ func TestSettleDepartedIsAllOrNothing(t *testing.T) {
 	require.Equal(t, 70, balanceOf(t, s, "t1", "u1"))
 	requireSettledBooks(t, s)
 }
+
+func addDepartedRow(t *testing.T, s *SQLStore, id, team, outcome string, points int, won any, at int64) {
+	t.Helper()
+	_, err := s.db.Exec(`INSERT INTO rr_departed_settlements (id, team_id, user_id, outcome, points, krw_value, actor_id, created_at)
+		VALUES ($1, $2, 'gone', $3, $4, $5, 'admin', $6)`, id, team, outcome, points, won, at)
+	require.NoError(t, err)
+}
+
+// SC-004: what was paid to people who left is in the month's sum, list and first month alike.
+func TestSettlementIncludesDepartedPayments(t *testing.T) {
+	s := newTestStore(t)
+	addPayoutRows(t, s,
+		payoutRow{id: "r1", team: "t1", user: "u1", status: RedemptionFulfilled, price: 40, at: 200, recorded: true, won: 100},
+		payoutRow{id: "r2", team: "t1", user: "u1", status: RedemptionFulfilled, price: 10, at: 400, recorded: false})
+	addDepartedRow(t, s, "d0", "t1", DepartedPaid, 7, 50, 50)     // an earlier month
+	addDepartedRow(t, s, "d1", "t1", DepartedPaid, 80, 100, 300)  // this month
+	addDepartedRow(t, s, "d2", "t1", DepartedPaid, 5, nil, 400)   // no won value then
+	addDepartedRow(t, s, "d3", "t1", DepartedNotPaid, 9, 100, 10) // never paid
+	addDepartedRow(t, s, "d4", "t1", DepartedNotPaid, 9, 100, 300)
+	addDepartedRow(t, s, "d5", "t2", DepartedPaid, 9, 100, 300)
+
+	got, err := s.GetSettlement("t1", 100, 500, 50)
+	require.NoError(t, err)
+	require.Equal(t, int64(50), *got.FirstFulfilledAt)
+	krw := int64(40*100 + 80*100)
+	require.Equal(t, SettlementPaid{SettlementCount: SettlementCount{Count: 4, Points: 135}, KRWAmount: &krw, UnknownCount: 1, NoneCount: 1}, got.Paid)
+	require.Equal(t, []string{"r2", "d2", "d1", "r1"}, payoutIDs(got.Payouts))
+	worth, won := int64(8000), int64(100)
+	require.Equal(t, &Payout{ID: "d1", UserID: "gone", Price: 80, FulfilledBy: "admin", FulfilledAt: 300, KRWRecorded: true,
+		KRWValue: &won, KRWAmount: &worth, Departed: true}, got.Payouts[2])
+	require.False(t, got.Payouts[3].Departed)
+
+	all, err := s.ListPayouts("t1", 100, 500, nil, 0)
+	require.NoError(t, err)
+	require.Equal(t, got.Payouts, all)
+	var paged []*Payout
+	var before *PayoutCursor
+	for {
+		page, err := s.ListPayouts("t1", 100, 500, before, 1)
+		require.NoError(t, err)
+		if len(page) == 0 {
+			break
+		}
+		paged = append(paged, page...)
+		before = &PayoutCursor{FulfilledAt: page[0].FulfilledAt, ID: page[0].ID}
+	}
+	require.Equal(t, all, paged)
+}
+
+func TestDepartedPaymentKeepsItsWonValue(t *testing.T) {
+	s := departedStore(t)
+	won, later := 100, 999
+	setWon(t, s, "t1", &won)
+	require.NoError(t, s.SettleDeparted(settlement(DepartedPaid, 70)))
+	setWon(t, s, "t1", &later)
+	got, err := s.GetSettlement("t1", 0, time.Now().UnixMilli()+60_000, 50)
+	require.NoError(t, err)
+	require.Equal(t, int64(7000), *got.Paid.KRWAmount)
+	require.Equal(t, int64(0), got.Outstanding)
+}
+
+func TestDepartedOutstanding(t *testing.T) {
+	s := newTestStore(t)
+	createCoreMemberTables(t, s)
+	addCoreUser(t, s, "here", "here", 0)
+	addTeamMember(t, s, "t1", "here", nil, 1, 0)
+	setBalances(t, s, "t2", map[string]int{"off": 500})
+	sum, err := s.DepartedOutstanding("t1")
+	require.NoError(t, err)
+	require.Equal(t, int64(0), sum)
+	setBalances(t, s, "t1", map[string]int{"here": 10, "off": 2_000_000_000, "left": 2_000_000_000, "minus": -5})
+	sum, err = s.DepartedOutstanding("t1")
+	require.NoError(t, err)
+	require.Equal(t, int64(4_000_000_000), sum, "the same people as the list")
+}

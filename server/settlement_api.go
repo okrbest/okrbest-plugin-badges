@@ -10,6 +10,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
 
+	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -76,6 +77,8 @@ type payoutBody struct {
 	KRWStatus     string             `json:"krw_status"`
 	KRWValue      *int64             `json:"krw_value"`
 	KRWAmount     *int64             `json:"krw_amount"`
+	// Departed is set on points paid to someone who left; such a payout has no reward name (022).
+	Departed bool `json:"departed,omitempty"`
 }
 
 type payoutsBody struct {
@@ -84,13 +87,15 @@ type payoutsBody struct {
 }
 
 type settlementBody struct {
-	Month        string                `json:"month"`
-	FirstMonth   *string               `json:"first_month"`
-	CurrentMonth string                `json:"current_month"`
-	KRWValue     *int                  `json:"krw_value"`
-	Outstanding  settlementSumBody     `json:"outstanding"`
-	Pending      settlementPendingBody `json:"pending"`
-	Paid         settlementPaidBody    `json:"paid"`
+	Month        string            `json:"month"`
+	FirstMonth   *string           `json:"first_month"`
+	CurrentMonth string            `json:"current_month"`
+	KRWValue     *int              `json:"krw_value"`
+	Outstanding  settlementSumBody `json:"outstanding"`
+	// Departed is the part of Outstanding of people who left, only when there is some (022).
+	Departed *settlementSumBody    `json:"departed,omitempty"`
+	Pending  settlementPendingBody `json:"pending"`
+	Paid     settlementPaidBody    `json:"paid"`
 	payoutsBody
 }
 
@@ -145,6 +150,11 @@ func (p *Plugin) getSettlement(w http.ResponseWriter, r *http.Request, userID st
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
+	departed, err := p.store.DepartedOutstanding(req.teamID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
 	page, err := p.payoutsPage(req, s.Payouts)
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
@@ -168,6 +178,10 @@ func (p *Plugin) getSettlement(w http.ResponseWriter, r *http.Request, userID st
 			NoneCount:    s.Paid.NoneCount,
 		},
 		payoutsBody: page,
+	}
+	if departed > 0 {
+		sum := worthNow(departed, s.KRWValue)
+		body.Departed = &sum
 	}
 	if s.FirstFulfilledAt != nil {
 		first := settlementMonthAt(*s.FirstFulfilledAt, req.loc).String()
@@ -224,12 +238,13 @@ func (p *Plugin) getSettlementCSV(w http.ResponseWriter, r *http.Request, userID
 		p.writeRecognitionInternalError(w, userID, appErr)
 		return
 	}
-	rows, err := p.payoutCSVRows(req, payouts)
+	tr := p.userT(userID)
+	rows, err := p.payoutCSVRows(tr, req, payouts)
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
-	data, err := settlementCSV(p.userT(userID), rows)
+	data, err := settlementCSV(tr, rows)
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
@@ -243,7 +258,7 @@ func (p *Plugin) getSettlementCSV(w http.ResponseWriter, r *http.Request, userID
 }
 
 // payoutCSVRows names the people of the payouts. Someone deleted for good leaves their ID.
-func (p *Plugin) payoutCSVRows(req settlementRequest, payouts []*sqlstore.Payout) ([]payoutCSVRow, error) {
+func (p *Plugin) payoutCSVRows(tr i18n.Func, req settlementRequest, payouts []*sqlstore.Payout) ([]payoutCSVRow, error) {
 	recipients := make([]string, 0, len(payouts))
 	people := make([]string, 0, 2*len(payouts))
 	for _, payout := range payouts {
@@ -261,6 +276,9 @@ func (p *Plugin) payoutCSVRows(req settlementRequest, payouts []*sqlstore.Payout
 			Date: settlementDate(payout.FulfilledAt, req.loc), Username: payout.UserID, Department: units[payout.UserID],
 			Reward: payout.RewardName, Points: payout.Price, KRWValue: payout.KRWValue, KRWAmount: payout.KRWAmount,
 			Handler: payout.FulfilledBy,
+		}
+		if payout.Departed {
+			row.Reward = tr("badges.server.rr.settlement_csv_departed")
 		}
 		if u := users[payout.UserID]; u != nil {
 			row.Name, row.Username, row.Email = p.displayName(u), u.Username, u.Email
@@ -306,6 +324,7 @@ func (p *Plugin) payoutsPage(req settlementRequest, payouts []*sqlstore.Payout) 
 			User:       settlementUserBody{ID: payout.UserID},
 			RewardName: payout.RewardName, Price: payout.Price,
 			KRWStatus: krwStatus(payout), KRWValue: payout.KRWValue, KRWAmount: payout.KRWAmount,
+			Departed: payout.Departed,
 		}
 		if u := users[payout.UserID]; u != nil {
 			item.User.Username, item.User.DisplayName = u.Username, p.displayName(u)

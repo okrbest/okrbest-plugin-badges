@@ -20,6 +20,8 @@ import (
 type memSettlement struct {
 	totals  sqlstore.Settlement
 	payouts []*sqlstore.Payout
+	// departed is what people who left still have (022).
+	departed int64
 }
 
 func (m *memRecognitionStore) GetSettlement(teamID string, start, end int64, limit int) (*sqlstore.Settlement, error) {
