@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -234,4 +235,174 @@ func TestListDepartedIsQuick(t *testing.T) {
 	require.Equal(t, 5, got[0].OpenRequests)
 	require.Less(t, took, 2*time.Second)
 	t.Logf("listed in %s", took)
+}
+
+// departedStore has u1, whose account is off, with 70 points received an hour ago in team t1.
+func departedStore(t *testing.T) *SQLStore {
+	t.Helper()
+	s := newTestStore(t)
+	createCoreMemberTables(t, s)
+	addCoreUser(t, s, "u1", "u1", 5000)
+	addTeamMember(t, s, "t1", "u1", nil, 1, 0)
+	givePoints(t, s, "t1", "u1", 70, minutesAgo(60))
+	return s
+}
+
+func settlement(outcome string, points int) DepartedSettlementRequest {
+	return DepartedSettlementRequest{TeamID: "t1", UserID: "u1", ActorID: "admin", Outcome: outcome, Points: points, RecentWindow: recentWindow}
+}
+
+type departedRow struct {
+	ID       string `db:"id"`
+	TeamID   string `db:"team_id"`
+	UserID   string `db:"user_id"`
+	Outcome  string `db:"outcome"`
+	Points   int    `db:"points"`
+	KRWValue *int   `db:"krw_value"`
+	ActorID  string `db:"actor_id"`
+	At       int64  `db:"created_at"`
+}
+
+func departedRows(t *testing.T, s *SQLStore) []departedRow {
+	t.Helper()
+	rows := []departedRow{}
+	require.NoError(t, s.db.Select(&rows, `SELECT * FROM rr_departed_settlements ORDER BY created_at, id`))
+	return rows
+}
+
+func requireSettledBooks(t *testing.T, s *SQLStore) {
+	t.Helper()
+	off, err := s.PointMismatches("t1")
+	require.NoError(t, err)
+	require.Empty(t, off)
+}
+
+func TestSettleDeparted(t *testing.T) {
+	won := 100
+	for _, c := range []struct {
+		name, outcome, note string
+		won                 *int
+		detail              string
+	}{
+		{"paid with a won value", DepartedPaid, "12월 급여", &won, `{"outcome": "paid", "points": 70, "won_per_point": 100, "note": "12월 급여"}`},
+		{"closed without paying", DepartedNotPaid, "", &won, `{"outcome": "none", "points": 70, "won_per_point": 100}`},
+		{"no won value", DepartedPaid, "", nil, `{"outcome": "paid", "points": 70}`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := departedStore(t)
+			setWon(t, s, "t1", c.won)
+			req := settlement(c.outcome, 70)
+			req.Note = c.note
+			before := time.Now().UnixMilli()
+			require.NoError(t, s.SettleDeparted(req))
+
+			rows := departedRows(t, s)
+			require.Len(t, rows, 1)
+			r := rows[0]
+			require.Equal(t, []any{"t1", "u1", c.outcome, 70, "admin"}, []any{r.TeamID, r.UserID, r.Outcome, r.Points, r.ActorID})
+			if c.won == nil {
+				require.Nil(t, r.KRWValue)
+			} else {
+				require.Equal(t, won, *r.KRWValue)
+			}
+			require.InDelta(t, before, r.At, 60_000)
+
+			require.Equal(t, 0, balanceOf(t, s, "t1", "u1"))
+			entries, err := s.ListPointEntries("t1", "u1", nil, 1)
+			require.NoError(t, err)
+			require.Equal(t, PointKindDepartedSettlement, entries[0].Kind)
+			require.Equal(t, -70, entries[0].Delta)
+			require.Equal(t, "admin", *entries[0].ActorID)
+			require.Empty(t, entries[0].Memo, "the note stays in the audit log")
+
+			lines, err := s.ListAuditLines("t1", AuditFilter{Category: AuditCategoryDeparture}, nil, 50)
+			require.NoError(t, err)
+			require.Len(t, lines, 1)
+			l := lines[0]
+			require.Equal(t, []string{"admin", "u1", AuditActionDepartedSettled, "departed_settlement", r.ID},
+				[]string{l.ActorID, l.SubjectID, l.Action, l.EntityType, l.EntityID})
+			require.JSONEq(t, c.detail, string(l.Detail.(json.RawMessage)))
+
+			list, err := s.ListDeparted("t1", nil, 50)
+			require.NoError(t, err)
+			require.Empty(t, list, "a settled person leaves the list")
+			requireSettledBooks(t, s)
+		})
+	}
+}
+
+func TestSettleDepartedRefusals(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		points int
+		setup  func(s *SQLStore)
+		want   error
+	}{
+		{"came back", 70, func(s *SQLStore) {
+			_, err := s.db.Exec(`UPDATE users SET deleteat = 0`)
+			require.NoError(t, err)
+		}, ErrDepartedReturned},
+		{"another balance", 69, func(*SQLStore) {}, ErrDepartedChanged},
+		{"nothing left", 0, func(s *SQLStore) { require.NoError(t, s.SettleDeparted(settlement(DepartedPaid, 70))) }, ErrDepartedChanged},
+		{"points too new", 80, func(s *SQLStore) { givePoints(t, s, "t1", "u1", 10, minutesAgo(5)) }, ErrDepartedRecent},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := departedStore(t)
+			c.setup(s)
+			rows, balance := len(departedRows(t, s)), balanceOf(t, s, "t1", "u1")
+			require.ErrorIs(t, s.SettleDeparted(settlement(DepartedPaid, c.points)), c.want)
+			require.Len(t, departedRows(t, s), rows)
+			require.Equal(t, balance, balanceOf(t, s, "t1", "u1"))
+			lines, err := s.ListAuditLines("t1", AuditFilter{}, nil, 50)
+			require.NoError(t, err)
+			require.Len(t, lines, rows)
+			requireSettledBooks(t, s)
+		})
+	}
+}
+
+// SC-002: two admins settling at once settle once.
+func TestSettleDepartedAtOnce(t *testing.T) {
+	s := departedStore(t)
+	results := make(chan error, 8)
+	for range 8 {
+		go func() { results <- s.SettleDeparted(settlement(DepartedPaid, 70)) }()
+	}
+	done := 0
+	for range 8 {
+		if err := <-results; err == nil {
+			done++
+		} else {
+			require.ErrorIs(t, err, ErrDepartedChanged)
+		}
+	}
+	require.Equal(t, 1, done)
+	require.Len(t, departedRows(t, s), 1)
+	require.Equal(t, 0, balanceOf(t, s, "t1", "u1"))
+	requireSettledBooks(t, s)
+}
+
+func TestSettleDepartedAgainAfterARefund(t *testing.T) {
+	s := departedStore(t)
+	d := requested(t, s, stockReward(t, s, "t1", "Coffee", 30, nil), "k1")
+	require.NoError(t, s.SettleDeparted(settlement(DepartedPaid, 40)), "an open request does not block")
+	reason := "left"
+	_, err := change(s, d, "hr", RedemptionRejected, &reason)
+	require.NoError(t, err)
+	list, err := s.ListDeparted("t1", nil, 50)
+	require.NoError(t, err)
+	require.Equal(t, []*DepartedBalance{{UserID: "u1", Balance: 30, LeftAt: 5000}}, list, "the refund shows up")
+	require.NoError(t, s.SettleDeparted(settlement(DepartedNotPaid, 30)))
+	require.Len(t, departedRows(t, s), 2)
+	require.Equal(t, 0, balanceOf(t, s, "t1", "u1"))
+	requireSettledBooks(t, s)
+}
+
+func TestSettleDepartedIsAllOrNothing(t *testing.T) {
+	s := departedStore(t)
+	failAuditWrites(t, s)
+	require.Error(t, s.SettleDeparted(settlement(DepartedPaid, 70)))
+	require.Empty(t, departedRows(t, s))
+	require.Equal(t, 70, balanceOf(t, s, "t1", "u1"))
+	requireSettledBooks(t, s)
 }
