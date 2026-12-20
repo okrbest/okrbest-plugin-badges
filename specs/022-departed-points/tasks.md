@@ -37,7 +37,7 @@ description: "022 떠난 사람의 포인트 정산 실행 태스크"
 
 **Independent Test**: 잔액이 있는 구성원을 비활성화하면 나오고, 다시 활성화하면 빠진다.
 
-- [ ] T003 [US1] 목록 읽기와 떠난 상태 확인을 만든다(`server/sqlstore/departed_store.go`, research R1·R2·R5). 시험을 먼저 쓴다: 비활성, 팀 이탈, 둘 다, 행 없음, NULL, 활성, 복귀, 잔액 0, 다른 팀, 신청 건수(열린 것만), 순서와 커서, 1,000명 중 200명 2초(SC-006)
+- [X] T003 [US1] 목록 읽기와 떠난 상태 확인을 만든다(`server/sqlstore/departed_store.go`, research R1·R2·R5). 시험을 먼저 쓴다: 비활성, 팀 이탈, 둘 다, 행 없음, NULL, 활성, 복귀, 잔액 0, 다른 팀, 신청 건수(열린 것만), 순서와 커서, 1,000명 중 200명 2초(SC-006)
 - [ ] T004 [US1] `GET /points/departed`와 `GET /points/departed/{user_id}`를 만든다(`server/departed_api.go`, `server/departed_store.go`, `server/recognition_store.go`, `server/points_admin_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md)). 시험을 먼저 쓴다(`server/departed_api_test.go`): 역할별 권한, 형식, 원화 값과 null, `can_settle`, 쪽 나누기, 감사 메시지의 보낸 사람 숨김, 409 `returned`
 - [ ] T005 [P] [US1] 웹앱 타입과 클라이언트를 더한다(`webapp/src/types/recognition.ts`, `webapp/src/client/api.ts`, 시험 `webapp/src/client/api.test.ts`)
 - [ ] T006 [US1] 내역 한 줄을 `webapp/src/components/recognition_admin/point_entry_row.tsx`로 빼고 목록 구획 `departed_section.tsx`를 만든다(`points_admin_tab.tsx`, `recognition_admin.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md)). 시험을 먼저 쓴다(`departed_section.test.tsx`): 줄과 원화, 떠난 날 모름, 신청 건수, 빈 목록, 실패와 다시 시도 뒤 초점, 더 보기, 내역 펼치기, 단추의 설명
