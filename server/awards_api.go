@@ -308,10 +308,15 @@ func (p *Plugin) decideAward(w http.ResponseWriter, r *http.Request, userID stri
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
+	// The decision stands when a card fails: the daily job posts it.
+	unposted, err := p.publishAwardCycle(v.cycle, now)
+	if err != nil {
+		p.mm.Log.Error("Failed to post award cards; the daily job tries again", "cycle_id", v.cycle.ID, "error", err.Error())
+	}
 	body, err := p.awardCycleOf(v)
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
-	writeRecognitionJSON(w, http.StatusOK, map[string]any{"cycle": body, "unposted": len(*req.WinnerIDs)})
+	writeRecognitionJSON(w, http.StatusOK, map[string]any{"cycle": body, "unposted": unposted})
 }

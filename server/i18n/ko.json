@@ -1376,6 +1376,18 @@
         "translation": "**%s** 추천이 끝났어요. %d명이 추천을 받았어요. 칭찬 패널의 시상 탭에서 수상자를 정해 주세요."
     },
     {
+        "id": "badges.server.rr.awards.dm.won",
+        "translation": "**%s** 수상자로 선정됐어요. 축하해요! [수상 카드 보기](%s)"
+    },
+    {
+        "id": "badges.server.rr.awards.card.post",
+        "translation": "@%s 님이 **%s** 수상자로 선정됐어요. 축하해 주세요!"
+    },
+    {
+        "id": "badges.server.rr.awards.card.more",
+        "translation": "그 밖에 %d명이 추천했어요."
+    },
+    {
         "id": "badges.server.rr.awards.date_layout",
         "translation": "1월 2일"
     },

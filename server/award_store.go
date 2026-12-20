@@ -32,6 +32,9 @@ type AwardStore interface {
 	DecideAwardCycle(cycleID, by string, winnerIDs []string, at int64) error
 	CloseEmptyAwardCycle(cycleID string, at int64) (bool, error)
 	AwardWinners(cycleIDs []string) ([]*sqlstore.AwardWinner, error)
+	UnpostedAwardCycles(teamID string) ([]*sqlstore.AwardCycle, error)
+	MarkAwardPosted(recognitionID string, at int64) error
+	RecognitionBadgeGiven(recognitionID, userID string) (bool, error)
 }
 
 func (s *sqlStoreAdapter) AwardPrograms(teamID string) ([]*sqlstore.AwardProgram, error) {
@@ -102,4 +105,16 @@ func (s *sqlStoreAdapter) CloseEmptyAwardCycle(cycleID string, at int64) (bool, 
 
 func (s *sqlStoreAdapter) AwardWinners(cycleIDs []string) ([]*sqlstore.AwardWinner, error) {
 	return s.sql.AwardWinners(cycleIDs)
+}
+
+func (s *sqlStoreAdapter) UnpostedAwardCycles(teamID string) ([]*sqlstore.AwardCycle, error) {
+	return s.sql.UnpostedAwardCycles(teamID)
+}
+
+func (s *sqlStoreAdapter) MarkAwardPosted(recognitionID string, at int64) error {
+	return s.sql.MarkAwardPosted(recognitionID, at)
+}
+
+func (s *sqlStoreAdapter) RecognitionBadgeGiven(recognitionID, userID string) (bool, error) {
+	return s.sql.RecognitionBadgeGiven(recognitionID, userID)
 }

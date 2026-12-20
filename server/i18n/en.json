@@ -1376,6 +1376,18 @@
         "translation": "Nominations for **%s** have ended. People nominated: %d. Choose the winners in the Awards tab of the recognition panel."
     },
     {
+        "id": "badges.server.rr.awards.dm.won",
+        "translation": "You won **%s**. Congratulations! [See the award card](%s)"
+    },
+    {
+        "id": "badges.server.rr.awards.card.post",
+        "translation": "@%s won **%s**. Congratulations!"
+    },
+    {
+        "id": "badges.server.rr.awards.card.more",
+        "translation": "Others who nominated them: %d."
+    },
+    {
         "id": "badges.server.rr.awards.date_layout",
         "translation": "January 2"
     },

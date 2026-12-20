@@ -23,6 +23,8 @@ type memAwards struct {
 	// nominations are in the order they were made.
 	nominations []*sqlstore.Nomination
 	winners     []*sqlstore.AwardWinner
+	// failPosted fails recording that a card is out.
+	failPosted error
 	// changes makes that many program updates fail as if a cycle had opened meanwhile.
 	changes int
 }
@@ -360,6 +362,41 @@ func (m *memRecognitionStore) AwardWinners(cycleIDs []string) ([]*sqlstore.Award
 	return out, nil
 }
 
+func (m *memRecognitionStore) UnpostedAwardCycles(teamID string) ([]*sqlstore.AwardCycle, error) {
+	waiting := map[string]bool{}
+	m.awards.mu.Lock()
+	for _, w := range m.awards.winners {
+		waiting[w.CycleID] = waiting[w.CycleID] || w.PostedAt == nil
+	}
+	m.awards.mu.Unlock()
+	return m.awardCycles(func(c *sqlstore.AwardCycle) bool { return c.TeamID == teamID && waiting[c.ID] }), nil
+}
+
+func (m *memRecognitionStore) MarkAwardPosted(recognitionID string, at int64) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	if m.awards.failPosted != nil {
+		return m.awards.failPosted
+	}
+	for _, w := range m.awards.winners {
+		if w.RecognitionID == recognitionID && w.PostedAt == nil {
+			w.PostedAt = &at
+		}
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) RecognitionBadgeGiven(string, string) (bool, error) { return false, nil }
+
+func (m *memCardStore) RecognitionBadgeGiven(recognitionID, userID string) (bool, error) {
+	for _, g := range m.grants {
+		if g.recognitionID == recognitionID && g.userID == userID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (m *memAwards) cycle(id string) *sqlstore.AwardCycle {
 	for _, c := range m.cycles {
 		if c.ID == id {
@@ -403,6 +440,10 @@ func newAwardEnv(t *testing.T) *awardEnv {
 	require.NoError(t, err)
 	env := &awardEnv{cardEnv: newCardEnv(t), seoul: seoul, failPosts: map[string]bool{}}
 	env.saveChannel(chPublic)
+	env.api.On("GetUser", "bot").Return(&model.User{Id: "bot", Username: "badges", IsBot: true}, nil).Maybe()
+	for _, id := range []string{rrMember, rrAdmin, sdJunho, sdSora} {
+		env.channelAccess(chPublic, id, true, true)
+	}
 	create := env.flow.posts
 	env.api.ExpectedCalls = removeCalls(env.api.ExpectedCalls, "CreatePost")
 	env.api.On("CreatePost", mock.Anything).Return(func(post *model.Post) *model.Post {

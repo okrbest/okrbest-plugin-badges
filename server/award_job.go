@@ -60,7 +60,7 @@ func (f awardFailures) err() error {
 }
 
 // runAwards opens the cycles that start, ends the nominations that are due, then announces and
-// reminds. A step that fails returns an
+// reminds, and posts the award cards an earlier try left out. A step that fails returns an
 // error, which makes the runner try the day again; steps already done are not repeated.
 func (p *Plugin) runAwards(teamID string) error {
 	settings, err := p.store.GetTeamRecognitionSettings(teamID)
@@ -97,6 +97,15 @@ func (p *Plugin) runAwards(teamID string) error {
 	}
 	if err = p.postAwardCycles(settings, cycles, clock, &failed); err != nil {
 		failed.add("post", teamID, err)
+	}
+	decided, err := p.store.UnpostedAwardCycles(teamID)
+	if err != nil {
+		return err
+	}
+	for _, c := range decided {
+		if _, err = p.publishAwardCycle(c, clock.now); err != nil {
+			failed.add("publish", c.ID, err)
+		}
 	}
 	return failed.err()
 }

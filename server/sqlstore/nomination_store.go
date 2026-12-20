@@ -206,3 +206,25 @@ func (s *SQLStore) AwardWinners(cycleIDs []string) ([]*AwardWinner, error) {
 		WHERE cycle_id = ANY($1) ORDER BY cycle_id, user_id`, pq.Array(cycleIDs))
 	return winners, errors.Wrap(err, "failed to list award winners")
 }
+
+// UnpostedAwardCycles lists the team's decided cycles with a winner whose card is not out yet.
+func (s *SQLStore) UnpostedAwardCycles(teamID string) ([]*AwardCycle, error) {
+	cycles := []*AwardCycle{}
+	err := s.db.Select(&cycles, awardCycleSelect+`WHERE c.team_id = $1 AND c.status = 'decided'
+		AND EXISTS (SELECT 1 FROM rr_award_winners w WHERE w.cycle_id = c.id AND w.posted_at IS NULL)
+		ORDER BY c.decided_at, c.id`, teamID)
+	return cycles, errors.Wrap(err, "failed to list award cards to post")
+}
+
+// MarkAwardPosted records that a winner's card is out. The first time stays.
+func (s *SQLStore) MarkAwardPosted(recognitionID string, at int64) error {
+	_, err := s.db.Exec(`UPDATE rr_award_winners SET posted_at = $2 WHERE recognition_id = $1 AND posted_at IS NULL`, recognitionID, at)
+	return errors.Wrap(err, "failed to record an award card")
+}
+
+// RecognitionBadgeGiven reports whether the person got a badge with the recognition.
+func (s *SQLStore) RecognitionBadgeGiven(recognitionID, userID string) (bool, error) {
+	var given bool
+	err := s.db.Get(&given, `SELECT EXISTS (SELECT 1 FROM badge_ownership WHERE recognition_id = $1 AND user_id = $2)`, recognitionID, userID)
+	return given, errors.Wrap(err, "failed to check a recognition's badge")
+}

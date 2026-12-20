@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
 
 // Tests for nominations and winners (specs/023-award-programs/data-model.md).
@@ -211,4 +213,51 @@ func TestAwardNominationsAtScale(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got, 1000)
 	require.Less(t, time.Since(start), 2*time.Second, fmt.Sprint("SC-007 ", time.Since(start)))
+}
+
+func TestAwardCardsToPost(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "이달의 동료"), time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	nominate(t, s, c.ID, "u2", "u3", 30)
+	endNominations(t, s, c.ID)
+	waiting := func(teamID string) int {
+		cycles, err := s.UnpostedAwardCycles(teamID)
+		require.NoError(t, err)
+		for _, one := range cycles {
+			require.Equal(t, c.ID, one.ID)
+		}
+		return len(cycles)
+	}
+	require.Zero(t, waiting("t1"))
+	require.NoError(t, s.DecideAwardCycle(c.ID, "boss", []string{"u2", "u3"}, 90))
+	require.Equal(t, 1, waiting("t1"), "once, with two cards to post")
+	require.Zero(t, waiting("t2"))
+	winners, err := s.AwardWinners([]string{c.ID})
+	require.NoError(t, err)
+	require.NoError(t, s.MarkAwardPosted(winners[0].RecognitionID, 95))
+	require.NoError(t, s.MarkAwardPosted(winners[0].RecognitionID, 99))
+	require.Equal(t, 1, waiting("t1"))
+	require.NoError(t, s.MarkAwardPosted(winners[1].RecognitionID, 96))
+	require.Zero(t, waiting("t1"))
+	winners, err = s.AwardWinners([]string{c.ID})
+	require.NoError(t, err)
+	require.EqualValues(t, 95, *winners[0].PostedAt, "the first time stays")
+}
+
+func TestRecognitionBadgeGiven(t *testing.T) {
+	s := newTestStore(t)
+	given := func(recognitionID, userID string) bool {
+		ok, err := s.RecognitionBadgeGiven(recognitionID, userID)
+		require.NoError(t, err)
+		return ok
+	}
+	_, err := s.db.Exec(`INSERT INTO badge_types (id, name, created_by) VALUES ('type', 't', 'a')`)
+	require.NoError(t, err)
+	require.NoError(t, s.InsertBadge(&badgesmodel.Badge{ID: "badge", Name: "b", Image: "star", ImageType: badgesmodel.ImageTypeEmoji, Multiple: true, Type: "type", CreatedBy: "a"}))
+	_, err = s.GrantRecognitionBadge("badge", "u1", "bot", "r1", 5)
+	require.NoError(t, err)
+	require.True(t, given("r1", "u1"))
+	require.False(t, given("r1", "u2"))
+	require.False(t, given("r2", "u1"))
 }
