@@ -129,7 +129,7 @@ func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognit
 			_ = tx.Rollback()
 		}
 	}()
-	before, err := lockSettingsBefore(tx, settings.TeamID, settings.RewardManagerIDs != nil)
+	before, err := lockSettingsBefore(tx, settings)
 	if err != nil {
 		return err
 	}
@@ -154,6 +154,11 @@ func (s *SQLStore) SaveTeamRecognitionSettingsWithLeaders(settings *TeamRecognit
 	}
 	if settings.RewardManagerIDs != nil {
 		if err := replaceRewardManagers(tx, settings.TeamID, *settings.RewardManagerIDs); err != nil {
+			return err
+		}
+	}
+	if settings.SettlementManagerIDs != nil {
+		if err := replaceSettlementManagers(tx, settings.TeamID, *settings.SettlementManagerIDs); err != nil {
 			return err
 		}
 	}

@@ -19,9 +19,38 @@ func (p *Plugin) settlementAccess(userID, teamID string) (bool, error) {
 	return slices.Contains(ids, userID), nil
 }
 
-// withSettlementManagers adds whether userID may read the settlement (contracts/api.md).
-func (p *Plugin) withSettlementManagers(body recognitionSettingsResponse, userID string) (recognitionSettingsResponse, error) {
-	var err error
-	body.CanViewSettlement, err = p.settlementAccess(userID, body.TeamID)
-	return body, err
+// rrErrSettlementManagersInvalid: the people named cannot all be settlement managers.
+const rrErrSettlementManagersInvalid = "rr.settings.settlement_managers_invalid"
+
+// maxSettlementManagers is the most settlement managers a team may name (data-model.md
+// SettlementManager).
+const maxSettlementManagers = 20
+
+// validSettlementManagers checks the ids a settings request names by the rule of reward managers.
+func (p *Plugin) validSettlementManagers(teamID string, ids []string) (bool, error) {
+	if len(ids) > maxSettlementManagers {
+		return false, nil
+	}
+	saved, err := p.store.SettlementManagerIDs(teamID)
+	if err != nil {
+		return false, err
+	}
+	return p.validNamedPeople(teamID, ids, saved), nil
+}
+
+// withSettlementManagers adds whether userID may read the settlement and, for a team admin, who
+// the named settlement managers are (contracts/api.md).
+func (p *Plugin) withSettlementManagers(body recognitionSettingsResponse, userID string, admin bool) (recognitionSettingsResponse, error) {
+	if !admin {
+		var err error
+		body.CanViewSettlement, err = p.settlementAccess(userID, body.TeamID)
+		return body, err
+	}
+	ids, err := p.store.SettlementManagerIDs(body.TeamID)
+	if err != nil {
+		return body, err
+	}
+	body.CanViewSettlement = true
+	body.SettlementManagers = p.managerBodies(body.TeamID, ids)
+	return body, nil
 }

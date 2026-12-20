@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"database/sql"
+	"slices"
 	"strings"
 
 	"github.com/jmoiron/sqlx"
@@ -30,6 +31,9 @@ type TeamRecognitionSettings struct {
 	// RewardManagerIDs replaces the team's reward managers in the same way; nil keeps them
 	// (specs/018-reward-redemption/data-model.md RewardManager).
 	RewardManagerIDs *[]string `db:"-"`
+	// SettlementManagerIDs replaces the team's settlement managers in the same way; nil keeps them
+	// (specs/020-krw-settlement/data-model.md SettlementManager).
+	SettlementManagerIDs *[]string `db:"-"`
 	// Points holds the team's point settings (specs/017-points-foundation/data-model.md
 	// PointSettings). Reads always fill it. A save with nil leaves the saved values alone.
 	Points *PointSettings `db:"-"`
@@ -131,7 +135,7 @@ func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings
 			_ = tx.Rollback()
 		}
 	}()
-	before, err := lockSettingsBefore(tx, settings.TeamID, false)
+	before, err := lockSettingsBefore(tx, settings)
 	if err != nil {
 		return err
 	}
@@ -146,28 +150,34 @@ func (s *SQLStore) SaveTeamRecognitionSettings(settings *TeamRecognitionSettings
 
 // settingsBefore is what a settings save compares with for its audit lines (019 research R10).
 type settingsBefore struct {
-	points   PointSettings
-	managers []string
+	points             PointSettings
+	rewardManagers     []string
+	settlementManagers []string
 }
 
-// lockSettingsBefore locks the team's settings row and reads its point settings, and with
-// withManagers its reward managers. A team that has not saved settings yet has the defaults.
-func lockSettingsBefore(tx *sqlx.Tx, teamID string, withManagers bool) (*settingsBefore, error) {
+// lockSettingsBefore locks the team's settings row and reads its point settings, and the managers
+// next replaces. A team that has not saved settings yet has the defaults.
+func lockSettingsBefore(tx *sqlx.Tx, next *TeamRecognitionSettings) (*settingsBefore, error) {
 	b := &settingsBefore{points: DefaultPointSettings()}
 	// Read into its own value: sqlx fills pointer fields before it knows there is no row.
 	var row PointSettings
 	err := tx.Get(&row, `SELECT points_enabled, points_monthly_allowance, points_per_recipient_max,
 			points_krw_value, points_show_on_card
-		FROM rr_team_settings WHERE team_id = $1 FOR UPDATE`, teamID)
+		FROM rr_team_settings WHERE team_id = $1 FOR UPDATE`, next.TeamID)
 	switch {
 	case err == nil:
 		b.points = row
 	case err != sql.ErrNoRows:
 		return nil, errors.Wrap(err, "failed to lock team settings")
 	}
-	if withManagers {
-		if err = tx.Select(&b.managers, `SELECT user_id FROM rr_reward_managers WHERE team_id = $1 ORDER BY user_id`, teamID); err != nil {
-			return nil, errors.Wrap(err, "failed to get reward managers")
+	if next.RewardManagerIDs != nil {
+		if b.rewardManagers, err = rewardManagerIDs(tx, next.TeamID); err != nil {
+			return nil, err
+		}
+	}
+	if next.SettlementManagerIDs != nil {
+		if b.settlementManagers, err = settlementManagerIDs(tx, next.TeamID); err != nil {
+			return nil, err
 		}
 	}
 	return b, nil
@@ -208,7 +218,7 @@ func pointSettingsChanges(from, to PointSettings) map[string]auditChange {
 }
 
 // addSettingsAudit writes one line for the point settings that changed and one line for each
-// reward manager added or removed. Parts left out of the request are not compared (FR-014).
+// reward or settlement manager added or removed. Parts left out of the request are not compared (FR-014).
 func addSettingsAudit(tx *sqlx.Tx, settings *TeamRecognitionSettings, before *settingsBefore) error {
 	var lines []AuditLine
 	line := func(action, subject string, detail any) AuditLine {
@@ -223,24 +233,24 @@ func addSettingsAudit(tx *sqlx.Tx, settings *TeamRecognitionSettings, before *se
 			lines = append(lines, line(AuditActionPointsSettingsChanged, "", map[string]any{"changes": changes}))
 		}
 	}
-	if settings.RewardManagerIDs != nil {
-		was := map[string]bool{}
-		for _, id := range before.managers {
-			was[id] = true
+	managers := func(was []string, next *[]string, added, removed string) {
+		if next == nil {
+			return
 		}
-		now := map[string]bool{}
-		for _, id := range uniqueSorted(*settings.RewardManagerIDs) {
-			now[id] = true
-			if !was[id] {
-				lines = append(lines, line(AuditActionRewardManagerAdded, id, nil))
+		now := uniqueSorted(*next)
+		for _, id := range now {
+			if !slices.Contains(was, id) {
+				lines = append(lines, line(added, id, nil))
 			}
 		}
-		for _, id := range before.managers {
-			if !now[id] {
-				lines = append(lines, line(AuditActionRewardManagerRemoved, id, nil))
+		for _, id := range was {
+			if !slices.Contains(now, id) {
+				lines = append(lines, line(removed, id, nil))
 			}
 		}
 	}
+	managers(before.rewardManagers, settings.RewardManagerIDs, AuditActionRewardManagerAdded, AuditActionRewardManagerRemoved)
+	managers(before.settlementManagers, settings.SettlementManagerIDs, AuditActionSettlementManagerAdded, AuditActionSettlementManagerRemoved)
 	return addAuditLines(tx, lines...)
 }
 

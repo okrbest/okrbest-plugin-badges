@@ -375,3 +375,84 @@ func TestSaveSettingsAuditsRewardManagers(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"a"}, ids)
 }
+
+// saveNamed saves the settings with the people named; nil leaves a list out of the request.
+func saveNamed(s *SQLStore, at int64, settlement, rewards *[]string) error {
+	return s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{
+		TeamID: "team1", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: at,
+		SettlementManagerIDs: settlement, RewardManagerIDs: rewards,
+	}, nil)
+}
+
+func TestSaveSettingsAuditsSettlementManagers(t *testing.T) {
+	s := newTestStore(t)
+	type change struct{ action, subject string }
+	changes := func() []change {
+		lines, details := settingsAudit(t, s, "team1")
+		got := []change{}
+		for i, l := range lines {
+			got = append(got, change{l.Action, l.SubjectID})
+			require.Equal(t, AuditCategorySettings, l.Category, "shown under the settings kind (US6/AC3)")
+			require.Equal(t, "admin", l.ActorID)
+			require.Equal(t, "team_settings", l.EntityType)
+			require.Equal(t, map[string]any{}, details[i])
+		}
+		return got
+	}
+	managers := func() []string {
+		ids, err := s.SettlementManagerIDs("team1")
+		require.NoError(t, err)
+		return ids
+	}
+
+	require.NoError(t, saveNamed(s, 1, &[]string{"x"}, nil))
+	require.NoError(t, saveNamed(s, 2, &[]string{"b", "a", "a"}, nil))
+	require.Equal(t, []string{"a", "b"}, managers())
+	got := changes()
+	require.Len(t, got, 4)
+	require.Equal(t, change{AuditActionSettlementManagerAdded, "x"}, got[0])
+	require.ElementsMatch(t, []change{
+		{AuditActionSettlementManagerAdded, "a"},
+		{AuditActionSettlementManagerAdded, "b"},
+		{AuditActionSettlementManagerRemoved, "x"},
+	}, got[1:])
+
+	// The same people, or a request without them, change and write nothing.
+	require.NoError(t, saveNamed(s, 3, &[]string{"b", "a"}, nil))
+	require.NoError(t, saveNamed(s, 4, nil, nil))
+	require.Equal(t, []string{"a", "b"}, managers())
+	require.Len(t, changes(), 4)
+
+	// Reward managers changed in the same save have their own lines.
+	require.NoError(t, saveNamed(s, 5, &[]string{"a"}, &[]string{"b"}))
+	require.ElementsMatch(t, []change{
+		{AuditActionSettlementManagerRemoved, "b"},
+		{AuditActionRewardManagerAdded, "b"},
+	}, changes()[4:])
+	rewards, err := s.RewardManagerIDs("team1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"b"}, rewards)
+
+	// An empty list takes everyone off, in this team only.
+	require.NoError(t, s.SaveTeamRecognitionSettingsWithLeaders(&TeamRecognitionSettings{
+		TeamID: "team2", Timezone: "UTC", UpdatedBy: "admin", UpdatedAt: 6, SettlementManagerIDs: &[]string{"z"}}, nil))
+	require.NoError(t, saveNamed(s, 7, &[]string{}, nil))
+	require.Empty(t, managers())
+	require.Equal(t, change{AuditActionSettlementManagerRemoved, "a"}, changes()[6])
+	others, err := s.SettlementManagerIDs("team2")
+	require.NoError(t, err)
+	require.Equal(t, []string{"z"}, others)
+}
+
+// FR-004: naming someone and recording it happen together or not at all.
+func TestSettlementManagersStayWhenTheChangeCannotBeAudited(t *testing.T) {
+	s := newTestStore(t)
+	require.NoError(t, saveNamed(s, 1, &[]string{"a"}, nil))
+	failAuditWrites(t, s)
+
+	require.Error(t, saveNamed(s, 2, &[]string{"b"}, nil))
+
+	ids, err := s.SettlementManagerIDs("team1")
+	require.NoError(t, err)
+	require.Equal(t, []string{"a"}, ids)
+}
