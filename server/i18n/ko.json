@@ -1266,5 +1266,49 @@
     {
         "id": "badges.server.rr.adjust.dm.reason",
         "translation": "사유: %s"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_date",
+        "translation": "지급일"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_name",
+        "translation": "이름"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_username",
+        "translation": "아이디"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_email",
+        "translation": "이메일"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_department",
+        "translation": "부서"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_reward",
+        "translation": "항목"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_points",
+        "translation": "포인트"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_krw_value",
+        "translation": "1P 원화 가치"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_krw_amount",
+        "translation": "원화 금액"
+    },
+    {
+        "id": "badges.server.rr.settlement_csv_handler",
+        "translation": "처리한 사람"
+    },
+    {
+        "id": "badges.server.rr.settlement_empty",
+        "translation": "이 달에 지급한 리워드가 없어요."
     }
 ]

@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"time"
@@ -23,11 +24,15 @@ const (
 	krwUnknown  = "unknown"
 )
 
+// rrErrSettlementEmpty: there is nothing to put in the month's file.
+const rrErrSettlementEmpty = "rr.settlement.empty"
+
 // initializeSettlementAPI registers the settlement calls
 // (specs/020-krw-settlement/contracts/api.md).
 func (p *Plugin) initializeSettlementAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/settlement", p.extractUserMiddleWare(p.getSettlement, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/settlement/payouts", p.extractUserMiddleWare(p.getSettlementPayouts, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/settlement/payouts.csv", p.extractUserMiddleWare(p.getSettlementCSV, ResponseTypeJSON)).Methods(http.MethodGet)
 }
 
 // settlementSumBody is points with what they are worth in won, null when the value is unset.
@@ -195,6 +200,77 @@ func (p *Plugin) getSettlementPayouts(w http.ResponseWriter, r *http.Request, us
 		return
 	}
 	writeRecognitionJSON(w, http.StatusOK, page)
+}
+
+// getSettlementCSV answers with every payout of a month as a file for payroll, emails included
+// (FR-011, FR-012). When people cannot be read there is no file, rather than one without emails.
+func (p *Plugin) getSettlementCSV(w http.ResponseWriter, r *http.Request, userID string) {
+	req, ok := p.readSettlementRequest(w, r, userID, false)
+	if !ok {
+		return
+	}
+	start, end := req.month.bounds(req.loc)
+	payouts, err := p.store.ListPayouts(req.teamID, start, end, nil, 0)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	if len(payouts) == 0 {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrSettlementEmpty, status: http.StatusNotFound})
+		return
+	}
+	team, appErr := p.API.GetTeam(req.teamID)
+	if appErr != nil {
+		p.writeRecognitionInternalError(w, userID, appErr)
+		return
+	}
+	rows, err := p.payoutCSVRows(req, payouts)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	data, err := settlementCSV(p.userT(userID), rows)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/csv; charset=utf-8")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="rewards-payouts-%s-%s.csv"`, team.Name, req.month))
+	_, _ = w.Write(data)
+}
+
+// payoutCSVRows names the people of the payouts. Someone deleted for good leaves their ID.
+func (p *Plugin) payoutCSVRows(req settlementRequest, payouts []*sqlstore.Payout) ([]payoutCSVRow, error) {
+	recipients := make([]string, 0, len(payouts))
+	people := make([]string, 0, 2*len(payouts))
+	for _, payout := range payouts {
+		recipients = append(recipients, payout.UserID)
+		people = append(people, payout.UserID, payout.FulfilledBy)
+	}
+	users, err := p.settlementUsers(people)
+	if err != nil {
+		return nil, err
+	}
+	units := p.orgUnitNames(req.teamID, recipients)
+	rows := make([]payoutCSVRow, 0, len(payouts))
+	for _, payout := range payouts {
+		row := payoutCSVRow{
+			Date: settlementDate(payout.FulfilledAt, req.loc), Username: payout.UserID, Department: units[payout.UserID],
+			Reward: payout.RewardName, Points: payout.Price, KRWValue: payout.KRWValue, KRWAmount: payout.KRWAmount,
+			Handler: payout.FulfilledBy,
+		}
+		if u := users[payout.UserID]; u != nil {
+			row.Name, row.Username, row.Email = p.displayName(u), u.Username, u.Email
+		}
+		if u := users[payout.FulfilledBy]; u != nil {
+			row.Handler = p.displayName(u)
+		}
+		rows = append(rows, row)
+	}
+	return rows, nil
 }
 
 // worthNow is points at the team's value of today.

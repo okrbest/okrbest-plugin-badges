@@ -61,3 +61,21 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 - GREEN: jest 전체 46 suites·503개 통과(`src/styles` 포함), `tsc` 0, eslint 0.
 - 날짜 시험은 `timeZone: 'UTC'`를 잠시 빼면 실패한다(10월 31일로 밀림). 확인 뒤 되돌렸다.
 - 검사는 같은 파일을 리눅스 디스크에 동기화한 사본에서 돌렸다. 마지막 품질 검사(T026)는 작업 폴더에서 `make`로 돌린다.
+
+## T010 지급 완료가 원화 가치를 저장
+
+- RED: `TestDeliveryKeepsThePointValue`가 `krw_recorded` 거짓으로 실패했다. `TestDeliveryIsUndoneWhenItCannotBeAudited`는 구현 전에도 통과하는 되돌림 시험이다(구현 뒤에도 통과).
+- GREEN: `server/sqlstore` 전체(-race, DB 필수) 179 통과·0 실패·0 건너뜀. 설정 행 없음·값 없음·값 있음, 승인·반려·취소는 그대로, 설정을 바꾸고 비우고 다시 정해도 줄과 달 합계 그대로(SC-002), 감사 `won_per_point` 있음·없음을 확인했다.
+
+## T011 감사 문장의 1P 원화 가치
+
+- RED: 문장에 "1P 1,000원"이 없어 실패했다. GREEN: `audit_lines.test.ts` 통과. 키가 없는 기존 문장은 그대로다.
+
+## T012 CSV 만들기
+
+- RED: `settlementCSV` 없음으로 컴파일 실패. GREEN: `go test ./server ./server/i18n` → ok. 시작 글자 일곱 가지, 쉼표·따옴표·줄바꿈, 한·영 머리글, BOM·CRLF를 확인했다.
+
+## T013 CSV 주소
+
+- RED: 라우트가 없어 `TestSettlementFile*` 5개가 404 또는 본문 없음으로 실패했다.
+- GREEN: `go test ./server ./server/i18n` → ok, `golangci-lint` 0건. 머리말, 130줄 달의 전체 줄과 합계가 화면과 같음(SC-004), 떠난·영구 삭제된 받은 사람과 처리한 사람, 사람 조회 실패 500, 빈 달 404, 400 조건, 꺼진 팀 200, 권한 표, 언어를 확인했다. 저장소의 전체 달 읽기는 T005의 `TestSettlementPagesAddUpToTheTotals`가 확인한다.

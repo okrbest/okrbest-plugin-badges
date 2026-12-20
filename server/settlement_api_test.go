@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -91,6 +92,7 @@ func newSettlementEnv(t *testing.T) *recognitionEnv {
 	env := newRecognitionEnv(t)
 	env.addCelebrationPeople()
 	env.mem.rewardManagers = map[string][]string{rrTeam: {rrHR1}}
+	env.api.On("GetTeam", rrTeam).Return(&model.Team{Id: rrTeam, Name: "dev-team"}, nil).Maybe()
 	env.mem.settlementManagers = map[string][]string{rrTeam: {rrHR2}}
 	points := sqlstore.DefaultPointSettings()
 	points.Enabled, points.KRWValue = true, model.NewPointer(120)
@@ -128,7 +130,7 @@ func (e *recognitionEnv) getSettlement(userID, query string) *httptest.ResponseR
 }
 
 // settlementCalls are the calls only settlement people may make.
-var settlementCalls = []string{"/settlement?month=2026-11", "/settlement/payouts?month=2026-11&cursor=1_" + rrTeam}
+var settlementCalls = []string{"/settlement?month=2026-11", "/settlement/payouts?month=2026-11&cursor=1_" + rrTeam, "/settlement/payouts.csv?month=2026-11"}
 
 func TestSettlementCallsCheckTheCaller(t *testing.T) {
 	env := newSettlementEnv(t)
@@ -165,6 +167,9 @@ func TestSettlementChecksTheRequest(t *testing.T) {
 		"/settlement/payouts?team_id=" + rrTeam + "&month=2026-1&cursor=" + cursor,
 		"/settlement/payouts?team_id=" + rrTeam + "&month=2026-11",
 		"/settlement/payouts?team_id=" + rrTeam + "&month=2026-11&cursor=x",
+		"/settlement/payouts.csv?month=2026-11",
+		"/settlement/payouts.csv?team_id=" + rrTeam,
+		"/settlement/payouts.csv?team_id=" + rrTeam + "&month=2026-11-01",
 	} {
 		rec := env.do(http.MethodGet, path, rrAdmin, nil)
 		require.Equal(t, http.StatusBadRequest, rec.Code, path)
@@ -299,4 +304,95 @@ func TestSettlementFailsWhenPeopleCannotBeRead(t *testing.T) {
 	env.mem.settlement.payouts = []*sqlstore.Payout{payout("p1", rrMember, 40, novAt(3, 12, 0), 100)}
 
 	requireRecognitionError(t, env.getSettlement(rrHR2, "&month=2026-11"), http.StatusInternalServerError, "rr.internal", "")
+}
+
+func (e *recognitionEnv) getSettlementCSV(userID, month string) *httptest.ResponseRecorder {
+	return e.do(http.MethodGet, "/settlement/payouts.csv?team_id="+rrTeam+"&month="+month, userID, nil)
+}
+
+func TestSettlementFile(t *testing.T) {
+	env := newSettlementEnv(t)
+	env.mem.settings[rrTeam].Points.Enabled = false // FR-015: also with points off
+	env.mem.org = memOrg{available: true,
+		profiles: []sqlstore.OrgProfile{{UserID: rrMember, UnitID: "dev"}},
+		units:    []sqlstore.OrgUnit{{ID: "dev", Name: "개발팀"}}}
+	left := &model.User{Id: rrLeftMember, Username: "left", DeleteAt: 5, Email: "left@example.com"}
+	handler := &model.User{Id: rrHR1, Username: "hrone", Email: "hrone@example.com"}
+	env.usersByIDs(minsu(), left, handler)
+	const erased = "erasedaaaaaaaaaaaaaaaaaaaa"
+	byErased := payout("p3", rrLeftMember, 40, novAt(20, 9, 0), 100)
+	byErased.FulfilledBy = erased
+	env.mem.settlement.payouts = []*sqlstore.Payout{
+		payout("dec", rrMember, 70, time.Date(2026, 12, 1, 0, 1, 0, 0, seoulZone), 120),
+		payout("p4", rrMember, 40, novAt(30, 23, 59), 100),
+		byErased,
+		payout("p2", erased, 40, novAt(10, 9, 0), wonNone),
+		payout("p1", rrMember, 40, novAt(1, 0, 0), wonUnknown),
+	}
+
+	rec := env.getSettlementCSV(rrHR2, "2026-11")
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "text/csv; charset=utf-8", rec.Header().Get("Content-Type"))
+	require.Equal(t, "nosniff", rec.Header().Get("X-Content-Type-Options"))
+	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+	require.Equal(t, `attachment; filename="rewards-payouts-dev-team-2026-11.csv"`, rec.Header().Get("Content-Disposition"))
+	records := readCSV(t, rec.Body.Bytes())
+	require.Equal(t, [][]string{
+		{"2026-11-30", "minsu", "minsu", "minsu@example.com", "개발팀", "커피 쿠폰", "40", "100", "4000", "hrone"},
+		{"2026-11-20", "left", "left", "left@example.com", "", "커피 쿠폰", "40", "100", "4000", erased},
+		{"2026-11-10", "", erased, "", "", "커피 쿠폰", "40", "", "", "hrone"},
+		{"2026-11-01", "minsu", "minsu", "minsu@example.com", "개발팀", "커피 쿠폰", "40", "", "", "hrone"},
+	}, records[1:])
+	env.api.AssertNumberOfCalls(t, "GetUsersByIds", 1)
+}
+
+func TestSettlementFileSpeaksTheReadersLanguage(t *testing.T) {
+	env := newSettlementEnv(t)
+	env.usersByIDs()
+	env.mem.settlement.payouts = []*sqlstore.Payout{payout("p1", rrMember, 40, novAt(3, 12, 0), 100)}
+	require.Equal(t, "Delivery date", readCSV(t, env.getSettlementCSV(rrSysadmin, "2026-11").Body.Bytes())[0][0])
+	require.Equal(t, "지급일", readCSV(t, env.getSettlementCSV(rrHR2, "2026-11").Body.Bytes())[0][0])
+}
+
+// SC-004: the file has every line of the month, and adds up to what the screen shows.
+func TestSettlementFileAgreesWithTheScreen(t *testing.T) {
+	env := newSettlementEnv(t)
+	env.usersByIDs(minsu())
+	for i := 0; i < 130; i++ {
+		env.mem.settlement.payouts = append(env.mem.settlement.payouts,
+			payout(fmt.Sprintf("p%03d", 999-i), rrMember, i+1, novAt(20, 12, 0).Add(-time.Duration(i)*time.Minute), []int64{100, wonNone, wonUnknown}[i%3]))
+	}
+
+	records := readCSV(t, env.getSettlementCSV(rrHR2, "2026-11").Body.Bytes())[1:]
+
+	paid := decodeJSON(t, env.getSettlement(rrHR2, "&month=2026-11"))["paid"].(map[string]any)
+	points, won := 0, 0
+	for _, r := range records {
+		n, err := strconv.Atoi(r[6])
+		require.NoError(t, err)
+		points += n
+		if r[8] != "" {
+			n, err = strconv.Atoi(r[8])
+			require.NoError(t, err)
+			won += n
+		}
+	}
+	require.Equal(t, paid["count"], float64(len(records)))
+	require.Equal(t, paid["points"], float64(points))
+	require.Equal(t, paid["krw_amount"], float64(won))
+}
+
+func TestSettlementFileOfAnEmptyMonth(t *testing.T) {
+	env := newSettlementEnv(t)
+	requireRecognitionError(t, env.getSettlementCSV(rrHR2, "2026-11"), http.StatusNotFound, "rr.settlement.empty", "")
+}
+
+func TestSettlementFileIsNotGivenWithoutEmails(t *testing.T) {
+	env := newSettlementEnv(t)
+	env.api.On("GetUsersByIds", mock.Anything).Return(nil, model.NewAppError("GetUsersByIds", "x", nil, "", http.StatusInternalServerError))
+	env.mem.settlement.payouts = []*sqlstore.Payout{payout("p1", rrMember, 40, novAt(3, 12, 0), 100)}
+	rec := env.getSettlementCSV(rrHR2, "2026-11")
+	requireRecognitionError(t, rec, http.StatusInternalServerError, "rr.internal", "")
+	require.Empty(t, rec.Header().Get("Content-Disposition"))
 }

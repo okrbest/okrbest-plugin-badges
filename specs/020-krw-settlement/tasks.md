@@ -76,8 +76,8 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 
 **Independent Test**: 1P 100원에서 지급 완료한 뒤 120원으로 바꾸고, 그 줄과 달 합계는 100원 기준, 미교환 잔액은 120원 기준인지 본다.
 
-- [ ] T010 [US2] 지급 완료가 원화 가치를 저장하게 한다(`server/sqlstore/redemption_store.go`, research R1·R2). 같은 트랜잭션에서 지금 값을 읽어 data-model.md `Redemption.fulfilled_krw_value`와 data-model.md `Redemption.krw_recorded`를 쓰고, 감사 줄에 data-model.md `AuditLine.detail`의 `won_per_point`를 더한다. `redemptionColumns`와 INSERT·UPDATE를 함께 맞춘다. 시험을 먼저 쓴다(`server/sqlstore/redemption_store_test.go`): 값 있음, 값 비어 있음, 설정 행 없음, 승인·반려·취소는 두 열을 바꾸지 않음, 지급 뒤 설정을 바꾸거나 비우거나 다시 정해도 줄과 달 합계가 그대로(SC-002), 감사 `detail`의 키 있음·없음, 감사 쓰기가 실패하면 상태와 원화 가치가 모두 되돌아감.
-- [ ] T011 [US2] 감사 문장에 지급 때의 원화 가치를 보인다(`webapp/src/components/recognition_admin/audit_lines.ts`, 시험 `audit_lines.test.ts`, [contracts/ui.md](contracts/ui.md) 3절). 키가 있으면 메모 앞에 "1P 100원", 없으면 지금과 같은 문장이다. i18n `rr.audit.won_per_point`.
+- [X] T010 [US2] 지급 완료가 원화 가치를 저장하게 한다(`server/sqlstore/redemption_store.go`, research R1·R2). 같은 트랜잭션에서 지금 값을 읽어 data-model.md `Redemption.fulfilled_krw_value`와 data-model.md `Redemption.krw_recorded`를 쓰고, 감사 줄에 data-model.md `AuditLine.detail`의 `won_per_point`를 더한다. `redemptionColumns`와 INSERT·UPDATE를 함께 맞춘다. 시험을 먼저 쓴다(`server/sqlstore/redemption_store_test.go`): 값 있음, 값 비어 있음, 설정 행 없음, 승인·반려·취소는 두 열을 바꾸지 않음, 지급 뒤 설정을 바꾸거나 비우거나 다시 정해도 줄과 달 합계가 그대로(SC-002), 감사 `detail`의 키 있음·없음, 감사 쓰기가 실패하면 상태와 원화 가치가 모두 되돌아감.
+- [X] T011 [US2] 감사 문장에 지급 때의 원화 가치를 보인다(`webapp/src/components/recognition_admin/audit_lines.ts`, 시험 `audit_lines.test.ts`, [contracts/ui.md](contracts/ui.md) 3절). 키가 있으면 메모 앞에 "1P 100원", 없으면 지금과 같은 문장이다. i18n `rr.audit.won_per_point`.
 
 **Checkpoint**: 새 지급의 금액이 고정된다. US1·US2를 함께 쓸 수 있다.
 
@@ -89,8 +89,8 @@ description: "020 원화 운영 화면(정산) 실행 태스크"
 
 **Independent Test**: 한글 이름과 `=SUM(A1)` 항목이 있는 달의 CSV를 읽어 줄 수·합계가 정산 응답과 같고, 한글이 온전하며 수식으로 시작하는 셀이 없는지 본다.
 
-- [ ] T012 [P] [US3] CSV 만들기를 순수 함수로 만든다(`server/settlement_csv.go`, 시험 `server/settlement_csv_test.go`, research R10). BOM, CRLF, 열 열 개의 순서, 글자 칸의 수식 막기, 숫자 칸은 단위 없는 정수, `recorded`가 아니면 원화 두 칸 빈칸. 머리글 문구를 `server/i18n/{ko,en}.json`에 더한다([contracts/messages.md](contracts/messages.md)). 시험을 먼저 쓴다: 시작 글자 일곱 가지(`=`, `+`, `-`, `@`, 탭, CR, LF), 쉼표·따옴표·줄바꿈이 든 값을 다시 읽으면 같음, 한·영 머리글.
-- [ ] T013 [US3] `GET /settlement/payouts.csv`를 만든다(`server/sqlstore/settlement_store.go`, `server/settlement_store.go`, `server/settlement_api.go`, `server/recognition.go`, [contracts/api.md](contracts/api.md)). 한 SELECT로 그 달의 모든 줄과 처리한 사람을 읽고, 오류 ID `rr.settlement.empty`를 더한다. 시험을 먼저 쓴다(`server/settlement_api_test.go`, `server/sqlstore/settlement_store_test.go`): 응답 머리말과 파일 이름, 50줄이 넘는 달의 전체 줄, 줄 수·포인트 합·원화 합이 `GET /settlement`와 같음(SC-004), 떠난 사람·비활성 사람·영구 삭제된 사람(받은 사람과 처리한 사람 각각), 사람 조회 실패 500, 빈 달 404, `month` 없음 400, 포인트 꺼진 팀 200(FR-015), 권한 표의 모든 칸, 요청한 사람의 언어로 된 머리글, 열은 계약의 열 개뿐이고 메모·사람별 잔액이 없음(SC-005).
+- [X] T012 [P] [US3] CSV 만들기를 순수 함수로 만든다(`server/settlement_csv.go`, 시험 `server/settlement_csv_test.go`, research R10). BOM, CRLF, 열 열 개의 순서, 글자 칸의 수식 막기, 숫자 칸은 단위 없는 정수, `recorded`가 아니면 원화 두 칸 빈칸. 머리글 문구를 `server/i18n/{ko,en}.json`에 더한다([contracts/messages.md](contracts/messages.md)). 시험을 먼저 쓴다: 시작 글자 일곱 가지(`=`, `+`, `-`, `@`, 탭, CR, LF), 쉼표·따옴표·줄바꿈이 든 값을 다시 읽으면 같음, 한·영 머리글.
+- [X] T013 [US3] `GET /settlement/payouts.csv`를 만든다(`server/sqlstore/settlement_store.go`, `server/settlement_store.go`, `server/settlement_api.go`, `server/recognition.go`, [contracts/api.md](contracts/api.md)). 한 SELECT로 그 달의 모든 줄과 처리한 사람을 읽고, 오류 ID `rr.settlement.empty`를 더한다. 시험을 먼저 쓴다(`server/settlement_api_test.go`, `server/sqlstore/settlement_store_test.go`): 응답 머리말과 파일 이름, 50줄이 넘는 달의 전체 줄, 줄 수·포인트 합·원화 합이 `GET /settlement`와 같음(SC-004), 떠난 사람·비활성 사람·영구 삭제된 사람(받은 사람과 처리한 사람 각각), 사람 조회 실패 500, 빈 달 404, `month` 없음 400, 포인트 꺼진 팀 200(FR-015), 권한 표의 모든 칸, 요청한 사람의 언어로 된 머리글, 열은 계약의 열 개뿐이고 메모·사람별 잔액이 없음(SC-005).
 - [ ] T014 [US3] CSV 내려받기 단추를 만든다(`webapp/src/utils/download.ts`, `webapp/src/client/api.ts`, `webapp/src/components/recognition_admin/settlement_tab.tsx`, [contracts/ui.md](contracts/ui.md) 1절, research R11). 시험을 먼저 쓴다(`webapp/src/utils/download.test.ts`, `webapp/src/client/api.test.ts`, `settlement_tab.test.tsx`): `Content-Disposition`의 파일 이름과 없을 때의 이름, 임시 주소 해제, 고른 달로 요청, 받는 동안 다시 누를 수 없음, 빈 달 비활성, 실패 문구와 다시 시도, BOM이 사라지지 않음.
 
 **Checkpoint**: 달을 골라 CSV를 받는다.
