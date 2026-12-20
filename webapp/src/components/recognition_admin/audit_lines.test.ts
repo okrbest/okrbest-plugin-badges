@@ -79,6 +79,9 @@ describe('audit line sentences', () => {
         expect(text({...r, action: 'redemption_approved', detail: {...d, note: '금요일 지급'}})).toBe('소라 님의 커피 쿠폰(50P) 신청을 승인했어요 · 메모: 금요일 지급');
         expect(text({...r, action: 'redemption_rejected', detail: {...d, reason: '재고 없음'}})).toBe('소라 님의 커피 쿠폰(50P) 신청을 반려했어요 · 사유: 재고 없음');
         expect(text({...r, action: 'redemption_fulfilled', detail: d})).toBe('소라 님의 커피 쿠폰(50P) 지급을 마쳤어요');
+        expect(text({...r, action: 'redemption_fulfilled', detail: {...d, won_per_point: 1000}})).toBe('소라 님의 커피 쿠폰(50P) 지급을 마쳤어요 · 1P 1,000원');
+        expect(text({...r, action: 'redemption_fulfilled', detail: {...d, won_per_point: 100, note: '데스크에서'}})).
+            toBe('소라 님의 커피 쿠폰(50P) 지급을 마쳤어요 · 1P 100원 · 메모: 데스크에서');
         expect(text({...r, action: 'redemption_cancelled', detail: d})).toBe('소라 님이 커피 쿠폰(50P) 신청을 취소했어요');
     });
 

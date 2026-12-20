@@ -884,3 +884,114 @@ func TestRedemptionStepsAreAudited(t *testing.T) {
 	require.Equal(t, "u1", lines[7].ActorID)
 	require.Equal(t, map[string]any{"reward_name": "Coffee", "price": float64(50)}, details[7])
 }
+
+// farFuture ends a range that takes in every delivery.
+const farFuture = int64(1) << 60
+
+// keptWon is what a request row keeps about a point's worth at delivery (020 data-model.md).
+type keptWon struct {
+	Recorded bool `db:"krw_recorded"`
+	Value    *int `db:"fulfilled_krw_value"`
+}
+
+func keptWonOf(t *testing.T, s *SQLStore, id string) keptWon {
+	t.Helper()
+	var k keptWon
+	require.NoError(t, s.db.Get(&k, `SELECT krw_recorded, fulfilled_krw_value FROM rr_redemptions WHERE id = $1`, id))
+	return k
+}
+
+// setWon saves the team's won value of a point; nil clears it.
+func setWon(t *testing.T, s *SQLStore, teamID string, value *int) {
+	t.Helper()
+	points := DefaultPointSettings()
+	points.Enabled, points.KRWValue = true, value
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: teamID, Timezone: "UTC", UpdatedBy: "a1", UpdatedAt: 1, Points: &points}))
+}
+
+func deliver(t *testing.T, s *SQLStore, d *Redemption) {
+	t.Helper()
+	_, err := change(s, d, "hr", RedemptionApproved, nil)
+	require.NoError(t, err)
+	require.Equal(t, keptWon{}, keptWonOf(t, s, d.ID), "an approval keeps no won value")
+	_, err = change(s, d, "hr", RedemptionFulfilled, strPtr("at the desk"))
+	require.NoError(t, err)
+}
+
+func TestDeliveryKeepsThePointValue(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 500, minutesAgo(60))
+	coffee := stockReward(t, s, "t1", "Coffee", 40, nil)
+
+	// No settings row at all: nothing was set then, which is recorded as such.
+	noRow := requested(t, s, coffee, "k0")
+	deliver(t, s, noRow)
+	require.Equal(t, keptWon{Recorded: true}, keptWonOf(t, s, noRow.ID))
+
+	hundred, other := 100, 250
+	setWon(t, s, "t2", &other)
+	setWon(t, s, "t1", nil)
+	unset := requested(t, s, coffee, "k1")
+	deliver(t, s, unset)
+	require.Equal(t, keptWon{Recorded: true}, keptWonOf(t, s, unset.ID))
+
+	setWon(t, s, "t1", &hundred)
+	valued := requested(t, s, coffee, "k2")
+	deliver(t, s, valued)
+	require.Equal(t, keptWon{Recorded: true, Value: &hundred}, keptWonOf(t, s, valued.ID), "this team's value")
+
+	rejected := requested(t, s, coffee, "k3")
+	_, err := change(s, rejected, "hr", RedemptionRejected, strPtr("no"))
+	require.NoError(t, err)
+	canceled := requested(t, s, coffee, "k4")
+	_, err = change(s, canceled, "u1", RedemptionCancelled, nil)
+	require.NoError(t, err)
+	require.Equal(t, keptWon{}, keptWonOf(t, s, rejected.ID))
+	require.Equal(t, keptWon{}, keptWonOf(t, s, canceled.ID))
+
+	// SC-002: later changes of the setting move neither the lines nor the month.
+	before, err := s.GetSettlement("t1", 0, farFuture, 50)
+	require.NoError(t, err)
+	require.Equal(t, SettlementPaid{SettlementCount: SettlementCount{Count: 3, Points: 120}, KRWAmount: won(4000), NoneCount: 2}, before.Paid)
+	for _, v := range []*int{&other, nil, &hundred} {
+		setWon(t, s, "t1", v)
+		after, getErr := s.GetSettlement("t1", 0, farFuture, 50)
+		require.NoError(t, getErr)
+		require.Equal(t, before.Paid, after.Paid)
+		require.Equal(t, before.Payouts, after.Payouts)
+	}
+
+	// The audit line has the value only when there was one.
+	lines, details := redemptionAudit(t, s, "t1")
+	delivered := map[string]map[string]any{}
+	for i, l := range lines {
+		if l.Action == AuditActionRedemptionFulfilled {
+			delivered[l.EntityID] = details[i]
+			continue
+		}
+		require.NotContains(t, details[i], "won_per_point", l.Action)
+	}
+	require.Equal(t, map[string]any{"reward_name": "Coffee", "price": float64(40), "note": "at the desk", "won_per_point": float64(100)}, delivered[valued.ID])
+	require.NotContains(t, delivered[unset.ID], "won_per_point")
+	require.NotContains(t, delivered[noRow.ID], "won_per_point")
+}
+
+func TestDeliveryIsUndoneWhenItCannotBeAudited(t *testing.T) {
+	s := newTestStore(t)
+	givePoints(t, s, "t1", "u1", 500, minutesAgo(60))
+	hundred := 100
+	setWon(t, s, "t1", &hundred)
+	d := requested(t, s, stockReward(t, s, "t1", "Coffee", 40, nil), "k1")
+	_, err := change(s, d, "hr", RedemptionApproved, nil)
+	require.NoError(t, err)
+	failAuditWrites(t, s)
+
+	_, err = change(s, d, "hr", RedemptionFulfilled, nil)
+
+	require.Error(t, err)
+	got, err := s.GetRedemption("t1", d.ID)
+	require.NoError(t, err)
+	require.Equal(t, RedemptionApproved, got.Status)
+	require.Nil(t, got.FulfilledAt)
+	require.Equal(t, keptWon{}, keptWonOf(t, s, d.ID))
+}

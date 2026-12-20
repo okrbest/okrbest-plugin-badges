@@ -67,10 +67,14 @@ type Redemption struct {
 	FulfilledAt  *int64  `db:"fulfilled_at"`
 	FulfillMemo  *string `db:"fulfill_memo"`
 	CancelledAt  *int64  `db:"cancelled_at"` //nolint:misspell // column name in migration 000011
+	// KRWRecorded says the delivery kept what a point was worth then, and FulfilledKRWValue is
+	// that value, nil when the team had none (specs/020-krw-settlement/data-model.md).
+	FulfilledKRWValue *int `db:"fulfilled_krw_value"`
+	KRWRecorded       bool `db:"krw_recorded"`
 }
 
 const redemptionColumns = `id, team_id, user_id, reward_id, reward_name, price, status, request_key, requested_at,
-	decided_by, decided_at, decision_note, fulfilled_by, fulfilled_at, fulfill_memo, cancelled_at` //nolint:misspell // column name in migration 000011
+	decided_by, decided_at, decision_note, fulfilled_by, fulfilled_at, fulfill_memo, cancelled_at, fulfilled_krw_value, krw_recorded` //nolint:misspell // column name in migration 000011
 
 // RedemptionRequest asks for an item. PeriodStarts maps a limit period to its start in the team's
 // time zone; RecentWindow is how long received points wait before they can be spent (research R2).
@@ -140,7 +144,8 @@ func (s *SQLStore) RequestRedemption(req RedemptionRequest) (*Redemption, bool, 
 	}
 	if _, err = tx.NamedExec(`INSERT INTO rr_redemptions (`+redemptionColumns+`)
 		VALUES (:id, :team_id, :user_id, :reward_id, :reward_name, :price, :status, :request_key, :requested_at,
-		        :decided_by, :decided_at, :decision_note, :fulfilled_by, :fulfilled_at, :fulfill_memo, :cancelled_at)`, r); err != nil { //nolint:misspell // column name in migration 000011
+		        :decided_by, :decided_at, :decision_note, :fulfilled_by, :fulfilled_at, :fulfill_memo,
+		        :cancelled_at, :fulfilled_krw_value, :krw_recorded)`, r); err != nil { //nolint:misspell // column name in migration 000011
 		var pqErr *pq.Error
 		if stderrors.As(err, &pqErr) && pqErr.Code == "23505" && pqErr.Constraint == redemptionRequestKeyConstraint {
 			_ = tx.Rollback()
@@ -333,7 +338,8 @@ var redemptionActions = map[string]string{
 
 // redemptionAuditLine is the audit line of a step of request r. The subject is the requester.
 // The note goes under "reason" for a decline and "note" for an approval or a delivery, and is
-// left out when there is none (019 data-model.md).
+// left out when there is none (019 data-model.md). A delivery also says what a point was worth, if
+// the team had set it (020 data-model.md).
 func redemptionAuditLine(r *Redemption, actorID, action string, note *string, at int64) AuditLine {
 	detail := map[string]any{"reward_name": r.RewardName, "price": r.Price}
 	if note != nil {
@@ -343,6 +349,9 @@ func redemptionAuditLine(r *Redemption, actorID, action string, note *string, at
 		case AuditActionRedemptionApproved, AuditActionRedemptionFulfilled:
 			detail["note"] = *note
 		}
+	}
+	if action == AuditActionRedemptionFulfilled && r.FulfilledKRWValue != nil {
+		detail["won_per_point"] = *r.FulfilledKRWValue
 	}
 	return AuditLine{
 		TeamID: r.TeamID, ActorID: actorID, SubjectID: r.UserID, Category: AuditCategoryRedemption, Action: action,
@@ -405,6 +414,11 @@ func (s *SQLStore) ChangeRedemption(c RedemptionChange) (*Redemption, error) {
 		r.DecidedBy, r.DecidedAt, r.DecisionNote = &actor, &now, c.Note
 	case RedemptionFulfilled:
 		r.FulfilledBy, r.FulfilledAt, r.FulfillMemo = &actor, &now, c.Note
+		// What a point is worth now stays with the delivery, whatever the setting becomes.
+		if r.FulfilledKRWValue, err = pointKRWValue(tx, r.TeamID); err != nil {
+			return nil, err
+		}
+		r.KRWRecorded = true
 	case RedemptionCancelled:
 		r.CancelledAt = &now
 	}
@@ -412,7 +426,8 @@ func (s *SQLStore) ChangeRedemption(c RedemptionChange) (*Redemption, error) {
 	//nolint:misspell // cancelled_at is the column name in migration 000011
 	if _, err = tx.NamedExec(`UPDATE rr_redemptions SET status = :status, decided_by = :decided_by,
 		decided_at = :decided_at, decision_note = :decision_note, fulfilled_by = :fulfilled_by,
-		fulfilled_at = :fulfilled_at, fulfill_memo = :fulfill_memo, cancelled_at = :cancelled_at
+		fulfilled_at = :fulfilled_at, fulfill_memo = :fulfill_memo, cancelled_at = :cancelled_at,
+		fulfilled_krw_value = :fulfilled_krw_value, krw_recorded = :krw_recorded
 		WHERE id = :id`, &r); err != nil {
 		return nil, errors.Wrap(err, "failed to change redemption")
 	}
@@ -431,6 +446,16 @@ func (s *SQLStore) ChangeRedemption(c RedemptionChange) (*Redemption, error) {
 		return nil, errors.Wrap(err, "failed to commit redemption change")
 	}
 	return &r, nil
+}
+
+// pointKRWValue is what a point is worth in won in the team now, nil when it is not set.
+func pointKRWValue(q sqlx.Queryer, teamID string) (*int, error) {
+	var value *int
+	err := sqlx.Get(q, &value, `SELECT points_krw_value FROM rr_team_settings WHERE team_id = $1`, teamID)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, errors.Wrap(err, "failed to get the won value of a point")
+	}
+	return value, nil
 }
 
 // Views of the requests tab (contracts/api.md).

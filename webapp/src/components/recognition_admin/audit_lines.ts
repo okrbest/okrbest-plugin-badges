@@ -69,6 +69,10 @@ export function auditLineText(line: AuditLine, intl: IntlShape, nameOf: NameOf):
     const say = (values: Record<string, string>) => intl.formatMessage({id: `rr.audit.action.${line.action}`}, {subject, ...values});
     const withNote = (main: string) => {
         const parts = [main];
+        if (typeof d.won_per_point === 'number') {
+            // What a point was worth when a reward was delivered (specs/020-krw-settlement).
+            parts.push(intl.formatMessage({id: 'rr.audit.won_per_point', defaultMessage: '{won} per point'}, {won: f.won(d.won_per_point)}));
+        }
         if (str(d.note)) {
             parts.push(intl.formatMessage({id: 'rr.audit.note', defaultMessage: 'Note: {note}'}, {note: str(d.note)}));
         }
