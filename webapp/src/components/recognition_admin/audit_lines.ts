@@ -134,7 +134,7 @@ export function auditLineText(line: AuditLine, intl: IntlShape, nameOf: NameOf):
     case 'redemption_cancelled':
         return withNote(say({reward: str(d.reward_name), price: f.points(d.price)}));
     default:
-        // reward_manager_added, reward_manager_removed, recognition_hidden
+        // reward_manager_* and settlement_manager_*, recognition_hidden
         return say({});
     }
 }

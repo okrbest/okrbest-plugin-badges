@@ -16,6 +16,7 @@ import {displayName, managerChoice, peopleField, usePeopleSearch} from './people
 import type {PointsDraft, PointsErrors, PointsField} from './points_fields';
 import {PointsFields, PointsValue, pointsDraft, pointsIds, readPoints, samePoints} from './points_fields';
 import {RewardManagersFields, rewardManagerChoices, rewardManagerIds} from './reward_manager_fields';
+import {SettlementManagersFields, settlementManagerIds} from './settlement_manager_fields';
 import {NudgeFields, NudgeValue, WeeklyFields, WeeklyValues, weeklyIds} from './weekly_fields';
 import type {NudgeField, WeeklyField} from './weekly_fields';
 
@@ -33,6 +34,7 @@ type FieldErrors = {
     thanks?: string;
     managers?: string;
     rewardManagers?: string;
+    settlementManagers?: string;
 };
 
 // LeaderField is the leader roles field (specs/012-org-adapter/contracts/ui.md "리더 직책").
@@ -158,6 +160,9 @@ type FormProps = {
 
     // rewardManagers are the reward managers; only a team admin gets them (018 contracts/ui.md §5).
     rewardManagers?: ManagersField;
+
+    // settlementManagers are the settlement managers; only a team admin gets them (020 contracts/ui.md §2).
+    settlementManagers?: ManagersField;
 };
 
 const ids = {
@@ -460,6 +465,12 @@ export const SettingsForm = (props: FormProps) => {
                     error={props.fieldErrors.rewardManagers}
                 />
             )}
+            {props.settlementManagers && (
+                <SettlementManagersFields
+                    managers={props.settlementManagers}
+                    error={props.fieldErrors.settlementManagers}
+                />
+            )}
 
             {props.lastChanged && (
                 <p className='RecognitionAdmin__caption'>
@@ -567,6 +578,11 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
     const savedRewardManagers = settings.reward_managers;
     const [rewardManagers, setRewardManagers] = useState<ManagerChoice[] | null>(() => (savedRewardManagers ? rewardManagerChoices(savedRewardManagers) : null));
     const rewardManagerSearch = usePeopleSearch(settings.team_id);
+
+    // settlementManagers works the same way.
+    const savedSettlementManagers = settings.settlement_managers;
+    const [settlementManagers, setSettlementManagers] = useState<ManagerChoice[] | null>(() => (savedSettlementManagers ? rewardManagerChoices(savedSettlementManagers) : null));
+    const settlementManagerSearch = usePeopleSearch(settings.team_id);
     const org = settings.org ?? {available: false, duties: []};
     const showLeaders = orgEnabled;
     const editLeaders = showLeaders && org.available && org.duties.length > 0;
@@ -626,13 +642,14 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
 
     // Like the HR managers, an unchanged list stays out of the save (018 contracts/ui.md §5).
     const rewardManagersChanged = rewardManagers !== null && !sameSet(rewardManagers.map((m) => m.id), savedRewardManagers?.map((m) => m.id) ?? []);
+    const settlementManagersChanged = settlementManagers !== null && !sameSet(settlementManagers.map((m) => m.id), savedSettlementManagers?.map((m) => m.id) ?? []);
     const dirty = (channel?.id ?? '') !== (settings.recognition_channel?.id ?? '') || timezone !== settings.timezone ||
         (editLeaders && !sameSet(leaders, settings.leader_duty_ids ?? [])) ||
         (weekly !== null && savedWeekly(settings) !== null && !sameWeekly(weekly, savedWeekly(settings)!)) ||
         (nudge !== null && settings.leader_nudge !== undefined && nudge !== settings.leader_nudge.enabled) ||
         (celebrations !== null && settings.celebrations !== undefined &&
             (celebrations.enabled !== settings.celebrations.enabled || celebrations.anniversary_years !== settings.celebrations.anniversary_years)) ||
-        managersChanged || pointsChanged || rewardManagersChanged;
+        managersChanged || pointsChanged || rewardManagersChanged || settlementManagersChanged;
 
     const edited = () => {
         setSaveState('idle');
@@ -699,6 +716,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 ...(managers !== null && managersChanged ? {celebration_manager_ids: managers.map((m) => m.id)} : {}),
                 ...(read.points ? {points: read.points} : {}),
                 ...(rewardManagers !== null && rewardManagersChanged ? {reward_managers: rewardManagers.map((m) => m.id)} : {}),
+                ...(settlementManagers !== null && settlementManagersChanged ? {settlement_managers: settlementManagers.map((m) => m.id)} : {}),
             });
             setChannel(channelChoice(next.recognition_channel));
             setTimezone(next.timezone);
@@ -712,6 +730,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 setManagers(next.celebration_managers.map((m) => ({...(known.get(m.user_id) ?? {id: m.user_id, name: m.user_id, label: m.user_id}), active: m.active})));
             }
             setRewardManagers(next.reward_managers ? rewardManagerChoices(next.reward_managers) : null);
+            setSettlementManagers(next.settlement_managers ? rewardManagerChoices(next.settlement_managers) : null);
             setSaveState('saved');
             onSaved(next);
         } catch (err) {
@@ -735,6 +754,10 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
                 setFieldErrors({rewardManagers: err.body.message});
                 setSaveState('idle');
                 focusLater(rewardManagerIds.search);
+            } else if (err instanceof RecognitionApiError && err.body.field === 'settlement_managers') {
+                setFieldErrors({settlementManagers: err.body.message});
+                setSaveState('idle');
+                focusLater(settlementManagerIds.search);
             } else if (err instanceof RecognitionApiError && err.body.field === 'points') {
                 setPointsErrors({allowance: err.body.message});
                 setSaveState('idle');
@@ -817,6 +840,7 @@ const SettingsTab = ({client, settings, orgEnabled, onSaved}: TabProps) => {
             savedPoints={settings.points}
             managers={managers === null ? undefined : peopleField(managers, managerSearch, setManagers, edited)}
             rewardManagers={rewardManagers === null ? undefined : peopleField(rewardManagers, rewardManagerSearch, setRewardManagers, edited)}
+            settlementManagers={settlementManagers === null ? undefined : peopleField(settlementManagers, settlementManagerSearch, setSettlementManagers, edited)}
         />
     );
 };

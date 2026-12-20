@@ -50,6 +50,11 @@ describe('audit line sentences', () => {
         expect(text({action: 'reward_manager_removed', subject_id: 'm1'})).toBe('리워드 담당자에서 민지 님을 뺐어요');
     });
 
+    test('settlement managers', () => {
+        expect(text({action: 'settlement_manager_added', subject_id: 'm1'})).toBe('정산 담당자에 민지 님을 더했어요');
+        expect(text({action: 'settlement_manager_removed', subject_id: 'm1'})).toBe('정산 담당자에서 민지 님을 뺐어요');
+    });
+
     test('reward items', () => {
         const reward = {category: 'reward' as const, entity_type: 'reward'};
         expect(text({...reward, action: 'reward_created', detail: {name: '커피 쿠폰', price: 50, stock: null, limit: null}})).
