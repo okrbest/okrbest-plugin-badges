@@ -1272,6 +1272,22 @@
         "translation": "지금은 팀에 있는 사람이에요. 목록을 새로 불러와 주세요."
     },
     {
+        "id": "badges.server.rr.departed_changed",
+        "translation": "잔액이 바뀌었거나 이미 정산했어요. 목록을 새로 불러와 주세요."
+    },
+    {
+        "id": "badges.server.rr.departed_recent",
+        "translation": "받은 지 15분이 지나지 않은 포인트가 있어요. 잠시 뒤에 다시 시도해 주세요."
+    },
+    {
+        "id": "badges.server.rr.departed_self",
+        "translation": "내 포인트는 다른 관리자가 정산해야 해요."
+    },
+    {
+        "id": "badges.server.rr.departed_note_length",
+        "translation": "메모는 500자까지 쓸 수 있어요."
+    },
+    {
         "id": "badges.server.rr.points_person_not_found",
         "translation": "이 팀의 구성원을 찾을 수 없어요."
     },

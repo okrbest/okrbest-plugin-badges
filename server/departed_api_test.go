@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -19,6 +21,9 @@ type memDeparted struct {
 	items []*sqlstore.DepartedBalance
 	left  map[string]bool
 	after *sqlstore.DepartedCursor
+	err   error
+	// settled are the settlements asked for.
+	settled []sqlstore.DepartedSettlementRequest
 }
 
 func (m *memSendStore) ListDeparted(_ string, after *sqlstore.DepartedCursor, limit int) ([]*sqlstore.DepartedBalance, error) {
@@ -30,12 +35,24 @@ func (m *memSendStore) IsDeparted(_, userID string) (bool, error) {
 	return m.departed.left[userID], nil
 }
 
+func (m *memSendStore) SettleDeparted(req sqlstore.DepartedSettlementRequest) error {
+	if m.departed.err != nil {
+		return m.departed.err
+	}
+	m.departed.settled = append(m.departed.settled, req)
+	return nil
+}
+
 func departedPath(teamID, cursor string) string {
 	return "/points/departed?" + url.Values{"team_id": {teamID}, "cursor": {cursor}}.Encode()
 }
 
 func departedPersonPath(teamID, userID, cursor string) string {
 	return "/points/departed/" + userID + "?" + url.Values{"team_id": {teamID}, "cursor": {cursor}}.Encode()
+}
+
+func settleBody(outcome string, points any, note string) map[string]any {
+	return map[string]any{"outcome": outcome, "points": points, "note": note}
 }
 
 func newDepartedEnv(t *testing.T) *cardEnv {
@@ -51,16 +68,18 @@ func TestDepartedChecksTheCaller(t *testing.T) {
 		return []int{
 			env.do(http.MethodGet, departedPath(team, ""), caller, nil).Code,
 			env.do(http.MethodGet, departedPersonPath(team, sdInactive, ""), caller, nil).Code,
+			env.do(http.MethodPost, departedPersonPath(team, sdInactive, ""), caller, settleBody("paid", 5, "")).Code,
 		}
 	}
 	for name, caller := range map[string]string{
 		"reward manager": rrHR1, "member": rrMember, "guest": rrGuest, "outsider": rrOutsider, "left the team": rrLeftMember,
 	} {
-		require.Equal(t, []int{403, 403}, call(rrTeam, caller), name)
+		require.Equal(t, []int{403, 403, 403}, call(rrTeam, caller), name)
 	}
-	require.Equal(t, []int{403, 403}, call(rrOtherTeamID, rrAdmin), "a team admin of another team")
-	require.Equal(t, []int{200, 200}, call(rrTeam, rrAdmin))
-	require.Equal(t, []int{200, 200}, call(rrTeam, rrSysadmin))
+	require.Equal(t, []int{403, 403, 403}, call(rrOtherTeamID, rrAdmin), "a team admin of another team")
+	require.Empty(t, env.flow.store.departed.settled)
+	require.Equal(t, []int{200, 200, 204}, call(rrTeam, rrAdmin))
+	require.Equal(t, []int{200, 200, 204}, call(rrTeam, rrSysadmin))
 }
 
 func TestDepartedChecksTheRequest(t *testing.T) {
@@ -146,4 +165,79 @@ func TestDepartedPersonHistory(t *testing.T) {
 		http.StatusConflict, "rr.departed.returned", "")
 	requireRecognitionError(t, env.do(http.MethodGet, personPointsPath(rrTeam, sdInactive, ""), rrAdmin, nil),
 		http.StatusNotFound, "rr.points.person_not_found", "")
+}
+
+func TestSettleDepartedChecksTheRequest(t *testing.T) {
+	env := newDepartedEnv(t)
+	path := departedPersonPath(rrTeam, sdInactive, "")
+	for name, body := range map[string]any{
+		"no outcome":      map[string]any{"points": 5},
+		"other outcome":   settleBody("kept", 5, ""),
+		"no points":       map[string]any{"outcome": "paid"},
+		"zero points":     settleBody("paid", 0, ""),
+		"minus points":    settleBody("paid", -5, ""),
+		"fraction points": settleBody("paid", 5.5, ""),
+		"text points":     settleBody("paid", "5", ""),
+		"not an object":   "x",
+	} {
+		t.Run(name, func(t *testing.T) {
+			requireRecognitionError(t, env.do(http.MethodPost, path, rrAdmin, body), http.StatusBadRequest, "rr.request.invalid", "")
+		})
+	}
+	for name, p := range map[string]string{
+		"team":   departedPersonPath("team", sdInactive, ""),
+		"person": departedPersonPath(rrTeam, "nobody", ""),
+	} {
+		t.Run(name, func(t *testing.T) {
+			requireRecognitionError(t, env.do(http.MethodPost, p, rrAdmin, settleBody("paid", 5, "")), http.StatusBadRequest, "rr.request.invalid", "")
+		})
+	}
+	requireRecognitionError(t, env.do(http.MethodPost, path, rrAdmin, settleBody("paid", 5, strings.Repeat("가", 501))),
+		http.StatusBadRequest, "rr.departed.note_length", "note")
+	require.Empty(t, env.flow.store.departed.settled)
+}
+
+func TestSettleDepartedPerson(t *testing.T) {
+	env := newDepartedEnv(t)
+	rec := env.do(http.MethodPost, departedPersonPath(rrTeam, sdInactive, ""), rrAdmin, settleBody("paid", 80, "  12월 급여 \n"))
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	require.Empty(t, rec.Body.String())
+	require.Equal(t, []sqlstore.DepartedSettlementRequest{{
+		TeamID: rrTeam, UserID: sdInactive, ActorID: rrAdmin, Outcome: sqlstore.DepartedPaid, Points: 80, Note: "12월 급여",
+		RecentWindow: recognitionEditWindow,
+	}}, env.flow.store.departed.settled)
+	require.Empty(t, *env.flow.posts, "no one is told")
+
+	require.Equal(t, http.StatusNoContent, env.do(http.MethodPost, departedPersonPath(rrTeam, sdInactive, ""), rrAdmin,
+		settleBody("none", 80, strings.Repeat("가", 500))).Code)
+}
+
+func TestSettleDepartedPersonRefusals(t *testing.T) {
+	env := newDepartedEnv(t)
+	for _, admin := range []string{rrAdmin, rrSysadmin} {
+		requireRecognitionError(t, env.do(http.MethodPost, departedPersonPath(rrTeam, admin, ""), admin, settleBody("paid", 5, "")),
+			http.StatusForbidden, "rr.departed.self", "")
+	}
+	for _, c := range []struct {
+		err    error
+		status int
+		id     string
+	}{
+		{sqlstore.ErrDepartedReturned, http.StatusConflict, "rr.departed.returned"},
+		{sqlstore.ErrDepartedChanged, http.StatusConflict, "rr.departed.changed"},
+		{sqlstore.ErrDepartedRecent, http.StatusConflict, "rr.departed.recent"},
+		{errors.New("db"), http.StatusInternalServerError, "rr.internal"},
+	} {
+		env.flow.store.departed.err = c.err
+		requireRecognitionError(t, env.do(http.MethodPost, departedPersonPath(rrTeam, sdInactive, ""), rrAdmin, settleBody("paid", 5, "")), c.status, c.id, "")
+	}
+	require.Empty(t, env.flow.store.departed.settled)
+}
+
+func TestAuditTakesTheDepartureCategory(t *testing.T) {
+	env := newPointsAdminEnv(t)
+	env.addAuditLine(&sqlstore.AuditLine{ID: "x1aaaaaaaaaaaaaaaaaaaaaaaa", TeamID: rrTeam, ActorID: rrAdmin, SubjectID: sdInactive,
+		Category: sqlstore.AuditCategoryDeparture, Action: sqlstore.AuditActionDepartedSettled, EntityType: "departed_settlement", EntityID: "s1", CreatedAt: 1})
+	items := decodeJSON(t, env.do(http.MethodGet, auditPath(rrTeam, "departure", "", ""), rrAdmin, nil))["items"].([]any)
+	require.Len(t, items, 1)
 }

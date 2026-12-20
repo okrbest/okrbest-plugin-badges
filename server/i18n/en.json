@@ -1272,6 +1272,22 @@
         "translation": "This person is on the team now. Reload the list."
     },
     {
+        "id": "badges.server.rr.departed_changed",
+        "translation": "The balance changed or was already settled. Reload the list."
+    },
+    {
+        "id": "badges.server.rr.departed_recent",
+        "translation": "Some points were received less than 15 minutes ago. Try again shortly."
+    },
+    {
+        "id": "badges.server.rr.departed_self",
+        "translation": "Another admin has to settle your points."
+    },
+    {
+        "id": "badges.server.rr.departed_note_length",
+        "translation": "Notes can be up to 500 characters."
+    },
+    {
         "id": "badges.server.rr.points_person_not_found",
         "translation": "We couldn't find that member of this team."
     },
