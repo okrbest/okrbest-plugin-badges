@@ -582,5 +582,8 @@
     "rr.settlement.load_failed": "Couldn't load the settlement.",
     "rr.settlement.more_failed": "Couldn't load more deliveries.",
     "rr.settlement.tax_note": "Rewards given to employees may be taxed as earned income. Your company decides how to handle tax.",
-    "rr.audit.won_per_point": "{won} per point"
+    "rr.audit.won_per_point": "{won} per point",
+    "rr.settlement.csv": "Download CSV",
+    "rr.settlement.csv_busy": "Downloading",
+    "rr.settlement.csv_failed": "Couldn't download the CSV. Try again."
 }

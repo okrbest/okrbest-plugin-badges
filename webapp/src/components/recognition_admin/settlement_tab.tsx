@@ -1,6 +1,8 @@
+import {RecognitionApiError} from 'client/api';
 import type Client from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import {saveFile} from 'utils/download';
 
 import type {Payout, Settlement, SettlementCount} from 'types/recognition';
 
@@ -34,6 +36,8 @@ const SettlementTab = ({client, teamID}: Props) => {
     const [month, setMonth] = useState('');
     const [state, setState] = useState<'loading' | 'error' | 'ready'>('loading');
     const [moreFailed, setMoreFailed] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState('');
     const [announcement, setAnnouncement] = useState('');
     const latest = useRef(0);
     const readingMore = useRef(false);
@@ -58,6 +62,7 @@ const SettlementTab = ({client, teamID}: Props) => {
         setMonth(m);
         setState('loading');
         setMoreFailed(false);
+        setSaveError('');
         setAnnouncement('');
         try {
             const next = await client.getSettlement(teamID, m);
@@ -106,6 +111,26 @@ const SettlementTab = ({client, teamID}: Props) => {
         if (n === latest.current) {
             readingMore.current = false;
         }
+    };
+
+    const download = async () => {
+        if (!data || saving) {
+            return;
+        }
+        const n = latest.current;
+        setSaving(true);
+        setSaveError('');
+        try {
+            const file = await client.getSettlementFile(teamID, data.month);
+            saveFile(file.blob, file.filename);
+        } catch (err) {
+            // Another month may be on screen by now; its button did not fail.
+            if (n === latest.current) {
+                setSaveError((err instanceof RecognitionApiError && err.body.message) ||
+                    intl.formatMessage({id: 'rr.settlement.csv_failed', defaultMessage: "Couldn't download the CSV. Try again."}));
+            }
+        }
+        setSaving(false);
     };
 
     const skeleton = (
@@ -382,7 +407,32 @@ const SettlementTab = ({client, teamID}: Props) => {
                             </option>
                         ))}
                     </select>
+                    <button
+                        type='button'
+                        className='btn btn-tertiary'
+                        disabled={state !== 'ready' || data.paid.count === 0}
+                        aria-disabled={saving || undefined}
+                        onClick={download}
+                    >
+                        {saving ? (
+                            <FormattedMessage
+                                id='rr.settlement.csv_busy'
+                                defaultMessage='Downloading'
+                            />
+                        ) : (
+                            <FormattedMessage
+                                id='rr.settlement.csv'
+                                defaultMessage='Download CSV'
+                            />
+                        )}
+                    </button>
                 </div>
+                {saveError && (
+                    <p
+                        className='RecognitionAdmin__fieldError'
+                        role='alert'
+                    >{saveError}</p>
+                )}
                 {paid}
             </section>
             <p className='RecognitionAdmin__help'>

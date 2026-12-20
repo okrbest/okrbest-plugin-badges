@@ -1283,6 +1283,12 @@
         gap: var(--okr-space-2, 8px);
     }
 
+    // Still focusable while the file comes, so the keyboard keeps its place.
+    &__bar [aria-disabled='true'] {
+        opacity: 0.5;
+        cursor: default;
+    }
+
     &__month.form-control {
         width: auto;
         min-width: 160px;

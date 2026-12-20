@@ -1,11 +1,16 @@
+import {RecognitionApiError} from 'client/api';
 import type Client from 'client/api';
 import React, {act} from 'react';
+import {saveFile} from 'utils/download';
 
 import type {Payout, Settlement} from 'types/recognition';
 
 import SettlementTab from './settlement_tab';
 
 import {deferred, mountUI} from '../recognition_card/test_mount';
+
+jest.mock('mattermost-redux/client', () => ({Client4: {getOptions: (options: unknown) => options}}));
+jest.mock('utils/download', () => ({saveFile: jest.fn()}));
 
 const payout = (patch: Partial<Payout> = {}): Payout => ({
     id: 'p1',
@@ -260,5 +265,64 @@ describe('settlement tab', () => {
         await click('더 보기');
         expect(rows()).toHaveLength(4);
         expect(ui.container.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    describe('CSV', () => {
+        const FILE = {blob: new Blob(['x']), filename: 'rewards-payouts-dev-2026-11.csv'};
+        beforeEach(() => (saveFile as jest.Mock).mockClear());
+
+        test('saves the chosen month, once while it is coming', async () => {
+            const coming = deferred<typeof FILE>();
+            const client = fakeClient({
+                getSettlement: jest.fn().mockResolvedValueOnce(settlement()).mockResolvedValueOnce(settlement({month: '2026-11'})),
+                getSettlementFile: jest.fn().mockReturnValue(coming.promise),
+            });
+            await mount(client);
+            await pick('2026-11');
+            await click('CSV 내려받기');
+            const button = ui.buttonNamed('내려받는 중');
+            expect(button?.getAttribute('aria-disabled')).toBe('true');
+            await click('내려받는 중');
+            expect(client.getSettlementFile).toHaveBeenCalledTimes(1);
+            expect(client.getSettlementFile).toHaveBeenCalledWith('t1', '2026-11');
+            await act(async () => coming.resolve(FILE));
+            expect(saveFile).toHaveBeenCalledWith(FILE.blob, FILE.filename);
+            expect(ui.buttonNamed('CSV 내려받기')).toBeDefined();
+        });
+
+        test('is off for an empty month and while a month is read', async () => {
+            const next = deferred<Settlement>();
+            await mount(fakeClient({getSettlement: jest.fn().mockResolvedValueOnce(settlement()).mockReturnValueOnce(next.promise)}));
+            expect(ui.buttonNamed('CSV 내려받기')?.disabled).toBe(false);
+            await pick('2026-11');
+            expect(ui.buttonNamed('CSV 내려받기')?.disabled).toBe(true);
+            await act(async () => next.resolve(EMPTY));
+            expect(ui.buttonNamed('CSV 내려받기')?.disabled).toBe(true);
+        });
+
+        test('says why it failed and can be tried again', async () => {
+            const client = fakeClient({getSettlementFile: jest.fn().
+                mockRejectedValueOnce(new RecognitionApiError({id: 'rr.internal', message: '서버 문구', status_code: 500})).
+                mockRejectedValueOnce(new Error('network')).
+                mockResolvedValueOnce(FILE)});
+            await mount(client);
+            await click('CSV 내려받기');
+            expect(textOf('[role="alert"]')).toBe('서버 문구');
+            await click('CSV 내려받기');
+            expect(textOf('[role="alert"]')).toBe('CSV를 내려받지 못했어요. 다시 시도해 주세요.');
+            await click('CSV 내려받기');
+            expect(ui.container.querySelector('[role="alert"]')).toBeNull();
+            expect(saveFile).toHaveBeenCalledTimes(1);
+        });
+
+        test('a failure for another month is not shown', async () => {
+            const coming = deferred<typeof FILE>();
+            await mount(fakeClient({getSettlementFile: jest.fn().mockReturnValue(coming.promise)}));
+            await click('CSV 내려받기');
+            await pick('2026-11');
+            await act(async () => coming.reject(new Error('x')));
+            expect(ui.container.querySelector('[role="alert"]')).toBeNull();
+            expect(ui.buttonNamed('CSV 내려받기')?.disabled).toBe(false);
+        });
     });
 });

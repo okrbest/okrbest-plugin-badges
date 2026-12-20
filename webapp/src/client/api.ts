@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import manifest from 'manifest';
+import {filenameFrom} from 'utils/download';
 
 import {ClientError} from '@mattermost/client';
 
@@ -180,6 +181,16 @@ export default class Client {
         return this.doJSON('get', `${this.url}/settlement?team_id=${encodeURIComponent(teamID)}${of}`);
     }
 
+    // getSettlementFile reads every payout of a month as a CSV file. The body stays bytes: reading
+    // it as text would drop the byte order mark Excel needs.
+    async getSettlementFile(teamID: string, month: string): Promise<{blob: Blob; filename: string}> {
+        const response = await this.request('get', `${this.url}/settlement/payouts.csv?team_id=${encodeURIComponent(teamID)}&month=${encodeURIComponent(month)}`, {});
+        return {
+            blob: await response.blob(),
+            filename: filenameFrom(response.headers.get('Content-Disposition'), `rewards-payouts-${month}.csv`),
+        };
+    }
+
     // getSettlementPayouts reads the next page of a month's payouts.
     getSettlementPayouts(teamID: string, month: string, cursor: string): Promise<PayoutPage> {
         return this.doJSON('get', `${this.url}/settlement/payouts?team_id=${encodeURIComponent(teamID)}&month=${encodeURIComponent(month)}&cursor=${encodeURIComponent(cursor)}`);
@@ -312,6 +323,12 @@ export default class Client {
     };
 
     private send = async <T>(method: string, url: string, headers: {[x: string]: string}, body?: string | FormData): Promise<T> => {
+        const response = await this.request(method, url, headers, body);
+        return response.status === 204 ? undefined as T : response.json() as Promise<T>;
+    };
+
+    // request returns a good answer and throws RecognitionApiError for any other.
+    private request = async (method: string, url: string, headers: {[x: string]: string}, body?: string | FormData): Promise<Response> => {
         headers['X-Timezone-Offset'] = String(new Date().getTimezoneOffset());
         const options: {method: string; headers: {[x: string]: string}; body?: string | FormData} = {method, headers};
         if (body !== undefined) {
@@ -319,11 +336,8 @@ export default class Client {
         }
 
         const response = await fetch(url, Client4.getOptions(options));
-        if (response.status === 204) {
-            return undefined as T;
-        }
         if (response.ok) {
-            return response.json() as Promise<T>;
+            return response;
         }
 
         let errorBody: RecognitionErrorBody;

@@ -148,6 +148,44 @@ describe('settlement client', () => {
     });
 });
 
+describe('settlement file client', () => {
+    const file = (headers: Record<string, string>) => {
+        const blob = new Blob([new Uint8Array([0xef, 0xbb, 0xbf, 0x61])]);
+        const fetchMock = jest.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            headers: {get: (name: string) => headers[name] ?? null},
+            blob: () => Promise.resolve(blob),
+
+            // Reading the body as text would drop the byte order mark.
+            text: () => Promise.reject(new Error('read as text')),
+        });
+        global.fetch = fetchMock as unknown as typeof fetch;
+        return {blob, fetchMock};
+    };
+
+    test('getSettlementFile keeps the bytes as they came, with the name the server gave', async () => {
+        const {blob, fetchMock} = file({'Content-Disposition': 'attachment; filename="rewards-payouts-dev-2026-11.csv"'});
+        const got = await new Client().getSettlementFile('team 1', '2026-11');
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/settlement/payouts.csv?team_id=team%201&month=2026-11`, expect.objectContaining({method: 'get'}));
+        expect(got.blob).toBe(blob);
+        expect(got.blob.size).toBe(4);
+        expect(got.filename).toBe('rewards-payouts-dev-2026-11.csv');
+    });
+
+    test('getSettlementFile names the file itself when the server did not', async () => {
+        file({});
+        expect((await new Client().getSettlementFile('team1', '2026-11')).filename).toBe('rewards-payouts-2026-11.csv');
+    });
+
+    test('getSettlementFile fails with the server message', async () => {
+        respond(404, {id: 'rr.settlement.empty', message: '없어요', status_code: 404});
+        const err = await new Client().getSettlementFile('team1', '2026-11').catch((e) => e);
+        expect(err).toBeInstanceOf(RecognitionApiError);
+        expect(err.body.message).toBe('없어요');
+    });
+});
+
 describe('reward catalog client', () => {
     const reward = {id: 'w1', name: '커피', price: 50};
 
