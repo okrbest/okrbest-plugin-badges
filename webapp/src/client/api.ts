@@ -22,6 +22,7 @@ import type {
     CompanyValueList,
     CompanyValuePatch,
     HandlerRedemptionList,
+    DepartedPage,
     MutualPair,
     MutualPairsPage,
     MutualRecognitionsPage,
@@ -194,6 +195,19 @@ export default class Client {
     // reviewMutualPair marks a pair as reviewed up to what the admin saw.
     reviewMutualPair(teamID: string, request: MutualReviewRequest): Promise<void> {
         return this.doJSON('post', `${this.url}/points/reviews?team_id=${encodeURIComponent(teamID)}`, request);
+    }
+
+    // getDeparted lists the people who left with points, a page at a time
+    // (specs/022-departed-points/contracts/api.md).
+    getDeparted(teamID: string, cursor = ''): Promise<DepartedPage> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/points/departed?team_id=${encodeURIComponent(teamID)}${after}`);
+    }
+
+    // getDepartedPoints is getPersonPoints for someone who left.
+    getDepartedPoints(teamID: string, userID: string, cursor = ''): Promise<PersonPoints> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/points/departed/${encodeURIComponent(userID)}?team_id=${encodeURIComponent(teamID)}${after}`);
     }
 
     // getSettlement reads what the team owes now and what it paid in a month (YYYY-MM, this month

@@ -511,6 +511,25 @@ export type MutualRecognitionsPage = {items: MutualRecognition[]; next_cursor: s
 
 export type MutualReviewRequest = {user_a: string; user_b: string; through_at: number; note: string};
 
+// People who left with points (specs/022-departed-points/contracts/api.md).
+
+// DepartedPerson is what someone who left still has. krw_amount is null when the team has no won
+// value, left_at when no one knows when they left.
+export type DepartedPerson = {
+    user_id: string;
+    balance: number;
+    krw_amount: number | null;
+    left_at: number | null;
+
+    // open_requests are reward requests not yet over; their points are already out of the balance.
+    open_requests: number;
+
+    // can_settle is false on the reader's own line.
+    can_settle: boolean;
+};
+
+export type DepartedPage = {krw_value: number | null; items: DepartedPerson[]; next_cursor: string};
+
 // Settlement (specs/020-krw-settlement/contracts/api.md).
 
 // SettlementSum is points with their worth in won, null when there is no won value to use.
