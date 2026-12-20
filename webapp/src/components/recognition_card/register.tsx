@@ -16,6 +16,7 @@ import type {PluginRegistry} from 'types/mattermost-webapp';
 import {RecognitionCard} from './recognition_card';
 
 import {id as pluginId} from '../../manifest';
+import {registerAwardCards} from '../awards/register';
 import {registerCelebrationCards} from '../celebration_card/register';
 import IntlProviderWrapper from '../intl_provider_wrapper';
 import {runCommand} from '../recognition_send/commands';
@@ -47,6 +48,7 @@ function ConnectedRecognitionCard({post}: {post: Post}) {
 export function registerRecognitionCards(registry: PluginRegistry, store: Store<GlobalState, AnyAction>) {
     registry.registerPostTypeComponent(recognitionPostType, ConnectedRecognitionCard);
     registerCelebrationCards(registry);
+    registerAwardCards(registry);
     registry.registerWebSocketEventHandler(recognitionChangedEvent, (msg) => {
         store.dispatch(recognitionChanged(msg));
     });

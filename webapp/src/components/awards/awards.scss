@@ -1,0 +1,29 @@
+// Award cards and dialogs (specs/023-award-programs/contracts/ui.md). The card has the celebration
+// card's frame and the dialogs the admin dialogs' fields, so only what they lack is here.
+
+.AwardCard__description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+// The dialogs render in the host modal layer.
+.AwardDialog {
+    .modal-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    // The question and the way back stand at the start, away from the main action.
+    &__ask,
+    &__withdraw {
+        margin: 0 auto 0 0;
+    }
+
+    &__ask {
+        font-size: 13px;
+        line-height: 20px;
+    }
+}

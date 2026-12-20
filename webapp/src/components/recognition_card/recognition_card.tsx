@@ -29,7 +29,7 @@ type Props = {
 
 // PostText is what the card shows when it has no state: the post's own text, as the host
 // would draw it (FR-003).
-function PostText({message}: {message: string}) {
+export function PostText({message}: {message: string}) {
     const PostUtils = (window as {PostUtils?: {formatText(t: string, o: object): string; messageHtmlToComponent(h: string): React.ReactNode}}).PostUtils;
     if (PostUtils) {
         return <div className='post-message__text'>{PostUtils.messageHtmlToComponent(PostUtils.formatText(message, {}))}</div>;
