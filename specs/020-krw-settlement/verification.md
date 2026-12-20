@@ -79,3 +79,8 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: 라우트가 없어 `TestSettlementFile*` 5개가 404 또는 본문 없음으로 실패했다.
 - GREEN: `go test ./server ./server/i18n` → ok, `golangci-lint` 0건. 머리말, 130줄 달의 전체 줄과 합계가 화면과 같음(SC-004), 떠난·영구 삭제된 받은 사람과 처리한 사람, 사람 조회 실패 500, 빈 달 404, 400 조건, 꺼진 팀 200, 권한 표, 언어를 확인했다. 저장소의 전체 달 읽기는 T005의 `TestSettlementPagesAddUpToTheTotals`가 확인한다.
+
+## T014 CSV 내려받기 단추
+
+- RED: `utils/download`와 `getSettlementFile`이 없어 세 시험 파일이 실패했다.
+- GREEN: jest 전체 47 suites·512개 통과, `tsc` 0, eslint 0. 받은 Blob을 글자로 바꾸지 않고 그대로 저장한다(BOM 유지). 받는 동안 단추는 `aria-disabled`이고 다시 눌러도 요청하지 않는다. 초점을 잃지 않게 `disabled` 대신 썼다. 빈 달과 읽는 중에는 `disabled`다.
