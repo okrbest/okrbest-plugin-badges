@@ -1261,7 +1261,7 @@
     },
     {
         "id": "badges.server.rr.reviews_already_reviewed",
-        "translation": "다른 관리자가 이미 확인했어요. 목록을 새로 불러와 주세요."
+        "translation": "이미 확인한 기록이에요. 목록을 새로 불러와 주세요."
     },
     {
         "id": "badges.server.rr.reviews_not_listed",

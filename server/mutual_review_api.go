@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -66,6 +67,14 @@ func validPair(a, b string) bool {
 	return model.IsValidId(a) && model.IsValidId(b) && a < b
 }
 
+// takePairQuery reads the query and takes it off the request. A panic is logged with the
+// request's URL, and the query names the pair (FR-014).
+func takePairQuery(r *http.Request) url.Values {
+	q := r.URL.Query()
+	r.URL.RawQuery = ""
+	return q
+}
+
 // encodeMutualCursor writes a cursor as "<last_at>_<user_a>_<user_b>".
 func encodeMutualCursor(p *sqlstore.MutualPair) string {
 	return strconv.FormatInt(p.LastAt, 10) + "_" + p.UserA + "_" + p.UserB
@@ -102,7 +111,7 @@ func (p *Plugin) writeMutualReviewError(w http.ResponseWriter, userID string, er
 // getMutualPairs answers a team admin with the pairs that meet the criteria, the most recent
 // exchange first (FR-001~FR-006).
 func (p *Plugin) getMutualPairs(w http.ResponseWriter, r *http.Request, userID string) {
-	q := r.URL.Query()
+	q := takePairQuery(r)
 	teamID := q.Get("team_id")
 	after, ok := decodeMutualCursor(q.Get("cursor"))
 	if !model.IsValidId(teamID) || !ok {
@@ -134,7 +143,7 @@ func (p *Plugin) getMutualPairs(w http.ResponseWriter, r *http.Request, userID s
 // getMutualRecognitions answers with the recognitions counted for a pair on the list, newest
 // first, without their messages (FR-007).
 func (p *Plugin) getMutualRecognitions(w http.ResponseWriter, r *http.Request, userID string) {
-	q := r.URL.Query()
+	q := takePairQuery(r)
 	teamID, userA, userB := q.Get("team_id"), q.Get("user_a"), q.Get("user_b")
 	throughAt, timeErr := strconv.ParseInt(q.Get("through_at"), 10, 64)
 	cursor, cursorErr := decodeRecognitionCursor(q.Get("cursor"))

@@ -32,7 +32,13 @@ export function MutualReviewDialog({client, teamID, pair, nameA, nameB, onClose,
     const [error, setError] = useState('');
     const title = useRef<HTMLSpanElement>(null);
     const titleID = 'rr-review-title';
-    const close = () => onClose(stale);
+
+    // A review that is on its way cannot be taken back, so the dialog stays until it is answered.
+    const close = () => {
+        if (!sending) {
+            onClose(stale);
+        }
+    };
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -116,6 +122,7 @@ export function MutualReviewDialog({client, teamID, pair, nameA, nameB, onClose,
                     <button
                         type='button'
                         className='btn btn-tertiary'
+                        disabled={sending}
                         onClick={close}
                     >
                         {intl.formatMessage({id: 'rr.adjust.cancel', defaultMessage: 'Cancel'})}
