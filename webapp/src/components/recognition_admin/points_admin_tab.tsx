@@ -1,20 +1,20 @@
 import type Client from 'client/api';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import {navigateTo} from 'utils/history';
 
 import type {AdjustmentResult, AdminPointEntry, AuditCategory, AuditFilter, AuditLine, AuditPage, PersonPoints} from 'types/recognition';
 
 import {AdjustDialog} from './adjust_dialog';
 import {auditActorName, auditLineText} from './audit_lines';
+import CardLink from './card_link';
 import Combobox from './combobox';
+import MutualReviewSection from './mutual_review_section';
 import {displayName, managerOptions, usePeopleSearch} from './people_field';
 import type {UserLike} from './people_field';
 
-import {sitePath} from '../recognition_panel/panel_item';
-
 // Points tab of the recognition admin screen (specs/019-audit-adjustment/contracts/ui.md §1).
-// A team admin finds one member first; there is no ranking or summary of the whole team.
+// A team admin finds one member first; there is no ranking or summary of the whole team. Between
+// the member and the audit log is the review list (specs/021-abuse-review/contracts/ui.md).
 
 type Person = {id: string; name: string; username: string};
 
@@ -36,7 +36,7 @@ type Props = {
 const PERSON_INPUT_ID = 'rr-points-person';
 const AUDIT_PERSON_INPUT_ID = 'rr-audit-person';
 
-const AUDIT_CATEGORIES: AuditCategory[] = ['adjustment', 'settings', 'reward', 'redemption', 'recognition'];
+const AUDIT_CATEGORIES: AuditCategory[] = ['adjustment', 'settings', 'reward', 'redemption', 'recognition', 'review'];
 
 const formatTime = (intl: ReturnType<typeof useIntl>, at: number) => intl.formatDate(at, {month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'});
 
@@ -54,7 +54,7 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
     const [adjusting, setAdjusting] = useState(false);
     const [announcement, setAnnouncement] = useState('');
 
-    // auditReload makes the audit log read again from the start, after an adjustment.
+    // auditReload makes the audit log read again from the start, after an adjustment or a review.
     const [auditReload, setAuditReload] = useState(0);
     const opener = useRef<HTMLButtonElement>(null);
     const wasAdjusting = useRef(false);
@@ -73,6 +73,11 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
             points: {...h.points, balance: result.balance, redeemable: result.redeemable, entries: [result.entry, ...h.points.entries]},
         } : h));
         setAdjusting(false);
+        setAnnouncement(message);
+        setAuditReload((n) => n + 1);
+    };
+
+    const reviewed = (message: string) => {
         setAnnouncement(message);
         setAuditReload((n) => n + 1);
     };
@@ -170,18 +175,7 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
                 <span className='PointsAdminTab__what'>
                     <span>{entryText(e)}</span>
                     {link && (
-                        <a
-                            href={link}
-                            onClick={(ev) => {
-                                if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
-                                    return;
-                                }
-                                ev.preventDefault();
-                                navigateTo(sitePath(link, ''));
-                            }}
-                        >
-                            {intl.formatMessage({id: 'rr.points_admin.view_card', defaultMessage: 'View card'})}
-                        </a>
+                        <CardLink link={link}/>
                     )}
                     {e.kind === 'adjustment' && e.reason && (
                         <span className='PointsAdminTab__reason'>
@@ -355,6 +349,13 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
                 </div>
                 {body}
             </section>
+            <MutualReviewSection
+                client={client}
+                teamID={teamID}
+                nameOf={nameOf}
+                loadNames={loadNames}
+                onReviewed={reviewed}
+            />
             <AuditSection
                 client={client}
                 teamID={teamID}
@@ -419,7 +420,8 @@ const AuditSection = ({client, teamID, nameOf, loadNames, reload}: AuditProps) =
     useEffect(() => {
         const ids = new Set<string>();
         for (const l of items ?? []) {
-            for (const id of [l.actor_id, l.subject_id]) {
+            // A review is about two people: the subject and the entity.
+            for (const id of [l.actor_id, l.subject_id, l.category === 'review' ? l.entity_id : null]) {
                 if (id) {
                     ids.add(id);
                 }

@@ -132,6 +132,33 @@ describe('points admin client', () => {
     });
 });
 
+describe('review list client', () => {
+    test('getMutualPairs reads on from a cursor', async () => {
+        const page = {items: [], next_cursor: ''};
+        const fetchMock = respond(200, page);
+        await expect(new Client().getMutualPairs('team 1')).resolves.toEqual(page);
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/reviews?team_id=team%201`, expect.objectContaining({method: 'get'}));
+        await new Client().getMutualPairs('team1', '5_a/b');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/reviews?team_id=team1&cursor=5_a%2Fb`, expect.anything());
+    });
+
+    test('getMutualRecognitions asks for what the row counted', async () => {
+        const fetchMock = respond(200, {items: [], next_cursor: ''});
+        const pair = {user_a: 'u1', user_b: 'u2', last_at: 900};
+        await new Client().getMutualRecognitions('team1', pair);
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/reviews/recognitions?team_id=team1&user_a=u1&user_b=u2&through_at=900`, expect.objectContaining({method: 'get'}));
+        await new Client().getMutualRecognitions('team1', pair, '5_r');
+        expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/reviews/recognitions?team_id=team1&user_a=u1&user_b=u2&through_at=900&cursor=5_r`, expect.anything());
+    });
+
+    test('reviewMutualPair posts the pair, what was seen and the note', async () => {
+        const fetchMock = respond(204, undefined);
+        await expect(new Client().reviewMutualPair('team 1', {user_a: 'u1', user_b: 'u2', through_at: 900, note: ''})).resolves.toBeUndefined();
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/points/reviews?team_id=team%201`,
+            expect.objectContaining({method: 'post', body: '{"user_a":"u1","user_b":"u2","through_at":900,"note":""}'}));
+    });
+});
+
 describe('settlement client', () => {
     test('getSettlement asks for this month unless one is given', async () => {
         const fetchMock = respond(200, {month: '2026-12'});

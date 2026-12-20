@@ -133,6 +133,9 @@ export function auditLineText(line: AuditLine, intl: IntlShape, nameOf: NameOf):
     case 'redemption_fulfilled':
     case 'redemption_cancelled':
         return withNote(say({reward: str(d.reward_name), price: f.points(d.price)}));
+    case 'mutual_reviewed':
+        // The line is about two people: the subject and the entity (specs/021-abuse-review).
+        return withNote(say({other: personName(line.entity_id, intl, nameOf), count: intl.formatNumber(num(d.count_ab) + num(d.count_ba))}));
     default:
         // reward_manager_* and settlement_manager_*, recognition_hidden
         return say({});

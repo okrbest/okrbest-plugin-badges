@@ -50,6 +50,13 @@ describe('audit line sentences', () => {
         expect(text({action: 'reward_manager_removed', subject_id: 'm1'})).toBe('리워드 담당자에서 민지 님을 뺐어요');
     });
 
+    test('a review of two people', () => {
+        const line = {category: 'review' as const, action: 'mutual_reviewed' as const, subject_id: 'm1', entity_type: 'user', entity_id: 'gone'};
+        expect(text({...line, detail: {count_ab: 3, points_ab: 60, count_ba: 2, points_ba: 40, through_at: 900, note: '같은 프로젝트'}})).
+            toBe('민지 님과 알 수 없는 사용자 님이 주고받은 칭찬 5회를 확인했어요 · 메모: 같은 프로젝트');
+        expect(text({...line, entity_id: 'm1', detail: {count_ab: 3, count_ba: 4}})).toBe('민지 님과 민지 님이 주고받은 칭찬 7회를 확인했어요');
+    });
+
     test('settlement managers', () => {
         expect(text({action: 'settlement_manager_added', subject_id: 'm1'})).toBe('정산 담당자에 민지 님을 더했어요');
         expect(text({action: 'settlement_manager_removed', subject_id: 'm1'})).toBe('정산 담당자에서 민지 님을 뺐어요');

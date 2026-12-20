@@ -445,7 +445,7 @@ export type AdjustmentResult = {
     entry: AdminPointEntry;
 };
 
-export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' | 'recognition';
+export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' | 'recognition' | 'review';
 
 export type AuditAction =
     | 'points_adjusted'
@@ -453,7 +453,8 @@ export type AuditAction =
     | 'settlement_manager_added' | 'settlement_manager_removed'
     | 'reward_created' | 'reward_updated' | 'reward_hidden' | 'reward_shown' | 'reward_image_set' | 'reward_image_removed'
     | 'redemption_requested' | 'redemption_approved' | 'redemption_rejected' | 'redemption_fulfilled' | 'redemption_cancelled'
-    | 'recognition_hidden';
+    | 'recognition_hidden'
+    | 'mutual_reviewed';
 
 // AuditChange is an old and a new value of one field.
 export type AuditChange<T = unknown> = {from: T; to: T};
@@ -476,6 +477,39 @@ export type AuditLine = {
 export type AuditFilter = {category?: AuditCategory; userID?: string};
 
 export type AuditPage = {items: AuditLine[]; next_cursor: string};
+
+// Review list (specs/021-abuse-review/contracts/api.md).
+
+// MutualPair is two people who often sent each other points. ab is what user_a sent to user_b.
+export type MutualPair = {
+    user_a: string;
+    user_b: string;
+    count_ab: number;
+    points_ab: number;
+    count_ba: number;
+    points_ba: number;
+
+    // last_at is the last recognition counted; a review covers what was sent up to it.
+    last_at: number;
+
+    // can_review is false when the reader is one of the two.
+    can_review: boolean;
+};
+
+export type MutualPairsPage = {items: MutualPair[]; next_cursor: string};
+
+export type MutualRecognition = {
+    id: string;
+    sender_id: string;
+    recipient_id: string;
+    points: number;
+    created_at: number;
+    permalink: string | null;
+};
+
+export type MutualRecognitionsPage = {items: MutualRecognition[]; next_cursor: string};
+
+export type MutualReviewRequest = {user_a: string; user_b: string; through_at: number; note: string};
 
 // Settlement (specs/020-krw-settlement/contracts/api.md).
 
