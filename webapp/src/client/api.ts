@@ -21,6 +21,12 @@ import type {
     CompanyValue,
     CompanyValueList,
     CompanyValuePatch,
+    HandlerRedemptionList,
+    MutualPair,
+    MutualPairsPage,
+    MutualRecognitionsPage,
+    MutualReviewRequest,
+    MyPoints,
     NewCompanyValue,
     OrgMe,
     PayoutPage,
@@ -28,15 +34,13 @@ import type {
     RecognitionCardState,
     RecognitionErrorBody,
     RecognitionPage,
-    MyPoints,
     RecognitionPanelTab,
-    HandlerRedemptionList,
     Redemption,
     RedemptionAction,
     RedemptionList,
     RedemptionRequest,
-    RedemptionView,
     RedemptionResult,
+    RedemptionView,
     Reward,
     RewardInput,
     RewardList,
@@ -172,6 +176,24 @@ export default class Client {
             query += `&cursor=${encodeURIComponent(cursor)}`;
         }
         return this.doJSON('get', `${this.url}/audit?${query}`);
+    }
+
+    // getMutualPairs lists the people who often sent each other points, a page at a time
+    // (specs/021-abuse-review/contracts/api.md).
+    getMutualPairs(teamID: string, cursor = ''): Promise<MutualPairsPage> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/points/reviews?team_id=${encodeURIComponent(teamID)}${after}`);
+    }
+
+    // getMutualRecognitions reads the recognitions counted for a pair, up to its last_at.
+    getMutualRecognitions(teamID: string, pair: Pick<MutualPair, 'user_a' | 'user_b' | 'last_at'>, cursor = ''): Promise<MutualRecognitionsPage> {
+        const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+        return this.doJSON('get', `${this.url}/points/reviews/recognitions?team_id=${encodeURIComponent(teamID)}&user_a=${encodeURIComponent(pair.user_a)}&user_b=${encodeURIComponent(pair.user_b)}&through_at=${pair.last_at}${after}`);
+    }
+
+    // reviewMutualPair marks a pair as reviewed up to what the admin saw.
+    reviewMutualPair(teamID: string, request: MutualReviewRequest): Promise<void> {
+        return this.doJSON('post', `${this.url}/points/reviews?team_id=${encodeURIComponent(teamID)}`, request);
     }
 
     // getSettlement reads what the team owes now and what it paid in a month (YYYY-MM, this month

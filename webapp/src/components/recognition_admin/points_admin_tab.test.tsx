@@ -83,6 +83,7 @@ function fakeClient(over: Partial<Record<keyof Client, jest.Mock>> = {}) {
     return {
         getPersonPoints: jest.fn().mockResolvedValue(PAGE),
         getAuditLines: jest.fn().mockResolvedValue({items: [], next_cursor: ''}),
+        getMutualPairs: jest.fn().mockResolvedValue({items: [], next_cursor: ''}),
         ...over,
     } as unknown as Client & Record<string, jest.Mock>;
 }
@@ -335,7 +336,7 @@ describe('points admin tab: audit log', () => {
         const client = fakeClient({getAuditLines: jest.fn().mockResolvedValue(AUDIT)});
         await mount(client);
         expect(chips()).toEqual([
-            ['전체', 'true'], ['잔액 조정', 'false'], ['설정', 'false'], ['리워드 항목', 'false'], ['교환 신청', 'false'], ['칭찬 숨김', 'false'],
+            ['전체', 'true'], ['잔액 조정', 'false'], ['설정', 'false'], ['리워드 항목', 'false'], ['교환 신청', 'false'], ['칭찬 숨김', 'false'], ['검토', 'false'],
         ]);
         await click(buttonIn('교환 신청'));
         expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {category: 'redemption'}, '');
@@ -428,5 +429,26 @@ describe('points admin tab: audit log', () => {
         await click(ui.container.querySelector('[data-modal] button[type="submit"]') as HTMLButtonElement);
         expect(getAuditLines.mock.calls.length).toBe(before + 1);
         expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {}, '');
+    });
+
+    test('names both people of a review', async () => {
+        const review = {id: 'x3', actor_id: 'a1', subject_id: 'm1', category: 'review', action: 'mutual_reviewed', entity_type: 'user', entity_id: 'u1', detail: {count_ab: 3, count_ba: 2}, created_at: 1};
+        await mount(fakeClient({getAuditLines: jest.fn().mockResolvedValue({items: [review], next_cursor: ''})}));
+        expect(loadNames).toHaveBeenCalledWith(['a1', 'm1', 'u1']);
+        expect(auditRows()[0]).toContain('민지 님과 준호 님이 주고받은 칭찬 5회를 확인했어요');
+    });
+
+    test('a review is announced and reads the audit log again', async () => {
+        const pair = {user_a: 'm1', user_b: 'u1', count_ab: 3, points_ab: 60, count_ba: 2, points_ba: 40, last_at: 900, can_review: true};
+        const getAuditLines = jest.fn().mockResolvedValue(AUDIT);
+        await mount(fakeClient({
+            getAuditLines,
+            getMutualPairs: jest.fn().mockResolvedValue({items: [pair], next_cursor: ''}),
+            reviewMutualPair: jest.fn().mockResolvedValue(undefined),
+        }));
+        await click(ui.buttonNamed('확인함으로 표시'));
+        await click(ui.container.querySelector('[data-modal] button[type="submit"]') as HTMLButtonElement);
+        expect(getAuditLines).toHaveBeenCalledTimes(2);
+        expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('민지 님과 준호 님을 확인함으로 표시했어요.');
     });
 });

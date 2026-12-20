@@ -1101,6 +1101,34 @@
         align-self: flex-start;
     }
 
+    // Review list: a prompt to look, so no warning color or icon.
+    &__pair {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+        padding: var(--okr-space-3, 12px) var(--okr-space-4, 16px);
+        font-size: 13px;
+        line-height: 20px;
+
+        & + & {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__pairLine {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-1, 4px) var(--okr-space-4, 16px);
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+    &__pairDate {
+        margin-left: auto;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
     // Audit log: kind chips follow the panel's filter pills (28, r14, 13/600); the selected one
     // is tinted and heavier, so color is not the only cue.
     &__chips {
