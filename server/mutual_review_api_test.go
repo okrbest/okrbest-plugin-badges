@@ -23,6 +23,7 @@ type memMutual struct {
 	pairs        []*sqlstore.MutualPair
 	recognitions []*sqlstore.MutualRecognition
 	err          error
+	panics       bool
 	since        []int64
 	through      int64
 	after        *sqlstore.MutualCursor
@@ -33,6 +34,9 @@ type memMutual struct {
 func (m *memSendStore) ListMutualPairs(_ string, since int64, after *sqlstore.MutualCursor, limit int) ([]*sqlstore.MutualPair, error) {
 	m.mutual.since = append(m.mutual.since, since)
 	m.mutual.after = after
+	if m.mutual.panics {
+		panic("store")
+	}
 	return m.mutual.pairs[:min(limit, len(m.mutual.pairs))], nil
 }
 
@@ -42,7 +46,12 @@ func (m *memSendStore) ListMutualRecognitions(_, _, _ string, since, throughAt i
 	return m.mutual.recognitions[:min(limit, len(m.mutual.recognitions))], nil
 }
 
-func (m *memSendStore) CheckMutualPair(_, _, _ string, _, _ int64) error { return m.mutual.err }
+func (m *memSendStore) CheckMutualPair(_, _, _ string, _, _ int64) error {
+	if m.mutual.panics {
+		panic("store")
+	}
+	return m.mutual.err
+}
 
 func (m *memSendStore) ReviewMutualPair(req sqlstore.MutualReviewRequest) error {
 	if m.mutual.err != nil {
@@ -233,4 +242,35 @@ func TestAuditTakesTheReviewCategory(t *testing.T) {
 	items := decodeJSON(t, env.do(http.MethodGet, auditPath(rrTeam, "review", "", ""), rrAdmin, nil))["items"].([]any)
 	require.Len(t, items, 1)
 	require.Equal(t, sdJunho, items[0].(map[string]any)["entity_id"])
+}
+
+// A panic is logged with the request's URL; the pair must not be in it (FR-014).
+func TestMutualReviewKeepsThePairOutOfAPanicLog(t *testing.T) {
+	a, b := ordered(rrMember, sdJunho)
+	for name, path := range map[string]string{
+		"list":         reviewsPath(rrTeam, "900_"+a+"_"+b),
+		"recognitions": reviewedRecognitionsPath(rrTeam, a, b, "900", ""),
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newPointsAdminEnv(t)
+			env.flow.store.mutual.panics = true
+			env.do(http.MethodGet, path, rrAdmin, nil)
+			logged := strings.Join(env.loggedErrors(), "\n")
+			require.Contains(t, logged, "Recovered from a panic")
+			require.Contains(t, logged, "/points/reviews")
+			require.NotContains(t, logged, a)
+			require.NotContains(t, logged, b)
+		})
+	}
+}
+
+// The server does not know who reviewed the pair: it may have been the caller, on a retry.
+func TestMutualReviewDoesNotBlameAnotherAdmin(t *testing.T) {
+	env := newPointsAdminEnv(t)
+	for _, locale := range []string{"ko", "en"} {
+		message := env.p.i18n.For(locale)(recognitionErrorKeys[rrErrReviewAlreadyReviewed])
+		require.NotEmpty(t, message)
+		require.NotContains(t, message, "다른 관리자")
+		require.NotContains(t, strings.ToLower(message), "another admin")
+	}
 }

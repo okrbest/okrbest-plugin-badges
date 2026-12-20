@@ -57,7 +57,7 @@ const recognition = (patch: Partial<MutualRecognition> = {}): MutualRecognition 
     ...patch,
 });
 
-const conflict = () => new RecognitionApiError({id: 'rr.reviews.already_reviewed', message: '다른 관리자가 이미 확인했어요.', status_code: 409});
+const conflict = () => new RecognitionApiError({id: 'rr.reviews.already_reviewed', message: '이미 확인한 기록이에요.', status_code: 409});
 
 describe('mutual review section', () => {
     let ui: ReturnType<typeof mountUI>;
@@ -199,7 +199,7 @@ describe('mutual review section', () => {
     test('a pair that left the list says why and reads the list again', async () => {
         const client = await mount({getMutualRecognitions: jest.fn().mockRejectedValue(conflict())});
         await click(buttonIn(rows()[0], '칭찬 보기'));
-        expect(clean(rows()[0])).toContain('다른 관리자가 이미 확인했어요.');
+        expect(clean(rows()[0])).toContain('이미 확인한 기록이에요.');
         await click(buttonIn(rows()[0], '다시 시도'));
         expect(client.getMutualPairs).toHaveBeenCalledTimes(2);
     });
@@ -230,6 +230,23 @@ describe('mutual review section', () => {
         expect(document.activeElement).toBe(heading());
     });
 
+    test('a review that is on its way cannot be cancelled', async () => {
+        const sent = deferred<void>();
+        await mount({reviewMutualPair: jest.fn().mockReturnValue(sent.promise)});
+        await click(buttonIn(rows()[0], '확인함으로 표시'));
+        await click(submit());
+        const cancel = buttonIn(modal(), '취소') as HTMLButtonElement;
+        expect(cancel.disabled).toBe(true);
+        act(() => {
+            modal()!.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+        });
+        expect(modal()).not.toBeNull();
+        await act(async () => sent.reject(new Error('x')));
+        await flush();
+        expect(clean(modal()!.querySelector('[role="alert"]'))).toBe('확인함으로 표시하지 못했어요. 다시 시도해 주세요.');
+        expect(cancel.disabled).toBe(false);
+    });
+
     test('closing the dialog changes nothing and goes back to the button', async () => {
         const client = await mount();
         const opener = buttonIn(rows()[0], '확인함으로 표시')!;
@@ -255,7 +272,7 @@ describe('mutual review section', () => {
         const client = await mount({reviewMutualPair: jest.fn().mockRejectedValue(conflict())});
         await click(buttonIn(rows()[0], '확인함으로 표시'));
         await click(submit());
-        expect(clean(modal()!.querySelector('[role="alert"]'))).toBe('다른 관리자가 이미 확인했어요.');
+        expect(clean(modal()!.querySelector('[role="alert"]'))).toBe('이미 확인한 기록이에요.');
         expect(submit().disabled).toBe(true);
         await click(buttonIn(modal(), '취소'));
         expect(client.getMutualPairs).toHaveBeenCalledTimes(2);
