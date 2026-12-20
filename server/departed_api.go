@@ -1,10 +1,12 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -12,12 +14,23 @@ import (
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
-// Team admins see the points left by people whose account is off or who left the team
+// Team admins see and settle the points left by people whose account is off or who left the team
 // (specs/022-departed-points/contracts/api.md).
-const departedPage = 50
+const (
+	departedPage          = 50
+	maxDepartedNoteLength = 500
+)
 
-// rrErrDepartedReturned: the person has not left, or came back.
-const rrErrDepartedReturned = "rr.departed.returned"
+const (
+	// rrErrDepartedReturned: the person has not left, or came back.
+	rrErrDepartedReturned = "rr.departed.returned"
+	// rrErrDepartedChanged: the balance is not what the admin saw, or someone settled it already.
+	rrErrDepartedChanged = "rr.departed.changed"
+	// rrErrDepartedRecent: some points can still be taken back by their sender.
+	rrErrDepartedRecent     = "rr.departed.recent"
+	rrErrDepartedSelf       = "rr.departed.self"
+	rrErrDepartedNoteLength = "rr.departed.note_length"
+)
 
 type departedBody struct {
 	UserID       string `json:"user_id"`
@@ -115,4 +128,54 @@ func (p *Plugin) getDepartedPoints(w http.ResponseWriter, r *http.Request, userI
 		return
 	}
 	p.writePersonPoints(w, userID, teamID, targetID, cursor)
+}
+
+// settleDeparted closes all the points of someone who left, paid or not. The admin sends the
+// balance they saw, and no one settles their own points, a system admin included
+// (FR-006~FR-011). No one is told: the person has left.
+func (p *Plugin) settleDeparted(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	targetID := mux.Vars(r)["user_id"]
+	if !model.IsValidId(teamID) || !model.IsValidId(targetID) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	if !p.adminAccess(w, userID, teamID) {
+		return
+	}
+	var in struct {
+		Outcome string `json:"outcome"`
+		Points  int    `json:"points"`
+		Note    string `json:"note"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Points < 1 ||
+		(in.Outcome != sqlstore.DepartedPaid && in.Outcome != sqlstore.DepartedNotPaid) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	note := strings.TrimSpace(in.Note)
+	if utf8.RuneCountInString(note) > maxDepartedNoteLength {
+		p.writeRecognitionError(w, userID, *badField(rrErrDepartedNoteLength, "note"))
+		return
+	}
+	if targetID == userID {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrDepartedSelf, status: http.StatusForbidden})
+		return
+	}
+	err := p.store.SettleDeparted(sqlstore.DepartedSettlementRequest{
+		TeamID: teamID, UserID: targetID, ActorID: userID, Outcome: in.Outcome, Points: in.Points, Note: note,
+		RecentWindow: recognitionEditWindow,
+	})
+	switch {
+	case err == nil:
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, sqlstore.ErrDepartedReturned):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrDepartedReturned, status: http.StatusConflict})
+	case errors.Is(err, sqlstore.ErrDepartedChanged):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrDepartedChanged, status: http.StatusConflict})
+	case errors.Is(err, sqlstore.ErrDepartedRecent):
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrDepartedRecent, status: http.StatusConflict})
+	default:
+		p.writeRecognitionInternalError(w, userID, err)
+	}
 }

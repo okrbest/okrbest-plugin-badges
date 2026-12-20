@@ -23,6 +23,7 @@ func (p *Plugin) initializePointsAdminAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/points/reviews/recognitions", p.extractUserMiddleWare(p.getMutualRecognitions, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/points/departed", p.extractUserMiddleWare(p.getDeparted, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/points/departed/{user_id}", p.extractUserMiddleWare(p.getDepartedPoints, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/points/departed/{user_id}", p.extractUserMiddleWare(p.settleDeparted, ResponseTypeJSON)).Methods(http.MethodPost)
 }
 
 // adminPointEntryBody is a ledger line as a team admin sees it. A line about a thank-you message
