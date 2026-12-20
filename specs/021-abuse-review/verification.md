@@ -46,3 +46,9 @@
 web-design-guidelines(`references/command.md`)로 `mutual_review_section.tsx`, `mutual_review_dialog.tsx`, `card_link.tsx`, `recognition_admin.scss`의 새 부분을 작성자가 직접 검토했다. 위의 Minor 둘 말고 찾은 문제는 없다. 실제 브라우저 확인은 T014에서 한다.
 
 수정 뒤 전체 시험: Go 1,068 통과·실패 0·건너뜀 0(`-race`), jest 48 suites·546 통과, 타입·lint·`go vet` 통과.
+
+## 품질 게이트(T012, `399b29c`)
+
+- `go vet` 0, `make check-style` 0(golangci-lint 0 issues), `make dist` 0
+- Go 전체 시험은 `make test` 대신 같은 시험을 나눠 동시에 돌렸다(`-race`, PostgreSQL 15): 1,068 통과·실패 0·건너뜀 0(SC-006)
+- jest 48 suites·546 통과
