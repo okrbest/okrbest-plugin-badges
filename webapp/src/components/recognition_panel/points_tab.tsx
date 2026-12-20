@@ -119,6 +119,9 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
         if (e.kind === 'redemption_refund') {
             return intl.formatMessage({id: 'rr.points.entry_refund', defaultMessage: 'Refund: {name}'}, {name: e.reward_name ?? ''});
         }
+        if (e.kind === 'departed_settlement') {
+            return intl.formatMessage({id: 'rr.points.entry_departed', defaultMessage: 'Settled when you left'});
+        }
         const name = (e.actor_id && nameOf(e.actor_id)) || intl.formatMessage({id: 'rr.points.unknown_person', defaultMessage: 'Unknown user'});
         if (e.kind === 'adjustment') {
             return intl.formatMessage({id: 'rr.points.entry.adjustment', defaultMessage: 'Admin adjustment · {name}'}, {name});

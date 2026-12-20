@@ -179,6 +179,20 @@ func TestMyPointsShowAdjustments(t *testing.T) {
 	require.NotContains(t, entries[1], "reason", "only an adjustment has a reason")
 }
 
+// Someone who was settled and came back sees that it happened, not who did it or the note
+// (specs/022-departed-points/research.md R8).
+func TestMyPointsShowADepartedSettlement(t *testing.T) {
+	env := newCardEnv(t)
+	env.turnPointsOn(t)
+	env.addPointEntry(rrMember, &sqlstore.PointEntry{ID: "l1aaaaaaaaaaaaaaaaaaaaaaaa", Kind: sqlstore.PointKindDepartedSettlement, Delta: -80,
+		ActorID: model.NewPointer(rrAdmin), Memo: "x", CreatedAt: 1000})
+	entries := decodeJSON(t, env.do(http.MethodGet, pointsMePath(rrTeam, ""), rrMember, nil))["entries"].([]any)
+	require.Equal(t, []any{map[string]any{
+		"id": "l1aaaaaaaaaaaaaaaaaaaaaaaa", "kind": "departed_settlement", "delta": float64(-80), "actor_id": nil,
+		"recognition_id": nil, "permalink": nil, "created_at": float64(1000),
+	}}, entries)
+}
+
 // 020 FR-021: a person whose team turned points off still sees what they have, without the
 // allowance or the exchange fields (specs/020-krw-settlement/research.md R12).
 func TestMyPointsWhenOffKeepWhatIsLeft(t *testing.T) {

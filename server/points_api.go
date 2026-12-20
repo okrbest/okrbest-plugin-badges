@@ -145,8 +145,12 @@ func (p *Plugin) pointEntryPage(teamID, userID string, cursor *sqlstore.Recognit
 			ID: e.ID, Kind: e.Kind, Delta: e.Delta, ActorID: e.ActorID, RecognitionID: e.RecognitionID,
 			RewardName: e.RewardName, CreatedAt: e.CreatedAt,
 		}
-		if e.Kind == sqlstore.PointKindAdjustment {
+		switch e.Kind {
+		case sqlstore.PointKindAdjustment:
 			entry.Reason = e.Memo
+		case sqlstore.PointKindDepartedSettlement:
+			// Who settled the points is for admins only (022 research R8).
+			entry.ActorID = nil
 		}
 		if id := derefString(e.RecognitionID); id != "" {
 			link, seen := links[id]

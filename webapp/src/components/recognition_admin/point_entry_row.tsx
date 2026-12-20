@@ -8,9 +8,9 @@ import CardLink from './card_link';
 // A ledger line as a team admin sees it, used for a member and for someone who left
 // (specs/019-audit-adjustment/contracts/ui.md §1, specs/022-departed-points/contracts/ui.md).
 
-// showsName says whether an entry's line names its actor: an admin adjustment, or a recognition
+// showsName says whether an entry's line names its actor: an admin's change, or a recognition
 // or its cancel when it is not a thank-you message (019 FR-004).
-const showsName = (e: AdminPointEntry) => e.kind === 'adjustment' ||
+const showsName = (e: AdminPointEntry) => e.kind === 'adjustment' || e.kind === 'departed_settlement' ||
     ((e.kind === 'recognition' || e.kind === 'recognition_cancel') && !e.private);
 
 // entryNames lists, sorted, the people the entries' lines name.
@@ -36,6 +36,8 @@ const PointEntryRow = ({entry: e, nameFor}: Props) => {
             return intl.formatMessage({id: 'rr.points.entry_refund', defaultMessage: 'Refund: {name}'}, {name: e.reward_name ?? ''});
         case 'adjustment':
             return intl.formatMessage({id: 'rr.points_admin.entry_adjustment', defaultMessage: 'Admin adjustment · {name}'}, {name: nameFor(e.actor_id)});
+        case 'departed_settlement':
+            return intl.formatMessage({id: 'rr.points_admin.entry_departed', defaultMessage: 'Departed member settlement · {name}'}, {name: nameFor(e.actor_id)});
         case 'recognition_cancel':
             if (e.private) {
                 return intl.formatMessage({id: 'rr.points_admin.entry_thanks_cancel', defaultMessage: 'Thank-you message canceled'});

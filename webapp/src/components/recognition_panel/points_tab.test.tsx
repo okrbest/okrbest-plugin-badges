@@ -119,6 +119,19 @@ describe('points tab', () => {
         ui.unmount();
     });
 
+    test('a settlement after leaving says what it was and names no one (022)', async () => {
+        const client = fakeClient();
+        const loadNames = jest.fn();
+        const ui = mountTab(client, jest.fn(), loadNames);
+        await answer(client.calls[0], points([
+            entry('l1', {kind: 'departed_settlement', delta: -80, actor_id: null, recognition_id: null, permalink: null}),
+        ]));
+        expect(ui.container.querySelector('.PointsTab__what')?.textContent).toBe('팀을 떠났을 때 정산');
+        expect(ui.container.querySelector('.PointsTab__delta')?.textContent).toBe('−80P');
+        expect(loadNames).not.toHaveBeenCalled();
+        ui.unmount();
+    });
+
     test('an adjustment names the admin and the reason (019 contracts/ui.md §3)', async () => {
         const client = fakeClient();
         const loadNames = jest.fn();
