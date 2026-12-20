@@ -97,7 +97,10 @@ func (p *Plugin) weeklySummaryMessage(s *sqlstore.WeeklySummary, t i18n.Func) st
 	names := map[string]string{}
 	for _, item := range s.Recent {
 		name, ok := names[item.SenderID]
-		if !ok {
+		switch {
+		case item.Award != "":
+			name = item.Award
+		case !ok:
 			name = p.weeklySummarySender(item.SenderID, t)
 			names[item.SenderID] = name
 		}

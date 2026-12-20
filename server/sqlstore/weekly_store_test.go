@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"testing"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/require"
@@ -156,4 +157,32 @@ func TestWeeklySummaryFor(t *testing.T) {
 	nobody, err := s.WeeklySummaryFor("team1", "u9", from, to, 5)
 	require.NoError(t, err)
 	require.Equal(t, &WeeklySummary{TopValues: []string{}, Recent: []WeeklySummaryItem{}}, nobody)
+}
+
+// An award's card is a recognition by the bot: it is not something a person sent (specs/023-award-programs FR-017).
+func TestAwardCardsInWeeklyNumbers(t *testing.T) {
+	s := newTestStore(t)
+	a := addValue(t, s, "team1", "Ownership")
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "team1", "이달의 동료"), time.Hour)
+	putRecognition(t, s, "team1", "s1", RecognitionPublic, 1100, []string{"u1"}, []string{a.ID}, "m")
+	award := putRecognition(t, s, "team1", "bot", RecognitionPublic, 1200, []string{"u1"}, nil, "사유")
+	_, err := s.db.Exec(`INSERT INTO rr_award_winners (cycle_id, user_id, recognition_id) VALUES ($1, 'u1', $2)`, c.ID, award)
+	require.NoError(t, err)
+	cosign(t, s, award, "c1", 1300)
+
+	stats, err := s.ThanksTimeStats("team1", 1000, 2000)
+	require.NoError(t, err)
+	require.Equal(t, 1, stats.Recognitions)
+	require.Equal(t, 2, stats.Participants, "s1 and c1, not the bot")
+
+	summary, err := s.WeeklySummaryFor("team1", "u1", 1000, 2000, 5)
+	require.NoError(t, err)
+	require.Equal(t, 2, summary.Count)
+	require.Equal(t, []string{"이달의 동료", ""}, []string{summary.Recent[0].Award, summary.Recent[1].Award})
+
+	for id, want := range map[string]string{award: "이달의 동료", "nope": ""} {
+		name, err := s.RecognitionAward(id)
+		require.NoError(t, err)
+		require.Equal(t, want, name)
+	}
 }

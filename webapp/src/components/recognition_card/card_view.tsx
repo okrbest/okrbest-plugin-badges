@@ -53,6 +53,9 @@ function useHeadline(state: RecognitionCardState, currentUserId: string): string
     const name = (displayName: string) => intl.formatMessage({id: 'rr.card.name', defaultMessage: '{name}'}, {name: displayName});
     const sender = name(state.sender.display_name);
     const recipients = state.recipients.map((r) => name(r.display_name)).join(', ');
+    if (state.award) {
+        return intl.formatMessage({id: 'rr.card.headline_award', defaultMessage: '{award}: congratulations, {recipients}'}, {award: state.award.name, recipients});
+    }
     if (state.visibility === 'public') {
         return intl.formatMessage({id: 'rr.card.headline_public', defaultMessage: '{sender} recognized {recipients}'}, {sender, recipients});
     }

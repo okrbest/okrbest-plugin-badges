@@ -386,6 +386,17 @@ func (m *memRecognitionStore) MarkAwardPosted(recognitionID string, at int64) er
 	return nil
 }
 
+func (m *memRecognitionStore) RecognitionAward(recognitionID string) (string, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	for _, w := range m.awards.winners {
+		if w.RecognitionID == recognitionID {
+			return m.awards.cycle(w.CycleID).Name, nil
+		}
+	}
+	return "", nil
+}
+
 func (m *memRecognitionStore) RecognitionBadgeGiven(string, string) (bool, error) { return false, nil }
 
 func (m *memCardStore) RecognitionBadgeGiven(recognitionID, userID string) (bool, error) {

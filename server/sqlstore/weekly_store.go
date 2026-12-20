@@ -16,7 +16,9 @@ type ThanksTimeStats struct {
 
 // WeeklySummaryItem is one recognition in a personal weekly summary.
 type WeeklySummaryItem struct {
-	SenderID    string `db:"sender_id"`
+	SenderID string `db:"sender_id"`
+	// Award names the award the recognition is the card of, or is empty.
+	Award       string `db:"award"`
 	CosignCount int    `db:"cosign_count"`
 	Message     string `db:"message"`
 	CreatedAt   int64  `db:"created_at"`
@@ -35,10 +37,13 @@ const livePublicRecognition = `r.visibility = 'public' AND r.post_missing_at IS 
 // A recognition a recipient can still see: private ones, and public ones whose card is in place.
 const visibleRecognition = `(r.visibility = 'private' OR r.post_missing_at IS NULL)`
 
-// ThanksTimeStats counts the team's public recognitions made in the range, the people who sent
+// An award's card is a recognition by the bot, which no one sent (specs/023-award-programs FR-017).
+const sentByAPerson = `NOT EXISTS (SELECT 1 FROM rr_award_winners w WHERE w.recognition_id = r.id)`
+
+// ThanksTimeStats counts the team's public recognitions people made in the range, the people who sent
 // them or cosigned a public recognition in the range, and the most named values.
 func (s *SQLStore) ThanksTimeStats(teamID string, from, to int64) (*ThanksTimeStats, error) {
-	inRange := `r.team_id = $1 AND r.created_at >= $2 AND r.created_at < $3 AND ` + livePublicRecognition
+	inRange := `r.team_id = $1 AND r.created_at >= $2 AND r.created_at < $3 AND ` + livePublicRecognition + ` AND ` + sentByAPerson
 	stats := &ThanksTimeStats{}
 	if err := s.db.Get(&stats.Recognitions, `SELECT COUNT(*) FROM rr_recognitions r WHERE `+inRange,
 		teamID, from, to); err != nil {
@@ -91,6 +96,7 @@ func (s *SQLStore) WeeklySummaryFor(teamID, userID string, from, to int64, limit
 	summary.TopValues = values
 	if err := s.db.Select(&summary.Recent,
 		`SELECT r.sender_id, r.message, r.created_at,
+		        COALESCE((SELECT a.name FROM rr_award_winners w JOIN rr_award_cycles a ON a.id = w.cycle_id WHERE w.recognition_id = r.id), '') AS award,
 		        (SELECT COUNT(*) FROM rr_recognition_cosigns c WHERE c.recognition_id = r.id) AS cosign_count `+
 			received+` ORDER BY r.created_at DESC, r.id DESC LIMIT $5`,
 		teamID, from, to, userID, limit); err != nil {

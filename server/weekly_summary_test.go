@@ -199,3 +199,16 @@ func TestWeeklySummaryJobIsRegistered(t *testing.T) {
 	}
 	t.Fatal("weekly_summary is not registered")
 }
+
+func TestWeeklySummaryNamesTheAward(t *testing.T) {
+	env := newThanksEnv(t)
+	env.monday9()
+	env.setSummary(sdJunho, &sqlstore.WeeklySummary{Count: 3, TopValues: []string{}, Recent: []sqlstore.WeeklySummaryItem{
+		{SenderID: "bot", Award: "이달의 동료", Message: "장애를 막아 줬어요\n— sora", CreatedAt: 3},
+		{SenderID: "bot", Award: "올해의 동료", CosignCount: 2, Message: "든든했어요", CreatedAt: 2},
+		{SenderID: sdSora, Message: "고마워요", CreatedAt: 1},
+	}})
+	require.NoError(t, env.p.sendWeeklySummaries(rrTeam, "2026-W50"))
+	text := env.dmsTo(sdJunho)[0].Message
+	require.Contains(t, text, "- 이달의 동료: 장애를 막아 줬어요\n- 올해의 동료 외 2명: 든든했어요\n- @sora: 고마워요\n")
+}

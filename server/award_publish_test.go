@@ -189,3 +189,25 @@ func TestAwardBadgeIsAnnouncedToSubscribers(t *testing.T) {
 	require.Zero(t, env.unposted(c.ID, sdSora))
 	require.Len(t, env.flow.postsIn(chPublic2), 1)
 }
+
+func TestAwardCardStateNamesTheAward(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.selecting()
+	env.readAccess(chPublic, rrMember, true)
+	require.Zero(t, env.unposted(c.ID, sdSora))
+	state := func(id string) map[string]any {
+		rec := env.do(http.MethodGet, "/recognitions/"+id, rrMember, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decodeJSON(t, rec)
+	}
+	body := state(env.mem.awards.winners[0].RecognitionID)
+	require.Equal(t, map[string]any{"name": "이달의 동료"}, body["award"])
+	viewer := body["viewer"].(map[string]any)
+	require.Equal(t, true, viewer["can_cosign"])
+	require.EqualValues(t, 0, viewer["editable_until"])
+
+	require.NotContains(t, state(env.storeRecognition(publicRecognition()).ID), "award", "an ordinary card is as before")
+	bots := publicRecognition()
+	bots.ID, bots.SenderID = "botcardaaaaaaaaaaaaaaaaaa", "bot"
+	require.NotContains(t, state(env.storeRecognition(bots).ID), "award")
+}

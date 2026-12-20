@@ -38,6 +38,17 @@ describe('recognition card view', () => {
         expect(view(thanks, 'jihoon')).toContain('aria-label="민지님, 준호님에게 감사 메시지를 보냈어요"');
     });
 
+    test('names an award and its winner, not the bot', () => {
+        const award = cardState({
+            award: {name: '이달의 동료'},
+            sender: {id: 'bot', username: 'badges', display_name: 'badges'},
+            recipients: [{id: 'minji', username: 'minji', display_name: '민지'}],
+        });
+        expect(view(award)).toContain('aria-label="이달의 동료 수상을 축하해요: 민지님"');
+        expect(view(award, 'sora', 'en')).toContain('aria-label="이달의 동료: congratulations, 민지"');
+        expect(view(award)).not.toContain('badges');
+    });
+
     test('shows the message as written: line breaks kept, no markdown, no links', () => {
         const html = view();
         expect(html).toContain('<p class="RecognitionCard__message">배포 장애를 밤새 막아 줘서 고마워요\n롤백까지 **마무리** 해 줬어요 https://example.com</p>');

@@ -160,6 +160,7 @@
     "rr.card.points_each": "+{points}P 한 사람에게",
     "rr.card.points_one_label": "포인트 {points}P",
     "rr.card.points_each_label": "포인트 {points}P, 한 사람에게",
+    "rr.card.headline_award": "{award} 수상을 축하해요: {recipients}",
     "rr.card.headline_private_received": "{sender}이 감사 메시지를 보냈어요",
     "rr.card.headline_private_sent": "{recipients}에게 감사 메시지를 보냈어요",
     "rr.card.headline_public": "{sender}이 {recipients}을 칭찬했어요",

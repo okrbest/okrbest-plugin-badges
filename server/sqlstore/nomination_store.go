@@ -228,3 +228,14 @@ func (s *SQLStore) RecognitionBadgeGiven(recognitionID, userID string) (bool, er
 	err := s.db.Get(&given, `SELECT EXISTS (SELECT 1 FROM badge_ownership WHERE recognition_id = $1 AND user_id = $2)`, recognitionID, userID)
 	return given, errors.Wrap(err, "failed to check a recognition's badge")
 }
+
+// RecognitionAward names the award the recognition is the card of, or returns "".
+func (s *SQLStore) RecognitionAward(recognitionID string) (string, error) {
+	var name string
+	err := s.db.Get(&name, `SELECT c.name FROM rr_award_winners w JOIN rr_award_cycles c ON c.id = w.cycle_id
+		WHERE w.recognition_id = $1`, recognitionID)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return name, errors.Wrap(err, "failed to get the award of a recognition")
+}

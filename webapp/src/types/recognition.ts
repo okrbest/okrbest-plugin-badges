@@ -343,6 +343,9 @@ export type RecognitionCardState = {
         can_cosign: boolean;
         editable_until: number;
     };
+
+    // award is there when the recognition is the card of an award (specs/023-award-programs).
+    award?: {name: string};
 };
 
 // RecognitionPanelTab is a list tab of the recognition panel; the badges tab has no list.

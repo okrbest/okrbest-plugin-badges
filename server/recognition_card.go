@@ -154,6 +154,11 @@ type recognitionStateViewer struct {
 	EditableUntil int64 `json:"editable_until"`
 }
 
+// recognitionStateAward is the award a recognition is the card of (specs/023-award-programs).
+type recognitionStateAward struct {
+	Name string `json:"name"`
+}
+
 // recognitionStateResponse is the body of GET /recognitions/{id} (contracts/api.md).
 type recognitionStateResponse struct {
 	ID             string                      `json:"id"`
@@ -170,6 +175,7 @@ type recognitionStateResponse struct {
 	CreatedAt      int64                       `json:"created_at"`
 	CosignCount    int                         `json:"cosign_count"`
 	Viewer         recognitionStateViewer      `json:"viewer"`
+	Award          *recognitionStateAward      `json:"award,omitempty"`
 }
 
 func (p *Plugin) stateUser(userID string) recognitionStateUser {
@@ -312,6 +318,16 @@ func (p *Plugin) recognitionStateWith(r *sqlstore.Recognition, v cardViewer, now
 		ChannelID: derefString(r.ChannelID), PostID: derefString(r.PostID),
 		Sender: p.lookupUser(l, r.SenderID), Recipients: []recognitionStateRecipient{},
 		Message: r.Message, Values: values, CreatedAt: r.CreatedAt,
+	}
+	// Only the bot sends award cards, so an ordinary card needs no lookup.
+	if r.SenderID == p.BotUserID {
+		name, err := p.store.RecognitionAward(r.ID)
+		if err != nil {
+			return nil, err
+		}
+		if name != "" {
+			state.Award = &recognitionStateAward{Name: name}
+		}
 	}
 	points := p.lookupCardPoints(l, r)
 	for _, id := range r.RecipientIDs {

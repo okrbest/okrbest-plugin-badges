@@ -35,6 +35,8 @@ type AwardStore interface {
 	UnpostedAwardCycles(teamID string) ([]*sqlstore.AwardCycle, error)
 	MarkAwardPosted(recognitionID string, at int64) error
 	RecognitionBadgeGiven(recognitionID, userID string) (bool, error)
+	// RecognitionAward returns "" for a recognition that is not an award's card.
+	RecognitionAward(recognitionID string) (string, error)
 }
 
 func (s *sqlStoreAdapter) AwardPrograms(teamID string) ([]*sqlstore.AwardProgram, error) {
@@ -117,4 +119,8 @@ func (s *sqlStoreAdapter) MarkAwardPosted(recognitionID string, at int64) error 
 
 func (s *sqlStoreAdapter) RecognitionBadgeGiven(recognitionID, userID string) (bool, error) {
 	return s.sql.RecognitionBadgeGiven(recognitionID, userID)
+}
+
+func (s *sqlStoreAdapter) RecognitionAward(recognitionID string) (string, error) {
+	return s.sql.RecognitionAward(recognitionID)
 }
