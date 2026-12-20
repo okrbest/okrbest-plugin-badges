@@ -152,11 +152,11 @@ frontend-design 규칙을 적용했다. 기존 칭찬 관리 화면에 탭을 �
 
 - 시작 브랜치와 기준 커밋: `020-krw-settlement`, `master` `4ea0af3` 위 명세 커밋 `110e6e8`
 - 관련 지침과 스킬: `CLAUDE.md`, `spec-docs/workflow.md`, constitution, `.specify/implementation-discipline.md`, `spec-docs/design.md`. using-git-worktrees, executing-plans, test-driven-development, requesting/receiving-code-review, verification-before-completion, speckit-converge, finishing-a-development-branch, web-design-guidelines
-- 영역별 변경 순서: 마이그레이션 → 원화 가치 저장·감사 → 담당자 저장·감사 → 설정 API·권한 → 정산 읽기 저장소 → 정산 API → CSV → 끈 팀의 `/points/me` → 웹앱 클라이언트·타입 → 정산 탭 → 내려받기 → 담당자 칸 → 감사 문장 → 패널 포인트 탭 → 문서(HANDOFF, 03-roadmap, 02-design 5.5·7)
+- 영역별 변경 순서([tasks.md](tasks.md)와 같다): 마이그레이션·달 계산·권한 판정 → 정산 읽기 저장소·API·탭 → 원화 가치 저장·감사 → CSV·내려받기 → 담당자 저장·설정 API·담당자 칸 → 끈 팀의 `/points/me`·패널 포인트 탭 → 무변경 확인 → 문서(HANDOFF, 03-roadmap, 02-design 5.5·7)
 - worktree: 계획 산출물을 커밋한 뒤 `.worktrees/020-krw-settlement`를 만든다. 지금 메인 체크아웃이 이 브랜치를 쓰므로 먼저 메인 체크아웃을 `master`로 돌린다. `.specify/feature.json`은 worktree에서 다시 쓴다
 - 실행 방식: executing-plans(순차, TDD). tasks.md의 ID를 원장 `.superpowers/sdd/tasks/progress.md`에 쓴다
 - 리뷰: 구현 뒤 독립 서브에이전트 한 번. Review Focus: 지급 트랜잭션의 원화 가치와 기존 동작 무변경, 달 경계·날짜 문자열, 합계와 줄의 일치, BIGINT 계산, 권한 표의 모든 칸, 응답의 정보 최소화(이메일·메모·처리한 사람), CSV 수식 막기와 사람 조회 실패, 담당자 감사의 원자성, 끈 팀 응답의 호환성, 로그의 금액 노출
 - 원본 충돌: `server/api.go` 등록 한 줄. 나머지는 포크 파일
-- 기준선·게이트: 구현 전 `make test`(DB 있음) 기준선, 끝에 `go vet`, `make check-style`, `make test`, `make dist`, `npx jest src/styles`, quickstart 1~4
+- 기준선·게이트: 구현 전 `make test`(DB 있음) 기준선, 끝에 `go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`, `make dist`, `npx jest src/styles`, quickstart 1~4
 - 승인이 필요한 일: 로컬 서버 배포, 로컬 DB에 SQL 쓰기(시험 줄 만들기·정리), push, PR, `master` 반영을 각각 묻는다
 - 재현: 저장소 상대 경로와 quickstart의 명령만 쓴다. DB 연결 값은 명령줄 환경 변수로만 준다

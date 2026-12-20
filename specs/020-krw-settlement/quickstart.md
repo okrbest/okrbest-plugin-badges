@@ -27,7 +27,7 @@
 
 ## 3. 게이트 (SC-006)
 
-`go vet ./server/...`, `make check-style`, `make test`(DB), `make dist`, `cd webapp && npx jest src/styles`. 기준선은 구현 전 `make test` 결과와 비교한다.
+`go vet ./server/... ./badgesmodel/...`, `make check-style`, `make test`(DB), `make dist`, `cd webapp && npx jest src/styles`. 기준선은 구현 전 `make test` 결과와 비교한다.
 
 ## 4. 로컬 서버 확인 (배포와 SQL 쓰기는 각각 사용자 승인 뒤)
 
