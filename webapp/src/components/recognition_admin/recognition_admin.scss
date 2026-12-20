@@ -1224,6 +1224,7 @@
             width: 100%;
             margin: 0;
             border: 0;
+            color: inherit; // the host's legend color is fixed and unreadable on dark themes
         }
 
         label {
