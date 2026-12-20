@@ -222,3 +222,60 @@ describe('points tab', () => {
         ui.unmount();
     });
 });
+
+// specs/020-krw-settlement/contracts/ui.md §4: a team that turned points off.
+describe('points tab with points off', () => {
+    const notice = '포인트 사용이 꺼져 있어요. 잔액과 내역은 그대로 남아 있어요.';
+    const off = (entries: PointEntry[], next = '', balance = 60): MyPoints => ({enabled: false, open_redemptions: 0, balance, entries, next_cursor: next});
+
+    test('says points are off above the balance and the lines, without what is left this month', async () => {
+        const client = fakeClient();
+        const loadNames = jest.fn();
+        const ui = mountTab(client, jest.fn(), loadNames);
+        await answer(client.calls[0], off([entry('l2', {kind: 'adjustment', permalink: null, recognition_id: null, reason: '행사 상품 누락'})]));
+
+        const tab = ui.container.querySelector('.PointsTab');
+        expect(tab?.firstElementChild?.textContent).toBe(notice);
+        expect(ui.container.querySelector('.PointsTab__balance')?.textContent).toBe('60P');
+        expect(ui.container.querySelector('.PointsTab__remaining')).toBeNull();
+        expect(ui.container.querySelector('.PointsTab__what')?.textContent).toBe('관리자 조정 · 민지');
+        expect(ui.container.querySelector('.PointsTab__reason')?.textContent).toBe('사유: 행사 상품 누락');
+        expect(loadNames).toHaveBeenCalledWith(['minji']);
+        ui.unmount();
+    });
+
+    test('a balance without lines shows only the notice and the balance', async () => {
+        const client = fakeClient();
+        const ui = mountTab(client);
+        await answer(client.calls[0], off([]));
+
+        expect(ui.container.textContent).toContain(notice);
+        expect(ui.container.querySelector('.PointsTab__balance')?.textContent).toBe('60P');
+        expect(ui.container.querySelector('.PointsTab__empty')).toBeNull();
+        expect(ui.container.querySelector('.PointsTab__entries')).toBeNull();
+        ui.unmount();
+    });
+
+    test('reads more', async () => {
+        const client = fakeClient();
+        const ui = mountTab(client);
+        await answer(client.calls[0], off([entry('l2')], '1002_l2'));
+        act(() => ui.buttonNamed('더 보기')?.click());
+        expect(client.calls[1].cursor).toBe('1002_l2');
+        await answer(client.calls[1], off([entry('l1')]));
+
+        expect(ui.container.querySelectorAll('.PointsTab__entry')).toHaveLength(2);
+        expect(ui.buttonNamed('더 보기')).toBeUndefined();
+        ui.unmount();
+    });
+
+    test('a team with points on has no notice', async () => {
+        const client = fakeClient();
+        const ui = mountTab(client);
+        await answer(client.calls[0], points([entry('l1')]));
+
+        expect(ui.container.textContent).not.toContain(notice);
+        expect(ui.container.querySelector('.PointsTab__remaining')).not.toBeNull();
+        ui.unmount();
+    });
+});

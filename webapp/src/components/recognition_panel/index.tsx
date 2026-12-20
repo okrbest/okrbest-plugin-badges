@@ -87,12 +87,12 @@ function useHasUnit(teamId: string, orgEnabled: boolean): boolean | undefined {
     return answer?.teamId === teamId ? answer.hasUnit : undefined;
 }
 
-type PointsAnswer = {enabled: boolean; rewards: boolean};
+type PointsAnswer = {points: boolean; rewards: boolean};
 
-// usePointsEnabled tells whether the team has points on, which shows the points tab, and whether
-// the rewards tab shows: points on, or a request of the viewer still open (018 research R12).
+// usePointsTabs tells whether the points tab shows: points on, or points or ledger lines of the
+// viewer left with points off (020 research R12). And whether the rewards tab shows: points on, or a request of the viewer still open (018 research R12).
 // Like useHasUnit it is undefined until the lookup answers, and all false when the lookup fails.
-function usePointsEnabled(teamId: string): PointsAnswer | undefined {
+function usePointsTabs(teamId: string): PointsAnswer | undefined {
     const [answer, setAnswer] = useState<{teamId: string; points: PointsAnswer} | null>(null);
     useEffect(() => {
         if (!teamId) {
@@ -100,8 +100,8 @@ function usePointsEnabled(teamId: string): PointsAnswer | undefined {
         }
         let current = true;
         client.getMyPoints(teamId).then(
-            (me) => current && setAnswer({teamId, points: {enabled: me.enabled, rewards: me.enabled || me.open_redemptions > 0}}),
-            () => current && setAnswer({teamId, points: {enabled: false, rewards: false}}),
+            (me) => current && setAnswer({teamId, points: {points: me.enabled || me.entries !== undefined, rewards: me.enabled || me.open_redemptions > 0}}),
+            () => current && setAnswer({teamId, points: {points: false, rewards: false}}),
         );
         return () => {
             current = false;
@@ -119,8 +119,8 @@ const RecognitionPanel: React.FC = () => {
     const config = useSelector(getConfig) as Record<string, string | undefined> | undefined;
     const siteURL = config?.SiteURL || '';
     const hasUnit = useHasUnit(teamId, config?.FeatureFlagEnableOrgRoleManagement !== 'false');
-    const pointsAnswer = usePointsEnabled(teamId);
-    const pointsEnabled = pointsAnswer?.enabled;
+    const pointsAnswer = usePointsTabs(teamId);
+    const pointsShown = pointsAnswer?.points;
     const rewardsShown = pointsAnswer?.rewards;
     const users = useSelector(getUsers);
     const nameDisplay = useSelector(getTeammateNameDisplaySetting);
@@ -140,9 +140,9 @@ const RecognitionPanel: React.FC = () => {
     }, [leaveDepartment, dispatch]);
 
     // The points tab follows the same rule as the my team tab.
-    const pointsPending = tab === 'points' && pointsEnabled === undefined;
-    const showPoints = pointsEnabled === true || pointsPending;
-    const leavePoints = tab === 'points' && pointsEnabled === false;
+    const pointsPending = tab === 'points' && pointsShown === undefined;
+    const showPoints = pointsShown === true || pointsPending;
+    const leavePoints = tab === 'points' && pointsShown === false;
     useEffect(() => {
         if (leavePoints) {
             dispatch(selectPanelTab('all'));
@@ -180,7 +180,7 @@ const RecognitionPanel: React.FC = () => {
                 onCompose={compose}
             >
                 {tab === 'badges' && <BadgeScreen/>}
-                {tab === 'points' && pointsEnabled === true && (
+                {tab === 'points' && pointsShown === true && (
                     <PointsTab
                         client={client}
                         teamId={teamId}

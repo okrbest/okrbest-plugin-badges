@@ -47,6 +47,16 @@ type myPointsBody struct {
 	NextCursor      string           `json:"next_cursor"`
 }
 
+// offPointsBody is what a team with points off answers a reader who still has points or ledger
+// lines: those alone, read-only (specs/020-krw-settlement/research.md R12).
+type offPointsBody struct {
+	Enabled         bool             `json:"enabled"`
+	OpenRedemptions int              `json:"open_redemptions"`
+	Balance         int              `json:"balance"`
+	Entries         []pointEntryBody `json:"entries"`
+	NextCursor      string           `json:"next_cursor"`
+}
+
 // getMyPoints answers with the reader's balance, what is left of their allowance and their
 // ledger lines. Only the reader's own points are ever returned (FR-020).
 func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID string) {
@@ -77,8 +87,24 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
+	summary, err := p.store.PointsSummary(teamID, userID, pointsMonthStart(time.Now(), loc))
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	entries, next, err := p.pointEntryPage(teamID, userID, cursor)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
 	if !ps.Enabled {
-		writeRecognitionJSON(w, http.StatusOK, map[string]any{"enabled": false, "open_redemptions": open})
+		if summary.Balance == 0 && len(entries) == 0 {
+			writeRecognitionJSON(w, http.StatusOK, map[string]any{"enabled": false, "open_redemptions": open})
+			return
+		}
+		writeRecognitionJSON(w, http.StatusOK, offPointsBody{
+			OpenRedemptions: open, Balance: summary.Balance, Entries: entries, NextCursor: next,
+		})
 		return
 	}
 	redeemable, err := p.store.RedeemablePoints(teamID, userID, recognitionEditWindow)
@@ -86,34 +112,34 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
+	writeRecognitionJSON(w, http.StatusOK, myPointsBody{
+		Enabled: true, Balance: summary.Balance, Allowance: ps.MonthlyAllowance, Used: summary.Used,
+		Remaining: pointsRemaining(ps.MonthlyAllowance, summary.Used), PerRecipientMax: ps.PerRecipientMax,
+		Redeemable: redeemable.Redeemable, PendingRecent: redeemable.PendingRecent, OpenRedemptions: open,
+		Entries: entries, NextCursor: next,
+	})
+}
 
-	summary, err := p.store.PointsSummary(teamID, userID, pointsMonthStart(time.Now(), loc))
-	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
-	}
+// pointEntryPage is one page of the reader's ledger lines, newest first, and the cursor of the
+// next page, empty on the last one.
+func (p *Plugin) pointEntryPage(teamID, userID string, cursor *sqlstore.RecognitionCursor) ([]pointEntryBody, string, error) {
 	var before *sqlstore.PointCursor
 	if cursor != nil {
 		before = &sqlstore.PointCursor{CreatedAt: cursor.CreatedAt, ID: cursor.ID}
 	}
 	entries, err := p.store.ListPointEntries(teamID, userID, before, pointEntriesPage+1)
 	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
+		return nil, "", err
 	}
-	body := myPointsBody{
-		Enabled: true, Balance: summary.Balance, Allowance: ps.MonthlyAllowance, Used: summary.Used,
-		Remaining: pointsRemaining(ps.MonthlyAllowance, summary.Used), PerRecipientMax: ps.PerRecipientMax,
-		Redeemable: redeemable.Redeemable, PendingRecent: redeemable.PendingRecent, OpenRedemptions: open,
-		Entries: []pointEntryBody{},
-	}
+	next := ""
 	if len(entries) > pointEntriesPage {
 		entries = entries[:pointEntriesPage]
 		last := entries[len(entries)-1]
-		body.NextCursor = encodeRecognitionCursor(sqlstore.RecognitionCursor{CreatedAt: last.CreatedAt, ID: last.ID})
+		next = encodeRecognitionCursor(sqlstore.RecognitionCursor{CreatedAt: last.CreatedAt, ID: last.ID})
 	}
 	lookups := newStateLookups()
 	links := map[string]*string{}
+	page := make([]pointEntryBody, 0, len(entries))
 	for _, e := range entries {
 		entry := pointEntryBody{
 			ID: e.ID, Kind: e.Kind, Delta: e.Delta, ActorID: e.ActorID, RecognitionID: e.RecognitionID,
@@ -130,9 +156,9 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 			}
 			entry.Permalink = link
 		}
-		body.Entries = append(body.Entries, entry)
+		page = append(page, entry)
 	}
-	writeRecognitionJSON(w, http.StatusOK, body)
+	return page, next, nil
 }
 
 // pointEntryLink is the link to a ledger line's recognition when it still exists and the reader
