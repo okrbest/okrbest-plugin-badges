@@ -33,3 +33,23 @@
 - Go 1,119 통과·실패 0·건너뜀 0(`-race`, PostgreSQL 15), jest 49 suites·570 통과, tsc·lint 0, go vet 이상 없음
 - `make check-style` 0건, `make dist` 성공, 워크플로 구성 검사 OK
 - i18n: 웹앱 650키, 서버 339키가 ko·en에서 같다. contracts/messages.md와 문구가 같다. 자리표시자 차이 10건은 모두 기존 한국어 조사(`eul`, `eun`)다(FR-017).
+
+## 리뷰(T015)
+
+독립 리뷰(서브에이전트, `2355fa5..6b19741`): Critical 0, Important 1, Minor 2.
+
+| 지적 | 등급 | 판정 |
+|---|---|---|
+| 팀을 떠난 시스템 관리자가 API로 자기 포인트를 교환 신청할 수 있음(FR-005). 018부터 있던 틈 | Important | 고침. `TestRequestRedemptionAPIRefusesSomeoneWhoLeft` RED(201) → GREEN(403). 떠나기 전 신청의 재시도는 그대로 된다 |
+| 정산 탭의 "그중 떠난 사람 몫"을 합계와 다른 시점에 읽어, 그 사이 환불이 있으면 잠깐 전체보다 클 수 있음 | Minor | 미룸. 다시 읽으면 맞는다 |
+| 내역의 [다시 시도], 마지막 쪽의 [더 보기]가 사라질 때 초점을 잃음 | Minor | 미룸. 020·021과 같은 방식이라 함께 고친다 |
+
+리뷰가 판단을 남긴 항목의 판정:
+
+- 돌아와 팀 관리자가 된 사람은 감사 기록에서 자기 정산 메모를 본다: 그대로 둔다. 감사 기록은 019부터 관리자에게 모두 보인다.
+- 게스트로 바뀐 사람은 목록에 없다: 그대로 둔다. 팀에 남아 있어 "떠난 사람"이 아니다.
+- 나머지(확인 직후 복귀, 팀에 없던 ID의 빈 내역, 감사 사람 필터, 이모지 글자 수, 정산 탭의 기존 문구, 모두 정산한 뒤의 더 보기)는 명세나 기존 동작과 같아 그대로 둔다.
+
+web-design-guidelines(`references/command.md`)로 `departed_section.tsx`, `departed_dialog.tsx`, `point_entry_row.tsx`, `points_admin_tab.tsx`, `settlement_tab.tsx`, `recognition_admin.scss`의 새 부분을 작성자가 직접 검토했다. 위 초점 문제 말고 찾은 문제는 없다. 브라우저 확인은 T016에서 한다.
+
+수정 뒤: Go 1,120 통과·실패 0·건너뜀 0(`-race`), jest 49 suites·570, tsc·lint·go vet·golangci-lint 0.
