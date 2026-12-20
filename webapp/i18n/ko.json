@@ -640,6 +640,8 @@
     "rr.departed.sending": "정산하는 중…",
     "rr.departed.failed": "정산하지 못했어요. 다시 시도해 주세요.",
     "rr.departed.done": "{name} 님의 {points}를 정산했어요.",
+    "rr.points.entry_departed": "팀을 떠났을 때 정산",
+    "rr.points_admin.entry_departed": "떠난 사람 정산 · {name}",
     "rr.audit.chip.review": "검토",
     "rr.audit.action.mutual_reviewed": "{subject} 님과 {other} 님이 주고받은 칭찬 {count}회를 확인했어요",
     "rr.audit.chip.departure": "떠난 사람 정산",

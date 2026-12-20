@@ -373,10 +373,11 @@ export type RecognitionPage = {
 // gone or the reader cannot see it.
 export type PointEntry = {
     id: string;
-    kind: 'recognition' | 'recognition_cancel' | 'redemption' | 'redemption_refund' | 'adjustment';
+    kind: 'recognition' | 'recognition_cancel' | 'redemption' | 'redemption_refund' | 'adjustment' | 'departed_settlement';
     delta: number;
 
-    // actor_id is the sender of a recognition line or the admin who made an adjustment.
+    // actor_id is the sender of a recognition line or the admin who made an adjustment. On a
+    // departed_settlement line it is null for the person and the admin who settled for an admin.
     actor_id: string | null;
     recognition_id: string | null;
     permalink: string | null;
@@ -528,6 +529,11 @@ export type DepartedPerson = {
     // can_settle is false on the reader's own line.
     can_settle: boolean;
 };
+
+export type DepartedOutcome = 'paid' | 'none';
+
+// DepartedSettlementRequest settles a whole balance; points is the balance the admin saw.
+export type DepartedSettlementRequest = {outcome: DepartedOutcome; points: number; note: string};
 
 export type DepartedPage = {krw_value: number | null; items: DepartedPerson[]; next_cursor: string};
 

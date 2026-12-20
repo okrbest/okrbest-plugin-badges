@@ -640,6 +640,8 @@
     "rr.departed.sending": "Settling…",
     "rr.departed.failed": "Couldn't settle the points. Try again.",
     "rr.departed.done": "Settled {points} of {name}.",
+    "rr.points.entry_departed": "Settled when you left",
+    "rr.points_admin.entry_departed": "Departed member settlement · {name}",
     "rr.audit.chip.review": "Reviews",
     "rr.audit.action.mutual_reviewed": "Reviewed {count} recognitions between {subject} and {other}",
     "rr.audit.chip.departure": "Departures",
