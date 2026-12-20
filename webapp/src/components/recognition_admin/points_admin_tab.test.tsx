@@ -337,7 +337,7 @@ describe('points admin tab: audit log', () => {
         const client = fakeClient({getAuditLines: jest.fn().mockResolvedValue(AUDIT)});
         await mount(client);
         expect(chips()).toEqual([
-            ['전체', 'true'], ['잔액 조정', 'false'], ['설정', 'false'], ['리워드 항목', 'false'], ['교환 신청', 'false'], ['칭찬 숨김', 'false'], ['검토', 'false'],
+            ['전체', 'true'], ['잔액 조정', 'false'], ['설정', 'false'], ['리워드 항목', 'false'], ['교환 신청', 'false'], ['칭찬 숨김', 'false'], ['검토', 'false'], ['떠난 사람 정산', 'false'],
         ]);
         await click(buttonIn('교환 신청'));
         expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {category: 'redemption'}, '');
@@ -451,5 +451,20 @@ describe('points admin tab: audit log', () => {
         await click(ui.container.querySelector('[data-modal] button[type="submit"]') as HTMLButtonElement);
         expect(getAuditLines).toHaveBeenCalledTimes(2);
         expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('민지 님과 준호 님을 확인함으로 표시했어요.');
+    });
+
+    test('a settlement is announced and reads the audit log again', async () => {
+        const left = {user_id: 'm1', balance: 80, krw_amount: null, left_at: null, open_requests: 0, can_settle: true};
+        const getAuditLines = jest.fn().mockResolvedValue(AUDIT);
+        await mount(fakeClient({
+            getAuditLines,
+            getDeparted: jest.fn().mockResolvedValue({krw_value: null, items: [left], next_cursor: ''}),
+            settleDeparted: jest.fn().mockResolvedValue(undefined),
+        }));
+        await click(ui.buttonNamed('정산하기'));
+        await click(ui.container.querySelector('[data-modal] input[type="radio"]') as HTMLInputElement);
+        await click(ui.container.querySelector('[data-modal] button[type="submit"]') as HTMLButtonElement);
+        expect(getAuditLines).toHaveBeenCalledTimes(2);
+        expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('민지 님의 80P를 정산했어요.');
     });
 });

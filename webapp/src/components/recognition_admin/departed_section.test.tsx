@@ -6,7 +6,33 @@ import type {AdminPointEntry, DepartedPerson} from 'types/recognition';
 
 import DepartedSection from './departed_section';
 
-import {mountUI} from '../recognition_card/test_mount';
+import {deferred, mountUI} from '../recognition_card/test_mount';
+
+// The dialog renders in place: Escape hides it, and it reports when it has opened.
+jest.mock('react-bootstrap', () => {
+    const pass = ({children}: {children?: React.ReactNode}) => children;
+    const {useEffect} = jest.requireActual('react');
+    const Modal = ({show, onHide, onEntered, children}: {show: boolean; onHide: () => void; onEntered?: () => void; children?: React.ReactNode}) => {
+        useEffect(() => {
+            if (show) {
+                onEntered?.();
+            }
+        }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
+        return show ? (
+            <div
+                data-modal='true'
+                onKeyDown={(e) => e.key === 'Escape' && onHide()}
+            >
+                {children}
+            </div>
+        ) : null;
+    };
+    Modal.Header = pass;
+    Modal.Title = ({children, id}: {children?: React.ReactNode; id?: string}) => <h2 id={id}>{children}</h2>;
+    Modal.Body = pass;
+    Modal.Footer = pass;
+    return {Modal};
+}, {virtual: true});
 
 const person = (patch: Partial<DepartedPerson> = {}): DepartedPerson => ({
     user_id: 'u1',
@@ -38,7 +64,11 @@ const returned = () => new RecognitionApiError({id: 'rr.departed.returned', mess
 describe('departed section', () => {
     let ui: ReturnType<typeof mountUI>;
     const loadNames = jest.fn();
-    beforeEach(() => loadNames.mockClear());
+    const onSettled = jest.fn();
+    beforeEach(() => {
+        loadNames.mockClear();
+        onSettled.mockClear();
+    });
     afterEach(() => ui?.unmount());
 
     const flush = () => act(async () => {
@@ -49,6 +79,7 @@ describe('departed section', () => {
         const client = {
             getDeparted: jest.fn().mockResolvedValue(list([person(), OTHER])),
             getDepartedPoints: jest.fn().mockResolvedValue(history([entry()])),
+            settleDeparted: jest.fn().mockResolvedValue(undefined),
             ...over,
         } as unknown as Client & Record<string, jest.Mock>;
         ui = mountUI(
@@ -57,6 +88,7 @@ describe('departed section', () => {
                 teamID='t1'
                 nameOf={(id) => ({u1: '준호', s1: '소라'}[id] ?? '')}
                 loadNames={loadNames}
+                onSettled={onSettled}
             />,
         );
         await flush();
@@ -169,5 +201,125 @@ describe('departed section', () => {
         await click(buttonIn(rows()[0], '다시 시도'));
         expect(client.getDeparted).toHaveBeenCalledTimes(2);
         expect(document.activeElement).toBe(heading());
+    });
+
+    test('a settlement in the history names the admin who made it', async () => {
+        await mount({getDepartedPoints: jest.fn().mockResolvedValue(history([entry({kind: 'departed_settlement', delta: -80, permalink: null, recognition_id: null})]))});
+        await click(buttonIn(rows()[0], '내역 보기'));
+        expect(clean(rows()[0])).toContain('떠난 사람 정산 · 소라');
+        expect(loadNames).toHaveBeenCalledWith(['s1']);
+    });
+
+    const modal = () => ui.container.querySelector('[data-modal]');
+    const radios = () => Array.from(modal()!.querySelectorAll('input[type="radio"]')) as HTMLInputElement[];
+    const submit = () => modal()?.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const alertText = () => clean(modal()!.querySelector('[role="alert"]'));
+    const type = (value: string) => act(() => {
+        const el = ui.container.querySelector('#rr-departed-note') as HTMLTextAreaElement;
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el, value);
+        el.dispatchEvent(new Event('input', {bubbles: true}));
+    });
+    const openDialog = async () => {
+        const opener = buttonIn(rows()[0], '정산하기')!;
+        await click(opener);
+        return opener;
+    };
+    const conflict = (id: string, message: string) => new RecognitionApiError({id, message, status_code: 409});
+
+    test('an admin cannot settle their own points', async () => {
+        await mount();
+        const settle = buttonIn(rows()[0], '정산하기')!;
+        expect(clean(document.getElementById(settle.getAttribute('aria-describedby')!))).toBe('준호');
+        expect(buttonIn(rows()[1], '정산하기')).toBeUndefined();
+        expect(clean(rows()[1])).toContain('내 포인트라 다른 관리자가 정산해야 해요.');
+    });
+
+    test('asks how the points were settled and picks nothing beforehand', async () => {
+        const client = await mount();
+        await openDialog();
+        expect(clean(modal())).toContain('준호 님의 포인트 정산');
+        expect(clean(modal())).toContain('1,080P · 108,000원 전부를 정산하고');
+        expect(clean(modal())).toContain('되돌릴 수 없어요');
+        expect(radios().map((r) => r.checked)).toEqual([false, false]);
+        expect(clean(document.getElementById(radios()[1].getAttribute('aria-describedby')!))).toContain('지급하지 않고 마무리해요');
+
+        await click(submit());
+        expect(alertText()).toBe('결과를 골라 주세요.');
+        expect(document.activeElement).toBe(radios()[0]);
+        expect(client.settleDeparted).not.toHaveBeenCalled();
+        await click(radios()[0]);
+        expect(modal()!.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    test('settles the balance that was shown and takes the person off the list', async () => {
+        const sent = deferred<void>();
+        const client = await mount({settleDeparted: jest.fn().mockReturnValue(sent.promise)});
+        await openDialog();
+        await click(radios()[0]);
+        await type('  12월 급여 ');
+        await click(submit());
+        expect(client.settleDeparted).toHaveBeenCalledWith('t1', 'u1', {outcome: 'paid', points: 1080, note: '12월 급여'});
+        expect(submit().disabled).toBe(true);
+        expect(submit().textContent).toBe('정산하는 중…');
+        await act(async () => sent.resolve());
+        await flush();
+        expect(modal()).toBeNull();
+        expect(rows()).toHaveLength(1);
+        expect(onSettled).toHaveBeenCalledWith('준호 님의 1,080P를 정산했어요.');
+        expect(document.activeElement).toBe(heading());
+    });
+
+    test('a settlement that is on its way cannot be cancelled, and a failure can be tried again', async () => {
+        const sent = deferred<void>();
+        const client = await mount({settleDeparted: jest.fn().mockReturnValueOnce(sent.promise).mockResolvedValue(undefined)});
+        await openDialog();
+        await click(radios()[1]);
+        await type('메모');
+        await click(submit());
+        const cancel = buttonIn(modal(), '취소') as HTMLButtonElement;
+        expect(cancel.disabled).toBe(true);
+        act(() => {
+            modal()!.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+        });
+        expect(modal()).not.toBeNull();
+        await act(async () => sent.reject(new Error('x')));
+        await flush();
+        expect(alertText()).toBe('정산하지 못했어요. 다시 시도해 주세요.');
+        expect(cancel.disabled).toBe(false);
+        await click(submit());
+        expect(client.settleDeparted).toHaveBeenLastCalledWith('t1', 'u1', {outcome: 'none', points: 1080, note: '메모'});
+        expect(modal()).toBeNull();
+    });
+
+    test('closing the dialog changes nothing and goes back to the button', async () => {
+        const client = await mount();
+        const opener = await openDialog();
+        await click(buttonIn(modal(), '취소'));
+        expect(modal()).toBeNull();
+        expect(document.activeElement).toBe(opener);
+        expect(client.settleDeparted).not.toHaveBeenCalled();
+        expect(client.getDeparted).toHaveBeenCalledTimes(1);
+    });
+
+    test('a balance that changed says so, and closing reads the list again', async () => {
+        const client = await mount({settleDeparted: jest.fn().mockRejectedValue(conflict('rr.departed.changed', '잔액이 바뀌었어요.'))});
+        await openDialog();
+        await click(radios()[0]);
+        await click(submit());
+        expect(alertText()).toBe('잔액이 바뀌었어요.');
+        expect(submit().disabled).toBe(true);
+        await click(buttonIn(modal(), '취소'));
+        expect(client.getDeparted).toHaveBeenCalledTimes(2);
+        expect(document.activeElement).toBe(heading());
+        expect(onSettled).not.toHaveBeenCalled();
+    });
+
+    test('points that are too new can be settled a little later', async () => {
+        await mount({settleDeparted: jest.fn().mockRejectedValue(conflict('rr.departed.recent', '잠시 뒤에 다시 시도해 주세요.'))});
+        await openDialog();
+        await click(radios()[0]);
+        await click(submit());
+        expect(alertText()).toBe('잠시 뒤에 다시 시도해 주세요.');
+        expect(submit().disabled).toBe(false);
     });
 });

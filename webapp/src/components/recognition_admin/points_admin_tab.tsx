@@ -52,7 +52,8 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
     const [adjusting, setAdjusting] = useState(false);
     const [announcement, setAnnouncement] = useState('');
 
-    // auditReload makes the audit log read again from the start, after an adjustment or a review.
+    // auditReload makes the audit log read again from the start, after an adjustment, a
+    // settlement or a review.
     const [auditReload, setAuditReload] = useState(0);
     const opener = useRef<HTMLButtonElement>(null);
     const wasAdjusting = useRef(false);
@@ -75,7 +76,8 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
         setAuditReload((n) => n + 1);
     };
 
-    const reviewed = (message: string) => {
+    // recorded announces a review or a settlement, which the audit log now has.
+    const recorded = (message: string) => {
         setAnnouncement(message);
         setAuditReload((n) => n + 1);
     };
@@ -307,13 +309,14 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
                 teamID={teamID}
                 nameOf={nameOf}
                 loadNames={loadNames}
+                onSettled={recorded}
             />
             <MutualReviewSection
                 client={client}
                 teamID={teamID}
                 nameOf={nameOf}
                 loadNames={loadNames}
-                onReviewed={reviewed}
+                onReviewed={recorded}
             />
             <AuditSection
                 client={client}

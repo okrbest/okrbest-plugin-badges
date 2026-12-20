@@ -5,6 +5,7 @@ import {FormattedMessage, useIntl} from 'react-intl';
 
 import type {DepartedPage, DepartedPerson, PersonPoints} from 'types/recognition';
 
+import {DepartedDialog} from './departed_dialog';
 import PointEntryRow, {entryNames} from './point_entry_row';
 
 // The people whose account is off or who left the team, with the points they still have
@@ -17,6 +18,9 @@ type Props = {
     // nameOf names a person; loadNames asks for the people it does not know.
     nameOf: (userID: string) => string;
     loadNames: (userIDs: string[]) => void;
+
+    // onSettled gets the sentence to announce after someone's points were settled.
+    onSettled: (message: string) => void;
 };
 
 type ListState = {
@@ -36,11 +40,22 @@ const Skeleton = () => (
     </div>
 );
 
-const DepartedSection = ({client, teamID, nameOf, loadNames}: Props) => {
+const DepartedSection = ({client, teamID, nameOf, loadNames, onSettled}: Props) => {
     const intl = useIntl();
     const [list, setList] = useState<ListState>({state: 'loading', page: null, moreFailed: false});
     const latest = useRef(0);
     const heading = useRef<HTMLHeadingElement>(null);
+    const [settling, setSettling] = useState<DepartedPerson | null>(null);
+    const opener = useRef<HTMLButtonElement | null>(null);
+
+    // focusNext is where focus goes once the dialog is gone.
+    const focusNext = useRef<'opener' | 'heading' | null>(null);
+    useEffect(() => {
+        if (!settling && focusNext.current) {
+            (focusNext.current === 'opener' ? opener : heading).current?.focus();
+            focusNext.current = null;
+        }
+    }, [settling]);
 
     const load = useCallback(async () => {
         const n = ++latest.current;
@@ -101,6 +116,26 @@ const DepartedSection = ({client, teamID, nameOf, loadNames}: Props) => {
 
     const nameFor = (id: string | null) => (id && nameOf(id)) || intl.formatMessage({id: 'rr.points.unknown_person', defaultMessage: 'Unknown user'});
 
+    const points = (n: number) => intl.formatMessage({id: 'rr.points.amount', defaultMessage: '{points}P'}, {points: intl.formatNumber(n)});
+
+    // amountOf is a balance, with what it is worth when the team has a won value.
+    const amountOf = (p: DepartedPerson) => (p.krw_amount === null ? points(p.balance) : `${points(p.balance)} · ${intl.formatMessage({id: 'rr.audit.value.won', defaultMessage: '₩{won}'}, {won: intl.formatNumber(p.krw_amount)})}`);
+
+    const closed = (stale: boolean) => {
+        focusNext.current = stale ? 'heading' : 'opener';
+        setSettling(null);
+        if (stale) {
+            load();
+        }
+    };
+
+    const done = (person: DepartedPerson) => {
+        focusNext.current = 'heading';
+        setSettling(null);
+        setList((l) => (l.page ? {...l, page: {...l.page, items: l.page.items.filter((p) => p.user_id !== person.user_id)}} : l));
+        onSettled(intl.formatMessage({id: 'rr.departed.done', defaultMessage: 'Settled {points} of {name}.'}, {name: nameFor(person.user_id), points: points(person.balance)}));
+    };
+
     let body: React.ReactNode;
     if (list.state === 'loading') {
         body = <Skeleton/>;
@@ -148,8 +183,13 @@ const DepartedSection = ({client, teamID, nameOf, loadNames}: Props) => {
                                 client={client}
                                 teamID={teamID}
                                 person={p}
+                                amount={amountOf(p)}
                                 nameFor={nameFor}
                                 loadNames={loadNames}
+                                onSettle={(button) => {
+                                    opener.current = button;
+                                    setSettling(p);
+                                }}
                                 onStale={reload}
                             />
                         ))}
@@ -194,6 +234,17 @@ const DepartedSection = ({client, teamID, nameOf, loadNames}: Props) => {
                 />
             </p>
             {body}
+            {settling && (
+                <DepartedDialog
+                    client={client}
+                    teamID={teamID}
+                    person={settling}
+                    name={nameFor(settling.user_id)}
+                    amount={amountOf(settling)}
+                    onClose={closed}
+                    onDone={() => done(settling)}
+                />
+            )}
         </section>
     );
 };
@@ -216,8 +267,10 @@ type RowProps = {
     client: Client;
     teamID: string;
     person: DepartedPerson;
+    amount: string;
     nameFor: (userID: string | null) => string;
     loadNames: (userIDs: string[]) => void;
+    onSettle: (button: HTMLButtonElement) => void;
 
     // onStale reads the list again: the person is no longer on it.
     onStale: () => void;
@@ -227,7 +280,7 @@ type Failure = {message: string; stale: boolean};
 
 // DepartedRow is one person: what they still have, and the history behind it, read when opened.
 // Every row has the same buttons, so each button is described by the person's name.
-const DepartedRow = ({client, teamID, person, nameFor, loadNames, onStale}: RowProps) => {
+const DepartedRow = ({client, teamID, person, amount, nameFor, loadNames, onSettle, onStale}: RowProps) => {
     const intl = useIntl();
     const [open, setOpen] = useState(false);
     const [page, setPage] = useState<PersonPoints | null>(null);
@@ -236,8 +289,6 @@ const DepartedRow = ({client, teamID, person, nameFor, loadNames, onStale}: RowP
     const panelID = `rr-departed-${person.user_id}`;
     const nameID = `${panelID}-name`;
     const name = nameFor(person.user_id);
-    const points = intl.formatMessage({id: 'rr.points.amount', defaultMessage: '{points}P'}, {points: intl.formatNumber(person.balance)});
-    const amount = person.krw_amount === null ? points : `${points} · ${intl.formatMessage({id: 'rr.audit.value.won', defaultMessage: '₩{won}'}, {won: intl.formatNumber(person.krw_amount)})}`;
 
     const read = async (from: PersonPoints | null) => {
         if (reading.current) {
@@ -300,6 +351,20 @@ const DepartedRow = ({client, teamID, person, nameFor, loadNames, onStale}: RowP
                 >
                     {open ? intl.formatMessage({id: 'rr.departed.hide', defaultMessage: 'Hide history'}) : intl.formatMessage({id: 'rr.departed.show', defaultMessage: 'Show history'})}
                 </button>
+                {person.can_settle ? (
+                    <button
+                        type='button'
+                        className='btn btn-tertiary'
+                        aria-describedby={nameID}
+                        onClick={(e) => onSettle(e.currentTarget)}
+                    >
+                        {intl.formatMessage({id: 'rr.departed.settle', defaultMessage: 'Settle'})}
+                    </button>
+                ) : (
+                    <span className='RecognitionAdmin__help'>
+                        {intl.formatMessage({id: 'rr.departed.self', defaultMessage: "Another admin has to settle this because it's yours."})}
+                    </span>
+                )}
             </div>
             <div
                 id={panelID}
