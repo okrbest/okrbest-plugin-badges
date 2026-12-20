@@ -52,6 +52,9 @@ func (p *Plugin) initializeAwardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/award_programs", p.extractUserMiddleWare(p.createAwardProgram, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/award_programs/{id}", p.extractUserMiddleWare(p.updateAwardProgram, ResponseTypeJSON)).Methods(http.MethodPut)
 	apiRouter.HandleFunc("/award_programs/{id}/end", p.extractUserMiddleWare(p.endAwardProgram, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/awards/cycles/{id}", p.extractUserMiddleWare(p.getAwardCycle, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/awards/cycles/{id}/nomination", p.extractUserMiddleWare(p.saveNomination, ResponseTypeJSON)).Methods(http.MethodPut)
+	apiRouter.HandleFunc("/awards/cycles/{id}/nomination", p.extractUserMiddleWare(p.deleteNomination, ResponseTypeJSON)).Methods(http.MethodDelete)
 }
 
 type awardUnitBody struct {
@@ -93,6 +96,12 @@ type awardProgramsBody struct {
 	Badges       []recognitionStateBadge `json:"badges"`
 }
 
+// What people see of an open cycle (contracts/api.md status).
+const (
+	awardNominating = "nominating"
+	awardSelecting  = "selecting"
+)
+
 // awardStatus is where a cycle is for the people looking at it: an open one is nominating, then
 // selecting once nominations end.
 func awardStatus(c *sqlstore.AwardCycle, now int64) string {
@@ -100,9 +109,9 @@ func awardStatus(c *sqlstore.AwardCycle, now int64) string {
 	case c.Status != sqlstore.AwardOpen:
 		return c.Status
 	case now < c.NominateUntil:
-		return "nominating"
+		return awardNominating
 	}
-	return "selecting"
+	return awardSelecting
 }
 
 // awardContext is what answering an award request reads once: the team's settings, its clock and
@@ -512,6 +521,7 @@ func (p *Plugin) writeAwardError(w http.ResponseWriter, userID string, err error
 	for known, e := range map[error]recognitionError{
 		sqlstore.ErrAwardNotFound: {id: rrErrAwardNotFound, status: http.StatusNotFound},
 		sqlstore.ErrAwardEnded:    {id: rrErrAwardEnded, status: http.StatusConflict},
+		sqlstore.ErrAwardClosed:   {id: rrErrAwardClosed, status: http.StatusConflict},
 	} {
 		if errors.Is(err, known) {
 			p.writeRecognitionError(w, userID, e)

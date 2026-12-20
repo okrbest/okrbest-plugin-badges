@@ -53,7 +53,7 @@ description: "023 시상 프로그램 실행 태스크"
 
 **Independent Test**: 두 사람이 추천하고, 고치고, 거둔 뒤 저장된 값을 본다.
 
-- [ ] T009 [US2] 추천 저장과 구성원 API를 만든다(`server/sqlstore/award_store.go`, `server/awards_api.go`, `server/award_access.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, research R11·R12). 시험을 먼저 쓴다(`award_store_test.go`, `server/awards_api_test.go`): 넣기·바꾸기·거두기, 마감 경계, 자기 자신·게스트·봇·비활성, 부서와 하위 조직, 조직 정보 없음, 팀을 떠난 시스템 관리자, 다른 사람 추천이 응답에 없음(SC-006)
+- [X] T009 [US2] 추천 저장과 구성원 API를 만든다(`server/sqlstore/award_store.go`, `server/awards_api.go`, `server/award_access.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, research R11·R12). 시험을 먼저 쓴다(`award_store_test.go`, `server/awards_api_test.go`): 넣기·바꾸기·거두기, 마감 경계, 자기 자신·게스트·봇·비활성, 부서와 하위 조직, 조직 정보 없음, 팀을 떠난 시스템 관리자, 다른 사람 추천이 응답에 없음(SC-006)
 - [ ] T010 [US2] 추천 대화상자와 안내 카드를 만든다(`webapp/src/components/awards/`, `webapp/src/components/recognition_card/register.tsx`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 3·4절). 시험을 먼저 쓴다: 카드의 상태별 모습, 값 채우기, 글자 수, 공개 안내, 바꾸기·거두기, 실패 때 글 유지
 
 **Checkpoint**: 구성원이 추천할 수 있다.

@@ -20,6 +20,11 @@ type AwardStore interface {
 	AwardCycle(id string) (*sqlstore.AwardCycle, error)
 	ClaimAwardStep(cycleID, step string, at int64) (bool, error)
 	ReleaseAwardStep(cycleID, step string) error
+
+	// SaveNomination and DeleteNomination return sqlstore.ErrAwardClosed once nominations ended.
+	SaveNomination(n sqlstore.Nomination) error
+	DeleteNomination(cycleID, nominatorID string) error
+	NominationsBy(nominatorID string, cycleIDs []string) (map[string]*sqlstore.Nomination, error)
 }
 
 func (s *sqlStoreAdapter) AwardPrograms(teamID string) ([]*sqlstore.AwardProgram, error) {
@@ -64,4 +69,14 @@ func (s *sqlStoreAdapter) ClaimAwardStep(cycleID, step string, at int64) (bool, 
 
 func (s *sqlStoreAdapter) ReleaseAwardStep(cycleID, step string) error {
 	return s.sql.ReleaseAwardStep(cycleID, step)
+}
+
+func (s *sqlStoreAdapter) SaveNomination(n sqlstore.Nomination) error { return s.sql.SaveNomination(n) }
+
+func (s *sqlStoreAdapter) DeleteNomination(cycleID, nominatorID string) error {
+	return s.sql.DeleteNomination(cycleID, nominatorID)
+}
+
+func (s *sqlStoreAdapter) NominationsBy(nominatorID string, cycleIDs []string) (map[string]*sqlstore.Nomination, error) {
+	return s.sql.NominationsBy(nominatorID, cycleIDs)
 }

@@ -204,6 +204,19 @@ func (o *orgSnapshot) scope(userID string) []string {
 	return result
 }
 
+// isUnder reports whether the member's active unit is the given one or below it, whatever the
+// units' types (specs/023-award-programs research R11).
+func (o *orgSnapshot) isUnder(userID, unitID string) bool {
+	seen := map[string]bool{}
+	for at := o.unitOf(userID); at != "" && !seen[at]; at = o.units[at].ParentID {
+		if at == unitID {
+			return true
+		}
+		seen[at] = true
+	}
+	return false
+}
+
 // leads reports whether the leader's scope covers the member's unit.
 func (o *orgSnapshot) leads(leaderID, memberID string) bool {
 	if !o.leaderDuties[o.profiles[leaderID].DutyID] {

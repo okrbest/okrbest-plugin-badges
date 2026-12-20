@@ -19,6 +19,8 @@ type memAwards struct {
 	mu       sync.Mutex
 	programs []*sqlstore.AwardProgram
 	cycles   []*sqlstore.AwardCycle
+	// nominations are in the order they were made.
+	nominations []*sqlstore.Nomination
 	// changes makes that many program updates fail as if a cycle had opened meanwhile.
 	changes int
 }
@@ -124,6 +126,11 @@ func (m *memRecognitionStore) awardCycles(keep func(*sqlstore.AwardCycle) bool) 
 	for _, c := range m.awards.cycles {
 		if keep(c) {
 			one := *c
+			for _, n := range m.awards.nominations {
+				if n.CycleID == c.ID {
+					one.Nominations++
+				}
+			}
 			out = append(out, &one)
 		}
 	}
@@ -181,6 +188,69 @@ func (m *memRecognitionStore) ReleaseAwardStep(cycleID, step string) error {
 	defer m.awards.mu.Unlock()
 	*m.awards.step(cycleID, step) = nil
 	return nil
+}
+
+// nominating checks that the cycle takes nominations, as the SQL store does with its own clock.
+func (m *memAwards) nominating(cycleID string) error {
+	for _, c := range m.cycles {
+		if c.ID == cycleID {
+			if c.Status != sqlstore.AwardOpen || notificationNow().UnixMilli() >= c.NominateUntil {
+				return sqlstore.ErrAwardClosed
+			}
+			return nil
+		}
+	}
+	return sqlstore.ErrAwardNotFound
+}
+
+// withdraw removes the person's nomination and returns it, if any.
+func (m *memAwards) withdraw(cycleID, nominatorID string) *sqlstore.Nomination {
+	for i, n := range m.nominations {
+		if n.CycleID == cycleID && n.NominatorID == nominatorID {
+			m.nominations = append(m.nominations[:i:i], m.nominations[i+1:]...)
+			return n
+		}
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) SaveNomination(n sqlstore.Nomination) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	if err := m.awards.nominating(n.CycleID); err != nil {
+		return err
+	}
+	n.CreatedAt = n.UpdatedAt
+	if old := m.awards.withdraw(n.CycleID, n.NominatorID); old != nil && old.NomineeID == n.NomineeID {
+		n.CreatedAt = old.CreatedAt
+	}
+	m.awards.nominations = append(m.awards.nominations, &n)
+	return nil
+}
+
+func (m *memRecognitionStore) DeleteNomination(cycleID, nominatorID string) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	if err := m.awards.nominating(cycleID); err != nil {
+		return err
+	}
+	m.awards.withdraw(cycleID, nominatorID)
+	return nil
+}
+
+func (m *memRecognitionStore) NominationsBy(nominatorID string, cycleIDs []string) (map[string]*sqlstore.Nomination, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	out := map[string]*sqlstore.Nomination{}
+	for _, n := range m.awards.nominations {
+		for _, id := range cycleIDs {
+			if n.CycleID == id && n.NominatorID == nominatorID {
+				one := *n
+				out[id] = &one
+			}
+		}
+	}
+	return out, nil
 }
 
 // Award badges of the tests: an admin may give awBadge.
