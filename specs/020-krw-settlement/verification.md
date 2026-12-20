@@ -84,3 +84,13 @@ DB 연결 값과 로컬 서버 주소·계정은 적지 않는다. 테스트 DB 
 
 - RED: `utils/download`와 `getSettlementFile`이 없어 세 시험 파일이 실패했다.
 - GREEN: jest 전체 47 suites·512개 통과, `tsc` 0, eslint 0. 받은 Blob을 글자로 바꾸지 않고 그대로 저장한다(BOM 유지). 받는 동안 단추는 `aria-disabled`이고 다시 눌러도 요청하지 않는다. 초점을 잃지 않게 `disabled` 대신 썼다. 빈 달과 읽는 중에는 `disabled`다.
+
+## T015 담당자 저장과 감사
+
+- RED: `SettlementManagerIDs`와 새 감사 동작이 없어 컴파일되지 않았다.
+- GREEN: `server/sqlstore` 전체(-race, DB 필수) 181 통과·0 실패·0 건너뜀. 추가 둘·제외 하나가 세 줄, 같은 목록·빠진 목록은 0줄, 빈 목록은 모두 뺌, 리워드 담당자와 함께 바꿔도 따로 기록, 감사 실패 때 목록 그대로(FR-004)를 확인했다. 추가·제외 비교는 리워드 담당자와 한 함수로 묶었고 기존 `TestSaveSettingsAuditsRewardManagers`를 고치지 않고 통과했다.
+
+## T016 설정 API의 `settlement_managers`
+
+- RED: 목록 없음, 21명·중복·봇 등이 200으로 받아들여져 실패했다. `TestSettlementManagersDoNothingElse`(FR-003)는 기존 권한 검사를 지키는 시험이라 처음부터 통과한다.
+- GREEN: `go test ./server ./server/i18n` → ok, `golangci-lint` 0건. 서로 다른 20명은 저장되고 21명은 거부된다.

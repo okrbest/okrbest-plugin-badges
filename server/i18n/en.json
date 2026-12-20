@@ -1310,5 +1310,9 @@
     {
         "id": "badges.server.rr.settlement_empty",
         "translation": "No rewards were delivered this month."
+    },
+    {
+        "id": "badges.server.rr.settings_settlement_managers_invalid",
+        "translation": "Choose up to 20 settlement managers from this team's active members. Bots and guests can't be chosen."
     }
 ]

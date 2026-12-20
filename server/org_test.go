@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"testing"
 
@@ -234,6 +235,14 @@ func (m *memRecognitionStore) SaveTeamRecognitionSettingsWithLeaders(s *sqlstore
 		}
 		sort.Strings(ids)
 		m.rewardManagers[s.TeamID] = ids
+	}
+	if s.SettlementManagerIDs != nil {
+		if m.settlementManagers == nil {
+			m.settlementManagers = map[string][]string{}
+		}
+		ids := slices.Clone(*s.SettlementManagerIDs)
+		slices.Sort(ids)
+		m.settlementManagers[s.TeamID] = slices.Compact(ids)
 	}
 	return nil
 }

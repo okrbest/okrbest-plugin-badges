@@ -89,7 +89,7 @@ func (p *Plugin) validRewardManagers(teamID string, ids []string) (bool, error) 
 	return p.validNamedPeople(teamID, ids, saved), nil
 }
 
-// rewardManagerBody is a named reward manager as a team admin sees them.
+// rewardManagerBody is a named reward or settlement manager as a team admin sees them.
 type rewardManagerBody struct {
 	ID          string `json:"id"`
 	Username    string `json:"username"`
@@ -109,15 +109,20 @@ func (p *Plugin) withRewardManagers(body recognitionSettingsResponse, userID str
 	if err != nil {
 		return body, err
 	}
+	body.CanManageRewards = true
+	body.RewardManagers = p.managerBodies(body.TeamID, ids)
+	return body, nil
+}
+
+// managerBodies names the people an admin gave a role in the team.
+func (p *Plugin) managerBodies(teamID string, ids []string) *[]rewardManagerBody {
 	managers := make([]rewardManagerBody, 0, len(ids))
 	for _, id := range ids {
-		m := rewardManagerBody{ID: id, Active: p.activeCelebrationMember(body.TeamID, id)}
+		m := rewardManagerBody{ID: id, Active: p.activeCelebrationMember(teamID, id)}
 		if u, appErr := p.API.GetUser(id); appErr == nil && u != nil {
 			m.Username, m.DisplayName = u.Username, p.displayName(u)
 		}
 		managers = append(managers, m)
 	}
-	body.CanManageRewards = true
-	body.RewardManagers = &managers
-	return body, nil
+	return &managers
 }

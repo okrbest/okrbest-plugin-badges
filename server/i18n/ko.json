@@ -1310,5 +1310,9 @@
     {
         "id": "badges.server.rr.settlement_empty",
         "translation": "이 달에 지급한 리워드가 없어요."
+    },
+    {
+        "id": "badges.server.rr.settings_settlement_managers_invalid",
+        "translation": "정산 담당자는 이 팀의 활성 구성원 중에서 20명까지 고를 수 있어요. 봇과 게스트는 고를 수 없어요."
     }
 ]

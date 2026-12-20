@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 	"github.com/pkg/errors"
 )
 
@@ -60,11 +61,29 @@ type Settlement struct {
 // SettlementManagerIDs lists the team's settlement managers in user ID order. People who left
 // stay on the list until an admin takes them off.
 func (s *SQLStore) SettlementManagerIDs(teamID string) ([]string, error) {
+	return settlementManagerIDs(s.db, teamID)
+}
+
+func settlementManagerIDs(q sqlx.Queryer, teamID string) ([]string, error) {
 	ids := []string{}
-	if err := s.db.Select(&ids, `SELECT user_id FROM rr_settlement_managers WHERE team_id = $1 ORDER BY user_id`, teamID); err != nil {
+	if err := sqlx.Select(q, &ids, `SELECT user_id FROM rr_settlement_managers WHERE team_id = $1 ORDER BY user_id`, teamID); err != nil {
 		return nil, errors.Wrap(err, "failed to get settlement managers")
 	}
 	return ids, nil
+}
+
+// replaceSettlementManagers sets the team's settlement managers to ids, each once.
+func replaceSettlementManagers(tx sqlx.Execer, teamID string, ids []string) error {
+	if _, err := tx.Exec(`DELETE FROM rr_settlement_managers WHERE team_id = $1`, teamID); err != nil {
+		return errors.Wrap(err, "failed to clear settlement managers")
+	}
+	if _, err := tx.Exec(
+		`INSERT INTO rr_settlement_managers (team_id, user_id)
+		 SELECT DISTINCT $1, user_id FROM unnest($2::varchar[]) AS user_id`,
+		teamID, pq.Array(ids)); err != nil {
+		return errors.Wrap(err, "failed to save settlement managers")
+	}
+	return nil
 }
 
 // GetSettlement reads the balances, the open requests and the deliveries from start on and before
