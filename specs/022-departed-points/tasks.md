@@ -50,11 +50,11 @@ description: "022 떠난 사람의 포인트 정산 실행 태스크"
 
 **Independent Test**: 한 사람을 정산하고 목록, 잔액, 내역, 감사 기록을 본다.
 
-- [ ] T007 [US2] 정산 저장을 만든다(`server/sqlstore/departed_store.go`, research R3·R4·R8). 시험을 먼저 쓴다: 두 결과의 행·장부·잔액·감사 값, 원화 값 저장과 없음, 장부에 메모 없음, 잔액 다름, 돌아온 사람, 15분 포인트, 동시 8건에 한 번, 환불 뒤 다시 나옴과 재정산, 감사 실패 때 되돌림(`failAuditWrites`), `PointMismatches` 0명(SC-002)
-- [ ] T008 [US2] `POST /points/departed/{user_id}`를 만든다(`server/departed_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`). 시험을 먼저 쓴다: 권한, 형식, 메모 500자, 자기 자신, 409 셋, 204, DM과 게시물 없음
-- [ ] T009 [US2] 본인 내역의 정산 줄을 만든다(`server/points_api.go`, `webapp/src/components/recognition_panel/points_tab.tsx`). 시험을 먼저 쓴다(`server/points_api_test.go`, `points_tab.test.tsx`): 처리한 사람과 메모가 응답에 없음, 문장
-- [ ] T010 [US2] 정산 대화상자를 만든다(`webapp/src/components/recognition_admin/departed_dialog.tsx`, `departed_section.tsx`, `points_admin_tab.tsx`, `webapp/src/client/api.ts`, `webapp/i18n/{ko,en}.json`). 시험을 먼저 쓴다: 미리 고르지 않음과 안내, 요청 값, 보내는 동안 닫히지 않음, 성공 뒤 줄·알림·초점·감사 다시 읽기, 자기 줄, 409 뒤 다시 읽기, `recent`는 다시 누를 수 있음
-- [ ] T011 [P] [US2] 감사 기록의 칩과 문장을 더한다(`webapp/src/components/recognition_admin/audit_lines.ts`, `points_admin_tab.tsx`, `webapp/src/types/recognition.ts`, 시험 `audit_lines.test.ts`)
+- [X] T007 [US2] 정산 저장을 만든다(`server/sqlstore/departed_store.go`, research R3·R4·R8). 시험을 먼저 쓴다: 두 결과의 행·장부·잔액·감사 값, 원화 값 저장과 없음, 장부에 메모 없음, 잔액 다름, 돌아온 사람, 15분 포인트, 동시 8건에 한 번, 환불 뒤 다시 나옴과 재정산, 감사 실패 때 되돌림(`failAuditWrites`), `PointMismatches` 0명(SC-002)
+- [X] T008 [US2] `POST /points/departed/{user_id}`를 만든다(`server/departed_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`). 시험을 먼저 쓴다: 권한, 형식, 메모 500자, 자기 자신, 409 셋, 204, DM과 게시물 없음
+- [X] T009 [US2] 본인 내역의 정산 줄을 만든다(`server/points_api.go`, `webapp/src/components/recognition_panel/points_tab.tsx`). 시험을 먼저 쓴다(`server/points_api_test.go`, `points_tab.test.tsx`): 처리한 사람과 메모가 응답에 없음, 문장
+- [X] T010 [US2] 정산 대화상자를 만든다(`webapp/src/components/recognition_admin/departed_dialog.tsx`, `departed_section.tsx`, `points_admin_tab.tsx`, `webapp/src/client/api.ts`, `webapp/i18n/{ko,en}.json`). 시험을 먼저 쓴다: 미리 고르지 않음과 안내, 요청 값, 보내는 동안 닫히지 않음, 성공 뒤 줄·알림·초점·감사 다시 읽기, 자기 줄, 409 뒤 다시 읽기, `recent`는 다시 누를 수 있음
+- [X] T011 [P] [US2] 감사 기록의 칩과 문장을 더한다(`webapp/src/components/recognition_admin/audit_lines.ts`, `points_admin_tab.tsx`, `webapp/src/types/recognition.ts`, 시험 `audit_lines.test.ts`)
 
 **Checkpoint**: P1이 끝났다.
 

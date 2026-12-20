@@ -23,6 +23,7 @@ import type {
     CompanyValuePatch,
     HandlerRedemptionList,
     DepartedPage,
+    DepartedSettlementRequest,
     MutualPair,
     MutualPairsPage,
     MutualRecognitionsPage,
@@ -208,6 +209,11 @@ export default class Client {
     getDepartedPoints(teamID: string, userID: string, cursor = ''): Promise<PersonPoints> {
         const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
         return this.doJSON('get', `${this.url}/points/departed/${encodeURIComponent(userID)}?team_id=${encodeURIComponent(teamID)}${after}`);
+    }
+
+    // settleDeparted closes all the points of someone who left.
+    settleDeparted(teamID: string, userID: string, request: DepartedSettlementRequest): Promise<void> {
+        return this.doJSON('post', `${this.url}/points/departed/${encodeURIComponent(userID)}?team_id=${encodeURIComponent(teamID)}`, request);
     }
 
     // getSettlement reads what the team owes now and what it paid in a month (YYYY-MM, this month

@@ -1235,6 +1235,15 @@
         }
     }
 
+    // Outcomes of a departed settlement: one to a line, each with what it means under it.
+    &__outcomes {
+        flex-direction: column;
+
+        .RecognitionAdmin__help {
+            margin: 0 0 0 var(--okr-space-6, 24px);
+        }
+    }
+
     &__amount {
         display: flex;
         align-items: center;

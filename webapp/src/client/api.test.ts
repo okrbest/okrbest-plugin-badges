@@ -176,6 +176,13 @@ describe('departed members client', () => {
         await new Client().getDepartedPoints('team1', 'u1', '5_l');
         expect(fetchMock).toHaveBeenLastCalledWith(`${base}/points/departed/u1?team_id=team1&cursor=5_l`, expect.anything());
     });
+
+    test('settleDeparted posts the outcome, the balance that was seen and the note', async () => {
+        const fetchMock = respond(204, undefined);
+        await expect(new Client().settleDeparted('team 1', 'u1', {outcome: 'paid', points: 80, note: ''})).resolves.toBeUndefined();
+        expect(fetchMock).toHaveBeenCalledWith(`${base}/points/departed/u1?team_id=team%201`,
+            expect.objectContaining({method: 'post', body: '{"outcome":"paid","points":80,"note":""}'}));
+    });
 });
 
 describe('settlement client', () => {
