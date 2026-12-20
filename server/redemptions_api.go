@@ -95,6 +95,12 @@ func (p *Plugin) requestRedemption(w http.ResponseWriter, r *http.Request, userI
 		p.writeRequestedRedemption(w, stored, http.StatusOK)
 		return
 	}
+	// A system admin who left the team still gets this far, but points left behind can only be
+	// settled (specs/022-departed-points FR-005).
+	if !p.activeCelebrationMember(teamID, userID) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
 	ps, loc, ok := p.pointsSettings(teamID)
 	if !ok {
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrInternal, status: http.StatusInternalServerError})

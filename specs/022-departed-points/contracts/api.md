@@ -44,3 +44,7 @@
 - `/settlement/payouts.csv`: 열은 그대로다. 리워드 칸에 "떠난 사람 정산"이 들어간다.
 - `GET /points`: 내역의 `kind`에 `departed_settlement`. `actor_id`는 null이고 메모는 없다.
 - `GET /audit`: `category=departure`를 받는다.
+
+## 바뀌는 기존 동작
+
+- `POST /redemptions`: 그 팀의 활성 구성원이 아니면 403 `rr.forbidden`이다. 전에는 팀 밖의 시스템 관리자가 신청할 수 있었다(FR-005). 저장된 신청의 재시도는 그대로 200이다.

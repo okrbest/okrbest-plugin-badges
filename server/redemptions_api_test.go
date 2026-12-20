@@ -343,3 +343,21 @@ func TestRequestRedemptionRetryAfterPointsOff(t *testing.T) {
 	// A new key still meets the checks.
 	requireRecognitionError(t, env.redeem(rrMember, coffee, 50, "retry-2"), http.StatusConflict, rrErrRedemptionNoHandler, "")
 }
+
+// A system admin outside the team may manage the catalog, but the points they left behind wait
+// for another admin to settle them (specs/022-departed-points FR-005).
+func TestRequestRedemptionAPIRefusesSomeoneWhoLeft(t *testing.T) {
+	env, coffee := rewardWithPoints(t)
+	env.mem.redemptions.redeemable[rrSysadmin] = 120
+
+	requireRecognitionError(t, env.redeem(rrSysadmin, coffee, 50, "left-1"), http.StatusForbidden, rrErrForbidden, "")
+	require.Empty(t, env.mem.redemptions.items)
+	require.Empty(t, *env.dms)
+
+	// A retry of a request they made before leaving still gets it back.
+	env.mem.redemptions.items = append(env.mem.redemptions.items, &sqlstore.Redemption{
+		ID: model.NewId(), TeamID: rrTeam, UserID: rrSysadmin, RewardID: coffee, Price: 50,
+		Status: sqlstore.RedemptionRequested, RequestKey: "before",
+	})
+	require.Equal(t, http.StatusOK, env.redeem(rrSysadmin, coffee, 50, "before").Code)
+}
