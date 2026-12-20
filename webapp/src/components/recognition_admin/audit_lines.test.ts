@@ -57,6 +57,13 @@ describe('audit line sentences', () => {
         expect(text({...line, entity_id: 'm1', detail: {count_ab: 3, count_ba: 4}})).toBe('민지 님과 민지 님이 주고받은 칭찬 7회를 확인했어요');
     });
 
+    test('settling the points of someone who left', () => {
+        const line = {category: 'departure' as const, action: 'departed_settled' as const, subject_id: 'm1', entity_type: 'departed_settlement'};
+        expect(text({...line, detail: {outcome: 'paid', points: 1080, won_per_point: 100, note: '12월 급여'}})).
+            toBe('민지 님의 남은 1,080P를 지급함으로 정산했어요 · 1P 100원 · 메모: 12월 급여');
+        expect(text({...line, detail: {outcome: 'none', points: 5}})).toBe('민지 님의 남은 5P를 정산 없음으로 마무리했어요');
+    });
+
     test('settlement managers', () => {
         expect(text({action: 'settlement_manager_added', subject_id: 'm1'})).toBe('정산 담당자에 민지 님을 더했어요');
         expect(text({action: 'settlement_manager_removed', subject_id: 'm1'})).toBe('정산 담당자에서 민지 님을 뺐어요');

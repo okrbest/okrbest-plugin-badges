@@ -641,5 +641,8 @@
     "rr.departed.failed": "정산하지 못했어요. 다시 시도해 주세요.",
     "rr.departed.done": "{name} 님의 {points}를 정산했어요.",
     "rr.audit.chip.review": "검토",
-    "rr.audit.action.mutual_reviewed": "{subject} 님과 {other} 님이 주고받은 칭찬 {count}회를 확인했어요"
+    "rr.audit.action.mutual_reviewed": "{subject} 님과 {other} 님이 주고받은 칭찬 {count}회를 확인했어요",
+    "rr.audit.chip.departure": "떠난 사람 정산",
+    "rr.audit.action.departed_settled_paid": "{subject} 님의 남은 {points}를 지급함으로 정산했어요",
+    "rr.audit.action.departed_settled_none": "{subject} 님의 남은 {points}를 정산 없음으로 마무리했어요"
 }
