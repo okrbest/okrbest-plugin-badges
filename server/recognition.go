@@ -134,6 +134,7 @@ var recognitionErrorKeys = map[string]string{
 	rrErrReviewSelf:                "badges.server.rr.reviews_self",
 	rrErrReviewAlreadyReviewed:     "badges.server.rr.reviews_already_reviewed",
 	rrErrReviewNotListed:           "badges.server.rr.reviews_not_listed",
+	rrErrDepartedReturned:          "badges.server.rr.departed_returned",
 }
 
 // recognitionError is an expected failure of a recognition API request.

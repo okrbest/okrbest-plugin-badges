@@ -386,6 +386,8 @@ type memSendStore struct {
 	adjustments memAdjustments
 	// mutual is the review list of 021.
 	mutual memMutual
+	// departed is who left in 022.
+	departed memDeparted
 }
 
 func (m *memSendStore) CreateRecognition(r sqlstore.Recognition, recipientIDs, valueIDs []string) error {

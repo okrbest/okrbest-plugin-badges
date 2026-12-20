@@ -12,7 +12,8 @@ import (
 )
 
 // initializePointsAdminAPI registers the team admin's points and audit calls
-// (specs/019-audit-adjustment/contracts/api.md, specs/021-abuse-review/contracts/api.md).
+// (specs/019-audit-adjustment/contracts/api.md, specs/021-abuse-review/contracts/api.md,
+// specs/022-departed-points/contracts/api.md).
 func (p *Plugin) initializePointsAdminAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/points/people/{user_id}", p.extractUserMiddleWare(p.getPersonPoints, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/points/adjustments", p.extractUserMiddleWare(p.adjustPoints, ResponseTypeJSON)).Methods(http.MethodPost)
@@ -20,6 +21,8 @@ func (p *Plugin) initializePointsAdminAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/points/reviews", p.extractUserMiddleWare(p.getMutualPairs, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/points/reviews", p.extractUserMiddleWare(p.reviewMutualPair, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/points/reviews/recognitions", p.extractUserMiddleWare(p.getMutualRecognitions, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/points/departed", p.extractUserMiddleWare(p.getDeparted, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/points/departed/{user_id}", p.extractUserMiddleWare(p.getDepartedPoints, ResponseTypeJSON)).Methods(http.MethodGet)
 }
 
 // adminPointEntryBody is a ledger line as a team admin sees it. A line about a thank-you message
@@ -81,6 +84,12 @@ func (p *Plugin) getPersonPoints(w http.ResponseWriter, r *http.Request, userID 
 	if !p.adminAccess(w, userID, teamID) || !p.pointsPerson(w, userID, teamID, targetID) {
 		return
 	}
+	p.writePersonPoints(w, userID, teamID, targetID, cursor)
+}
+
+// writePersonPoints answers the admin userID with targetID's balance and a page of ledger lines.
+// The caller checked that the admin may see them.
+func (p *Plugin) writePersonPoints(w http.ResponseWriter, userID, teamID, targetID string, cursor *sqlstore.RecognitionCursor) {
 	redeemable, err := p.store.RedeemablePoints(teamID, targetID, recognitionEditWindow)
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
