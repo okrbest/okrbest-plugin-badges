@@ -36,9 +36,10 @@
 | 상황 | 응답 |
 |---|---|
 | 이름 / 소개 길이 | 400 `rr.awards.name_length` `name` / `rr.awards.description_length` `description` |
-| 기간이 거꾸로이거나 90일을 넘거나 다음 회차와 겹침 | 400 `rr.awards.period_invalid` `end_on` |
+| 기간이 거꾸로이거나 90일을 넘거나 다음 회차와 겹침, 종료일이 날짜가 아님 | 400 `rr.awards.period_invalid` `end_on` |
+| 시작일이 없거나 날짜가 아님, 이미 연 회차와 겹침 | 400 `rr.awards.period_invalid` `start_on` |
 | 시작일이 오늘보다 앞(바꾸지 않은 값 제외) | 400 `rr.awards.start_past` `start_on` |
-| 없는 부서 | 400 `rr.awards.scope_invalid` `scope_unit_id` |
+| 없는 부서(바꾸지 않은 값 제외) | 400 `rr.awards.scope_invalid` `scope_unit_id` |
 | 없거나 줄 수 없는 배지(바꾸지 않은 값 제외) | 400 `rr.awards.badge_invalid` `badge_id` |
 | 위원이 0명, 10명 초과, 중복, 활성 구성원이 아님(이미 위원인 사람 제외) | 400 `rr.awards.committee_invalid` `committee_ids` |
 | 끝낸 프로그램을 고침 | 409 `rr.awards.ended` |

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
@@ -183,7 +184,22 @@ func (m *memRecognitionStore) ReleaseAwardStep(cycleID, step string) error {
 }
 
 // Award badges of the tests: an admin may give awBadge.
-const awBadge = "awardbadgeaaaaaaaaaaaaaaaa"
+const (
+	awBadge      = "awardbadgeaaaaaaaaaaaaaaaa"
+	awOtherBadge = "otherbadgeaaaaaaaaaaaaaaaa"
+	// awDivision has awUnit below it; awElsewhere is on its own.
+	awDivision  = "divisionaaaaaaaaaaaaaaaaaa"
+	awUnit      = "unitaaaaaaaaaaaaaaaaaaaaaa"
+	awElsewhere = "elsewhereaaaaaaaaaaaaaaaaa"
+)
+
+func awardUnitsOrg() memOrg {
+	return memOrg{available: true, units: []sqlstore.OrgUnit{
+		{ID: awUnit, Name: "플랫폼팀", Type: "team", ParentID: awDivision},
+		{ID: awDivision, Name: "개발본부", Type: "division"},
+		{ID: awElsewhere, Name: "영업팀", Type: "team"},
+	}}
+}
 
 // awardEnv is rrTeam in Seoul, posting in chPublic, with a clock the test sets.
 type awardEnv struct {
@@ -192,6 +208,7 @@ type awardEnv struct {
 	now   time.Time
 	// failPosts makes posts in these channels ("dm-<user>" for a DM) fail.
 	failPosts map[string]bool
+	badges    map[badgesmodel.BadgeID]*badgesmodel.Badge
 }
 
 func newAwardEnv(t *testing.T) *awardEnv {
@@ -228,6 +245,30 @@ func newAwardEnv(t *testing.T) *awardEnv {
 	}
 	t.Cleanup(func() { notificationNow = previous })
 	env.at("2027-01-01", 9)
+	for _, id := range []string{sdJunho, sdSora, sdGuest, sdInactive, sdBot} {
+		for _, team := range []string{rrTeam, rrOtherTeamID} {
+			env.api.On("HasPermissionToTeam", id, team, model.PermissionManageTeam).Return(false).Maybe()
+		}
+	}
+	// The team admin made awBadge; the other badge is someone else's.
+	badges := map[badgesmodel.BadgeID]*badgesmodel.Badge{
+		awBadge:      {ID: awBadge, Name: "이달의 동료", Image: "trophy", ImageType: badgesmodel.ImageTypeEmoji, Type: "type1", CreatedBy: rrAdmin},
+		awOtherBadge: {ID: awOtherBadge, Name: "남의 배지", Image: "star", ImageType: badgesmodel.ImageTypeEmoji, Type: "type1", CreatedBy: rrMember},
+	}
+	env.flowEnv.store.getRawBadges = func() ([]*badgesmodel.Badge, error) {
+		return []*badgesmodel.Badge{badges[awBadge], badges[awOtherBadge]}, nil
+	}
+	env.flowEnv.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) {
+		return badgesmodel.BadgeTypeList{{ID: "type1", CreatedBy: "nobody"}}, nil
+	}
+	env.flowEnv.store.getTypeSubscriptions = func(badgesmodel.BadgeType) ([]string, error) { return nil, nil }
+	env.badges = badges
+	env.flowEnv.store.getBadge = func(id badgesmodel.BadgeID) (*badgesmodel.Badge, error) {
+		if b := badges[id]; b != nil {
+			return b, nil
+		}
+		return nil, sqlstore.ErrBadgeNotFound
+	}
 	return env
 }
 

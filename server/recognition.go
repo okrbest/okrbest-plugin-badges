@@ -138,7 +138,27 @@ var recognitionErrorKeys = map[string]string{
 	rrErrDepartedChanged:           "badges.server.rr.departed_changed",
 	rrErrDepartedRecent:            "badges.server.rr.departed_recent",
 	rrErrDepartedSelf:              "badges.server.rr.departed_self",
-	rrErrDepartedNoteLength:        "badges.server.rr.departed_note_length",
+
+	rrErrAwardNotFound:          "badges.server.rr.awards.error.not_found",
+	rrErrAwardNameLength:        "badges.server.rr.awards.error.name_length",
+	rrErrAwardDescriptionLength: "badges.server.rr.awards.error.description_length",
+	rrErrAwardPeriodInvalid:     "badges.server.rr.awards.error.period_invalid",
+	rrErrAwardStartPast:         "badges.server.rr.awards.error.start_past",
+	rrErrAwardScopeInvalid:      "badges.server.rr.awards.error.scope_invalid",
+	rrErrAwardBadgeInvalid:      "badges.server.rr.awards.error.badge_invalid",
+	rrErrAwardCommitteeInvalid:  "badges.server.rr.awards.error.committee_invalid",
+	rrErrAwardEnded:             "badges.server.rr.awards.error.ended",
+	rrErrAwardClosed:            "badges.server.rr.awards.error.closed",
+	rrErrAwardNotEligible:       "badges.server.rr.awards.error.not_eligible",
+	rrErrAwardNomineeSelf:       "badges.server.rr.awards.error.nominee_self",
+	rrErrAwardNomineeInvalid:    "badges.server.rr.awards.error.nominee_invalid",
+	rrErrAwardReasonLength:      "badges.server.rr.awards.error.reason_length",
+	rrErrAwardStillOpen:         "badges.server.rr.awards.error.still_open",
+	rrErrAwardAlreadyDecided:    "badges.server.rr.awards.error.already_decided",
+	rrErrAwardWinnerSelf:        "badges.server.rr.awards.error.winner_self",
+	rrErrAwardWinnersInvalid:    "badges.server.rr.awards.error.winners_invalid",
+	rrErrAwardChannelRequired:   "badges.server.rr.awards.error.channel_required",
+	rrErrDepartedNoteLength:     "badges.server.rr.departed_note_length",
 }
 
 // recognitionError is an expected failure of a recognition API request.

@@ -1374,5 +1374,81 @@
     {
         "id": "badges.server.rr.awards.date_layout",
         "translation": "January 2"
+    },
+    {
+        "id": "badges.server.rr.awards.error.not_found",
+        "translation": "That award can't be found."
+    },
+    {
+        "id": "badges.server.rr.awards.error.name_length",
+        "translation": "Enter a name of 1 to 40 characters."
+    },
+    {
+        "id": "badges.server.rr.awards.error.description_length",
+        "translation": "The description can be up to 300 characters."
+    },
+    {
+        "id": "badges.server.rr.awards.error.period_invalid",
+        "translation": "Check the nomination period. It can last up to 90 days, must end before the next cycle starts, and can't overlap an open cycle."
+    },
+    {
+        "id": "badges.server.rr.awards.error.start_past",
+        "translation": "Choose a start date of today or later."
+    },
+    {
+        "id": "badges.server.rr.awards.error.scope_invalid",
+        "translation": "That department can't be found. Choose another one."
+    },
+    {
+        "id": "badges.server.rr.awards.error.badge_invalid",
+        "translation": "Choose a badge you can give."
+    },
+    {
+        "id": "badges.server.rr.awards.error.committee_invalid",
+        "translation": "Choose 1 to 10 active members for the committee."
+    },
+    {
+        "id": "badges.server.rr.awards.error.ended",
+        "translation": "This award has ended and can't be changed."
+    },
+    {
+        "id": "badges.server.rr.awards.error.closed",
+        "translation": "Nominations are closed."
+    },
+    {
+        "id": "badges.server.rr.awards.error.not_eligible",
+        "translation": "This award isn't open to you, so you can't nominate."
+    },
+    {
+        "id": "badges.server.rr.awards.error.nominee_self",
+        "translation": "You can't nominate yourself."
+    },
+    {
+        "id": "badges.server.rr.awards.error.nominee_invalid",
+        "translation": "That person can't be nominated for this award. Choose someone else."
+    },
+    {
+        "id": "badges.server.rr.awards.error.reason_length",
+        "translation": "Write a reason of 10 to 500 characters."
+    },
+    {
+        "id": "badges.server.rr.awards.error.still_open",
+        "translation": "Nominations are still open. You can decide after they close."
+    },
+    {
+        "id": "badges.server.rr.awards.error.already_decided",
+        "translation": "Another committee member already decided this one."
+    },
+    {
+        "id": "badges.server.rr.awards.error.winner_self",
+        "translation": "You can't choose yourself. Another committee member can."
+    },
+    {
+        "id": "badges.server.rr.awards.error.winners_invalid",
+        "translation": "Choose 1 to 5 nominees who are active members."
+    },
+    {
+        "id": "badges.server.rr.awards.error.channel_required",
+        "translation": "There is no recognition channel to announce in. Ask an admin to choose one in the recognition settings."
     }
 ]
