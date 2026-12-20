@@ -23,11 +23,11 @@ description: "021 상호 지급 검토 목록 실행 태스크"
 
 ## Phase 1: Setup
 
-- [ ] T001 worktree의 웹앱 의존성과 테스트 DB 컨테이너(`badges-test-pg-021`)를 준비하고 기준선(`make test`)을 `specs/021-abuse-review/verification.md`에 적는다
+- [X] T001 worktree의 웹앱 의존성과 테스트 DB 컨테이너(`badges-test-pg-021`)를 준비하고 기준선(`make test`)을 `specs/021-abuse-review/verification.md`에 적는다
 
 ## Phase 2: Foundational
 
-- [ ] T002 마이그레이션 `server/sqlstore/migrations/000014_mutual_reviews.{up,down}.sql`을 만들고 `server/sqlstore/audit_store.go`에 종류 `review`와 동작 `mutual_reviewed`, 사람 거르기(research R5)를 더한다. 표는 data-model.md `MutualReview.team_id`, data-model.md `MutualReview.user_a`, data-model.md `MutualReview.user_b`, data-model.md `MutualReview.through_at`을 따른다. 시험을 먼저 쓴다(`server/sqlstore/mutual_review_store_test.go`): 왕복, 기존 18종 유지, 정렬 안 된 짝 거부, 둘째 사람으로 거르기, 다른 종류의 `entity_id`는 걸리지 않음
+- [X] T002 마이그레이션 `server/sqlstore/migrations/000014_mutual_reviews.{up,down}.sql`을 만들고 `server/sqlstore/audit_store.go`에 종류 `review`와 동작 `mutual_reviewed`, 사람 거르기(research R5)를 더한다. 표는 data-model.md `MutualReview.team_id`, data-model.md `MutualReview.user_a`, data-model.md `MutualReview.user_b`, data-model.md `MutualReview.through_at`을 따른다. 시험을 먼저 쓴다(`server/sqlstore/mutual_review_store_test.go`): 왕복, 기존 18종 유지, 정렬 안 된 짝 거부, 둘째 사람으로 거르기, 다른 종류의 `entity_id`는 걸리지 않음
 
 **Checkpoint**: 스키마와 감사 종류가 준비됐다.
 
@@ -37,7 +37,7 @@ description: "021 상호 지급 검토 목록 실행 태스크"
 
 **Independent Test**: 기준 안팎의 짝을 만들고 넘는 짝만 올바른 횟수·포인트로 보이는지 본다.
 
-- [ ] T003 [US1] 짝 목록과 근거 읽기를 만든다(`server/sqlstore/mutual_review_store.go`, research R1·R2·R6·R7). 시험을 먼저 쓴다(`server/sqlstore/mutual_review_store_test.go`): 3+2는 있고 5+1·2+2는 없음, 감사 메시지·0P·다른 팀 제외, 여러 받는 사람, 취소 제외와 숨김 포함, 30일 경계, 확인 시각 뒤만 세기, 순서와 커서, 근거의 `through_at`과 커서, 10,000건 2초(SC-004)
+- [X] T003 [US1] 짝 목록과 근거 읽기를 만든다(`server/sqlstore/mutual_review_store.go`, research R1·R2·R6·R7). 시험을 먼저 쓴다(`server/sqlstore/mutual_review_store_test.go`): 3+2는 있고 5+1·2+2는 없음, 감사 메시지·0P·다른 팀 제외, 여러 받는 사람, 취소 제외와 숨김 포함, 30일 경계, 확인 시각 뒤만 세기, 순서와 커서, 근거의 `through_at`과 커서, 10,000건 2초(SC-004)
 - [ ] T004 [US1] `GET /points/reviews`와 `GET /points/reviews/recognitions`를 만든다(`server/mutual_review_api.go`, `server/mutual_review_store.go`, `server/recognition_store.go`, `server/points_admin_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md)). 시험을 먼저 쓴다(`server/mutual_review_api_test.go`): 역할별 권한, 형식 오류, `can_review`, 쪽 나누기, 링크가 보이는 카드에만 있음, 본문 없음, 409 둘
 - [ ] T005 [P] [US1] 웹앱 타입과 클라이언트를 더한다(`webapp/src/types/recognition.ts`, `webapp/src/client/api.ts`, 시험 `webapp/src/client/api.test.ts`)
 - [ ] T006 [US1] 목록 구획을 만든다(`webapp/src/components/recognition_admin/mutual_review_section.tsx`, `points_admin_tab.tsx`, `recognition_admin.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md)). 시험을 먼저 쓴다(`mutual_review_section.test.tsx`): 안내, 줄, 빈 목록, 실패와 다시 시도, 더 보기, 펼치기와 링크, 이름 불러오기

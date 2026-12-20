@@ -7,7 +7,7 @@
 | `reviews_note_length` | 메모는 500자까지 쓸 수 있어요. | Notes can be up to 500 characters. |
 | `reviews_self` | 내가 포함된 기록은 다른 관리자가 확인해야 해요. | Another admin has to review records that include you. |
 | `reviews_already_reviewed` | 다른 관리자가 이미 확인했어요. 목록을 새로 불러와 주세요. | This has already been reviewed. Reload the list. |
-| `reviews_not_listed` | 기준에 맞는 기록이 줄어 목록에서 빠졌어요. 목록을 새로 불러와 주세요. | This no longer meets the criteria. Reload the list. |
+| `reviews_not_listed` | 이미 확인했거나 기준에 맞는 기록이 줄어 목록에서 빠졌어요. 목록을 새로 불러와 주세요. | This was already reviewed or no longer meets the criteria. Reload the list. |
 
 ## 웹앱 (`rr.reviews.*`, `rr.audit.*`)
 

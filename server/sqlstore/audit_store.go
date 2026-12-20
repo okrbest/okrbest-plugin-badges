@@ -16,6 +16,7 @@ const (
 	AuditCategoryReward      = "reward"
 	AuditCategoryRedemption  = "redemption"
 	AuditCategoryRecognition = "recognition"
+	AuditCategoryReview      = "review"
 
 	AuditActionPointsAdjusted           = "points_adjusted"
 	AuditActionPointsSettingsChanged    = "points_settings_changed"
@@ -35,12 +36,14 @@ const (
 	AuditActionRedemptionFulfilled      = "redemption_fulfilled"
 	AuditActionRedemptionCancelled      = "redemption_cancelled" //nolint:misspell // value in migration 000012
 	AuditActionRecognitionHidden        = "recognition_hidden"
+	AuditActionMutualReviewed           = "mutual_reviewed"
 )
 
 // IsAuditCategory says whether c is one of the audit categories.
 func IsAuditCategory(c string) bool {
 	switch c {
-	case AuditCategoryAdjustment, AuditCategorySettings, AuditCategoryReward, AuditCategoryRedemption, AuditCategoryRecognition:
+	case AuditCategoryAdjustment, AuditCategorySettings, AuditCategoryReward, AuditCategoryRedemption, AuditCategoryRecognition,
+		AuditCategoryReview:
 		return true
 	}
 	return false
@@ -66,6 +69,7 @@ type AuditLine struct {
 }
 
 // AuditFilter narrows the audit log: by category, and by a person who is the actor or the subject.
+// A review line is about two people: the subject and the entity (specs/021-abuse-review research R5).
 // Empty fields do not narrow.
 type AuditFilter struct {
 	Category string
@@ -142,7 +146,8 @@ func (s *SQLStore) ListAuditLines(teamID string, filter AuditFilter, before *Aud
 	}
 	if filter.UserID != "" {
 		args = append(args, filter.UserID)
-		query += fmt.Sprintf(` AND (actor_id = $%d OR subject_id = $%d)`, len(args), len(args))
+		query += fmt.Sprintf(` AND (actor_id = $%d OR subject_id = $%d
+			OR (category = '`+AuditCategoryReview+`' AND entity_id = $%d))`, len(args), len(args), len(args))
 	}
 	if before != nil {
 		args = append(args, before.CreatedAt, before.ID)
