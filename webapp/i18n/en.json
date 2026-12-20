@@ -641,5 +641,8 @@
     "rr.departed.failed": "Couldn't settle the points. Try again.",
     "rr.departed.done": "Settled {points} of {name}.",
     "rr.audit.chip.review": "Reviews",
-    "rr.audit.action.mutual_reviewed": "Reviewed {count} recognitions between {subject} and {other}"
+    "rr.audit.action.mutual_reviewed": "Reviewed {count} recognitions between {subject} and {other}",
+    "rr.audit.chip.departure": "Departures",
+    "rr.audit.action.departed_settled_paid": "Settled the remaining {points} of {subject} as paid",
+    "rr.audit.action.departed_settled_none": "Closed the remaining {points} of {subject} without paying"
 }

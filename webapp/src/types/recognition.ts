@@ -445,7 +445,7 @@ export type AdjustmentResult = {
     entry: AdminPointEntry;
 };
 
-export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' | 'recognition' | 'review';
+export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' | 'recognition' | 'review' | 'departure';
 
 export type AuditAction =
     | 'points_adjusted'
@@ -454,7 +454,8 @@ export type AuditAction =
     | 'reward_created' | 'reward_updated' | 'reward_hidden' | 'reward_shown' | 'reward_image_set' | 'reward_image_removed'
     | 'redemption_requested' | 'redemption_approved' | 'redemption_rejected' | 'redemption_fulfilled' | 'redemption_cancelled'
     | 'recognition_hidden'
-    | 'mutual_reviewed';
+    | 'mutual_reviewed'
+    | 'departed_settled';
 
 // AuditChange is an old and a new value of one field.
 export type AuditChange<T = unknown> = {from: T; to: T};

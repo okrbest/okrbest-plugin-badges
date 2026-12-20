@@ -66,7 +66,7 @@ export function auditLineText(line: AuditLine, intl: IntlShape, nameOf: NameOf):
     const d = line.detail ?? {};
     const f = formatters(intl);
     const subject = personName(line.subject_id, intl, nameOf);
-    const say = (values: Record<string, string>) => intl.formatMessage({id: `rr.audit.action.${line.action}`}, {subject, ...values});
+    const say = (values: Record<string, string>, action: string = line.action) => intl.formatMessage({id: `rr.audit.action.${action}`}, {subject, ...values});
     const withNote = (main: string) => {
         const parts = [main];
         if (typeof d.won_per_point === 'number') {
@@ -136,6 +136,9 @@ export function auditLineText(line: AuditLine, intl: IntlShape, nameOf: NameOf):
     case 'mutual_reviewed':
         // The line is about two people: the subject and the entity (specs/021-abuse-review).
         return withNote(say({other: personName(line.entity_id, intl, nameOf), count: intl.formatNumber(num(d.count_ab) + num(d.count_ba))}));
+    case 'departed_settled':
+        // Paid or closed without paying, each with its own sentence (specs/022-departed-points).
+        return withNote(say({points: f.points(d.points)}, d.outcome === 'paid' ? 'departed_settled_paid' : 'departed_settled_none'));
     default:
         // reward_manager_* and settlement_manager_*, recognition_hidden
         return say({});
