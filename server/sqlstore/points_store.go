@@ -11,16 +11,19 @@ import (
 )
 
 // Ledger kinds and reference types (specs/017-points-foundation/data-model.md,
-// specs/018-reward-redemption/data-model.md, specs/019-audit-adjustment/data-model.md).
+// specs/018-reward-redemption/data-model.md, specs/019-audit-adjustment/data-model.md,
+// specs/022-departed-points/data-model.md).
 const (
-	PointKindRecognition       = "recognition"
-	PointKindRecognitionCancel = "recognition_cancel"
-	PointKindRedemption        = "redemption"
-	PointKindRedemptionRefund  = "redemption_refund"
-	PointKindAdjustment        = "adjustment"
-	pointRefRecognition        = "recognition"
-	pointRefRedemption         = "redemption"
-	pointRefAdjustment         = "adjustment"
+	PointKindRecognition        = "recognition"
+	PointKindRecognitionCancel  = "recognition_cancel"
+	PointKindRedemption         = "redemption"
+	PointKindRedemptionRefund   = "redemption_refund"
+	PointKindAdjustment         = "adjustment"
+	PointKindDepartedSettlement = "departed_settlement"
+	pointRefRecognition         = "recognition"
+	pointRefRedemption          = "redemption"
+	pointRefAdjustment          = "adjustment"
+	pointRefDepartedSettlement  = "departed_settlement"
 )
 
 // PointsLimit is what CreateRecognition checks points against: the sender's allowance from

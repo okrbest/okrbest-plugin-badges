@@ -17,6 +17,7 @@ const (
 	AuditCategoryRedemption  = "redemption"
 	AuditCategoryRecognition = "recognition"
 	AuditCategoryReview      = "review"
+	AuditCategoryDeparture   = "departure"
 
 	AuditActionPointsAdjusted           = "points_adjusted"
 	AuditActionPointsSettingsChanged    = "points_settings_changed"
@@ -37,13 +38,14 @@ const (
 	AuditActionRedemptionCancelled      = "redemption_cancelled" //nolint:misspell // value in migration 000012
 	AuditActionRecognitionHidden        = "recognition_hidden"
 	AuditActionMutualReviewed           = "mutual_reviewed"
+	AuditActionDepartedSettled          = "departed_settled"
 )
 
 // IsAuditCategory says whether c is one of the audit categories.
 func IsAuditCategory(c string) bool {
 	switch c {
 	case AuditCategoryAdjustment, AuditCategorySettings, AuditCategoryReward, AuditCategoryRedemption, AuditCategoryRecognition,
-		AuditCategoryReview:
+		AuditCategoryReview, AuditCategoryDeparture:
 		return true
 	}
 	return false
