@@ -84,6 +84,7 @@ function fakeClient(over: Partial<Record<keyof Client, jest.Mock>> = {}) {
         getPersonPoints: jest.fn().mockResolvedValue(PAGE),
         getAuditLines: jest.fn().mockResolvedValue({items: [], next_cursor: ''}),
         getMutualPairs: jest.fn().mockResolvedValue({items: [], next_cursor: ''}),
+        getDeparted: jest.fn().mockResolvedValue({krw_value: null, items: [], next_cursor: ''}),
         ...over,
     } as unknown as Client & Record<string, jest.Mock>;
 }

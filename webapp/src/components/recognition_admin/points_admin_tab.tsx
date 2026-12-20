@@ -2,19 +2,22 @@ import type Client from 'client/api';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import type {AdjustmentResult, AdminPointEntry, AuditCategory, AuditFilter, AuditLine, AuditPage, PersonPoints} from 'types/recognition';
+import type {AdjustmentResult, AuditCategory, AuditFilter, AuditLine, AuditPage, PersonPoints} from 'types/recognition';
 
 import {AdjustDialog} from './adjust_dialog';
 import {auditActorName, auditLineText} from './audit_lines';
-import CardLink from './card_link';
 import Combobox from './combobox';
+import DepartedSection from './departed_section';
 import MutualReviewSection from './mutual_review_section';
 import {displayName, managerOptions, usePeopleSearch} from './people_field';
 import type {UserLike} from './people_field';
+import PointEntryRow, {entryNames} from './point_entry_row';
 
 // Points tab of the recognition admin screen (specs/019-audit-adjustment/contracts/ui.md §1).
 // A team admin finds one member first; there is no ranking or summary of the whole team. Between
-// the member and the audit log is the review list (specs/021-abuse-review/contracts/ui.md).
+// the member and the audit log are the people who left with points
+// (specs/022-departed-points/contracts/ui.md) and the review list
+// (specs/021-abuse-review/contracts/ui.md).
 
 type Person = {id: string; name: string; username: string};
 
@@ -39,11 +42,6 @@ const AUDIT_PERSON_INPUT_ID = 'rr-audit-person';
 const AUDIT_CATEGORIES: AuditCategory[] = ['adjustment', 'settings', 'reward', 'redemption', 'recognition', 'review'];
 
 const formatTime = (intl: ReturnType<typeof useIntl>, at: number) => intl.formatDate(at, {month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'});
-
-// showsName says whether an entry's line names its actor: an admin adjustment, or a recognition
-// or its cancel when it is not a thank-you message (FR-004).
-const showsName = (e: AdminPointEntry) => e.kind === 'adjustment' ||
-    ((e.kind === 'recognition' || e.kind === 'recognition_cancel') && !e.private);
 
 const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
     const intl = useIntl();
@@ -99,9 +97,9 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
 
     const entries = history.points?.entries;
     useEffect(() => {
-        const ids = Array.from(new Set((entries ?? []).filter(showsName).map((e) => e.actor_id).filter((id): id is string => Boolean(id))));
+        const ids = entryNames(entries ?? []);
         if (ids.length > 0) {
-            loadNames(ids.sort());
+            loadNames(ids);
         }
     }, [entries, loadNames]);
 
@@ -136,57 +134,6 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
     const pointsText = (n: number) => intl.formatMessage({id: 'rr.points.amount', defaultMessage: '{points}P'}, {points: intl.formatNumber(n)});
     const unknown = () => intl.formatMessage({id: 'rr.points.unknown_person', defaultMessage: 'Unknown user'});
     const nameFor = (id: string | null) => (id && nameOf(id)) || unknown();
-
-    const entryText = (e: AdminPointEntry): string => {
-        switch (e.kind) {
-        case 'redemption':
-            return intl.formatMessage({id: 'rr.points.entry_redemption', defaultMessage: 'Reward: {name}'}, {name: e.reward_name ?? ''});
-        case 'redemption_refund':
-            return intl.formatMessage({id: 'rr.points.entry_refund', defaultMessage: 'Refund: {name}'}, {name: e.reward_name ?? ''});
-        case 'adjustment':
-            return intl.formatMessage({id: 'rr.points_admin.entry_adjustment', defaultMessage: 'Admin adjustment · {name}'}, {name: nameFor(e.actor_id)});
-        case 'recognition_cancel':
-            if (e.private) {
-                return intl.formatMessage({id: 'rr.points_admin.entry_thanks_cancel', defaultMessage: 'Thank-you message canceled'});
-            }
-            return intl.formatMessage({id: 'rr.points_admin.entry_cancel', defaultMessage: 'Recognition canceled · {name}'}, {name: nameFor(e.actor_id)});
-        default:
-            if (e.private) {
-                return intl.formatMessage({id: 'rr.points_admin.entry_thanks', defaultMessage: 'Thank-you message'});
-            }
-            return intl.formatMessage({id: 'rr.points_admin.entry_recognition', defaultMessage: 'Recognition · {name}'}, {name: nameFor(e.actor_id)});
-        }
-    };
-
-    const entryRow = (e: AdminPointEntry) => {
-        const sign = e.delta < 0 ? '\u2212' : '+';
-        const link = e.permalink;
-        return (
-            <li
-                key={e.id}
-                className='PointsAdminTab__entry'
-            >
-                <time
-                    className='PointsAdminTab__time'
-                    dateTime={new Date(e.created_at).toISOString()}
-                >
-                    {formatTime(intl, e.created_at)}
-                </time>
-                <span className='PointsAdminTab__what'>
-                    <span>{entryText(e)}</span>
-                    {link && (
-                        <CardLink link={link}/>
-                    )}
-                    {e.kind === 'adjustment' && e.reason && (
-                        <span className='PointsAdminTab__reason'>
-                            {intl.formatMessage({id: 'rr.points_admin.reason', defaultMessage: 'Reason: {reason}'}, {reason: e.reason})}
-                        </span>
-                    )}
-                </span>
-                <span className='PointsAdminTab__delta'>{sign + pointsText(Math.abs(e.delta))}</span>
-            </li>
-        );
-    };
 
     let body: React.ReactNode;
     if (!person) {
@@ -277,7 +224,13 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
                         className='PointsAdminTab__entries'
                         aria-label={intl.formatMessage({id: 'rr.points_admin.entries_label', defaultMessage: 'Point history of {name}'}, {name: person.name})}
                     >
-                        {points.entries.map(entryRow)}
+                        {points.entries.map((e) => (
+                            <PointEntryRow
+                                key={e.id}
+                                entry={e}
+                                nameFor={nameFor}
+                            />
+                        ))}
                     </ul>
                 )}
                 {history.moreFailed && (
@@ -349,6 +302,12 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
                 </div>
                 {body}
             </section>
+            <DepartedSection
+                client={client}
+                teamID={teamID}
+                nameOf={nameOf}
+                loadNames={loadNames}
+            />
             <MutualReviewSection
                 client={client}
                 teamID={teamID}
