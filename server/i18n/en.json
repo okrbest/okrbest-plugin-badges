@@ -1554,5 +1554,33 @@
     {
         "id": "badges.server.rr.feedback.error.too_many_open",
         "translation": "You have 10 open requests. Ask again after one is due."
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.answered",
+        "translation": "@%s sent you feedback: %s"
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.strengths",
+        "translation": "**What went well**"
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.suggestions",
+        "translation": "**What could be even better**"
+    },
+    {
+        "id": "badges.server.rr.feedback.error.strengths_length",
+        "translation": "Write what went well in 10 to 1,000 characters."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.suggestions_length",
+        "translation": "What could be better can have up to 1,000 characters."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.closed",
+        "translation": "This request is past its due date."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.answered",
+        "translation": "You already answered."
     }
 ]

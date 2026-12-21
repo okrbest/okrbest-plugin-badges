@@ -27,6 +27,10 @@ const (
 	rrErrFeedbackDueInvalid    = "rr.feedback.due_invalid"
 	rrErrFeedbackSourceInvalid = "rr.feedback.source_invalid"
 	rrErrFeedbackTooManyOpen   = "rr.feedback.too_many_open"
+	rrErrFeedbackStrengths     = "rr.feedback.strengths_length"
+	rrErrFeedbackSuggestions   = "rr.feedback.suggestions_length"
+	rrErrFeedbackClosed        = "rr.feedback.closed"
+	rrErrFeedbackAnswered      = "rr.feedback.answered"
 )
 
 // Limits of a request (data-model.md FeedbackRequest, FeedbackAsk).
@@ -36,8 +40,23 @@ const (
 	maxFeedbackDueDays = 30
 )
 
+// Limits of feedback (data-model.md Feedback.strengths, Feedback.suggestions).
+const (
+	minFeedbackStrengths = 10
+	maxFeedbackText      = 1000
+)
+
+// How feedback is made public, as the API shows it (contracts/api.md).
+const (
+	feedbackPublishNone      = "none"
+	feedbackPublishWithdrawn = "withdrawn"
+	feedbackPublished        = "published"
+)
+
 func (p *Plugin) initializeFeedbackAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/feedback/requests", p.extractUserMiddleWare(p.createFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/feedback/requests/{id}", p.extractUserMiddleWare(p.getFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/feedback/requests/{id}/answer", p.extractUserMiddleWare(p.answerFeedback, ResponseTypeJSON)).Methods(http.MethodPost)
 }
 
 // feedbackPersonBody is a person as feedback shows them; active is a member of the team now.
@@ -217,6 +236,8 @@ func (p *Plugin) writeFeedbackError(w http.ResponseWriter, userID string, err er
 	for known, e := range map[error]recognitionError{
 		sqlstore.ErrFeedbackNotFound:    {id: rrErrFeedbackNotFound, status: http.StatusNotFound},
 		sqlstore.ErrFeedbackTooManyOpen: {id: rrErrFeedbackTooManyOpen, status: http.StatusConflict},
+		sqlstore.ErrFeedbackClosed:      {id: rrErrFeedbackClosed, status: http.StatusConflict},
+		sqlstore.ErrFeedbackAnswered:    {id: rrErrFeedbackAnswered, status: http.StatusConflict},
 	} {
 		if errors.Is(err, known) {
 			p.writeRecognitionError(w, userID, e)
@@ -224,4 +245,174 @@ func (p *Plugin) writeFeedbackError(w http.ResponseWriter, userID string, err er
 		}
 	}
 	p.writeRecognitionInternalError(w, userID, err)
+}
+
+// feedbackBody is one feedback, for its giver and receiver only (FR-011).
+type feedbackBody struct {
+	ID                string             `json:"id"`
+	RequestID         *string            `json:"request_id"`
+	Topic             string             `json:"topic"`
+	Giver             feedbackPersonBody `json:"giver"`
+	Receiver          feedbackPersonBody `json:"receiver"`
+	Strengths         string             `json:"strengths"`
+	Suggestions       string             `json:"suggestions"`
+	Publish           string             `json:"publish"`
+	RecognitionPostID *string            `json:"recognition_post_id"`
+	CreatedAt         int64              `json:"created_at"`
+}
+
+// feedbackPublishOf says how feedback stands: published but its recognition gone is withdrawn
+// (research R10).
+func feedbackPublishOf(f *sqlstore.Feedback) (string, *string) {
+	switch {
+	case f.PublishState == nil:
+		return feedbackPublishNone, nil
+	case *f.PublishState != feedbackPublished:
+		return *f.PublishState, nil
+	case f.RecognitionGone:
+		return feedbackPublishWithdrawn, nil
+	default:
+		return feedbackPublished, f.RecognitionPostID
+	}
+}
+
+func (fp *feedbackPeople) feedback(f *sqlstore.Feedback) feedbackBody {
+	publish, postID := feedbackPublishOf(f)
+	return feedbackBody{
+		ID: f.ID, RequestID: f.RequestID, Topic: f.Topic, Giver: fp.of(f.GiverID), Receiver: fp.of(f.ReceiverID),
+		Strengths: f.Strengths, Suggestions: f.Suggestions, Publish: publish, RecognitionPostID: postID, CreatedAt: f.CreatedAt,
+	}
+}
+
+// feedbackRequestViewBody is one request as its requester and the people asked see it. Only the
+// requester gets the asks (FR-012).
+type feedbackRequestViewBody struct {
+	ID           string             `json:"id"`
+	Requester    feedbackPersonBody `json:"requester"`
+	Topic        string             `json:"topic"`
+	DueOn        string             `json:"due_on"`
+	Status       string             `json:"status"`
+	SourcePostID *string            `json:"source_post_id"`
+	Open         bool               `json:"open"`
+	IsRequester  bool               `json:"is_requester"`
+	Answered     bool               `json:"answered"`
+	Asks         *[]feedbackAskBody `json:"asks,omitempty"`
+}
+
+// feedbackRequestOpen says whether a request still takes answers by the server's clock; the store
+// decides by the database's when one comes (research R2).
+func feedbackRequestOpen(r *sqlstore.FeedbackRequest) bool {
+	return r.Status == sqlstore.FeedbackOpen && notificationNow().UnixMilli() < r.DueUntil
+}
+
+// visitFeedbackRequest reads the request a call names, with its asks, for its requester or a
+// person asked; to anyone else it is not found.
+func (p *Plugin) visitFeedbackRequest(r *http.Request, teamID, userID string) (*sqlstore.FeedbackRequest, []sqlstore.FeedbackAsk, error) {
+	req, err := p.store.FeedbackRequest(mux.Vars(r)["id"])
+	if err != nil {
+		return nil, nil, err
+	}
+	if req.TeamID != teamID {
+		return nil, nil, sqlstore.ErrFeedbackNotFound
+	}
+	asks, err := p.store.FeedbackAsks([]string{req.ID})
+	if err != nil {
+		return nil, nil, err
+	}
+	if req.RequesterID == userID {
+		return req, asks, nil
+	}
+	for _, a := range asks {
+		if a.UserID == userID {
+			return req, asks, nil
+		}
+	}
+	return nil, nil, sqlstore.ErrFeedbackNotFound
+}
+
+// getFeedbackRequest describes a request for its card and the answer dialog.
+func (p *Plugin) getFeedbackRequest(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID, ok := p.feedbackCaller(w, r, userID)
+	if !ok {
+		return
+	}
+	req, asks, err := p.visitFeedbackRequest(r, teamID, userID)
+	if err != nil {
+		p.writeFeedbackError(w, userID, err)
+		return
+	}
+	people := p.newFeedbackPeople(teamID)
+	out := feedbackRequestViewBody{
+		ID: req.ID, Requester: people.of(req.RequesterID), Topic: req.Topic, DueOn: req.DueOn, Status: req.Status,
+		SourcePostID: req.SourcePostID, Open: feedbackRequestOpen(req), IsRequester: req.RequesterID == userID,
+	}
+	for _, a := range asks {
+		if a.UserID == userID {
+			out.Answered = a.Answered
+		}
+	}
+	if out.IsRequester {
+		mine := people.myRequest(req, asks)
+		out.Asks = &mine.Asks
+	}
+	writeRecognitionJSON(w, http.StatusOK, out)
+}
+
+// feedbackTexts trims what someone wrote and checks its lengths.
+func feedbackTexts(strengths, suggestions string) (string, string, *recognitionError) {
+	strengths, suggestions = strings.TrimSpace(strengths), strings.TrimSpace(suggestions)
+	if n := utf8.RuneCountInString(strengths); n < minFeedbackStrengths || n > maxFeedbackText {
+		return "", "", badField(rrErrFeedbackStrengths, "strengths")
+	}
+	if utf8.RuneCountInString(suggestions) > maxFeedbackText {
+		return "", "", badField(rrErrFeedbackSuggestions, "suggestions")
+	}
+	return strengths, suggestions, nil
+}
+
+// answerFeedback saves a person's one answer to a request and tells the requester (FR-005~FR-007).
+func (p *Plugin) answerFeedback(w http.ResponseWriter, r *http.Request, userID string) {
+	var body struct {
+		Strengths   string `json:"strengths"`
+		Suggestions string `json:"suggestions"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	teamID, ok := p.feedbackCaller(w, r, userID)
+	if !ok {
+		return
+	}
+	strengths, suggestions, e := feedbackTexts(body.Strengths, body.Suggestions)
+	if e != nil {
+		p.writeRecognitionError(w, userID, *e)
+		return
+	}
+	req, _, err := p.visitFeedbackRequest(r, teamID, userID)
+	if err == nil && req.RequesterID == userID {
+		err = sqlstore.ErrFeedbackNotFound
+	}
+	if err == nil && !p.activeCelebrationMember(teamID, req.RequesterID) {
+		err = sqlstore.ErrFeedbackClosed
+	}
+	if err != nil {
+		p.writeFeedbackError(w, userID, err)
+		return
+	}
+	f := sqlstore.Feedback{
+		ID: model.NewId(), TeamID: teamID, RequestID: &req.ID, GiverID: userID, ReceiverID: req.RequesterID,
+		Strengths: strengths, Suggestions: suggestions, CreatedAt: notificationNow().UnixMilli(),
+	}
+	if err := p.store.AnswerFeedback(f); err != nil {
+		p.writeFeedbackError(w, userID, err)
+		return
+	}
+	saved, err := p.store.GetFeedback(f.ID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	p.notifyFeedback(saved, "badges.server.rr.feedback.dm.answered")
+	writeRecognitionJSON(w, http.StatusCreated, p.newFeedbackPeople(teamID).feedback(saved))
 }

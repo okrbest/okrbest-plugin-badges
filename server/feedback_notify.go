@@ -64,3 +64,27 @@ func (p *Plugin) notifyFeedbackRequest(r *sqlstore.FeedbackRequest, due civilDat
 		}
 	}
 }
+
+// notifyFeedback sends the receiver what they got: the giver and topic in the line keyed by key,
+// then the strengths and, when there are any, the suggestions.
+func (p *Plugin) notifyFeedback(f *sqlstore.Feedback, key string) {
+	giver, appErr := p.API.GetUser(f.GiverID)
+	receiver, appErr2 := p.API.GetUser(f.ReceiverID)
+	if appErr != nil || appErr2 != nil || giver == nil || receiver == nil {
+		p.mm.Log.Warn("Failed to read the people of a feedback", "feedback_id", f.ID)
+		return
+	}
+	t := p.tForUser(receiver)
+	lines := []string{
+		t(key, giver.Username, quietMentions(f.Topic)),
+		"",
+		t("badges.server.rr.feedback.dm.strengths"),
+		quote(quietMentions(f.Strengths)),
+	}
+	if f.Suggestions != "" {
+		lines = append(lines, "", t("badges.server.rr.feedback.dm.suggestions"), quote(quietMentions(f.Suggestions)))
+	}
+	if err := p.mm.Post.DM(p.BotUserID, receiver.Id, &model.Post{Message: strings.Join(lines, "\n")}); err != nil {
+		p.mm.Log.Warn("Failed to send a feedback DM", "feedback_id", f.ID, "error", err.Error())
+	}
+}
