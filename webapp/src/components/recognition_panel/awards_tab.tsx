@@ -9,9 +9,12 @@ import {sitePath} from './panel_item';
 import {awardDay, awardScope} from '../awards/format';
 import {NominateDialog} from '../awards/nominate_dialog';
 import {SelectDialog} from '../awards/select_dialog';
+import {VoteDialog} from '../awards/vote_dialog';
+
+type DialogKind = 'nominate' | 'select' | 'vote';
 
 type Props = {
-    client: Pick<Client, 'nominate' | 'withdrawNomination' | 'getAwardNominations' | 'decideAward'>;
+    client: Pick<Client, 'nominate' | 'withdrawNomination' | 'getAwardNominations' | 'decideAward' | 'getAwardCandidates' | 'vote' | 'withdrawVote'>;
     teamID: string;
     currentUserID: string;
 
@@ -27,10 +30,10 @@ type Props = {
 const nameID = (cycle: AwardCycle) => `rr-award-${cycle.id}`;
 
 // AwardsTab is the team's open awards, with what the viewer can do in each, and its past winners
-// (specs/023-award-programs/contracts/ui.md §5).
+// (specs/023-award-programs/contracts/ui.md §5, specs/024-award-voting/contracts/ui.md §6).
 export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awards, reload}: Props) {
     const intl = useIntl();
-    const [dialog, setDialog] = useState<{kind: 'nominate' | 'select'; cycle: AwardCycle} | null>(null);
+    const [dialog, setDialog] = useState<{kind: DialogKind; cycle: AwardCycle} | null>(null);
     const [notice, setNotice] = useState('');
     const root = useRef<HTMLDivElement>(null);
     const told = useRef<HTMLParagraphElement>(null);
@@ -45,7 +48,7 @@ export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awa
         }
     }, [dialog]);
 
-    const open = (kind: 'nominate' | 'select', cycle: AwardCycle) => {
+    const open = (kind: DialogKind, cycle: AwardCycle) => {
         opener.current = document.activeElement as HTMLElement | null;
         setNotice('');
         setDialog({kind, cycle});
@@ -69,8 +72,16 @@ export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awa
 
     const cycleRow = (cycle: AwardCycle) => {
         const nominating = cycle.status === 'nominating';
+        const voting = cycle.status === 'voting';
         const described = nameID(cycle);
-        const button = (label: string, kind: 'nominate' | 'select') => (
+        let fact = intl.formatMessage({id: 'rr.awards.tab.selecting', defaultMessage: 'Nominations have ended. The committee is choosing the winners.'});
+        if (nominating) {
+            fact = intl.formatMessage({id: 'rr.awards.card.until', defaultMessage: 'Nominate by {day}.'}, {day: awardDay(intl, cycle.ends_on)});
+        } else if (voting) {
+            fact = intl.formatMessage({id: 'rr.awards.tab.voting', defaultMessage: 'Voting · until {day}'}, {day: awardDay(intl, cycle.vote_ends_on ?? cycle.ends_on)});
+        }
+        const bonus = awards.points_enabled === true ? cycle.bonus_points ?? 0 : 0;
+        const button = (label: string, kind: DialogKind) => (
             <button
                 type='button'
                 className='RecognitionList__retry'
@@ -87,26 +98,40 @@ export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awa
                     id={described}
                     className='AwardsTab__name'
                 >{cycle.name}</h4>
-                <p className='AwardsTab__fact'>
-                    {nominating ?
-                        intl.formatMessage({id: 'rr.awards.card.until', defaultMessage: 'Nominate by {day}.'}, {day: awardDay(intl, cycle.ends_on)}) :
-                        intl.formatMessage({id: 'rr.awards.tab.selecting', defaultMessage: 'Nominations have ended. The committee is choosing the winners.'})}
-                </p>
+                <p className='AwardsTab__fact'>{fact}</p>
+                {typeof cycle.voters === 'number' && (
+                    <p className='AwardsTab__fact'>
+                        {intl.formatMessage({id: 'rr.awards.tab.voters', defaultMessage: 'Voted: {count}'}, {count: intl.formatNumber(cycle.voters)})}
+                    </p>
+                )}
                 <p className='AwardsTab__fact'>
                     {intl.formatMessage({id: 'rr.awards.card.scope', defaultMessage: 'Open to: {scope}'}, {scope: awardScope(intl, cycle.scope_unit)})}
                 </p>
+                {bonus > 0 && (
+                    <p className='AwardsTab__fact'>
+                        {intl.formatMessage({id: 'rr.awards.tab.bonus', defaultMessage: 'Winner bonus: {points}P'}, {points: intl.formatNumber(bonus)})}
+                    </p>
+                )}
                 {cycle.description && <p className='AwardsTab__description'>{cycle.description}</p>}
                 {cycle.my_nomination && (
                     <p className='AwardsTab__mine'>
                         {intl.formatMessage({id: 'rr.awards.nominated', defaultMessage: 'You nominated {name}'}, {name: cycle.my_nomination.nominee.display_name})}
                     </p>
                 )}
-                {(cycle.can_nominate || cycle.is_committee) && (
+                {cycle.my_vote && (
+                    <p className='AwardsTab__mine'>
+                        {intl.formatMessage({id: 'rr.awards.voted', defaultMessage: 'You voted for {name}'}, {name: cycle.my_vote.display_name})}
+                    </p>
+                )}
+                {(cycle.can_nominate || cycle.can_vote || cycle.is_committee) && (
                     <div className='AwardsTab__actions'>
                         {cycle.can_nominate && button(cycle.my_nomination ?
                             intl.formatMessage({id: 'rr.awards.nominate.change', defaultMessage: 'Change nomination'}) :
                             intl.formatMessage({id: 'rr.awards.nominate.submit', defaultMessage: 'Nominate'}), 'nominate')}
-                        {cycle.is_committee && button(nominating ?
+                        {cycle.can_vote && button(cycle.my_vote ?
+                            intl.formatMessage({id: 'rr.awards.vote.change', defaultMessage: 'Change vote'}) :
+                            intl.formatMessage({id: 'rr.awards.vote.open', defaultMessage: 'Vote'}), 'vote')}
+                        {cycle.is_committee && button(nominating || voting ?
                             intl.formatMessage({id: 'rr.awards.tab.read', defaultMessage: 'View nominations'}) :
                             intl.formatMessage({id: 'rr.awards.tab.choose', defaultMessage: 'Choose winners'}), 'select')}
                     </div>
@@ -200,6 +225,16 @@ export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awa
                     onDone={({name}, result) => done(result === 'saved' ?
                         intl.formatMessage({id: 'rr.awards.tab.saved', defaultMessage: 'Your nomination for {name} is saved.'}, {name}) :
                         intl.formatMessage({id: 'rr.awards.tab.withdrawn', defaultMessage: 'Your nomination for {name} is withdrawn.'}, {name}), opener.current)}
+                />
+            )}
+            {dialog?.kind === 'vote' && (
+                <VoteDialog
+                    client={client}
+                    cycle={dialog.cycle}
+                    onClose={close}
+                    onDone={(next) => done(next.my_vote ?
+                        intl.formatMessage({id: 'rr.awards.tab.vote_saved', defaultMessage: 'Your vote for {name} is saved.'}, {name: next.name}) :
+                        intl.formatMessage({id: 'rr.awards.tab.vote_withdrawn', defaultMessage: 'Your vote for {name} is withdrawn.'}, {name: next.name}), opener.current)}
                 />
             )}
             {dialog?.kind === 'select' && (

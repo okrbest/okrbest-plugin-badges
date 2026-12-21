@@ -146,3 +146,16 @@ func TestNominationsSayWhetherTheBonusIsPaid(t *testing.T) {
 	plain := newAwardEnv(t)
 	require.NotContains(t, decodeJSON(t, plain.nominations(plain.selecting().ID, sdJunho)), "points_enabled", "no bonus, as in 023")
 }
+
+// The panel shows a cycle's bonus only while points are on (contracts/ui.md §6).
+func TestAwardListSaysWhetherPointsAreOn(t *testing.T) {
+	env := newAwardEnv(t)
+	require.NotContains(t, env.awards(rrMember), "points_enabled", "no bonus, as in 023")
+	env.bonusSelecting(true)
+	require.Equal(t, true, env.awards(rrMember)["points_enabled"])
+	settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+	require.NoError(t, err)
+	settings.Points.Enabled = false
+	require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+	require.Equal(t, false, env.awards(rrMember)["points_enabled"])
+}

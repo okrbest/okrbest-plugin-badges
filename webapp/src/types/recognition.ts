@@ -793,6 +793,9 @@ export type AwardResult = {
 export type AwardList = {
     cycles: AwardCycle[];
     results: AwardResult[];
+
+    // points_enabled is there when an open cycle has a bonus (specs/024-award-voting).
+    points_enabled?: boolean;
 };
 
 export type AwardNominee = {

@@ -27,3 +27,4 @@
 | T013 | 득표순 시험 실패(023 순서 그대로) | 투표 중에는 votes 없음·023 순서, 투표 뒤 득표순·0표 숫자, 투표자 이름 없음, 1,000추천·1,000표 2초 안(SC-007) 통과. server 전체 통과 |
 | T014 | 새 시험 6개 실패 확인(카드 줄·DM·award_name·보낸 사람 숨김; 취소·한도 가드 2개는 구조상 통과) | server -race 1,325 통과, go vet 통과 |
 | T015 | 웹 새 시험 8개 실패 확인, 서버 points_enabled 시험 실패 확인 | jest 57 suites·672 통과, tsc·lint 통과, server 패키지 통과 |
+| T016 | 패널 새 시험 5개 실패 확인, 서버 목록 points_enabled 시험 실패 확인 | jest 57 suites·677 통과, tsc·lint 통과, server 패키지 통과 |

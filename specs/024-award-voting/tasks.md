@@ -75,7 +75,7 @@ description: "024 시상 투표와 보너스 포인트 실행 태스크"
 
 ## Phase 6: User Story 4 - 구성원이 투표 상태와 보너스를 본다 (Priority: P2)
 
-- [ ] T016 [US4] 패널 시상 탭에 투표 상태를 더한다(`webapp/src/components/recognition_panel/awards_tab.tsx`, `recognition_panel.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 6절). 시험을 먼저 쓴다: 투표 중 회차, 내 표, 투표 단추, 보너스 요약, 관리자·위원의 투표자 수, 득표수 없음
+- [X] T016 [US4] 패널 시상 탭에 투표 상태를 더한다(`webapp/src/components/recognition_panel/awards_tab.tsx`, `recognition_panel.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 6절). 시험을 먼저 쓴다: 투표 중 회차, 내 표, 투표 단추, 보너스 요약, 관리자·위원의 투표자 수, 득표수 없음
 
 ## Phase 7: Polish & Cross-Cutting
 

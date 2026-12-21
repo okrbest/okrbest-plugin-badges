@@ -55,6 +55,8 @@
 
 `results[]`는 그대로다(득표수 없음).
 
+`GET /awards`는 열린 회차 가운데 보너스가 있는 회차가 있으면 맨 위에 `"points_enabled": true|false`를 더한다. 패널은 포인트가 켜졌을 때만 보너스를 보인다. 없으면 빠진다(023과 같은 응답).
+
 ### GET /awards/cycles/{id}/candidates → 200
 
 ```json

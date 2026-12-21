@@ -153,6 +153,8 @@ type awardResultBody struct {
 type awardListBody struct {
 	Cycles  []awardCycleBody  `json:"cycles"`
 	Results []awardResultBody `json:"results"`
+	// PointsEnabled is there when an open cycle has a bonus: the panel shows it only with points on (024).
+	PointsEnabled *bool `json:"points_enabled,omitempty"`
 }
 
 // getAwards lists the team's open cycles and its last results.
@@ -188,6 +190,13 @@ func (p *Plugin) awardList(teamID, userID string, admin bool) (*awardListBody, e
 	if len(cycles) > 0 {
 		if body.Cycles, err = p.openAwardBodies(teamID, userID, admin, cycles); err != nil {
 			return nil, err
+		}
+	}
+	for _, c := range cycles {
+		if c.BonusPoints > 0 {
+			ps, _, ok := p.pointsSettings(teamID)
+			body.PointsEnabled = model.NewPointer(ok && ps.Enabled)
+			break
 		}
 	}
 	body.Results, err = p.awardResults(teamID, userID, admin)

@@ -4,7 +4,7 @@ import type {AwardCycle, AwardResult} from 'types/recognition';
 
 import {AwardsTab} from './awards_tab';
 
-import {awardCycle, click, flush, person} from '../awards/test_fixtures';
+import {awardCycle, click, flush, person, votingCycle} from '../awards/test_fixtures';
 import {mountUI} from '../recognition_card/test_mount';
 
 jest.mock('react-bootstrap', () => jest.requireActual('../awards/test_fixtures').mockBootstrap(), {virtual: true});
@@ -15,6 +15,9 @@ const client = {
     getAwardNominations: jest.fn(),
     decideAward: jest.fn(),
     searchUsers: jest.fn(),
+    getAwardCandidates: jest.fn(),
+    vote: jest.fn(),
+    withdrawVote: jest.fn(),
 };
 const reload = jest.fn();
 const navigate = jest.fn();
@@ -152,5 +155,80 @@ describe('awards tab', () => {
             links[0].dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
         });
         expect(navigate).toHaveBeenCalledWith('/dev/pl/card1');
+    });
+});
+
+// specs/024-award-voting/contracts/ui.md §6.
+describe('awards tab: a vote', () => {
+    const mountWith = (cycles: AwardCycle[], pointsEnabled?: boolean) => {
+        ui = mountUI(
+            <AwardsTab
+                client={client}
+                teamID='team1'
+                currentUserID='me'
+                siteURL='http://localhost'
+                navigate={navigate}
+                awards={{cycles, results: [], points_enabled: pointsEnabled}}
+                reload={reload}
+            />,
+        );
+    };
+
+    test('shows a voting cycle with its last day, the viewer\'s vote and a button to change it', () => {
+        mountWith([votingCycle({my_vote: person('u2', '민지')})]);
+        expect(text()).toContain('투표 중 · 1월 13일까지');
+        expect(text()).toContain('민지 님에게 투표했어요');
+        expect(text()).not.toContain('위원이 수상자를');
+        const change = ui.buttonNamed('투표 바꾸기');
+        expect(document.getElementById(change?.getAttribute('aria-describedby') ?? '')?.textContent).toBe('이달의 동료');
+    });
+
+    test('offers a vote to who may vote, the nominations to the committee, and no vote count', () => {
+        mountWith([
+            votingCycle(),
+            votingCycle({id: 'c2', name: '분기 시상', can_vote: false, is_committee: true}),
+            votingCycle({id: 'c3', name: '다른 시상', can_vote: false}),
+        ]);
+        expect(Array.from(ui.container.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['투표하기', '추천 보기']);
+        expect(text()).not.toMatch(/\d+표|투표 \d+명/);
+    });
+
+    test('votes in the dialog, tells it and reads the list again', async () => {
+        client.getAwardCandidates.mockResolvedValue({candidates: [person('u2', '민지')]});
+        client.vote.mockResolvedValue(votingCycle({my_vote: person('u2', '민지')}));
+        mountWith([votingCycle()]);
+        ui.buttonNamed('투표하기')?.focus();
+        await press('투표하기');
+        expect(dialog()?.textContent).toContain('이달의 동료 투표');
+        click(dialog()?.querySelector('input[type="radio"]') ?? null);
+        click(Array.from(dialog()?.querySelectorAll('button') ?? []).find((b) => b.textContent === '투표하기') ?? null);
+        await flush();
+        expect(client.vote).toHaveBeenCalledWith('c1', 'u2');
+        expect(dialog()).toBeNull();
+        expect(notice()?.textContent).toBe('이달의 동료 투표를 저장했어요.');
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(document.activeElement?.textContent).toBe('투표하기');
+    });
+
+    test('shows the bonus only while points are on', () => {
+        mountWith([votingCycle({bonus_points: 50})], true);
+        expect(text()).toContain('수상자 보너스 50P');
+        ui.unmount();
+        mountWith([votingCycle({bonus_points: 50})], false);
+        expect(text()).not.toContain('보너스');
+        ui.unmount();
+        mountWith([votingCycle({bonus_points: 50})]);
+        expect(text()).not.toContain('보너스');
+    });
+
+    test('tells the committee and admins how many voted once the vote ended', () => {
+        mountWith([
+            votingCycle({status: 'selecting', can_vote: false, is_committee: true, voters: 12}),
+            votingCycle({id: 'c2', name: '분기 시상', status: 'selecting', can_vote: false, voters: null}),
+        ]);
+        const rows = Array.from(ui.container.querySelectorAll('.AwardsTab__cycle'));
+        expect(rows[0].textContent).toContain('투표 12명');
+        expect(rows[0].textContent).toContain('추천이 끝났어요. 위원이 수상자를 정하고 있어요.');
+        expect(rows[1].textContent).not.toContain('투표');
     });
 });
