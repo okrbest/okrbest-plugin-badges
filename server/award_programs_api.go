@@ -42,6 +42,9 @@ const (
 	rrErrAwardVoteDaysInvalid   = "rr.awards.vote_days_invalid"
 	rrErrAwardBonusInvalid      = "rr.awards.bonus_invalid"
 	rrErrAwardBonusPointsOff    = "rr.awards.bonus_points_off"
+	rrErrAwardNotVoting         = "rr.awards.not_voting"
+	rrErrAwardVoteSelf          = "rr.awards.vote_self"
+	rrErrAwardCandidateInvalid  = "rr.awards.candidate_invalid"
 )
 
 // Limits of a program (data-model.md AwardProgram, AwardCommittee).
@@ -79,6 +82,9 @@ func (p *Plugin) initializeAwardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/awards/cycles/{id}/nomination", p.extractUserMiddleWare(p.deleteNomination, ResponseTypeJSON)).Methods(http.MethodDelete)
 	apiRouter.HandleFunc("/awards/cycles/{id}/nominations", p.extractUserMiddleWare(p.getAwardNominations, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/awards/cycles/{id}/decision", p.extractUserMiddleWare(p.decideAward, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/awards/cycles/{id}/candidates", p.extractUserMiddleWare(p.getAwardCandidates, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/awards/cycles/{id}/vote", p.extractUserMiddleWare(p.saveAwardVote, ResponseTypeJSON)).Methods(http.MethodPut)
+	apiRouter.HandleFunc("/awards/cycles/{id}/vote", p.extractUserMiddleWare(p.deleteAwardVote, ResponseTypeJSON)).Methods(http.MethodDelete)
 }
 
 type awardUnitBody struct {
@@ -97,6 +103,8 @@ type awardCycleSummaryBody struct {
 	EndsOn      string `json:"ends_on"`
 	Status      string `json:"status"`
 	Nominations int    `json:"nominations"`
+	// The vote's values are there only for a cycle with a vote (specs/024-award-voting).
+	*awardCycleVoteSummary
 }
 
 type awardProgramBody struct {
@@ -238,9 +246,16 @@ func (p *Plugin) awardProgramBody(ctx *awardContext, program *sqlstore.AwardProg
 	}
 	for _, c := range cycles {
 		if c.ProgramID == program.ID {
-			body.Cycles = append(body.Cycles, awardCycleSummaryBody{
+			one := awardCycleSummaryBody{
 				ID: c.ID, StartsOn: c.StartsOn, EndsOn: c.EndsOn, Status: awardStatus(c, ctx.clock.now), Nominations: c.Nominations,
-			})
+			}
+			if c.VoteUntil != nil {
+				one.awardCycleVoteSummary = &awardCycleVoteSummary{VoteEndsOn: ctx.awardCycleLastDay(c).String()}
+				if one.Voters, err = p.awardVotersAfter(ctx, c); err != nil {
+					return body, err
+				}
+			}
+			body.Cycles = append(body.Cycles, one)
 		}
 	}
 	return body, nil
@@ -603,14 +618,16 @@ func (p *Plugin) endAwardProgram(w http.ResponseWriter, r *http.Request, userID 
 // writeAwardError answers a failed award call by what the store said.
 func (p *Plugin) writeAwardError(w http.ResponseWriter, userID string, err error) {
 	for known, e := range map[error]recognitionError{
-		sqlstore.ErrAwardNotFound:       {id: rrErrAwardNotFound, status: http.StatusNotFound},
-		sqlstore.ErrAwardEnded:          {id: rrErrAwardEnded, status: http.StatusConflict},
-		sqlstore.ErrAwardClosed:         {id: rrErrAwardClosed, status: http.StatusConflict},
-		sqlstore.ErrAwardStillOpen:      {id: rrErrAwardStillOpen, status: http.StatusConflict},
-		sqlstore.ErrAwardDecided:        {id: rrErrAwardAlreadyDecided, status: http.StatusConflict},
-		errAwardWinnerSelf:              {id: rrErrAwardWinnerSelf, status: http.StatusForbidden},
-		errAwardChannelRequired:         {id: rrErrAwardChannelRequired, status: http.StatusConflict},
-		sqlstore.ErrAwardWinnersInvalid: *badField(rrErrAwardWinnersInvalid, "winner_ids"),
+		sqlstore.ErrAwardNotFound:         {id: rrErrAwardNotFound, status: http.StatusNotFound},
+		sqlstore.ErrAwardEnded:            {id: rrErrAwardEnded, status: http.StatusConflict},
+		sqlstore.ErrAwardClosed:           {id: rrErrAwardClosed, status: http.StatusConflict},
+		sqlstore.ErrAwardStillOpen:        {id: rrErrAwardStillOpen, status: http.StatusConflict},
+		sqlstore.ErrAwardDecided:          {id: rrErrAwardAlreadyDecided, status: http.StatusConflict},
+		errAwardWinnerSelf:                {id: rrErrAwardWinnerSelf, status: http.StatusForbidden},
+		errAwardChannelRequired:           {id: rrErrAwardChannelRequired, status: http.StatusConflict},
+		sqlstore.ErrAwardWinnersInvalid:   *badField(rrErrAwardWinnersInvalid, "winner_ids"),
+		sqlstore.ErrAwardNotVoting:        {id: rrErrAwardNotVoting, status: http.StatusConflict},
+		sqlstore.ErrAwardCandidateInvalid: *badField(rrErrAwardCandidateInvalid, "nominee_id"),
 	} {
 		if errors.Is(err, known) {
 			p.writeRecognitionError(w, userID, e)

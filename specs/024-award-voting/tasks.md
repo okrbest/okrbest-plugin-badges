@@ -55,7 +55,7 @@ description: "024 시상 투표와 보너스 포인트 실행 태스크"
 
 - [X] T008 [US2] 표 저장을 만든다(`server/sqlstore/vote_store.go`, `server/award_store.go`, research R4·R6). 시험을 먼저 쓴다(`server/sqlstore/vote_store_test.go`): 넣기·바꾸기·거두기, 투표 기간 경계(데이터베이스 시각), 추천받지 않은 후보, 자기 자신, 동시 투표 한 표(SC-003), 득표수와 투표자 수
 - [X] T009 [US2] 투표 작업과 상태를 더한다(`server/awards_api.go`의 `awardStatus`, `server/award_job.go`, `server/sqlstore/award_store.go`의 단계, `server/i18n/{ko,en}.json`, research R2·R3·R14). 시험을 먼저 쓴다(`server/award_job_test.go`): `voting` 상태, 투표 안내 한 번(SC-002), 추천 0건은 투표 없음, 위원 DM은 투표 뒤, 채널 없음과 복구, 지난 투표 기간 건너뛰기, 위원 선정 회차 무변경
-- [ ] T010 [US2] 후보·투표 API를 만든다(`server/awards_api.go`, `server/celebration_api.go` 또는 `initializeAwardAPI`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md) 구성원). 시험을 먼저 쓴다(`server/awards_api_test.go`): 권한, 기간, 자기 자신, 떠난 후보, 후보 응답에 사유·득표수 없음, 회차 항목의 `can_vote`·`my_vote`·`voters`, 다른 사람의 표가 응답에 없음(SC-004). 관리자 목록 `cycles[]`의 `vote_ends_on`·`voters`도 여기서 더한다
+- [X] T010 [US2] 후보·투표 API를 만든다(`server/awards_api.go`, `server/celebration_api.go` 또는 `initializeAwardAPI`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md) 구성원). 시험을 먼저 쓴다(`server/awards_api_test.go`): 권한, 기간, 자기 자신, 떠난 후보, 후보 응답에 사유·득표수 없음, 회차 항목의 `can_vote`·`my_vote`·`voters`, 다른 사람의 표가 응답에 없음(SC-004). 관리자 목록 `cycles[]`의 `vote_ends_on`·`voters`도 여기서 더한다
 - [ ] T011 [US2] 투표 대화상자와 안내 카드를 만든다(`webapp/src/components/awards/`, `webapp/src/components/recognition_card/register.tsx`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 3·4·5절). 시험을 먼저 쓴다: 카드의 상태별 모습, 후보 라디오, 바꾸기·거두기, 실패 때 고른 값 유지, 닫은 뒤 초점, 투표 회차의 추천 공개 안내
 
 **Checkpoint**: 구성원이 투표할 수 있다.

@@ -1494,5 +1494,17 @@
     {
         "id": "badges.server.rr.awards.error.bonus_points_off",
         "translation": "Points are off in this team, so the bonus cannot change. Turn points on in the points settings first."
+    },
+    {
+        "id": "badges.server.rr.awards.error.not_voting",
+        "translation": "Voting is not open now."
+    },
+    {
+        "id": "badges.server.rr.awards.error.vote_self",
+        "translation": "You can't vote for yourself."
+    },
+    {
+        "id": "badges.server.rr.awards.error.candidate_invalid",
+        "translation": "You can't vote for this teammate. Load the candidates again."
     }
 ]

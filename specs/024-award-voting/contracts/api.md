@@ -12,7 +12,7 @@
 {"selection": "vote", "vote_days": 3, "bonus_points": 50}
 ```
 
-`cycles[]`에 `"vote_ends_on": "2026-12-13"`(투표 마지막 날, 위원 선정이면 null)과 `"voters": 12`를 더한다. `voters`는 투표 방식 회차의 투표가 끝난 뒤에만 투표한 사람 수이고, 투표 중이거나 위원 선정이면 null이다. 맨 위에 `"points_enabled": true`를 더한다.
+`cycles[]`에 `"vote_ends_on": "2026-12-13"`(투표 마지막 날, 위원 선정이면 null)과 `"voters": 12`를 더한다. `voters`는 투표가 끝난 뒤에만 투표한 사람 수이고, 투표 중이면 null이다. 위원 선정 회차는 두 값을 뺀다. 맨 위에 `"points_enabled": true`를 더한다.
 
 ### POST·PUT /award_programs
 
@@ -51,6 +51,7 @@
 - `can_vote`: 투표 기간이고 요청한 사람이 대상의 활성 구성원일 때 true.
 - `my_vote`: 내 표의 후보. 없으면 null.
 - `voters`: 투표한 사람 수. 관리자와 위원이 투표가 끝난 뒤에만 숫자, 그 밖에는 null.
+- 위원 선정 회차는 투표 값(`selection`~`voters`)을 빼고, 보너스가 0이면 `bonus_points`도 뺀다. 023과 같은 응답이 된다. 웹앱은 빠진 값을 위원 선정·보너스 없음으로 읽는다.
 
 `results[]`는 그대로다(득표수 없음).
 

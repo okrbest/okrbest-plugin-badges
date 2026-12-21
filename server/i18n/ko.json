@@ -1494,5 +1494,17 @@
     {
         "id": "badges.server.rr.awards.error.bonus_points_off",
         "translation": "포인트를 끈 팀에서는 보너스를 바꿀 수 없어요. 칭찬 관리의 포인트 설정에서 먼저 켜 주세요."
+    },
+    {
+        "id": "badges.server.rr.awards.error.not_voting",
+        "translation": "지금은 투표 기간이 아니에요."
+    },
+    {
+        "id": "badges.server.rr.awards.error.vote_self",
+        "translation": "자기 자신에게는 투표할 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.awards.error.candidate_invalid",
+        "translation": "이 동료에게는 투표할 수 없어요. 후보를 다시 불러와 주세요."
     }
 ]

@@ -46,13 +46,18 @@ type awardCycleBody struct {
 	CanNominate  bool                  `json:"can_nominate"`
 	IsCommittee  bool                  `json:"is_committee"`
 	MyNomination *awardNominationBody  `json:"my_nomination"`
+	// BonusPoints and the vote's values came with specs/024-award-voting. A cycle without a vote
+	// leaves the vote's values out, and a bonus of 0 too, so it answers as in 023.
+	BonusPoints int `json:"bonus_points,omitempty"`
+	*awardCycleVoteBody
 }
 
-// awardVisit is a member's request about one cycle.
+// awardVisit is a member's request about one cycle. admin is a team admin.
 type awardVisit struct {
 	cycle   *sqlstore.AwardCycle
 	program *sqlstore.AwardProgram
 	member  awardMember
+	admin   bool
 }
 
 // visitAward reads the cycle a request names. A cycle of a team the caller is not in is not found.
@@ -61,10 +66,11 @@ func (p *Plugin) visitAward(r *http.Request, userID string) (*awardVisit, error)
 	if err != nil {
 		return nil, err
 	}
-	if !p.recognitionAccessFor(userID, c.TeamID).member {
+	access := p.recognitionAccessFor(userID, c.TeamID)
+	if !access.member {
 		return nil, sqlstore.ErrAwardNotFound
 	}
-	v := &awardVisit{cycle: c}
+	v := &awardVisit{cycle: c, admin: access.admin}
 	if v.program, err = p.store.AwardProgram(c.TeamID, c.ProgramID); err != nil {
 		return nil, err
 	}
@@ -82,10 +88,15 @@ func (p *Plugin) awardCycleOf(v *awardVisit) (awardCycleBody, error) {
 	if err != nil {
 		return awardCycleBody{}, err
 	}
-	return p.awardCycleBody(ctx, v, mine[v.cycle.ID])
+	votes, err := p.store.VotesBy(v.member.id, []string{v.cycle.ID})
+	if err != nil {
+		return awardCycleBody{}, err
+	}
+	return p.awardCycleBody(ctx, v, mine[v.cycle.ID], votes[v.cycle.ID])
 }
 
-func (p *Plugin) awardCycleBody(ctx *awardContext, v *awardVisit, mine *sqlstore.Nomination) (awardCycleBody, error) {
+// awardCycleBody describes the cycle; myVote is whom the visitor voted for, or "".
+func (p *Plugin) awardCycleBody(ctx *awardContext, v *awardVisit, mine *sqlstore.Nomination, myVote string) (awardCycleBody, error) {
 	c := v.cycle
 	body := awardCycleBody{
 		ID: c.ID, Name: c.Name, Description: c.Description, StartsOn: c.StartsOn, EndsOn: c.EndsOn, Status: awardStatus(c, ctx.clock.now),
@@ -95,7 +106,11 @@ func (p *Plugin) awardCycleBody(ctx *awardContext, v *awardVisit, mine *sqlstore
 	if mine != nil {
 		body.MyNomination = &awardNominationBody{Nominee: p.stateUser(mine.NomineeID), Reason: mine.Reason}
 	}
+	body.BonusPoints = c.BonusPoints
 	var err error
+	if body.awardCycleVoteBody, err = p.awardCycleVote(ctx, v, body.Status, myVote); err != nil {
+		return body, err
+	}
 	body.Badge, err = p.awardBadge(c.BadgeID)
 	return body, err
 }
@@ -170,7 +185,7 @@ func (p *Plugin) awardList(teamID, userID string, admin bool) (*awardListBody, e
 		return nil, err
 	}
 	if len(cycles) > 0 {
-		if body.Cycles, err = p.openAwardBodies(teamID, userID, cycles); err != nil {
+		if body.Cycles, err = p.openAwardBodies(teamID, userID, admin, cycles); err != nil {
 			return nil, err
 		}
 	}
@@ -178,7 +193,7 @@ func (p *Plugin) awardList(teamID, userID string, admin bool) (*awardListBody, e
 	return body, err
 }
 
-func (p *Plugin) openAwardBodies(teamID, userID string, cycles []*sqlstore.AwardCycle) ([]awardCycleBody, error) {
+func (p *Plugin) openAwardBodies(teamID, userID string, admin bool, cycles []*sqlstore.AwardCycle) ([]awardCycleBody, error) {
 	ctx, err := p.newAwardContext(teamID)
 	if err != nil {
 		return nil, err
@@ -205,13 +220,17 @@ func (p *Plugin) openAwardBodies(teamID, userID string, cycles []*sqlstore.Award
 	if err != nil {
 		return nil, err
 	}
+	votes, err := p.store.VotesBy(userID, ids)
+	if err != nil {
+		return nil, err
+	}
 	out := []awardCycleBody{}
 	for _, c := range cycles {
 		program := byID[c.ProgramID]
 		if program == nil {
 			continue
 		}
-		one, err := p.awardCycleBody(ctx, &awardVisit{cycle: c, program: program, member: member}, mine[c.ID])
+		one, err := p.awardCycleBody(ctx, &awardVisit{cycle: c, program: program, member: member, admin: admin}, mine[c.ID], votes[c.ID])
 		if err != nil {
 			return nil, err
 		}
