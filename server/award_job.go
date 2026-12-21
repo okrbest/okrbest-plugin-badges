@@ -87,15 +87,21 @@ func (p *Plugin) runAwards(teamID string) error {
 	if err != nil {
 		return err
 	}
+	still := make([]*sqlstore.AwardCycle, 0, len(cycles))
 	for _, c := range cycles {
 		if clock.now < c.NominateUntil || byID[c.ProgramID] == nil {
+			still = append(still, c)
 			continue
 		}
-		if err = p.endAwardNominations(c, byID[c.ProgramID], clock); err != nil {
+		closed, err := p.endAwardNominations(c, byID[c.ProgramID], clock)
+		if err != nil {
 			failed.add("end nominations", c.ID, err)
 		}
+		if !closed {
+			still = append(still, c)
+		}
 	}
-	if err = p.postAwardCycles(settings, cycles, clock, &failed); err != nil {
+	if err = p.postAwardCycles(settings, still, clock, &failed); err != nil {
 		failed.add("post", teamID, err)
 	}
 	decided, err := p.store.UnpostedAwardCycles(teamID)
@@ -159,9 +165,13 @@ func (p *Plugin) awardChannel(settings *sqlstore.TeamRecognitionSettings) (strin
 
 // awardStepDue is the channel post a cycle needs now, or "". The start is announced any day of
 // the period. The reminder goes out the day before the last, when the period has a day before
-// that and the start was announced on an earlier day.
+// that and the start was announced on an earlier day. A vote is announced any day it is open
+// (specs/024-award-voting research R14).
 func awardStepDue(c *sqlstore.AwardCycle, clock awardClock) string {
 	if clock.now >= c.NominateUntil {
+		if c.VoteAnnouncedAt == nil && awardStatus(c, clock.now) == awardVoting {
+			return sqlstore.AwardStepVoteAnnounced
+		}
 		return ""
 	}
 	if c.AnnouncedAt == nil {
@@ -186,7 +196,7 @@ func (p *Plugin) postAwardCycles(settings *sqlstore.TeamRecognitionSettings, cyc
 		if step == "" {
 			continue
 		}
-		post, err := p.awardCyclePost(channelID, c, step)
+		post, err := p.awardCyclePost(channelID, c, step, clock.loc)
 		if err != nil {
 			failed.add(step, c.ID, err)
 			continue
@@ -214,9 +224,9 @@ func (p *Plugin) awardStepOnce(cycleID, step string, now int64, send func() erro
 	return err
 }
 
-// awardCyclePost writes the start or the reminder in the server's language
+// awardCyclePost writes the start, the reminder or the vote in the server's language
 // (contracts/messages.md). The webapp draws it as a card.
-func (p *Plugin) awardCyclePost(channelID string, c *sqlstore.AwardCycle, step string) (*model.Post, error) {
+func (p *Plugin) awardCyclePost(channelID string, c *sqlstore.AwardCycle, step string, loc *time.Location) (*model.Post, error) {
 	t := p.serverT()
 	end, err := parseCivilDate(c.EndsOn)
 	if err != nil {
@@ -224,9 +234,17 @@ func (p *Plugin) awardCyclePost(channelID string, c *sqlstore.AwardCycle, step s
 	}
 	kind := "reminder"
 	lines := []string{t("badges.server.rr.awards.ending", c.Name, awardDateLabel(t, end))}
+	if step == sqlstore.AwardStepVoteAnnounced {
+		kind = "vote"
+		lines = []string{t("badges.server.rr.awards.vote_started", c.Name, awardDateLabel(t, awardVoteLastDayOf(*c.VoteUntil, loc))),
+			t("badges.server.rr.awards.vote_where")}
+	}
 	if step == sqlstore.AwardStepAnnounced {
 		kind = "start"
 		lines = []string{t("badges.server.rr.awards.started", c.Name, awardDateLabel(t, end))}
+		if c.VoteUntil != nil {
+			lines = append(lines, t("badges.server.rr.awards.started_vote", awardDateLabel(t, awardVoteLastDayOf(*c.VoteUntil, loc))))
+		}
 		if c.Description != "" {
 			lines = append(lines, quote(c.Description))
 		}
@@ -240,7 +258,9 @@ func (p *Plugin) awardCyclePost(channelID string, c *sqlstore.AwardCycle, step s
 			}
 		}
 	}
-	lines = append(lines, t("badges.server.rr.awards.where"))
+	if step != sqlstore.AwardStepVoteAnnounced {
+		lines = append(lines, t("badges.server.rr.awards.where"))
+	}
 	post := &model.Post{UserId: p.BotUserID, ChannelId: channelID, Type: awardCyclePostType, Message: strings.Join(lines, "\n")}
 	post.AddProp("from_plugin", true)
 	post.AddProp("rr_award_cycle_id", c.ID)
@@ -267,12 +287,13 @@ func (p *Plugin) awardUnits(teamID string) (map[string]sqlstore.OrgUnit, error) 
 	return byID, orgUnavailableIsNil(err)
 }
 
-// endAwardNominations ends a cycle no one was nominated in, or asks the committee to decide it.
-// With no committee member left to ask it waits for a later day.
-func (p *Plugin) endAwardNominations(c *sqlstore.AwardCycle, program *sqlstore.AwardProgram, clock awardClock) error {
+// endAwardNominations ends a cycle no one was nominated in, and says so, or asks the committee
+// to decide it once its vote, if any, ended. With no committee member left to ask it waits for a
+// later day.
+func (p *Plugin) endAwardNominations(c *sqlstore.AwardCycle, program *sqlstore.AwardProgram, clock awardClock) (bool, error) {
 	closed, err := p.store.CloseEmptyAwardCycle(c.ID, clock.now)
-	if err != nil || closed || c.NotifiedAt != nil {
-		return err
+	if err != nil || closed || c.NotifiedAt != nil || clock.now < awardDecidableAt(c) {
+		return closed, err
 	}
 	committee := []string{}
 	for _, id := range program.CommitteeIDs {
@@ -282,27 +303,41 @@ func (p *Plugin) endAwardNominations(c *sqlstore.AwardCycle, program *sqlstore.A
 	}
 	if len(committee) == 0 {
 		p.mm.Log.Warn("No committee member can decide an award cycle", "cycle_id", c.ID)
-		return nil
+		return false, nil
 	}
 	nominations, err := p.store.AwardNominations(c.ID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	nominees := map[string]bool{}
 	for _, n := range nominations {
 		nominees[n.NomineeID] = true
 	}
-	return p.awardStepOnce(c.ID, sqlstore.AwardStepNotified, clock.now, func() error {
-		return p.askAwardCommittee(c, committee, len(nominees))
+	voters := -1
+	if c.VoteUntil != nil {
+		counts, err := p.store.AwardVoters([]string{c.ID})
+		if err != nil {
+			return false, err
+		}
+		voters = counts[c.ID]
+	}
+	return false, p.awardStepOnce(c.ID, sqlstore.AwardStepNotified, clock.now, func() error {
+		return p.askAwardCommittee(c, committee, len(nominees), voters)
 	})
 }
 
-// askAwardCommittee sends the committee a DM in their language. It fails only when no one got it.
-func (p *Plugin) askAwardCommittee(c *sqlstore.AwardCycle, committee []string, nominees int) error {
+// askAwardCommittee sends the committee a DM in their language; voters is -1 for a cycle without a
+// vote. It fails only when no one got it.
+func (p *Plugin) askAwardCommittee(c *sqlstore.AwardCycle, committee []string, nominees, voters int) error {
 	var last error
 	sent := 0
 	for _, id := range committee {
-		post := &model.Post{Message: p.userT(id)("badges.server.rr.awards.dm.select", c.Name, nominees)}
+		t := p.userT(id)
+		message := t("badges.server.rr.awards.dm.select", c.Name, nominees)
+		if voters >= 0 {
+			message = t("badges.server.rr.awards.dm.select_vote", c.Name, nominees, voters)
+		}
+		post := &model.Post{Message: message}
 		if err := p.mm.Post.DM(p.BotUserID, id, post); err != nil {
 			p.mm.Log.Warn("Failed to tell a committee member about an award cycle", "cycle_id", c.ID, "user_id", id, "error", err.Error())
 			last = err

@@ -127,19 +127,36 @@ type awardProgramsBody struct {
 // What people see of an open cycle (contracts/api.md status).
 const (
 	awardNominating = "nominating"
+	awardVoting     = "voting"
 	awardSelecting  = "selecting"
 )
 
 // awardStatus is where a cycle is for the people looking at it: an open one is nominating, then
-// selecting once nominations end.
+// voting when it has a vote, then selecting.
 func awardStatus(c *sqlstore.AwardCycle, now int64) string {
 	switch {
 	case c.Status != sqlstore.AwardOpen:
 		return c.Status
 	case now < c.NominateUntil:
 		return awardNominating
+	case now < awardDecidableAt(c):
+		return awardVoting
 	}
 	return awardSelecting
+}
+
+// awardDecidableAt is when the committee may decide the cycle and is told to: the end of the vote,
+// or of nominations without one (specs/024-award-voting research R2).
+func awardDecidableAt(c *sqlstore.AwardCycle) int64 {
+	if c.VoteUntil != nil {
+		return *c.VoteUntil
+	}
+	return c.NominateUntil
+}
+
+// awardVoteLastDay is the last day of a vote that runs until voteUntil.
+func awardVoteLastDayOf(voteUntil int64, loc *time.Location) civilDate {
+	return civilDateOf(time.UnixMilli(voteUntil - 1).In(loc))
 }
 
 // awardContext is what answering an award request reads once: the team's settings, its clock and
@@ -664,7 +681,7 @@ func sameAwardVote(old *sqlstore.AwardProgram, req *awardProgramRequest) bool {
 // awardCycleLastDay is the cycle's last day of nominations, or of the vote when it has one.
 func (ctx *awardContext) awardCycleLastDay(c *sqlstore.AwardCycle) civilDate {
 	if c.VoteUntil != nil {
-		return civilDateOf(time.UnixMilli(*c.VoteUntil - 1).In(ctx.clock.loc))
+		return awardVoteLastDayOf(*c.VoteUntil, ctx.clock.loc)
 	}
 	end, err := parseCivilDate(c.EndsOn)
 	if err != nil {

@@ -1372,8 +1372,24 @@
         "translation": "You can nominate in the Awards tab of the recognition panel."
     },
     {
+        "id": "badges.server.rr.awards.started_vote",
+        "translation": "When nominations end, the vote runs until %s."
+    },
+    {
+        "id": "badges.server.rr.awards.vote_started",
+        "translation": "Voting for **%[1]s** is open. Vote for one of the nominated teammates by %[2]s."
+    },
+    {
+        "id": "badges.server.rr.awards.vote_where",
+        "translation": "You can vote in the Awards tab of the recognition panel."
+    },
+    {
         "id": "badges.server.rr.awards.dm.select",
         "translation": "Nominations for **%s** have ended. People nominated: %d. Choose the winners in the Awards tab of the recognition panel."
+    },
+    {
+        "id": "badges.server.rr.awards.dm.select_vote",
+        "translation": "Voting for **%[1]s** has ended. Candidates: %[2]d. Voters: %[3]d. Look at the votes and choose the winners in the Awards tab of the recognition panel."
     },
     {
         "id": "badges.server.rr.awards.dm.won",
