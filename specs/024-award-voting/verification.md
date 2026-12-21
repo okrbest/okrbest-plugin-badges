@@ -88,3 +88,4 @@ speckit-converge로 spec·plan·tasks를 지금 코드와 대조했다(읽기 �
 - FR-001~FR-022는 태스크 T002~T016과 위 시험·로컬 확인으로 덮인다. 득표수가 나가는 곳은 위원 추천 목록 하나뿐이다(FR-013, `server/awards_api.go`).
 - 미룬 Minor는 T019 절에 있다.
 | T021 | 해당 없음(수렴 확인) | converged — 새 태스크 없음, SC별 결과는 아래 T021 절 |
+| T022 | 해당 없음(문서) | HANDOFF·03-roadmap·02-design 갱신, rr_votes→rr_award_votes, 구성 검사 통과 |

@@ -262,6 +262,11 @@ OKR.BEST 안에서 노력·태도·기여에 대한 감사와 칭찬을 자연�
   - 위원은 1~10명, 수상자는 한 회차에 1~5명이다. 대상을 부서로 정하면 그 아래 조직을 포함한다. 첫 추천 기간은 90일 이하이고 다음 회차 시작 전에 끝난다.
   - 추천은 한 회차에 한 명, 사유 10~500자다. 마감 전까지 바꾸거나 거둔다. 게스트·봇·비활성 계정·대상 밖의 사람은 추천받지 못한다.
   - 독려는 마감 하루 전 오전 9시에 한 번 올린다(기간이 이틀 이하면 없음). 마감 다음 날 오전 9시에 활성 위원에게 DM을 한 번 보낸다. 추천이 없으면 DM 없이 회차를 끝낸다.
+- **구현 [결정, 2026-12-21, 024]**: 투표와 보너스 포인트를 더했다.
+  - 투표 방식이면 추천 마감 뒤 투표 기간(1~14일, 기본 3일)이 열리고 칭찬 채널에 투표 안내를 한 번 올린다. 추천이 없으면 투표 없이 끝낸다.
+  - 대상 활성 구성원은 추천받은 후보 가운데 자기 말고 한 명에게 한 표를 던지고 마감 전까지 바꾸거나 거둔다. 투표 중에는 후보 이름만 보이고 사유·득표수는 보이지 않는다.
+  - 투표가 끝난 다음 날 오전 9시에 위원 DM이 간다. 득표수는 위원만 보고 공개하지 않는다. 동점도 위원이 정리해 1~5명을 확정한다.
+  - 보너스는 프로그램마다 0 또는 1~10,000P이고 포인트를 켠 팀에서만 정한다. 확정 때 수상자마다 월 지급 한도와 별개로 장부 `award_bonus` 줄을 쓰고 감사(`award_bonus_paid`)에 남긴다. 확정 시점에 포인트가 꺼져 있으면 주지 않는다.
   - 위원은 수상 없이 마칠 수 있다. 결과는 한 번만 정하고 되돌리지 않는다. 수상 없이 끝난 회차는 관리자와 위원에게만 보인다.
   - 진행 중인 회차에는 위원 변경만 적용하고, 나머지 변경은 다음 회차부터 적용한다. 끝낸 프로그램도 진행 중인 회차가 있으면 위원만 바꿀 수 있다.
 
@@ -336,12 +341,12 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 | `rr_settlement_managers` | team_id, user_id | 정산 담당자. 020(`000013_settlement`)에서 만들었다 |
 | `rr_mutual_reviews` | team_id, user_a, user_b, through_at | 검토 목록에서 두 사람을 어느 칭찬까지 확인했는지. PK(team_id, user_a, user_b), user_a < user_b. 021(`000014_mutual_reviews`)에서 만들었다 |
 | `rr_departed_settlements` | id, team_id, user_id, outcome(paid·none), points, krw_value(비울 수 있음), actor_id, created_at | 떠난 사람의 잔액 정산. 추가만 한다. 022(`000015_departed_settlements`)에서 만들었다 |
-| `rr_award_programs` | id, team_id, name, description, cadence(monthly·quarterly·once), start_on, end_on(DATE, 첫 추천 기간), opened, scope_unit_id(비우면 팀 전체), badge_id, active, created_by, created_at, updated_by, updated_at | 023(`000016_awards`)에서 만들었다. 선정 방식과 보너스 포인트 열은 024가 더한다 |
+| `rr_award_programs` | id, team_id, name, description, cadence(monthly·quarterly·once), start_on, end_on(DATE, 첫 추천 기간), opened, scope_unit_id(비우면 팀 전체), badge_id, active, created_by, created_at, updated_by, updated_at | 023(`000016_awards`)에서 만들었다. 024(`000017_award_votes`)가 selection(committee·vote), vote_days(1~14), bonus_points(0~10,000)를 더했다 |
 | `rr_award_committee` | program_id, user_id | PK(program_id, user_id). 023 |
-| `rr_award_cycles` | id, program_id, team_id, name, description, scope_unit_id, badge_id, starts_on, ends_on(DATE), nominate_until, status(open·decided·no_award), announced_at, reminded_at, notified_at, decided_by, decided_at, created_at | 회차를 열 때 프로그램 값을 복사한다. (program_id, starts_on) 유일. 023 |
+| `rr_award_cycles` | id, program_id, team_id, name, description, scope_unit_id, badge_id, starts_on, ends_on(DATE), nominate_until, status(open·decided·no_award), selection, bonus_points, vote_until(투표 방식만), vote_announced_at, announced_at, reminded_at, notified_at, decided_by, decided_at, created_at | 회차를 열 때 프로그램 값을 복사한다. (program_id, starts_on) 유일. 023 |
 | `rr_nominations` | cycle_id, nominator_id, nominee_id, reason, created_at, updated_at | PK(cycle_id, nominator_id), 자기 추천 CHECK. 023 |
-| `rr_votes` | cycle_id, voter_id, nominee_id | PK(cycle_id, voter_id). 024에서 만든다 |
-| `rr_award_winners` | cycle_id, user_id, recognition_id(유일), posted_at | PK(cycle_id, user_id). 023 |
+| `rr_award_votes` | cycle_id, voter_id, nominee_id, created_at, updated_at | PK(cycle_id, voter_id), 자기 투표 CHECK, 외래 키 없음. 024(`000017_award_votes`) |
+| `rr_award_winners` | cycle_id, user_id, recognition_id(유일), posted_at, bonus_points | PK(cycle_id, user_id). 023, bonus_points는 024 |
 | `rr_feedback_requests` | id, team_id, requester_id, topic, source_post_id, due_at, status | |
 | `rr_feedback` | id, request_id(없으면 먼저 주기), team_id, giver_id, receiver_id, strengths, suggestions, created_at | |
 | `rr_celebration_profiles` | team_id, user_id, birth_month, birth_day, hire_date, birthday_opt_in, anniversary_opt_in | |
