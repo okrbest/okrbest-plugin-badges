@@ -14,3 +14,4 @@
 |---|---|---|
 | T001 | 해당 없음(준비) | 기준선 Go 1,264·jest 641 |
 | T002 | 표 시험 실패: selection 열 없음(000017 없음) | 000017 왕복·표 규칙 통과, 기존 sqlstore 시험 전부 통과. 투표 표는 FK 없음(000016 down 시험 보존, data-model 갱신) |
+| T003 | 빌드 실패: awardVoteLastDay·awardVoteUntil·validAwardVotePeriod 없음 | 투표 마감 시각·마지막 날·다음 회차 겹침(2월·분기·한 번) 8+1건 통과 |

@@ -75,3 +75,30 @@ func awardNominateUntil(end civilDate, loc *time.Location) int64 {
 	next := end.addDays(1)
 	return time.Date(next.Year, next.Month, next.Day, 0, 0, 0, 0, loc).UnixMilli()
 }
+
+// The dates of a vote (specs/024-award-voting/research.md R1·R13).
+
+// awardVoteLastDay is the last day of a vote of days days after nominations that end on end.
+func awardVoteLastDay(end civilDate, days int) civilDate {
+	return end.addDays(days)
+}
+
+// awardVoteUntil is when a vote ends: the start of the day after its last day.
+func awardVoteUntil(end civilDate, days int, loc *time.Location) int64 {
+	return awardNominateUntil(awardVoteLastDay(end, days), loc)
+}
+
+// validAwardVotePeriod says whether the base period works for the cadence with a vote of days
+// days after each nomination period: every vote over before the next period starts.
+func validAwardVotePeriod(cadence string, base awardPeriod, days int) bool {
+	if !validAwardPeriod(cadence, base) {
+		return false
+	}
+	months := awardMonths(cadence)
+	for n := 0; months > 0 && n*months < 48; n++ {
+		if !awardVoteLastDay(awardPeriodAt(cadence, base, n).End, days).before(awardPeriodAt(cadence, base, n+1).Start) {
+			return false
+		}
+	}
+	return true
+}

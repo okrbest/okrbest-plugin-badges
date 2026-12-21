@@ -30,7 +30,7 @@ description: "024 시상 투표와 보너스 포인트 실행 태스크"
 ## Phase 2: Foundational
 
 - [X] T002 마이그레이션 `server/sqlstore/migrations/000017_award_votes.{up,down}.sql`을 만든다. 열과 제약은 data-model.md를 따른다: `AwardProgram.selection`, `AwardProgram.vote_days`, `AwardProgram.bonus_points`, `AwardCycle.selection`, `AwardCycle.bonus_points`, `AwardCycle.vote_until`, `AwardCycle.vote_announced_at`, `AwardVote.cycle_id`, `AwardVote.voter_id`, `AwardVote.nominee_id`, `AwardVote.created_at`, `AwardVote.updated_at`, `rr_award_winners.bonus_points`, 장부 종류·감사 종류·동작 CHECK(모두 data-model.md). 시험을 먼저 쓴다(`server/sqlstore/award_store_test.go`): 기존 행의 기본값, 표 규칙, 새 CHECK 값
-- [ ] T003 [P] 투표 마감과 기간 검사를 더한다(`server/award_schedule.go`, research R1·R13). 시험을 먼저 쓴다(`server/award_schedule_test.go`): 투표 마감 시각(시간대), 투표 기간이 다음 회차와 겹침, 분기·한 번, 위원 선정은 023과 같음
+- [X] T003 [P] 투표 마감과 기간 검사를 더한다(`server/award_schedule.go`, research R1·R13). 시험을 먼저 쓴다(`server/award_schedule_test.go`): 투표 마감 시각(시간대), 투표 기간이 다음 회차와 겹침, 분기·한 번, 위원 선정은 023과 같음
 
 **Checkpoint**: 스키마와 날짜 계산이 준비됐다.
 
