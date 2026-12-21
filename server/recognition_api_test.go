@@ -35,6 +35,8 @@ type memRecognitionStore struct {
 	redemptions        memRedemptions
 	// awards are the award programs of 023.
 	awards memAwards
+	// feedback is the peer feedback of 025.
+	feedback memFeedback
 }
 
 func (m *memRecognitionStore) teamValues(teamID string, includeInactive bool) []*sqlstore.CompanyValue {

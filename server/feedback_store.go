@@ -1,0 +1,57 @@
+package main
+
+import "github.com/larkox/mattermost-plugin-badges/server/sqlstore"
+
+// FeedbackStore keeps peer feedback (specs/025-peer-feedback/data-model.md).
+type FeedbackStore interface {
+	// CreateFeedbackRequest returns sqlstore.ErrFeedbackTooManyOpen when the requester has
+	// maxOpen requests before their due.
+	CreateFeedbackRequest(r sqlstore.FeedbackRequest, maxOpen int) error
+	FeedbackRequest(id string) (*sqlstore.FeedbackRequest, error)
+	FeedbackAsks(requestIDs []string) ([]sqlstore.FeedbackAsk, error)
+	// AnswerFeedback returns sqlstore.ErrFeedbackNotFound, ErrFeedbackClosed or
+	// ErrFeedbackAnswered when it saved nothing.
+	AnswerFeedback(f sqlstore.Feedback) error
+	GiveFeedback(f sqlstore.Feedback) error
+	GetFeedback(id string) (*sqlstore.Feedback, error)
+	FeedbackToAnswer(teamID, userID string) ([]*sqlstore.FeedbackRequest, error)
+	FeedbackRequestsBy(teamID, requesterID string, limit int) ([]*sqlstore.FeedbackRequest, error)
+	FeedbackReceived(teamID, userID string, limit int) ([]*sqlstore.Feedback, error)
+	FeedbackSent(teamID, userID string, limit int) ([]*sqlstore.Feedback, error)
+}
+
+func (s *sqlStoreAdapter) CreateFeedbackRequest(r sqlstore.FeedbackRequest, maxOpen int) error {
+	return s.sql.CreateFeedbackRequest(r, maxOpen)
+}
+
+func (s *sqlStoreAdapter) FeedbackRequest(id string) (*sqlstore.FeedbackRequest, error) {
+	return s.sql.FeedbackRequest(id)
+}
+
+func (s *sqlStoreAdapter) FeedbackAsks(requestIDs []string) ([]sqlstore.FeedbackAsk, error) {
+	return s.sql.FeedbackAsks(requestIDs)
+}
+
+func (s *sqlStoreAdapter) AnswerFeedback(f sqlstore.Feedback) error { return s.sql.AnswerFeedback(f) }
+
+func (s *sqlStoreAdapter) GiveFeedback(f sqlstore.Feedback) error { return s.sql.GiveFeedback(f) }
+
+func (s *sqlStoreAdapter) GetFeedback(id string) (*sqlstore.Feedback, error) {
+	return s.sql.GetFeedback(id)
+}
+
+func (s *sqlStoreAdapter) FeedbackToAnswer(teamID, userID string) ([]*sqlstore.FeedbackRequest, error) {
+	return s.sql.FeedbackToAnswer(teamID, userID)
+}
+
+func (s *sqlStoreAdapter) FeedbackRequestsBy(teamID, requesterID string, limit int) ([]*sqlstore.FeedbackRequest, error) {
+	return s.sql.FeedbackRequestsBy(teamID, requesterID, limit)
+}
+
+func (s *sqlStoreAdapter) FeedbackReceived(teamID, userID string, limit int) ([]*sqlstore.Feedback, error) {
+	return s.sql.FeedbackReceived(teamID, userID, limit)
+}
+
+func (s *sqlStoreAdapter) FeedbackSent(teamID, userID string, limit int) ([]*sqlstore.Feedback, error) {
+	return s.sql.FeedbackSent(teamID, userID, limit)
+}

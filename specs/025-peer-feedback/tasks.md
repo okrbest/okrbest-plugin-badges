@@ -31,7 +31,7 @@ description: "025 동료 피드백 실행 태스크"
 
 - [X] T002 마이그레이션 `server/sqlstore/migrations/000018_feedback.{up,down}.sql`로 [data-model.md](data-model.md)의 세 표(`FeedbackRequest.status`, `Feedback.receiver_id`, `Feedback.publish_state`의 CHECK와 부분 유일 색인 포함)를 만들고 오르내림 시험을 더한다
 - [X] T003 `server/sqlstore/feedback_store.go`에 요청 만들기(열린 요청 10개 제한, research R4), 요청·대상·피드백 읽기, 응답(research R2·R3), 먼저 주기, 탭 목록(research R11)을 TDD로 만든다. 길이 규칙은 앱이 보지만 저장소는 [data-model.md](data-model.md)의 `FeedbackRequest.due_until`과 `FeedbackAsk.user_id` 규칙을 지킨다
-- [ ] T004 `server/feedback_store.go`에 `FeedbackStore` 인터페이스와 어댑터를 두고 `server/recognition_store.go`의 `RecognitionStore`에 끼운다. 서버 시험용 메모리 가짜 저장소(`server/feedback_fake_test.go`)를 같은 의미로 만든다
+- [X] T004 `server/feedback_store.go`에 `FeedbackStore` 인터페이스와 어댑터를 두고 `server/recognition_store.go`의 `RecognitionStore`에 끼운다. 서버 시험용 메모리 가짜 저장소(`server/feedback_fake_test.go`)를 같은 의미로 만든다
 - [ ] T005 [P] 웹앱 기반: `webapp/src/types/recognition.ts`·`types/general.ts`에 피드백 형과 탭 `feedback`, `webapp/src/client/api.ts`에 피드백 API, redux에 `pendingFeedback`과 `openFeedback` 동작(research R12), `webapp/src/components/recognition_panel/panel_tabs.tsx`에 피드백 탭(늘 보임)을 TDD로 더한다
 
 ## Phase 3: User Story 1 - 요청하고 응답을 받는다 (P1)
