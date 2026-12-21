@@ -3,7 +3,7 @@ import type {GlobalState} from '@mattermost/types/store';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getCustomEmojisByName} from 'mattermost-redux/selectors/entities/emojis';
 
-import type {PanelTab, PluginState} from 'types/general';
+import type {PanelTab, PendingFeedback, PluginState} from 'types/general';
 
 import {initialState} from '../constants';
 import {id as pluginId} from '../manifest';
@@ -55,4 +55,7 @@ export const getRHSBadge = createSelector(
 export const getRecognitionRefresh = (state: GlobalState, recognitionID: string): number => getPluginState(state).recognitionRefresh?.[recognitionID] ?? 0;
 
 // getPanelTab is the recognition panel's tab.
+// getPendingFeedback is what the feedback tab opens once it shows (specs/025-peer-feedback/research.md R12).
+export const getPendingFeedback = (state: GlobalState): PendingFeedback | null => getPluginState(state).pendingFeedback ?? null;
+
 export const getPanelTab = (state: GlobalState): PanelTab => getPluginState(state).panelTab ?? initialState.panelTab;

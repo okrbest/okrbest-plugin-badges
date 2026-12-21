@@ -20,3 +20,4 @@
 | T006 | 요청 테스트 6개 작성 후 구현을 먼저 써 버려, 경로 등록을 빼서 전부 404로 실패함을 확인하고 마감일 하한을 바꿔 due_today 실패도 확인 | RequestFeedback 6개 통과, Go 1,366 통과, golangci-lint 0 |
 | T007 | 요청 보기·응답 테스트 5개가 경로 없음(404)으로 실패 | Feedback 테스트 통과, Go 1,377 통과, golangci-lint 0 |
 | T008 | 탭 테스트 2개가 경로 없음으로 실패 | FeedbackTab 통과, Go 1,379 통과, golangci-lint 0 |
+| T009 | feedback 테스트 3개 파일이 모듈 없음으로 실패, 패널 연결 테스트 2개가 피드백 탭 없음으로 실패 | jest 60 suites/705, tsc·lint·styles 통과, Go 1,379 통과 |

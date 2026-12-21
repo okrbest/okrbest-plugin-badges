@@ -11,8 +11,8 @@ import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId, getUsers} from 'mattermost-redux/selectors/entities/users';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
-import {selectPanelTab, setRHSView} from 'actions/actions';
-import {getPanelTab, getRecognitionRefresh} from 'selectors';
+import {clearPendingFeedback, selectPanelTab, setRHSView} from 'actions/actions';
+import {getPanelTab, getPendingFeedback, getRecognitionRefresh} from 'selectors';
 
 import type {PanelTab} from 'types/general';
 import type {AwardList, RecognitionPanelItem} from 'types/recognition';
@@ -26,6 +26,7 @@ import {RewardsTab} from './rewards_tab';
 
 import {PANEL_TAB_BADGES, RHS_STATE_ALL} from '../../constants';
 import {navigateTo} from '../../utils/history';
+import {FeedbackTab} from '../feedback/feedback_tab';
 import IntlProviderWrapper from '../intl_provider_wrapper';
 import {runCommand} from '../recognition_send/commands';
 import BadgeScreen from '../rhs';
@@ -199,6 +200,8 @@ const RecognitionPanel: React.FC = () => {
         const user = users[userId] ?? fetched[userId];
         return user ? displayUsername(user, nameDisplay, false) : '';
     };
+    const pendingFeedback = useSelector(getPendingFeedback);
+    const forgetPendingFeedback = useCallback(() => dispatch(clearPendingFeedback()), [dispatch]);
     const onSelect = (next: PanelTab) => {
         // The badge screen opens on its full list; the reducer turns the tab to badges.
         dispatch(next === PANEL_TAB_BADGES ? setRHSView(RHS_STATE_ALL) : selectPanelTab(next));
@@ -238,6 +241,18 @@ const RecognitionPanel: React.FC = () => {
                         navigate={navigateTo}
                         nameOf={nameOf}
                         loadNames={loadNames}
+                    />
+                )}
+                {tab === 'feedback' && (
+                    <FeedbackTab
+                        key={teamId}
+                        client={client}
+                        teamID={teamId}
+                        currentUserID={currentUserId}
+                        siteURL={siteURL}
+                        navigate={navigateTo}
+                        pending={pendingFeedback}
+                        onPendingDone={forgetPendingFeedback}
                     />
                 )}
                 {tab === 'rewards' && rewardsShown === true && (

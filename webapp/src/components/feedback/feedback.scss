@@ -1,0 +1,90 @@
+// The feedback tab (specs/025-peer-feedback/contracts/ui.md §2). It has the awards tab's frame, so
+// only what that lacks is here: the two parts of a feedback and who answered a request.
+
+.FeedbackTab {
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 20px 0;
+    }
+
+    &__state {
+        margin: 0;
+        padding: 16px 20px;
+        font-size: 13px;
+        line-height: 20px;
+
+        p {
+            margin: 0 0 8px;
+        }
+    }
+
+    &__item {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 20px;
+    }
+
+    &__line {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+    }
+
+    &__asks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__waiting {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__done {
+        font-weight: 600;
+    }
+
+    // What went well carries the feedback, and is what may become public: the one accent is the
+    // rule beside it, as beside a recognition card's message. What could be better stays quieter.
+    &__strengths {
+        padding-left: 12px;
+        border-left: 2px solid rgba(var(--button-bg-rgb), 0.48);
+    }
+
+    &__suggestions {
+        padding-left: 12px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__label {
+        display: block;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__text {
+        margin: 0;
+        font-size: 13px;
+        line-height: 20px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}
+
+.FeedbackDialog__preview {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

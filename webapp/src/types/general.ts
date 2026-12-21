@@ -18,6 +18,6 @@ export type PluginState = {
 // card, or a new request from a post's menu (specs/025-peer-feedback/research.md R12).
 export type PendingFeedback =
     | {kind: 'answer'; requestId: string}
-    | {kind: 'request'; sourcePostId?: string}
+    | {kind: 'request'; sourcePostId?: string; sourcePreview?: string}
     | {kind: 'give'}
     | {kind: 'publish'; feedbackId: string};

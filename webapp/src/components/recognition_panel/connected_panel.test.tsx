@@ -2,7 +2,7 @@ import React, {act} from 'react';
 import {Provider} from 'react-redux';
 import {combineReducers, createStore} from 'redux';
 
-import {selectPanelTab, setRHSView} from 'actions/actions';
+import {openFeedback, selectPanelTab, setRHSView} from 'actions/actions';
 
 import {RHS_STATE_ALL, RHS_STATE_DETAIL} from '../../constants';
 import {id as pluginId} from '../../manifest';
@@ -30,6 +30,8 @@ jest.mock('../intl_provider_wrapper', () => ({__esModule: true, default: ({child
 const mockGetOrgMe = jest.fn();
 const mockGetMyPoints = jest.fn();
 const mockGetAwards = jest.fn();
+const mockGetFeedback = jest.fn();
+const mockGetFeedbackRequest = jest.fn();
 const mockRequest = {id: 'd1', reward_id: 'w1', reward_name: '커피 쿠폰', price: 50, status: 'approved', requested_at: 1, mine: true};
 jest.mock('client/api', () => ({
     __esModule: true,
@@ -40,6 +42,8 @@ jest.mock('client/api', () => ({
         getAwards = (teamId: string) => mockGetAwards(teamId);
         getRewards = () => Promise.resolve({krw_value: null, items: []});
         getMyRedemptions = () => Promise.resolve({items: [mockRequest], next_cursor: ''});
+        getFeedback = (teamId: string) => mockGetFeedback(teamId);
+        getFeedbackRequest = (teamId: string, id: string) => mockGetFeedbackRequest(teamId, id);
     },
 }));
 jest.mock('mattermost-redux/client', () => ({Client4: {executeCommand: jest.fn()}}));
@@ -360,6 +364,40 @@ describe('recognition panel awards tab', () => {
         await act(async () => undefined);
         expect(tabNames(ui)).not.toContain('시상');
         expect(ui.selected()).toBe('전체');
+        ui.unmount();
+    });
+});
+
+// specs/025-peer-feedback/contracts/ui.md §1, research R12
+describe('recognition panel feedback tab', () => {
+    const tab = {today: '2027-01-01', due: {default: '2027-01-08', min: '2027-01-02', max: '2027-01-31'}, can_publish: true, to_answer: [], my_requests: [], received: [], sent: []};
+
+    test('shows the viewer\'s feedback in its tab', async () => {
+        mockGetFeedback.mockResolvedValue(tab);
+        const ui = mountPanel();
+        await act(async () => undefined);
+        act(() => ui.buttonNamed('피드백')?.click());
+        await act(async () => undefined);
+        expect(ui.selected()).toBe('피드백');
+        expect(mockGetFeedback).toHaveBeenCalledWith('team1');
+        expect(ui.container.querySelector('.RecognitionList')).toBeNull();
+        expect(ui.container.textContent).toContain('아직 주고받은 피드백이 없어요.');
+        ui.unmount();
+    });
+
+    test('opens a request to answer from outside, and forgets it once open', async () => {
+        mockGetFeedback.mockResolvedValue(tab);
+        mockGetFeedbackRequest.mockResolvedValue({id: 'q1', requester: {id: 'u9', username: 'junho', display_name: '준호', active: true}, topic: '발표', due_on: '2027-01-08', status: 'open', source_post_id: null, open: true, is_requester: false, answered: false});
+        const ui = mountPanel();
+        await act(async () => undefined);
+        await act(async () => {
+            openFeedback({kind: 'answer', requestId: 'q1'})(ui.store.dispatch, ui.store.getState as never);
+        });
+        await act(async () => undefined);
+        expect(ui.selected()).toBe('피드백');
+        expect(mockGetFeedbackRequest).toHaveBeenCalledWith('team1', 'q1');
+        expect(ui.container.textContent).toContain('준호 님의 피드백 요청');
+        expect((ui.store.getState() as unknown as Record<string, {pendingFeedback: unknown}>)[`plugins-${pluginId}`].pendingFeedback).toBeNull();
         ui.unmount();
     });
 });
