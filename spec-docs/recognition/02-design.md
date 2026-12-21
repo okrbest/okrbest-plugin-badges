@@ -272,13 +272,15 @@ OKR.BEST 안에서 노력·태도·기여에 대한 감사와 칭찬을 자연�
 
 ### 5.7 동료 피드백
 
-수시로 주고받는 짧은 피드백이다. 평가 기능이 아니다. **[제안]**
+수시로 주고받는 짧은 피드백이다. 평가 기능이 아니다. 025에서 구현했다(`specs/025-peer-feedback/`).
 
-- **요청**: "이번 발표 어땠는지 알려 주세요"처럼 주제를 적고 동료 1~5명에게 요청한다. 원본 메시지를 연결할 수 있다.
-- **응답**: "좋았던 점"(필수)과 "다음에 더 좋아질 점"(선택) 두 칸이다. 요청자에게만 보이고 실명이다.
-- **먼저 주기**: 요청 없이도 같은 양식으로 보낼 수 있다.
-- 응답의 "좋았던 점"을 요청자가 원하면 공개 칭찬으로 전환한다(응답자 동의를 받은 뒤 게시).
-- 마감일이 지난 요청은 닫는다. 응답하지 않은 사람에게는 한 번만 알린다.
+- **요청**: "이번 발표 어땠는지 알려 주세요"처럼 주제(100자)를 적고 그 팀의 활성 동료 1~5명에게 요청한다. 마감일은 내일~30일 뒤(기본 7일 뒤, 팀 시간대)다. 메시지 메뉴에서 시작하면 그 메시지가 연결된다. 한 사람이 열어 둔 요청은 10개까지다. 요청받은 사람마다 DM 카드가 한 번 간다.
+- **응답**: "좋았던 점"(10~1,000자, 필수)과 "다음에 더 좋아질 점"(1,000자 이하, 선택) 두 칸이다. 실명이고 한 요청에 한 번, 보낸 뒤에는 고치지 못한다. 요청자에게 DM으로 간다.
+- **먼저 주기**: 요청 없이도 같은 양식으로 동료 한 명에게 보낸다(주제는 선택).
+- **보이는 범위**: 내용은 받은 사람과 준 사람만 본다. 요청자는 누가 응답했는지 보고, 요청받은 사람은 다른 대상과 그 응답을 보지 못한다. 관리자 화면·응답과 로그에는 내용이 없다.
+- **공개 칭찬 전환**: 받은 사람이 피드백마다 한 번 요청하고(칭찬 채널이 있을 때), 준 사람이 동의 카드에서 동의하면 좋았던 점 그대로 준 사람 이름의 공개 칭찬(포인트·가치·배지 없음)이 칭찬 채널에 올라간다. 거절은 되돌리지 못한다. 더 좋아질 점은 어떤 경우에도 공개하지 않는다.
+- **마감**: 마감일 오전 9시에 아직 응답하지 않은 사람에게 한 번 알린다(그날 만든 요청은 빼고). 다음 날 9시에 요청을 닫고 요청자에게 응답 수를 알린다. 요청자가 떠난 요청은 응답을 받지 않는다.
+- **패널 "피드백" 탭**: 응답할 요청, 내 요청과 응답 현황, 받은 피드백(공개 상태), 보낸 피드백. 개인 주간 요약에 지난주 받은 피드백 수를 한 줄 더한다.
 
 ### 5.8 축하
 
@@ -347,8 +349,9 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 | `rr_nominations` | cycle_id, nominator_id, nominee_id, reason, created_at, updated_at | PK(cycle_id, nominator_id), 자기 추천 CHECK. 023 |
 | `rr_award_votes` | cycle_id, voter_id, nominee_id, created_at, updated_at | PK(cycle_id, voter_id), 자기 투표 CHECK, 외래 키 없음. 024(`000017_award_votes`) |
 | `rr_award_winners` | cycle_id, user_id, recognition_id(유일), posted_at, bonus_points | PK(cycle_id, user_id). 023, bonus_points는 024 |
-| `rr_feedback_requests` | id, team_id, requester_id, topic, source_post_id, due_at, status | |
-| `rr_feedback` | id, request_id(없으면 먼저 주기), team_id, giver_id, receiver_id, strengths, suggestions, created_at | |
+| `rr_feedback_requests` | id, team_id, requester_id, topic, source_post_id, due_on(DATE, 팀 시간대), due_until(마감 시각), status(open·closed), reminded_at, closed_at, created_at | 025(`000018_feedback`) |
+| `rr_feedback_asks` | request_id, user_id | PK(request_id, user_id). 025 |
+| `rr_feedback` | id, team_id, request_id(없으면 먼저 주기), giver_id, receiver_id, topic(먼저 주기), strengths, suggestions, publish_state(asked·declined·published), publish_asked_at, publish_decided_at, recognition_id, created_at | (request_id, giver_id) 부분 유일, 자기 자신 CHECK. 025 |
 | `rr_celebration_profiles` | team_id, user_id, birth_month, birth_day, hire_date, birthday_opt_in, anniversary_opt_in | |
 | `rr_audit_log` | id, team_id, actor_id(비울 수 있음), subject_id(비울 수 있음), category, action, entity_type, entity_id, detail(JSONB, 바뀐 값의 이전·새 값과 사유·메모), request_key, created_at | 추가만 한다. 019(`000012_audit`)에서 만들었다. category는 adjustment·settings·reward·redemption·recognition·review·departure, action은 20종(020의 `000013_settlement`에서 둘, 021의 `000014_mutual_reviews`와 022의 `000015_departed_settlements`에서 하나씩 추가)을 CHECK로 막는다. 요청 키는 (team_id, actor_id, request_key) 유일 |
 
@@ -374,7 +377,7 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 | 포인트 | `GET /points/me`(남은 한도·잔액·내역), `POST /points/adjust`(관리자) |
 | 리워드 | `GET·POST /rewards`, `PATCH /rewards/{id}`, `POST /redemptions`, `GET /redemptions?status=`, `POST /redemptions/{id}/approve·reject·fulfill·cancel` |
 | 시상 | `GET·POST /awards`, `POST /awards/{id}/cycles`, `POST /cycles/{id}/nominations`, `POST /cycles/{id}/votes`, `POST /cycles/{id}/finalize` |
-| 피드백 | `POST /feedback-requests`, `GET /feedback-requests?role=`, `POST /feedback` |
+| 피드백 | `GET·POST /feedback`, `POST /feedback/requests`, `GET /feedback/requests/{id}`, `POST /feedback/requests/{id}/answer`, `GET /feedback/{id}`, `POST /feedback/{id}/publish_request`, `POST /feedback/{id}/publish` |
 | 축하 | `GET·PUT /celebrations/me`, `POST /celebrations/import`(CSV, 관리자) |
 | 분석 | `GET /analytics/summary·values·flows·participation?from=&to=&org_unit_id=`, `GET /analytics/export.csv` |
 
