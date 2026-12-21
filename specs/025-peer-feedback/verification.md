@@ -93,3 +93,5 @@ T022 수정 뒤 게이트 복사본에서 다시 돌렸다: `make check-style` 0
 ## 마무리(T026)
 
 finishing-a-development-branch: 마지막 게이트(T024) 뒤로는 문서만 바뀌었다. 브랜치는 `origin/master`(`5fa67ee`) 위에 있어 선형 반영이 된다. 사용자가 "push하고 PR 만들기"를 골랐다. `025-peer-feedback`를 push하고 PR #29(https://github.com/okrbest/okrbest-plugin-badges/pull/29)를 만들었다. 병합은 따로 승인받는다. worktree는 PR 피드백을 위해 남긴다.
+
+사용자 승인 뒤 CI(`checks`, `Workflow wiring`) 통과를 확인하고 `master`를 `b8792eb`로 fast-forward했다. PR #29는 병합됨으로 표시된다(2026-12-21).
