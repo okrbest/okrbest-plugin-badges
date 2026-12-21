@@ -29,3 +29,4 @@
 | T015 | 웹 새 시험 8개 실패 확인, 서버 points_enabled 시험 실패 확인 | jest 57 suites·672 통과, tsc·lint 통과, server 패키지 통과 |
 | T016 | 패널 새 시험 5개 실패 확인, 서버 목록 points_enabled 시험 실패 확인 | jest 57 suites·677 통과, tsc·lint 통과, server 패키지 통과 |
 | T017 | 해당 없음(검사 태스크) | 보호 파일·api.go·badgesmodel·000001~000016 diff 없음; 기존 시험 변경은 가짜 메서드·키 수·import·칩 목록뿐; 새 로그 없음, 오류 문자열에 사람·표·금액 없음 |
+| T018 | 해당 없음(게이트 태스크) | i18n 웹 814/814·서버 378/378, 024 추가 키 웹 49·서버 11 자리표시자 일치; go vet 통과; make check-style(eslint·tsc·golangci-lint 0 issues) 통과; make test(Go 1,327 통과·0 건너뜀, DB 필수; jest 57·677) 통과; make dist 통과(com.okrbest.badges-0.3.0.tar.gz). 게이트는 worktree 사본(스크래치, node_modules 재사용)에서 실행 |
