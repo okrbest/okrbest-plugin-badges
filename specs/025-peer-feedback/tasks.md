@@ -25,7 +25,7 @@ description: "025 동료 피드백 실행 태스크"
 
 ## Phase 1: Setup
 
-- [ ] T001 worktree의 웹앱 의존성과 테스트 DB 컨테이너(`badges-test-pg-025`)를 준비하고 기준선과 UI 스킬 검사 결과를 `specs/025-peer-feedback/verification.md`에 적는다
+- [X] T001 worktree의 웹앱 의존성과 테스트 DB 컨테이너(`badges-test-pg-025`)를 준비하고 기준선과 UI 스킬 검사 결과를 `specs/025-peer-feedback/verification.md`에 적는다
 
 ## Phase 2: Foundational
 

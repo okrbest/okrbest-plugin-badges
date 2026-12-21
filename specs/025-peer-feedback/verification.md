@@ -1,0 +1,15 @@
+# 검증 기록: 동료 피드백
+
+## 작업 격리와 기준선(T001)
+
+- 분류: 전체 결합 흐름. 사용자가 설계 판단을 맡겼다("네 판단으로 진행해줘"). brainstorming은 요청 확인과 질문 하나로 끝내고 clarify·analyze는 건너뛰었다(판단은 spec Clarifications, 대조는 수렴 확인에서).
+- worktree `.worktrees/025-peer-feedback`, 브랜치 `025-peer-feedback`, 시작 `master` `5fa67ee`
+- 기준선(2026-12-21): Go 1,330 통과·실패 0·건너뜀 0(PostgreSQL 15 컨테이너 `badges-test-pg-025`, `-race`), jest 57 suites·677 통과, 타입·lint 통과
+- UI 스킬: `node .specify/scripts/check-ui-skills.mjs` "nothing missing". frontend-design·web-design-guidelines·ui-ux-pro-max가 세션 스킬 목록에 있다. frontend-design은 plan 단계에서 읽었다(plan.md 화면 설계)
+- 실행 방식: executing-plans(순차, TDD). 서브에이전트는 마지막 독립 리뷰에만 쓴다
+
+## 태스크 기록
+
+| 태스크 | RED | GREEN |
+|---|---|---|
+| T001 | 해당 없음(준비) | 기준선 Go 1,330·jest 677 |
