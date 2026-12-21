@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Modal} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's GenericModal is not exported to plugins
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import type {AwardCadence, AwardProgram, AwardProgramInput, AwardProgramList} from 'types/recognition';
+import type {AwardCadence, AwardProgram, AwardProgramInput, AwardProgramList, AwardSelection} from 'types/recognition';
 
 import {PeopleFields} from './celebration_fields';
 import type {ManagerChoice, ManagersField} from './celebration_fields';
@@ -17,6 +17,18 @@ import {awardScope} from '../awards/format';
 export const AWARD_NAME_MAX = 40;
 export const AWARD_DESCRIPTION_MAX = 300;
 export const AWARD_COMMITTEE_MAX = 10;
+
+// Limits match the server (specs/024-award-voting/data-model.md AwardProgram).
+export const AWARD_VOTE_DAYS_DEFAULT = 3;
+export const AWARD_VOTE_DAYS_MAX = 14;
+export const AWARD_BONUS_MAX = 10000;
+
+const SELECTIONS: AwardSelection[] = ['committee', 'vote'];
+
+const SELECTION_LABELS: Record<AwardSelection, {id: string; defaultMessage: string}> = {
+    committee: {id: 'rr.awards.form.selection_committee', defaultMessage: 'The committee decides'},
+    vote: {id: 'rr.awards.form.selection_vote', defaultMessage: 'Members vote, then the committee decides'},
+};
 
 const CADENCES: AwardCadence[] = ['monthly', 'quarterly', 'once'];
 
@@ -36,13 +48,32 @@ export type AwardDraft = {
     scopeUnitID: string;
     badgeID: string;
     committee: ManagerChoice[];
+
+    // voteDays and bonusPoints are what is typed. saved holds the program's values, or the
+    // defaults, so that only a changed value is sent.
+    selection: AwardSelection;
+    voteDays: string;
+    bonusPoints: string;
+    saved: {selection: AwardSelection; voteDays: string; bonusPoints: string};
 };
+
+// AWARD_FIELDS are the request fields a server error may name.
+export const AWARD_FIELDS: Array<keyof AwardProgramInput> = [
+    'name', 'description', 'cadence', 'start_on', 'end_on', 'scope_unit_id', 'badge_id', 'committee_ids', 'selection', 'vote_days', 'bonus_points',
+];
 
 // AwardFieldErrors are the server's field errors, by the request field.
 export type AwardFieldErrors = Partial<Record<keyof AwardProgramInput, string>>;
 
 export function draftFromProgram(p: AwardProgram | null): AwardDraft {
+    const saved = {
+        selection: p?.selection ?? 'committee',
+        voteDays: String(p?.vote_days ?? AWARD_VOTE_DAYS_DEFAULT),
+        bonusPoints: String(p?.bonus_points ?? 0),
+    };
     return {
+        ...saved,
+        saved,
         name: p?.name ?? '',
         description: p?.description ?? '',
         cadence: p?.cadence ?? 'monthly',
@@ -54,8 +85,10 @@ export function draftFromProgram(p: AwardProgram | null): AwardDraft {
     };
 }
 
-export function inputFromDraft(d: AwardDraft): AwardProgramInput {
-    return {
+// inputFromDraft leaves out a vote or bonus value that is as saved: the server then keeps it, or
+// takes the default for a new program.
+export function inputFromDraft(d: AwardDraft, committeeOnly = false): AwardProgramInput {
+    const input: AwardProgramInput = {
         name: d.name.trim(),
         description: d.description.trim(),
         cadence: d.cadence,
@@ -65,7 +98,24 @@ export function inputFromDraft(d: AwardDraft): AwardProgramInput {
         badge_id: d.badgeID,
         committee_ids: d.committee.map((m) => m.id),
     };
+    if (committeeOnly) {
+        return input;
+    }
+    if (d.selection !== d.saved.selection) {
+        input.selection = d.selection;
+    }
+    if (d.selection === 'vote' && (d.voteDays.trim() !== d.saved.voteDays || d.selection !== d.saved.selection)) {
+        input.vote_days = Number(d.voteDays.trim());
+    }
+    if (d.bonusPoints.trim() !== d.saved.bonusPoints) {
+        input.bonus_points = Number(d.bonusPoints.trim());
+    }
+    return input;
 }
+
+const inRange = (value: string, min: number, max: number) => (/^\d+$/).test(value.trim()) && Number(value.trim()) >= min && Number(value.trim()) <= max;
+export const voteDaysInvalid = (d: AwardDraft) => d.selection === 'vote' && !inRange(d.voteDays, 1, AWARD_VOTE_DAYS_MAX);
+export const bonusInvalid = (d: AwardDraft) => !inRange(d.bonusPoints, 0, AWARD_BONUS_MAX);
 
 const length = (s: string) => Array.from(s).length;
 const endsEarly = (d: AwardDraft) => d.startOn !== '' && d.endOn !== '' && d.endOn < d.startOn;
@@ -77,7 +127,7 @@ export function awardDraftInvalid(d: AwardDraft, program: AwardProgram | null): 
     const noDates = d.startOn === '' && d.endOn === '';
     return name < 1 || name > AWARD_NAME_MAX || length(d.description.trim()) > AWARD_DESCRIPTION_MAX ||
         d.badgeID === '' || d.committee.length < 1 || d.committee.length > AWARD_COMMITTEE_MAX ||
-        endsEarly(d) || (noDates ? !program || program.next !== null : d.startOn === '' || d.endOn === '');
+        endsEarly(d) || voteDaysInvalid(d) || bonusInvalid(d) || (noDates ? !program || program.next !== null : d.startOn === '' || d.endOn === '');
 }
 
 type Props = {
@@ -147,7 +197,39 @@ const AwardModal = (props: Props) => {
 
     const endError = fieldErrors.end_on ?? (endsEarly(draft) ? intl.formatMessage({id: 'rr.awards.form.end_early', defaultMessage: 'The last day must be the first day or later.'}) : undefined);
     const datesHelp = Boolean(program) && program?.next === null;
-    const openCycle = program?.cycles.some((c) => c.status === 'nominating' || c.status === 'selecting');
+    const openCycle = program?.cycles.some((c) => c.status === 'nominating' || c.status === 'voting' || c.status === 'selecting');
+    const voteDaysError = fieldErrors.vote_days ?? (voteDaysInvalid(draft) ? intl.formatMessage({id: 'rr.awards.form.vote_days_invalid', defaultMessage: 'Make the vote 1 to 14 days.'}) : undefined);
+    const bonusError = fieldErrors.bonus_points ?? (bonusInvalid(draft) ? intl.formatMessage({id: 'rr.awards.form.bonus_invalid', defaultMessage: 'Make the bonus 0 to 10,000 points.'}) : undefined);
+    const numberField = (field: 'vote_days' | 'bonus_points', label: React.ReactNode, unit: React.ReactNode, help: React.ReactNode, value: string, max: number, error: string | undefined, set: (v: string) => void) => (
+        <div className='RecognitionAdmin__field'>
+            <label
+                htmlFor={fieldID(field)}
+                className='RecognitionAdmin__label'
+            >{label}</label>
+            <div className='RecognitionAdmin__numberRow'>
+                <input
+                    id={fieldID(field)}
+                    name={fieldID(field)}
+                    type='number'
+                    inputMode='numeric'
+                    className='form-control RecognitionAdmin__number'
+                    min={field === 'vote_days' ? 1 : 0}
+                    max={max}
+                    step={1}
+                    value={value}
+                    aria-invalid={Boolean(error) || undefined}
+                    aria-describedby={describedBy(helpID(field), Boolean(error) && errorID(field))}
+                    onChange={(e) => set(e.target.value)}
+                />
+                <span className='RecognitionAdmin__unit'>{unit}</span>
+            </div>
+            <p
+                id={helpID(field)}
+                className='RecognitionAdmin__help'
+            >{help}</p>
+            <FieldError field={field}>{error}</FieldError>
+        </div>
+    );
 
     // An ended program changes only its committee, for the cycle still open (review T018).
     const committeeOnly = Boolean(program && !program.active);
@@ -424,6 +506,68 @@ const AwardModal = (props: Props) => {
                                     )}
                                     <FieldError field='badge_id'>{fieldErrors.badge_id}</FieldError>
                                 </div>
+
+                                <fieldset className='RecognitionAdmin__field'>
+                                    <legend className='RecognitionAdmin__label'>
+                                        <FormattedMessage
+                                            id='rr.awards.form.selection'
+                                            defaultMessage='How winners are chosen'
+                                        />
+                                    </legend>
+                                    {SELECTIONS.map((s) => (
+                                        <label
+                                            key={s}
+                                            className='RecognitionAdmin__check'
+                                        >
+                                            <input
+                                                id={s === 'committee' ? fieldID('selection') : undefined}
+                                                type='radio'
+                                                name={fieldID('selection')}
+                                                value={s}
+                                                checked={draft.selection === s}
+                                                aria-invalid={Boolean(fieldErrors.selection) || undefined}
+                                                aria-describedby={describedBy(Boolean(fieldErrors.selection) && errorID('selection'))}
+                                                onChange={() => onChange({selection: s})}
+                                            />
+                                            <FormattedMessage {...SELECTION_LABELS[s]}/>
+                                        </label>
+                                    ))}
+                                    <FieldError field='selection'>{fieldErrors.selection}</FieldError>
+                                </fieldset>
+
+                                {draft.selection === 'vote' && numberField('vote_days', (
+                                    <FormattedMessage
+                                        id='rr.awards.form.vote_days'
+                                        defaultMessage='Vote period'
+                                    />
+                                ), (
+                                    <FormattedMessage
+                                        id='rr.awards.form.vote_days_unit'
+                                        defaultMessage='days'
+                                    />
+                                ), (
+                                    <FormattedMessage
+                                        id='rr.awards.form.vote_days_help'
+                                        defaultMessage='The vote starts the day after nominations end. The committee decides with the votes in front of them.'
+                                    />
+                                ), draft.voteDays, AWARD_VOTE_DAYS_MAX, voteDaysError, (voteDays) => onChange({voteDays}))}
+
+                                {list.points_enabled && numberField('bonus_points', (
+                                    <FormattedMessage
+                                        id='rr.awards.form.bonus'
+                                        defaultMessage='Bonus points'
+                                    />
+                                ), (
+                                    <FormattedMessage
+                                        id='rr.awards.form.bonus_unit'
+                                        defaultMessage='P'
+                                    />
+                                ), (
+                                    <FormattedMessage
+                                        id='rr.awards.form.bonus_help'
+                                        defaultMessage='Each winner gets them from the company budget, apart from the monthly allowance. 0 gives none.'
+                                    />
+                                ), draft.bonusPoints, AWARD_BONUS_MAX, bonusError, (bonusPoints) => onChange({bonusPoints}))}
                             </>
                         )}
 

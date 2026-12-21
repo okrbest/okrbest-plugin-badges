@@ -3,18 +3,19 @@ import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Modal} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's GenericModal is not exported to plugins
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import type {Badge} from 'types/badges';
-import type {AwardCycleStatus, AwardProgram, AwardProgramList} from 'types/recognition';
+import type {AwardCycleStatus, AwardCycleSummary, AwardProgram, AwardProgramList} from 'types/recognition';
 
-import AwardModal, {CADENCE_LABELS, draftFromProgram, fieldID, inputFromDraft} from './award_modal';
+import AwardModal, {AWARD_FIELDS, CADENCE_LABELS, draftFromProgram, fieldID, inputFromDraft} from './award_modal';
 import type {AwardDraft, AwardFieldErrors} from './award_modal';
 import Icon from './icons';
 import {peopleField, usePeopleSearch} from './people_field';
 import {focusLater} from './settings_tab';
 import {objectParticle} from './values_tab';
 
-import {awardDays, awardScope} from '../awards/format';
+import {awardDay, awardDays, awardScope} from '../awards/format';
 import BadgeImage from '../utils/badge_image';
 
 type AwardsClient = Pick<Client, 'getAwardPrograms' | 'createAwardProgram' | 'updateAwardProgram' | 'endAwardProgram'>;
@@ -27,16 +28,30 @@ const STATUS_LABELS: Record<AwardCycleStatus, {id: string; defaultMessage: strin
     no_award: {id: 'rr.awards.status_no_award', defaultMessage: 'ended without a winner'},
 };
 
-const isOpen = (status: AwardCycleStatus) => status === 'nominating' || status === 'selecting';
+const isOpen = (status: AwardCycleStatus) => status === 'nominating' || status === 'voting' || status === 'selecting';
+
+// cycleStatus names where a cycle is, with the last day of an open vote and, once the vote ended,
+// how many voted (specs/024-award-voting/contracts/ui.md §1).
+function cycleStatus(intl: IntlShape, c: AwardCycleSummary): string {
+    const status = intl.formatMessage(STATUS_LABELS[c.status]);
+    if (c.status === 'voting' && c.vote_ends_on) {
+        return intl.formatMessage({id: 'rr.awards.status_voting_until', defaultMessage: 'voting (until {day})'}, {day: awardDay(intl, c.vote_ends_on)});
+    }
+    if (typeof c.voters === 'number') {
+        return intl.formatMessage({id: 'rr.awards.status_voted', defaultMessage: '{count} voted, {status}'}, {count: c.voters, status});
+    }
+    return status;
+}
 
 type RowProps = {
     program: AwardProgram;
+    pointsEnabled: boolean;
     onEdit: () => void;
     onEnd: () => void;
 };
 
 // ProgramRow shows a program: how it runs, its next cycle, the open cycles and the last one.
-const ProgramRow = ({program: p, onEdit, onEnd}: RowProps) => {
+const ProgramRow = ({program: p, pointsEnabled, onEdit, onEnd}: RowProps) => {
     const intl = useIntl();
     return (
         <li className={p.active ? 'RecognitionAdmin__value' : 'RecognitionAdmin__value is-inactive'}>
@@ -51,6 +66,15 @@ const ProgramRow = ({program: p, onEdit, onEnd}: RowProps) => {
                 <span className='RecognitionAdmin__rewardFacts'>
                     <span><FormattedMessage {...CADENCE_LABELS[p.cadence]}/></span>
                     <span>{awardScope(intl, p.scope_unit)}</span>
+                    {p.selection === 'vote' && (
+                        <span>
+                            <FormattedMessage
+                                id='rr.awards.selection_vote_days'
+                                defaultMessage='Vote ({count} days)'
+                                values={{count: p.vote_days ?? 0}}
+                            />
+                        </span>
+                    )}
                     <span>
                         <FormattedMessage
                             id='rr.awards.committee_count'
@@ -58,6 +82,23 @@ const ProgramRow = ({program: p, onEdit, onEnd}: RowProps) => {
                             values={{count: p.committee.length}}
                         />
                     </span>
+                    {(p.bonus_points ?? 0) > 0 && (
+                        <span>
+                            {pointsEnabled ? (
+                                <FormattedMessage
+                                    id='rr.awards.bonus'
+                                    defaultMessage='{points}P bonus'
+                                    values={{points: p.bonus_points}}
+                                />
+                            ) : (
+                                <FormattedMessage
+                                    id='rr.awards.bonus_points_off'
+                                    defaultMessage='{points}P bonus (points off)'
+                                    values={{points: p.bonus_points}}
+                                />
+                            )}
+                        </span>
+                    )}
                 </span>
                 {p.active && (
                     <span className='RecognitionAdmin__help'>
@@ -86,7 +127,7 @@ const ProgramRow = ({program: p, onEdit, onEnd}: RowProps) => {
                         } : {
                             id: 'rr.awards.cycle_last',
                             defaultMessage: 'Last: {days}, {count} nominations, {status}',
-                        }, {days: awardDays(intl, c.starts_on, c.ends_on), count: c.nominations, status: intl.formatMessage(STATUS_LABELS[c.status])})}
+                        }, {days: awardDays(intl, c.starts_on, c.ends_on), count: c.nominations, status: cycleStatus(intl, c)})}
                     </span>
                 ))}
                 {(p.active || p.cycles.some((c) => isOpen(c.status))) && !p.committee.some((m) => m.active) && (
@@ -312,13 +353,15 @@ const AwardsTab = ({client, teamID}: {client: AwardsClient; teamID: string}) => 
         const {program, draft} = modal;
         setModal((m) => ({...m, saving: true, fieldErrors: {}, formError: ''}));
         try {
-            const input = inputFromDraft(draft);
+            const input = inputFromDraft(draft, Boolean(program && !program.active));
             const saved = program ? await client.updateAwardProgram(teamID, program.id, input) : await client.createAwardProgram(teamID, input);
             setAnnouncement(intl.formatMessage({id: 'rr.awards.saved', defaultMessage: 'Saved {name}.'}, {name: saved.name, eul: objectParticle(saved.name)}));
             setModal((m) => ({...m, show: false}));
             load();
         } catch (err) {
-            if (err instanceof RecognitionApiError && err.body.field && err.body.field in inputFromDraft(draft)) {
+            // A field the form does not show (the bonus of a team without points) is said above the buttons.
+            const shown = (field: string) => (AWARD_FIELDS as string[]).includes(field) && (field !== 'bonus_points' || Boolean(list.points_enabled));
+            if (err instanceof RecognitionApiError && err.body.field && shown(err.body.field)) {
                 const {field, message} = err.body;
                 setModal((m) => ({...m, saving: false, fieldErrors: {[field as string]: message}}));
                 focusLater(fieldID(field as string));
@@ -340,6 +383,7 @@ const AwardsTab = ({client, teamID}: {client: AwardsClient; teamID: string}) => 
         <ProgramRow
             key={p.id}
             program={p}
+            pointsEnabled={Boolean(list.points_enabled)}
             onEdit={() => openModal(p)}
             onEnd={() => {
                 remember();

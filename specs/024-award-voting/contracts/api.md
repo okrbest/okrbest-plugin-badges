@@ -12,7 +12,7 @@
 {"selection": "vote", "vote_days": 3, "bonus_points": 50}
 ```
 
-`cycles[]`에 `"voters": 12`를 더한다. 투표 방식 회차의 투표가 끝난 뒤에만 투표한 사람 수이고, 투표 중이거나 위원 선정이면 null이다. 맨 위에 `"points_enabled": true`를 더한다.
+`cycles[]`에 `"vote_ends_on": "2026-12-13"`(투표 마지막 날, 위원 선정이면 null)과 `"voters": 12`를 더한다. `voters`는 투표 방식 회차의 투표가 끝난 뒤에만 투표한 사람 수이고, 투표 중이거나 위원 선정이면 null이다. 맨 위에 `"points_enabled": true`를 더한다.
 
 ### POST·PUT /award_programs
 

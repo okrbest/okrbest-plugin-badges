@@ -686,6 +686,9 @@ export type AwardCycleSummary = {
     status: AwardCycleStatus;
     nominations: number;
 
+    // vote_ends_on is the last day of the vote, null for committee selection.
+    vote_ends_on?: string | null;
+
     // voters is how many voted, once the vote of a voting cycle ended; null otherwise.
     voters?: number | null;
 };

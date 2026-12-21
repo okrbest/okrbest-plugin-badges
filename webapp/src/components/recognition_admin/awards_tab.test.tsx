@@ -270,6 +270,110 @@ describe('awards tab', () => {
         expect($('button[type="submit"]').disabled).toBe(true);
     });
 
+    // specs/024-award-voting/contracts/ui.md §1.
+    test('a row says how winners are found, the bonus and where the vote is', async () => {
+        const voting = program({
+            selection: 'vote',
+            vote_days: 3,
+            bonus_points: 50,
+            cycles: [
+                {id: 'c3', starts_on: '2026-12-01', ends_on: '2026-12-10', status: 'voting', nominations: 4, vote_ends_on: '2026-12-13', voters: null},
+                {id: 'c2', starts_on: '2026-11-01', ends_on: '2026-11-10', status: 'selecting', nominations: 3, vote_ends_on: '2026-11-13', voters: 12},
+            ],
+        });
+        const committee = program({id: 'p2', name: '위원 시상', selection: 'committee', vote_days: null, bonus_points: 0});
+        await mount(fakeClient(listOf({points_enabled: true, programs: [voting, committee]})));
+        expect(text()).toContain('매월팀 전체투표(3일)위원 2명보너스 50P');
+        expect(text()).toContain('진행 중: 12월 1일–12월 10일, 추천 4건, 투표 중(12월 13일까지)');
+        expect(text()).toContain('진행 중: 11월 1일–11월 10일, 추천 3건, 투표 12명, 수상자 정하는 중');
+        const committeeRow = ui.container.querySelectorAll('.RecognitionAdmin__rewardFacts')[1].textContent;
+        expect(committeeRow).not.toContain('투표');
+        expect(committeeRow).not.toContain('보너스');
+    });
+
+    test('a saved bonus in a team without points says points are off', async () => {
+        await mount(fakeClient(listOf({points_enabled: false, programs: [program({selection: 'committee', vote_days: null, bonus_points: 50})]})));
+        expect(text()).toContain('보너스 50P(포인트 꺼짐)');
+    });
+
+    // specs/024-award-voting/contracts/ui.md §2.
+    test('a new program can vote and pay a bonus', async () => {
+        const client = fakeClient(listOf({points_enabled: true}));
+        await mount(client);
+        click(ui.buttonNamed('시상 만들기'));
+        expect($('#rr-award-vote_days')).toBeNull();
+        type('rr-award-name', '분기 시상');
+        type('rr-award-start_on', '2027-01-01');
+        type('rr-award-end_on', '2027-01-15');
+        await pick('rr-award-badge_id', '도움왕');
+        await pick('rr-award-committee_ids', '수지');
+        click($('input[type="radio"][value="vote"]'));
+        expect($('#rr-award-vote_days').value).toBe('3');
+        expect(text()).toContain('추천이 끝난 다음 날부터 투표해요. 위원은 득표수를 보고 정해요.');
+        type('rr-award-vote_days', '15');
+        expect(text()).toContain('투표 기간은 1~14일로 정해 주세요.');
+        expect($('#rr-award-vote_days').getAttribute('aria-invalid')).toBe('true');
+        expect($('button[type="submit"]').disabled).toBe(true);
+        type('rr-award-vote_days', '5');
+        type('rr-award-bonus_points', '10001');
+        expect(text()).toContain('보너스 포인트는 0~10,000P로 정해 주세요.');
+        expect($('button[type="submit"]').disabled).toBe(true);
+        type('rr-award-bonus_points', '50');
+        expect(text()).toContain('수상자마다 회사 예산으로 줘요. 월 지급 한도와 별개예요. 0이면 주지 않아요.');
+        await submit();
+        expect(client.createAwardProgram).toHaveBeenCalledWith('t1', expect.objectContaining({selection: 'vote', vote_days: 5, bonus_points: 50}));
+    });
+
+    test('a team without points has no bonus field', async () => {
+        await mount(fakeClient(listOf({points_enabled: false})));
+        click(ui.buttonNamed('시상 만들기'));
+        expect($('#rr-award-bonus_points')).toBeNull();
+    });
+
+    test('editing sends only the vote and bonus values that changed', async () => {
+        const client = fakeClient(listOf({points_enabled: true, programs: [program({selection: 'vote', vote_days: 4, bonus_points: 50})]}));
+        await mount(client);
+        click(ui.container.querySelector('[aria-label="이달의 동료 고치기"]'));
+        expect(($('input[type="radio"][value="vote"]')).checked).toBe(true);
+        expect($('#rr-award-vote_days').value).toBe('4');
+        expect($('#rr-award-bonus_points').value).toBe('50');
+        type('rr-award-bonus_points', '100');
+        await submit();
+        const input = (client.updateAwardProgram as jest.Mock).mock.calls[0][2];
+        expect(input.bonus_points).toBe(100);
+        expect('selection' in input).toBe(false);
+        expect('vote_days' in input).toBe(false);
+    });
+
+    test('switching to committee selection sends it without the days', async () => {
+        const client = fakeClient(listOf({points_enabled: true, programs: [program({selection: 'vote', vote_days: 4, bonus_points: 0})]}));
+        await mount(client);
+        click(ui.container.querySelector('[aria-label="이달의 동료 고치기"]'));
+        click($('input[type="radio"][value="committee"]'));
+        expect($('#rr-award-vote_days')).toBeNull();
+        await submit();
+        const input = (client.updateAwardProgram as jest.Mock).mock.calls[0][2];
+        expect(input.selection).toBe('committee');
+        expect('vote_days' in input).toBe(false);
+        expect('bonus_points' in input).toBe(false);
+    });
+
+    test('a refused vote period or bonus goes under its field, which gets the focus', async () => {
+        const refused = new RecognitionApiError({id: 'rr.awards.period_invalid', message: '투표가 다음 회차 시작일과 겹쳐요.', status_code: 400, field: 'vote_days'});
+        const client = fakeClient(listOf({points_enabled: true, programs: [program({selection: 'vote', vote_days: 4, bonus_points: 0})]}), {updateAwardProgram: jest.fn().mockRejectedValue(refused)});
+        await mount(client);
+        click(ui.container.querySelector('[aria-label="이달의 동료 고치기"]'));
+        await submit();
+        expect(text()).toContain('투표가 다음 회차 시작일과 겹쳐요.');
+        expect(document.activeElement?.id).toBe('rr-award-vote_days');
+    });
+
+    test('an open vote counts as an open cycle', async () => {
+        await mount(fakeClient(listOf({programs: [program({cycles: [{id: 'c1', starts_on: '2026-12-01', ends_on: '2026-12-10', status: 'voting', nominations: 1}]})]})));
+        click(ui.container.querySelector('[aria-label="이달의 동료 고치기"]'));
+        expect(text()).toContain('위원 말고는 다음 회차부터 적용돼요.');
+    });
+
     test('ending asks first and stays open while it is sent', async () => {
         const answer = deferred<void>();
         const client = fakeClient(listOf(), {endAwardProgram: jest.fn().mockReturnValue(answer.promise)});
