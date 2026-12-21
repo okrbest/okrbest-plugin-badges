@@ -45,7 +45,7 @@ CHECK `(selection = 'vote') = (vote_until IS NOT NULL)`, `vote_until IS NULL OR 
 
 | 필드 | 형 | 규칙 |
 |---|---|---|
-| cycle_id | VARCHAR(26) | FK `rr_award_cycles` ON DELETE CASCADE. PK (cycle_id, voter_id) |
+| cycle_id | VARCHAR(26) | PK (cycle_id, voter_id). FK 없음: 회차는 지우지 않고, FK가 있으면 `000016`의 개발용 down이 회차 표를 지우지 못한다. 회차와의 연결은 저장소가 확인한다 |
 | voter_id | VARCHAR(26) | NOT NULL |
 | nominee_id | VARCHAR(26) | NOT NULL, `nominee_id <> voter_id`(CHECK) |
 | created_at, updated_at | BIGINT | NOT NULL |

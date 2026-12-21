@@ -20,10 +20,12 @@ const (
 	PointKindRedemptionRefund   = "redemption_refund"
 	PointKindAdjustment         = "adjustment"
 	PointKindDepartedSettlement = "departed_settlement"
+	PointKindAwardBonus         = "award_bonus"
 	pointRefRecognition         = "recognition"
 	pointRefRedemption          = "redemption"
 	pointRefAdjustment          = "adjustment"
 	pointRefDepartedSettlement  = "departed_settlement"
+	pointRefAward               = "award"
 )
 
 // PointsLimit is what CreateRecognition checks points against: the sender's allowance from
