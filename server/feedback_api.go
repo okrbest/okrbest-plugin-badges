@@ -31,6 +31,7 @@ const (
 	rrErrFeedbackSuggestions   = "rr.feedback.suggestions_length"
 	rrErrFeedbackClosed        = "rr.feedback.closed"
 	rrErrFeedbackAnswered      = "rr.feedback.answered"
+	rrErrFeedbackReceiver      = "rr.feedback.receiver_invalid"
 )
 
 // Limits of a request (data-model.md FeedbackRequest, FeedbackAsk).
@@ -64,6 +65,7 @@ const (
 
 func (p *Plugin) initializeFeedbackAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/feedback", p.extractUserMiddleWare(p.getFeedbackTab, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/feedback", p.extractUserMiddleWare(p.giveFeedback, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/feedback/requests", p.extractUserMiddleWare(p.createFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/feedback/requests/{id}", p.extractUserMiddleWare(p.getFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/feedback/requests/{id}/answer", p.extractUserMiddleWare(p.answerFeedback, ResponseTypeJSON)).Methods(http.MethodPost)
@@ -423,7 +425,55 @@ func (p *Plugin) answerFeedback(w http.ResponseWriter, r *http.Request, userID s
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
-	p.notifyFeedback(saved, "badges.server.rr.feedback.dm.answered")
+	// A request always has a topic.
+	p.notifyFeedback(saved, "badges.server.rr.feedback.dm.answered", "badges.server.rr.feedback.dm.answered")
+	writeRecognitionJSON(w, http.StatusCreated, p.newFeedbackPeople(teamID).feedback(saved))
+}
+
+// giveFeedback saves feedback given without a request and tells the receiver (FR-007, FR-008).
+func (p *Plugin) giveFeedback(w http.ResponseWriter, r *http.Request, userID string) {
+	var body struct {
+		ReceiverID  string `json:"receiver_id"`
+		Topic       string `json:"topic"`
+		Strengths   string `json:"strengths"`
+		Suggestions string `json:"suggestions"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	teamID, ok := p.feedbackCaller(w, r, userID)
+	if !ok {
+		return
+	}
+	if body.ReceiverID == userID || !p.activeCelebrationMember(teamID, body.ReceiverID) {
+		p.writeRecognitionError(w, userID, *badField(rrErrFeedbackReceiver, "receiver_id"))
+		return
+	}
+	topic, ok := feedbackTopic(body.Topic, false)
+	if !ok {
+		p.writeRecognitionError(w, userID, *badField(rrErrFeedbackTopicLength, "topic"))
+		return
+	}
+	strengths, suggestions, e := feedbackTexts(body.Strengths, body.Suggestions)
+	if e != nil {
+		p.writeRecognitionError(w, userID, *e)
+		return
+	}
+	f := sqlstore.Feedback{
+		ID: model.NewId(), TeamID: teamID, GiverID: userID, ReceiverID: body.ReceiverID, Topic: topic,
+		Strengths: strengths, Suggestions: suggestions, CreatedAt: notificationNow().UnixMilli(),
+	}
+	if err := p.store.GiveFeedback(f); err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	saved, err := p.store.GetFeedback(f.ID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	p.notifyFeedback(saved, "badges.server.rr.feedback.dm.given", "badges.server.rr.feedback.dm.given_untitled")
 	writeRecognitionJSON(w, http.StatusCreated, p.newFeedbackPeople(teamID).feedback(saved))
 }
 

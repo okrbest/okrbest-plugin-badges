@@ -1560,6 +1560,14 @@
         "translation": "@%s sent you feedback: %s"
     },
     {
+        "id": "badges.server.rr.feedback.dm.given",
+        "translation": "@%s gave you feedback: %s"
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.given_untitled",
+        "translation": "@%s gave you feedback."
+    },
+    {
         "id": "badges.server.rr.feedback.dm.strengths",
         "translation": "**What went well**"
     },
@@ -1590,5 +1598,9 @@
     {
         "id": "badges.server.rr.feedback.error.answered",
         "translation": "You already answered."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.receiver_invalid",
+        "translation": "You can't give feedback to this person. Choose an active member of the team."
     }
 ]

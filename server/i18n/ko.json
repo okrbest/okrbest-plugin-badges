@@ -1560,6 +1560,14 @@
         "translation": "@%s 님이 피드백을 보냈어요: %s"
     },
     {
+        "id": "badges.server.rr.feedback.dm.given",
+        "translation": "@%s 님이 피드백을 먼저 보냈어요: %s"
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.given_untitled",
+        "translation": "@%s 님이 피드백을 먼저 보냈어요."
+    },
+    {
         "id": "badges.server.rr.feedback.dm.strengths",
         "translation": "**좋았던 점**"
     },
@@ -1590,5 +1598,9 @@
     {
         "id": "badges.server.rr.feedback.error.answered",
         "translation": "이미 응답했어요."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.receiver_invalid",
+        "translation": "피드백을 줄 수 없는 사람이에요. 팀의 활성 구성원 한 명을 골라 주세요."
     }
 ]

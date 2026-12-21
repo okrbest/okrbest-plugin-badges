@@ -72,8 +72,9 @@ func (p *Plugin) sendFeedbackRequestPost(r *sqlstore.FeedbackRequest, userID, ki
 }
 
 // notifyFeedback sends the receiver what they got: the giver and topic in the line keyed by key,
-// then the strengths and, when there are any, the suggestions.
-func (p *Plugin) notifyFeedback(f *sqlstore.Feedback, key string) {
+// then the strengths and, when there are any, the suggestions. Feedback with no topic uses the
+// line keyed by untitledKey, which names the giver only.
+func (p *Plugin) notifyFeedback(f *sqlstore.Feedback, key, untitledKey string) {
 	giver, appErr := p.API.GetUser(f.GiverID)
 	receiver, appErr2 := p.API.GetUser(f.ReceiverID)
 	if appErr != nil || appErr2 != nil || giver == nil || receiver == nil {
@@ -81,8 +82,12 @@ func (p *Plugin) notifyFeedback(f *sqlstore.Feedback, key string) {
 		return
 	}
 	t := p.tForUser(receiver)
+	first := t(untitledKey, giver.Username)
+	if f.Topic != "" {
+		first = t(key, giver.Username, quietMentions(f.Topic))
+	}
 	lines := []string{
-		t(key, giver.Username, quietMentions(f.Topic)),
+		first,
 		"",
 		t("badges.server.rr.feedback.dm.strengths"),
 		quote(quietMentions(f.Strengths)),
