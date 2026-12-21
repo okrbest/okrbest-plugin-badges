@@ -353,6 +353,9 @@ describe('redemption client', () => {
         ['withdrawNomination', ['c/1'], 'delete', '/awards/cycles/c%2F1/nomination', undefined],
         ['getAwardNominations', ['c/1'], 'get', '/awards/cycles/c%2F1/nominations', undefined],
         ['decideAward', ['c/1', ['u1']], 'post', '/awards/cycles/c%2F1/decision', '{"winner_ids":["u1"]}'],
+        ['getAwardCandidates', ['c/1'], 'get', '/awards/cycles/c%2F1/candidates', undefined],
+        ['vote', ['c/1', 'u1'], 'put', '/awards/cycles/c%2F1/vote', '{"nominee_id":"u1"}'],
+        ['withdrawVote', ['c/1'], 'delete', '/awards/cycles/c%2F1/vote', undefined],
     ] as const)('%s calls the award API', async (method, args, httpMethod, path, body) => {
         const fetchMock = respond(200, {id: 'x'});
         const call = new Client()[method] as unknown as (...a: readonly unknown[]) => Promise<unknown>;

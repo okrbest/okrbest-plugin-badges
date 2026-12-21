@@ -17,3 +17,4 @@
 | T003 | 빌드 실패: awardVoteLastDay·awardVoteUntil·validAwardVotePeriod 없음 | 투표 마감 시각·마지막 날·다음 회차 겹침(2월·분기·한 번) 8+1건 통과 |
 | T004 | 빌드 실패: AwardProgram.VoteDays·BonusPoints, AwardCycleDates.VoteUntil, AwardStepVoteAnnounced 없음 | 프로그램 왕복, 회차 복사, 진행 중 회차 유지, 오래된 프로그램 값으로는 열지 않음, 투표 안내 차지 통과. 기존 Award 시험 통과 |
 | T005 | 새 시험 6개 실패: selection·vote_days·bonus_points 무시, points_enabled 없음 | 기본값, 값 검증 7건, 투표+보너스 생성과 회차 복사, 다음 회차부터 적용, 포인트 끈 팀의 보너스 유지, 끝낸 프로그램의 변경 거부 통과. 기존 Award 시험 통과 |
+| T006 | api.test 새 3줄 실패(메서드 없음, tsc TS7053) | jest 54 suites·644, tsc·lint 통과. 관리자 표의 voting 상태 이름을 더해 Record 타입을 채움 |

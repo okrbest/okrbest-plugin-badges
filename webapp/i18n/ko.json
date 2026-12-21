@@ -670,6 +670,7 @@
     "rr.awards.cycle_open": "진행 중: {days}, 추천 {count}건, {status}",
     "rr.awards.cycle_last": "지난 회차: {days}, 추천 {count}건, {status}",
     "rr.awards.status_nominating": "추천받는 중",
+    "rr.awards.status_voting": "투표 중",
     "rr.awards.status_selecting": "수상자 정하는 중",
     "rr.awards.status_decided": "수상자 발표",
     "rr.awards.status_no_award": "수상 없음",

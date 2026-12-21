@@ -21,6 +21,7 @@ type AwardsClient = Pick<Client, 'getAwardPrograms' | 'createAwardProgram' | 'up
 
 const STATUS_LABELS: Record<AwardCycleStatus, {id: string; defaultMessage: string}> = {
     nominating: {id: 'rr.awards.status_nominating', defaultMessage: 'taking nominations'},
+    voting: {id: 'rr.awards.status_voting', defaultMessage: 'voting'},
     selecting: {id: 'rr.awards.status_selecting', defaultMessage: 'choosing winners'},
     decided: {id: 'rr.awards.status_decided', defaultMessage: 'winners announced'},
     no_award: {id: 'rr.awards.status_no_award', defaultMessage: 'ended without a winner'},

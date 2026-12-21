@@ -14,6 +14,7 @@ import type {
     AdjustmentResult,
     AuditFilter,
     AuditPage,
+    AwardCandidates,
     AwardCycle,
     AwardDecision,
     AwardList,
@@ -397,6 +398,20 @@ export default class Client {
     // decideAward ends the cycle; no winners means it ends without one.
     decideAward(cycleID: string, winnerIDs: string[]): Promise<AwardDecision> {
         return this.doJSON('post', this.awardCycleURL(cycleID, '/decision'), {winner_ids: winnerIDs});
+    }
+
+    // getAwardCandidates lists whom the viewer may vote for, while the vote is open.
+    getAwardCandidates(cycleID: string): Promise<AwardCandidates> {
+        return this.doJSON('get', this.awardCycleURL(cycleID, '/candidates'));
+    }
+
+    // vote sets the viewer's one vote in the cycle, replacing an earlier one.
+    vote(cycleID: string, nomineeID: string): Promise<AwardCycle> {
+        return this.doJSON('put', this.awardCycleURL(cycleID, '/vote'), {nominee_id: nomineeID});
+    }
+
+    withdrawVote(cycleID: string): Promise<AwardCycle> {
+        return this.doJSON('delete', this.awardCycleURL(cycleID, '/vote'));
     }
 
     private awardCycleURL(id: string, suffix = '') {

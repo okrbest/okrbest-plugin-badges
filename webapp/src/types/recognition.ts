@@ -345,7 +345,9 @@ export type RecognitionCardState = {
     };
 
     // award is there when the recognition is the card of an award (specs/023-award-programs).
-    award?: {name: string};
+    // bonus_points is what was paid with it, 0 for none or when points or their display are off
+    // (specs/024-award-voting); an older server leaves it out.
+    award?: {name: string; bonus_points?: number};
 };
 
 // RecognitionPanelTab is a list tab of the recognition panel; the badges tab has no list.
@@ -376,7 +378,7 @@ export type RecognitionPage = {
 // gone or the reader cannot see it.
 export type PointEntry = {
     id: string;
-    kind: 'recognition' | 'recognition_cancel' | 'redemption' | 'redemption_refund' | 'adjustment' | 'departed_settlement';
+    kind: 'recognition' | 'recognition_cancel' | 'redemption' | 'redemption_refund' | 'adjustment' | 'departed_settlement' | 'award_bonus';
     delta: number;
 
     // actor_id is the sender of a recognition line or the admin who made an adjustment. On a
@@ -390,6 +392,9 @@ export type PointEntry = {
 
     // reason is why an adjustment was made (019 research R7).
     reason?: string;
+
+    // award_name names the cycle of an award_bonus line (024 research R10).
+    award_name?: string;
     created_at: number;
 };
 
@@ -449,7 +454,7 @@ export type AdjustmentResult = {
     entry: AdminPointEntry;
 };
 
-export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' | 'recognition' | 'review' | 'departure';
+export type AuditCategory = 'adjustment' | 'settings' | 'reward' | 'redemption' | 'recognition' | 'review' | 'departure' | 'award';
 
 export type AuditAction =
     | 'points_adjusted'
@@ -459,7 +464,8 @@ export type AuditAction =
     | 'redemption_requested' | 'redemption_approved' | 'redemption_rejected' | 'redemption_fulfilled' | 'redemption_cancelled'
     | 'recognition_hidden'
     | 'mutual_reviewed'
-    | 'departed_settled';
+    | 'departed_settled'
+    | 'award_bonus_paid';
 
 // AuditChange is an old and a new value of one field.
 export type AuditChange<T = unknown> = {from: T; to: T};
@@ -651,7 +657,11 @@ export type CelebrationImportResult = {
 // Award programs (specs/023-award-programs/contracts/api.md).
 export type AwardCadence = 'monthly' | 'quarterly' | 'once';
 
-export type AwardCycleStatus = 'nominating' | 'selecting' | 'decided' | 'no_award';
+// voting is between the end of nominations and the end of the vote (specs/024-award-voting).
+export type AwardCycleStatus = 'nominating' | 'voting' | 'selecting' | 'decided' | 'no_award';
+
+// AwardSelection is how winners are found: the committee alone, or the committee after a vote.
+export type AwardSelection = 'committee' | 'vote';
 
 export type AwardUnit = {
     id: string;
@@ -675,6 +685,9 @@ export type AwardCycleSummary = {
     ends_on: string;
     status: AwardCycleStatus;
     nominations: number;
+
+    // voters is how many voted, once the vote of a voting cycle ended; null otherwise.
+    voters?: number | null;
 };
 
 export type AwardProgram = {
@@ -694,6 +707,12 @@ export type AwardProgram = {
     badge: RecognitionCardBadge;
     committee: RewardManager[];
     cycles: AwardCycleSummary[];
+
+    // selection, vote_days and bonus_points came with specs/024-award-voting; an older server
+    // leaves them out. vote_days is null for committee selection.
+    selection?: AwardSelection;
+    vote_days?: number | null;
+    bonus_points?: number;
 };
 
 export type AwardProgramList = {
@@ -704,6 +723,9 @@ export type AwardProgramList = {
 
     // badges are the ones the viewer may give.
     badges: RecognitionCardBadge[];
+
+    // points_enabled says whether the team has points, so a bonus can be set.
+    points_enabled?: boolean;
 };
 
 export type AwardProgramInput = {
@@ -717,6 +739,11 @@ export type AwardProgramInput = {
     scope_unit_id: string | null;
     badge_id: string;
     committee_ids: string[];
+
+    // Left out, a new program takes the defaults and an edit keeps the saved values.
+    selection?: AwardSelection;
+    vote_days?: number;
+    bonus_points?: number;
 };
 
 // AwardCycle is a cycle as a member sees it. Others' nominations are never in it.
@@ -732,6 +759,23 @@ export type AwardCycle = {
     can_nominate: boolean;
     is_committee: boolean;
     my_nomination: {nominee: AwardPerson; reason: string} | null;
+
+    // The values below came with specs/024-award-voting; an older server leaves them out.
+    selection?: AwardSelection;
+
+    // vote_ends_on is the last day of the vote, null for committee selection.
+    vote_ends_on?: string | null;
+    bonus_points?: number;
+    can_vote?: boolean;
+    my_vote?: AwardPerson | null;
+
+    // voters is how many voted, for admins and the committee once the vote ended; else null.
+    voters?: number | null;
+};
+
+// AwardCandidates are the people one may vote for: never the reasons, never the votes.
+export type AwardCandidates = {
+    candidates: AwardPerson[];
 };
 
 export type AwardResult = {
@@ -754,6 +798,9 @@ export type AwardNominee = {
     // can_win is false for the viewer and for someone who is no longer an active member.
     can_win: boolean;
     nominations: Array<{nominator: AwardPerson; reason: string}>;
+
+    // votes is the nominee's count once the vote of a voting cycle ended; null otherwise.
+    votes?: number | null;
 };
 
 export type AwardNominations = {

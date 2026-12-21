@@ -670,6 +670,7 @@
     "rr.awards.cycle_open": "Now: {days}, {count} nominations, {status}",
     "rr.awards.cycle_last": "Last: {days}, {count} nominations, {status}",
     "rr.awards.status_nominating": "taking nominations",
+    "rr.awards.status_voting": "voting",
     "rr.awards.status_selecting": "choosing winners",
     "rr.awards.status_decided": "winners announced",
     "rr.awards.status_no_award": "ended without a winner",
