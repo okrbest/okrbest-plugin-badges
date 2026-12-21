@@ -275,3 +275,25 @@ func TestAwardProgramCycles(t *testing.T) {
 	}
 	require.ElementsMatch(t, []string{"p 2027-02-01 no_award", "p 2027-03-01 open", "p 2027-04-01 open", "q 2027-01-01 decided"}, got)
 }
+
+// An ended program keeps a committee for its open cycle (review T018).
+func TestChangeAwardCommittee(t *testing.T) {
+	s := newTestStore(t)
+	p := createAwardProgram(t, s, "t1", "이달의 동료")
+	require.ErrorIs(t, s.ChangeAwardCommittee("t1", p.ID, []string{"c9"}, "admin", 20), ErrAwardEnded, "no open cycle")
+	c := openAwardCycle(t, s, p, -time.Hour)
+	require.NoError(t, s.EndAwardProgram("t1", p.ID, "admin", 12))
+	require.ErrorIs(t, s.ChangeAwardCommittee("t2", p.ID, []string{"c9"}, "admin", 20), ErrAwardNotFound)
+	require.NoError(t, s.ChangeAwardCommittee("t1", p.ID, []string{"c9", "c8"}, "admin2", 21))
+	got, err := s.AwardProgram("t1", p.ID)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{"c9", "c8"}, got.CommitteeIDs)
+	require.False(t, got.Active)
+	require.Equal(t, "admin2", got.UpdatedBy)
+	require.Equal(t, p.Name, got.Name)
+
+	closed, err := s.CloseEmptyAwardCycle(c.ID, 30)
+	require.NoError(t, err)
+	require.True(t, closed)
+	require.ErrorIs(t, s.ChangeAwardCommittee("t1", p.ID, []string{"c7"}, "admin", 31), ErrAwardEnded, "the cycle is over")
+}

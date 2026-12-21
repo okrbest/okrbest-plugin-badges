@@ -42,7 +42,7 @@
 | 없는 부서(바꾸지 않은 값 제외) | 400 `rr.awards.scope_invalid` `scope_unit_id` |
 | 없거나 줄 수 없는 배지(바꾸지 않은 값 제외) | 400 `rr.awards.badge_invalid` `badge_id` |
 | 위원이 0명, 10명 초과, 중복, 활성 구성원이 아님(이미 위원인 사람 제외) | 400 `rr.awards.committee_invalid` `committee_ids` |
-| 끝낸 프로그램을 고침 | 409 `rr.awards.ended` |
+| 끝낸 프로그램을 고침. 단 진행 중인 회차가 있으면 위원만 바꿀 수 있다(다른 값은 그대로, 날짜는 둘 다 null) | 409 `rr.awards.ended` |
 
 ### POST /award_programs/{id}/end?team_id → 204
 
@@ -70,6 +70,8 @@
 ### PUT /awards/cycles/{id}/nomination `{"nominee_id": "…", "reason": "…"}` → 200 회차 항목
 
 ### DELETE /awards/cycles/{id}/nomination → 200 회차 항목. 추천이 없어도 200
+
+추천 기간이 끝났으면 409. 활성 구성원이면 거둘 수 있다: 추천한 뒤 시상의 부서를 떠난 사람도 거둘 수 있다(게스트는 403).
 
 | 상황 | 응답 |
 |---|---|

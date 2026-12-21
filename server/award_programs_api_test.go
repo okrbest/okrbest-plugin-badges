@@ -246,3 +246,40 @@ func TestListAwardPrograms(t *testing.T) {
 	cycle := body["programs"].([]any)[0].(map[string]any)["cycles"].([]any)[0].(map[string]any)
 	require.Equal(t, "selecting", cycle["status"], "nominations are over")
 }
+
+// An ended program with a cycle still open lets the admin change the committee, and nothing else,
+// so the cycle can be decided (review T018).
+func TestEndedAwardKeepsTheCommitteeChangeable(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.openCycle(nil)
+	require.Equal(t, http.StatusNoContent, env.do(http.MethodPost, "/award_programs/"+c.ProgramID+"/end?team_id="+rrTeam, rrAdmin, nil).Code)
+	keep := map[string]any{"name": "이달의 동료", "start_on": nil, "end_on": nil}
+	for name, change := range map[string]map[string]any{
+		"name": {"name": "새 이름"}, "dates": {"start_on": "2027-02-01", "end_on": "2027-02-10"}, "cadence": {"cadence": "once"},
+		"badge": {"badge_id": "otherbadgeaaaaaaaaaaaaaaaa"}, "description": {"description": "다른 소개"},
+	} {
+		body := programBody(keep)
+		for k, v := range change {
+			body[k] = v
+		}
+		rec := env.do(http.MethodPut, programPath(c.ProgramID), rrAdmin, body)
+		require.Equal(t, http.StatusConflict, rec.Code, name)
+		requireRecognitionError(t, rec, http.StatusConflict, "rr.awards.ended", "")
+	}
+	body := programBody(keep)
+	body["committee_ids"] = []string{sdSora}
+	rec := env.do(http.MethodPut, programPath(c.ProgramID), rrAdmin, body)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	program := decodeJSON(t, rec)
+	require.Equal(t, false, program["active"])
+	require.Equal(t, sdSora, program["committee"].([]any)[0].(map[string]any)["id"])
+	body["committee_ids"] = []string{}
+	requireRecognitionError(t, env.do(http.MethodPut, programPath(c.ProgramID), rrAdmin, body), http.StatusBadRequest, "rr.awards.committee_invalid", "committee_ids")
+
+	// The new member reads the nominations and decides once they end.
+	require.Equal(t, http.StatusOK, env.nominate(c.ID, rrMember, sdJunho, awReason).Code)
+	env.at("2027-01-11", 10)
+	require.Equal(t, http.StatusOK, env.nominations(c.ID, sdSora).Code)
+	require.Equal(t, http.StatusForbidden, env.nominations(c.ID, sdJunho).Code, "no longer on the committee")
+	require.Len(t, env.mem.awards.cycles, 1, "no new cycle opens")
+}

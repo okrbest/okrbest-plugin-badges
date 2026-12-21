@@ -97,6 +97,21 @@ const ProgramRow = ({program: p, onEdit, onEnd}: RowProps) => {
                     </span>
                 )}
             </div>
+            {!p.active && p.cycles.some((c) => isOpen(c.status)) && (
+                <div className='RecognitionAdmin__valueActions'>
+                    <button
+                        type='button'
+                        className='btn btn-tertiary btn-sm'
+                        aria-label={intl.formatMessage({id: 'rr.awards.change_committee_label', defaultMessage: 'Change the committee of {name}'}, {name: p.name})}
+                        onClick={onEdit}
+                    >
+                        <FormattedMessage
+                            id='rr.awards.change_committee'
+                            defaultMessage='Change committee'
+                        />
+                    </button>
+                </div>
+            )}
             {p.active && (
                 <div className='RecognitionAdmin__valueActions'>
                     <button

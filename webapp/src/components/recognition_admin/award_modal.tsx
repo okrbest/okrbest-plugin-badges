@@ -149,6 +149,9 @@ const AwardModal = (props: Props) => {
     const datesHelp = Boolean(program) && program?.next === null;
     const openCycle = program?.cycles.some((c) => c.status === 'nominating' || c.status === 'selecting');
 
+    // An ended program changes only its committee, for the cycle still open (review T018).
+    const committeeOnly = Boolean(program && !program.active);
+
     const dateField = (field: 'start_on' | 'end_on', label: React.ReactNode, value: string, min: string, error: string | undefined, set: (v: string) => void) => (
         <div className='RecognitionAdmin__timeField'>
             <label
@@ -231,12 +234,19 @@ const AwardModal = (props: Props) => {
             >
                 <Modal.Header closeButton={true}>
                     <Modal.Title id={TITLE_ID}>
-                        {program ? (
+                        {committeeOnly && (
+                            <FormattedMessage
+                                id='rr.awards.modal.committee_title'
+                                defaultMessage='Change committee'
+                            />
+                        )}
+                        {!committeeOnly && program && (
                             <FormattedMessage
                                 id='rr.awards.modal.edit_title'
                                 defaultMessage='Edit award'
                             />
-                        ) : (
+                        )}
+                        {!program && (
                             <FormattedMessage
                                 id='rr.awards.modal.add_title'
                                 defaultMessage='New award'
@@ -246,7 +256,15 @@ const AwardModal = (props: Props) => {
                 </Modal.Header>
                 <Modal.Body>
                     <div className='RecognitionAdmin__form'>
-                        {openCycle && (
+                        {committeeOnly && (
+                            <p className='RecognitionAdmin__help'>
+                                <FormattedMessage
+                                    id='rr.awards.form.committee_only'
+                                    defaultMessage='This award has ended. You can change only the committee that decides its open cycle.'
+                                />
+                            </p>
+                        )}
+                        {!committeeOnly && openCycle && (
                             <p className='RecognitionAdmin__help'>
                                 <FormattedMessage
                                     id='rr.awards.form.applies_next'
@@ -254,156 +272,160 @@ const AwardModal = (props: Props) => {
                                 />
                             </p>
                         )}
-                        {textField('name', AWARD_NAME_MAX, (
-                            <FormattedMessage
-                                id='rr.awards.form.name'
-                                defaultMessage='Name'
-                            />
-                        ))}
-                        {textField('description', AWARD_DESCRIPTION_MAX, (
-                            <FormattedMessage
-                                id='rr.awards.form.description'
-                                defaultMessage='Description (optional)'
-                            />
-                        ))}
-
-                        <fieldset className='RecognitionAdmin__field'>
-                            <legend className='RecognitionAdmin__label'>
-                                <FormattedMessage
-                                    id='rr.awards.form.cadence'
-                                    defaultMessage='How often'
-                                />
-                            </legend>
-                            <div className='RecognitionAdmin__timeRow'>
-                                {CADENCES.map((c) => (
-                                    <label
-                                        key={c}
-                                        className='RecognitionAdmin__check'
-                                    >
-                                        <input
-                                            type='radio'
-                                            name={fieldID('cadence')}
-                                            value={c}
-                                            checked={draft.cadence === c}
-                                            onChange={() => onChange({cadence: c})}
-                                        />
-                                        <FormattedMessage {...CADENCE_LABELS[c]}/>
-                                    </label>
+                        {!committeeOnly && (
+                            <>
+                                {textField('name', AWARD_NAME_MAX, (
+                                    <FormattedMessage
+                                        id='rr.awards.form.name'
+                                        defaultMessage='Name'
+                                    />
                                 ))}
-                            </div>
-                        </fieldset>
+                                {textField('description', AWARD_DESCRIPTION_MAX, (
+                                    <FormattedMessage
+                                        id='rr.awards.form.description'
+                                        defaultMessage='Description (optional)'
+                                    />
+                                ))}
 
-                        <fieldset className='RecognitionAdmin__field'>
-                            <legend className='RecognitionAdmin__label'>
-                                <FormattedMessage
-                                    id='rr.awards.form.period'
-                                    defaultMessage='Nomination period'
-                                />
-                            </legend>
-                            <div className='RecognitionAdmin__timeRow'>
-                                {dateField('start_on', (
-                                    <FormattedMessage
-                                        id='rr.awards.form.start_on'
-                                        defaultMessage='First day'
-                                    />
-                                ), draft.startOn, list.today, fieldErrors.start_on, (startOn) => onChange({startOn}))}
-                                {dateField('end_on', (
-                                    <FormattedMessage
-                                        id='rr.awards.form.end_on'
-                                        defaultMessage='Last day'
-                                    />
-                                ), draft.endOn, draft.startOn || list.today, endError, (endOn) => onChange({endOn}))}
-                            </div>
-                            <p
-                                id={helpID('period')}
-                                className='RecognitionAdmin__help'
-                            >
-                                {datesHelp ? (
-                                    <FormattedMessage
-                                        id='rr.awards.form.period_empty_help'
-                                        defaultMessage='No cycle is planned. Leave the dates empty to open no new one.'
-                                    />
-                                ) : (
-                                    <FormattedMessage
-                                        id='rr.awards.form.period_help'
-                                        defaultMessage='Monthly and quarterly awards open again on the same days. The recognition channel is told on the first day and the day before the last.'
-                                    />
+                                <fieldset className='RecognitionAdmin__field'>
+                                    <legend className='RecognitionAdmin__label'>
+                                        <FormattedMessage
+                                            id='rr.awards.form.cadence'
+                                            defaultMessage='How often'
+                                        />
+                                    </legend>
+                                    <div className='RecognitionAdmin__timeRow'>
+                                        {CADENCES.map((c) => (
+                                            <label
+                                                key={c}
+                                                className='RecognitionAdmin__check'
+                                            >
+                                                <input
+                                                    type='radio'
+                                                    name={fieldID('cadence')}
+                                                    value={c}
+                                                    checked={draft.cadence === c}
+                                                    onChange={() => onChange({cadence: c})}
+                                                />
+                                                <FormattedMessage {...CADENCE_LABELS[c]}/>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </fieldset>
+
+                                <fieldset className='RecognitionAdmin__field'>
+                                    <legend className='RecognitionAdmin__label'>
+                                        <FormattedMessage
+                                            id='rr.awards.form.period'
+                                            defaultMessage='Nomination period'
+                                        />
+                                    </legend>
+                                    <div className='RecognitionAdmin__timeRow'>
+                                        {dateField('start_on', (
+                                            <FormattedMessage
+                                                id='rr.awards.form.start_on'
+                                                defaultMessage='First day'
+                                            />
+                                        ), draft.startOn, list.today, fieldErrors.start_on, (startOn) => onChange({startOn}))}
+                                        {dateField('end_on', (
+                                            <FormattedMessage
+                                                id='rr.awards.form.end_on'
+                                                defaultMessage='Last day'
+                                            />
+                                        ), draft.endOn, draft.startOn || list.today, endError, (endOn) => onChange({endOn}))}
+                                    </div>
+                                    <p
+                                        id={helpID('period')}
+                                        className='RecognitionAdmin__help'
+                                    >
+                                        {datesHelp ? (
+                                            <FormattedMessage
+                                                id='rr.awards.form.period_empty_help'
+                                                defaultMessage='No cycle is planned. Leave the dates empty to open no new one.'
+                                            />
+                                        ) : (
+                                            <FormattedMessage
+                                                id='rr.awards.form.period_help'
+                                                defaultMessage='Monthly and quarterly awards open again on the same days. The recognition channel is told on the first day and the day before the last.'
+                                            />
+                                        )}
+                                    </p>
+                                    <FieldError field='start_on'>{fieldErrors.start_on}</FieldError>
+                                    <FieldError field='end_on'>{endError}</FieldError>
+                                </fieldset>
+
+                                {units.length > 0 && (
+                                    <div className='RecognitionAdmin__field'>
+                                        <label
+                                            htmlFor={fieldID('scope_unit_id')}
+                                            className='RecognitionAdmin__label'
+                                        >
+                                            <FormattedMessage
+                                                id='rr.awards.form.scope'
+                                                defaultMessage='Open to'
+                                            />
+                                        </label>
+                                        <Combobox
+                                            id={fieldID('scope_unit_id')}
+                                            selectedLabel={labelOf(unitOptions, draft.scopeUnitID)}
+                                            selectedValue={draft.scopeUnitID}
+                                            options={matching(unitOptions, scopeQuery)}
+                                            onQueryChange={setScopeQuery}
+                                            onSelect={(scopeUnitID) => onChange({scopeUnitID})}
+                                            emptyText={intl.formatMessage({id: 'rr.settings.no_results', defaultMessage: 'No matches.'})}
+                                            describedBy={describedBy(helpID('scope_unit_id'), Boolean(fieldErrors.scope_unit_id) && errorID('scope_unit_id'))}
+                                            invalid={Boolean(fieldErrors.scope_unit_id)}
+                                        />
+                                        <p
+                                            id={helpID('scope_unit_id')}
+                                            className='RecognitionAdmin__help'
+                                        >
+                                            <FormattedMessage
+                                                id='rr.awards.form.scope_help'
+                                                defaultMessage='Only people in the department and the ones under it nominate and are nominated.'
+                                            />
+                                        </p>
+                                        <FieldError field='scope_unit_id'>{fieldErrors.scope_unit_id}</FieldError>
+                                    </div>
                                 )}
-                            </p>
-                            <FieldError field='start_on'>{fieldErrors.start_on}</FieldError>
-                            <FieldError field='end_on'>{endError}</FieldError>
-                        </fieldset>
 
-                        {units.length > 0 && (
-                            <div className='RecognitionAdmin__field'>
-                                <label
-                                    htmlFor={fieldID('scope_unit_id')}
-                                    className='RecognitionAdmin__label'
-                                >
-                                    <FormattedMessage
-                                        id='rr.awards.form.scope'
-                                        defaultMessage='Open to'
+                                <div className='RecognitionAdmin__field'>
+                                    <label
+                                        htmlFor={fieldID('badge_id')}
+                                        className='RecognitionAdmin__label'
+                                    >
+                                        <FormattedMessage
+                                            id='rr.awards.form.badge'
+                                            defaultMessage='Badge for winners'
+                                        />
+                                    </label>
+                                    <Combobox
+                                        id={fieldID('badge_id')}
+                                        selectedLabel={labelOf(badgeOptions, draft.badgeID)}
+                                        selectedValue={draft.badgeID}
+                                        options={matching(badgeOptions, badgeQuery)}
+                                        onQueryChange={setBadgeQuery}
+                                        onSelect={(badgeID) => onChange({badgeID})}
+                                        emptyText={intl.formatMessage({id: 'rr.settings.no_results', defaultMessage: 'No matches.'})}
+                                        describedBy={describedBy(badges.length === 0 && helpID('badge_id'), Boolean(fieldErrors.badge_id) && errorID('badge_id'))}
+                                        invalid={Boolean(fieldErrors.badge_id)}
+                                        disabled={badges.length === 0}
                                     />
-                                </label>
-                                <Combobox
-                                    id={fieldID('scope_unit_id')}
-                                    selectedLabel={labelOf(unitOptions, draft.scopeUnitID)}
-                                    selectedValue={draft.scopeUnitID}
-                                    options={matching(unitOptions, scopeQuery)}
-                                    onQueryChange={setScopeQuery}
-                                    onSelect={(scopeUnitID) => onChange({scopeUnitID})}
-                                    emptyText={intl.formatMessage({id: 'rr.settings.no_results', defaultMessage: 'No matches.'})}
-                                    describedBy={describedBy(helpID('scope_unit_id'), Boolean(fieldErrors.scope_unit_id) && errorID('scope_unit_id'))}
-                                    invalid={Boolean(fieldErrors.scope_unit_id)}
-                                />
-                                <p
-                                    id={helpID('scope_unit_id')}
-                                    className='RecognitionAdmin__help'
-                                >
-                                    <FormattedMessage
-                                        id='rr.awards.form.scope_help'
-                                        defaultMessage='Only people in the department and the ones under it nominate and are nominated.'
-                                    />
-                                </p>
-                                <FieldError field='scope_unit_id'>{fieldErrors.scope_unit_id}</FieldError>
-                            </div>
+                                    {badges.length === 0 && (
+                                        <p
+                                            id={helpID('badge_id')}
+                                            className='RecognitionAdmin__help'
+                                        >
+                                            <FormattedMessage
+                                                id='rr.awards.form.no_badges'
+                                                defaultMessage='There are no badges you can give. Make a badge first.'
+                                            />
+                                        </p>
+                                    )}
+                                    <FieldError field='badge_id'>{fieldErrors.badge_id}</FieldError>
+                                </div>
+                            </>
                         )}
-
-                        <div className='RecognitionAdmin__field'>
-                            <label
-                                htmlFor={fieldID('badge_id')}
-                                className='RecognitionAdmin__label'
-                            >
-                                <FormattedMessage
-                                    id='rr.awards.form.badge'
-                                    defaultMessage='Badge for winners'
-                                />
-                            </label>
-                            <Combobox
-                                id={fieldID('badge_id')}
-                                selectedLabel={labelOf(badgeOptions, draft.badgeID)}
-                                selectedValue={draft.badgeID}
-                                options={matching(badgeOptions, badgeQuery)}
-                                onQueryChange={setBadgeQuery}
-                                onSelect={(badgeID) => onChange({badgeID})}
-                                emptyText={intl.formatMessage({id: 'rr.settings.no_results', defaultMessage: 'No matches.'})}
-                                describedBy={describedBy(badges.length === 0 && helpID('badge_id'), Boolean(fieldErrors.badge_id) && errorID('badge_id'))}
-                                invalid={Boolean(fieldErrors.badge_id)}
-                                disabled={badges.length === 0}
-                            />
-                            {badges.length === 0 && (
-                                <p
-                                    id={helpID('badge_id')}
-                                    className='RecognitionAdmin__help'
-                                >
-                                    <FormattedMessage
-                                        id='rr.awards.form.no_badges'
-                                        defaultMessage='There are no badges you can give. Make a badge first.'
-                                    />
-                                </p>
-                            )}
-                            <FieldError field='badge_id'>{fieldErrors.badge_id}</FieldError>
-                        </div>
 
                         <PeopleFields
                             managers={props.committee}

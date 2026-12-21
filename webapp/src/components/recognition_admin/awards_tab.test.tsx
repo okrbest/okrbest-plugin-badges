@@ -157,6 +157,27 @@ describe('awards tab', () => {
         expect(text()).not.toContain('예정된 회차가 없어요');
     });
 
+    // An ended program with an open cycle needs someone to decide it (review T018).
+    test('an ended program with an open cycle can change only its committee', async () => {
+        const open = {id: 'c1', starts_on: '2026-12-15', ends_on: '2026-12-25', status: 'selecting' as const, nominations: 2};
+        const client = fakeClient(listOf({programs: [program({active: false, next: null, cycles: [open], committee: [person('u1', '준호', false)]})]}));
+        await mount(client);
+        expect(ui.container.querySelector('[aria-label="이달의 동료 고치기"]')).toBeNull();
+        const change = ui.container.querySelector('[aria-label="이달의 동료 위원 바꾸기"]');
+        expect(change?.textContent).toBe('위원 바꾸기');
+        click(change);
+        expect(ui.container.querySelector('#rr-award-modal-title')?.textContent).toBe('위원 바꾸기');
+        expect(text()).toContain('끝낸 시상이에요. 진행 중인 회차의 수상자를 정할 위원만 바꿀 수 있어요.');
+        expect($('#rr-award-name')).toBeNull();
+        expect($('#rr-award-start_on')).toBeNull();
+        expect($('#rr-award-badge_id')).toBeNull();
+        expect($('#rr-award-committee_ids')).not.toBeNull();
+        await submit();
+        expect(client.updateAwardProgram).toHaveBeenCalledWith('t1', 'p1', {
+            name: '이달의 동료', description: '서로 돕는 동료', cadence: 'monthly', start_on: null, end_on: null, scope_unit_id: null, badge_id: 'b1', committee_ids: ['u1'],
+        });
+    });
+
     test('an empty list invites the first program', async () => {
         await mount(fakeClient(listOf({programs: []})));
         expect(text()).toContain('아직 시상이 없어요.');

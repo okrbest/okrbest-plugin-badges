@@ -40,3 +40,30 @@
 - 게이트(2026-12-21, `ba56a64`): `go vet` 0, `make check-style` 0(golangci-lint 0건, eslint·tsc 통과), Go 전체 1,261 통과·실패 0·건너뜀 0(PostgreSQL 15, `-race`, `make test`와 같은 범위), jest 54 suites·640 통과(`src/styles` 규칙 시험 포함), `make dist` 성공.
 - 기준선 대비: Go 1,120 → 1,261, jest 49·570 → 54·640.
 | T017 | 해당 없음(검사 태스크) | vet·check-style·Go 1,261·jest 640·dist 모두 통과 |
+
+## 리뷰와 화면 검토(T018)
+
+독립 리뷰: 새 맥락의 리뷰 에이전트가 `320937a..0ab15f7`을 읽기 전용으로 검토했다(시험은 돌리지 않음). Critical 0, Important 2, Minor 11.
+
+| 지적 | 판정 | 처리 |
+|---|---|---|
+| I1 끝낸 프로그램에 진행 중인 회차가 있을 때 위원이 모두 떠나면 아무도 정할 수 없다 | 받아들임 | 끝낸 프로그램도 진행 중인 회차가 있으면 위원만 바꿀 수 있게 했다(`ChangeAwardCommittee`, 관리 화면 [위원 바꾸기]). 시험 `TestChangeAwardCommittee`, `TestEndedAwardKeepsTheCommitteeChangeable`, `an ended program with an open cycle can change only its committee` RED→GREEN |
+| I2 부서를 떠난 사람이 자기 추천을 거두지 못한다(작성자 판정 1) | 받아들임. 판정을 뒤집음 | 거두기는 활성 구성원이면 된다. `TestWithdrawAfterLeavingTheUnit` RED→GREEN |
+| M1 올릴 수 없는 카드가 하루 종일 다시 시도된다 | 미룸 | 사용자에게 보이는 영향은 없고 로그만 쌓인다 |
+| M2 회차를 여는 CTE의 건너뛴 회차가 조용하다 | 미룸 | 지금 검사로는 닿지 않는다 |
+| M3 시상 이름·소개의 `@channel`이 알림을 울린다 | 미룸 | 관리자가 직접 쓴 글이다 |
+| M4 저장할 때 독려 게시물이 아침이 아닌 시각에 나갈 수 있다 | 미룸 | 마감 전날 고칠 때 한 번 |
+| M5 회차 하나 읽기가 목록보다 넓게 보인다 | 미룸 | 추천 내용은 새지 않는다 |
+| M6 확정이 실패하면 키보드 초점이 대화상자 몸통으로 간다 | 미룸 | 오류는 role=alert로 읽힌다 |
+| M7 Safari에서 단추가 클릭으로 초점을 받지 않아 초점이 몸통으로 돌아간다 | 미룸 | |
+| M8 지난 수상 날짜가 브라우저 시간대다 | 미룸 | 자정 무렵에만 하루 차이 |
+| M9 부서 시상의 동료 찾기에 대상이 아닌 사람이 보인다 | 미룸 | 보내면 이유를 보인다 |
+| M10 추천 목록 API의 1,000건 성능은 저장소만 쟀다 | 미룸 | T019에서 체감만 본다 |
+| M11 채널 밖 수상자가 배지 알림과 수상 DM을 둘 다 받는다 | 미룸 | |
+
+리뷰가 판단을 미룬 것: 판정 2~9는 기록한 대로 둔다. 축하 표시(cosign)를 주간 참여자로 세는 것은 016 규칙 그대로다. 나중에 들어온 위원이 지난 회차 추천을 보는 것은 명세에 없어 그대로 둔다.
+
+수정 뒤 게이트: Go 1,264 통과·실패 0·건너뜀 0, golangci-lint 0, jest 54 suites·641, tsc 0, lint 0.
+
+화면 검토: web-design-guidelines(`references/command.md`)로 `webapp/src/components/awards/`, `recognition_panel/awards_tab.tsx`, `recognition_admin/{awards_tab,award_modal}.tsx`와 scss를 작성자가 직접 검토했다(독립 검토 아님). 찾은 것은 작은 것 셋이며 미룬다: 시상 탭 바깥 틀의 `:focus { outline: none }`(코드로만 초점을 주는 tabIndex -1 틀), 영어 지난 수상의 "ended without a winner"가 소문자로 시작, 알림 줄로 초점을 옮길 때 화면 낭독기가 두 번 읽을 수 있음.
+| T018 | 리뷰 지적 I1·I2의 회귀 시험 4건 실패 | Go 1,264, jest 641, lint 0. Minor 11건과 화면 검토 3건은 판정 기록 |

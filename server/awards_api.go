@@ -312,9 +312,20 @@ func (p *Plugin) saveNomination(w http.ResponseWriter, r *http.Request, userID s
 	p.writeAwardCycle(w, v)
 }
 
+// deleteNomination takes back the caller's nomination while nominations are open. Unlike making
+// one it does not ask for the award's unit: someone who left it can still withdraw what would be
+// published under their name (review T018).
 func (p *Plugin) deleteNomination(w http.ResponseWriter, r *http.Request, userID string) {
-	v, ok := p.nominatingVisit(w, r, userID)
-	if !ok {
+	v, err := p.visitAward(r, userID)
+	if err == nil && awardStatus(v.cycle, notificationNow().UnixMilli()) != awardNominating {
+		err = sqlstore.ErrAwardClosed
+	}
+	if err != nil {
+		p.writeAwardError(w, userID, err)
+		return
+	}
+	if !v.member.active {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrAwardNotEligible, status: http.StatusForbidden})
 		return
 	}
 	if err := p.store.DeleteNomination(v.cycle.ID, userID); err != nil {

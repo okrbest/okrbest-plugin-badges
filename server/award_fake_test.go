@@ -93,6 +93,22 @@ func (m *memRecognitionStore) UpdateAwardProgram(p sqlstore.AwardProgram, wasOpe
 	return nil
 }
 
+func (m *memRecognitionStore) ChangeAwardCommittee(teamID, programID string, committeeIDs []string, by string, at int64) error {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	p := m.awards.program(teamID, programID)
+	if p == nil {
+		return sqlstore.ErrAwardNotFound
+	}
+	for _, c := range m.awards.cycles {
+		if c.ProgramID == programID && c.Status == sqlstore.AwardOpen {
+			p.CommitteeIDs, p.UpdatedBy, p.UpdatedAt = append([]string(nil), committeeIDs...), by, at
+			return nil
+		}
+	}
+	return sqlstore.ErrAwardEnded
+}
+
 func (m *memRecognitionStore) EndAwardProgram(teamID, id, by string, at int64) error {
 	m.awards.mu.Lock()
 	defer m.awards.mu.Unlock()

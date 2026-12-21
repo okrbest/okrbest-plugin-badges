@@ -201,6 +201,34 @@ func (s *SQLStore) UpdateAwardProgram(p AwardProgram, wasOpened int) error {
 	return errors.Wrap(tx.Commit(), "failed to commit an award program")
 }
 
+// ChangeAwardCommittee replaces the committee of an ended program while one of its cycles is still
+// open, so that someone can decide it. Without an open cycle it is ErrAwardEnded.
+func (s *SQLStore) ChangeAwardCommittee(teamID, programID string, committeeIDs []string, by string, at int64) error {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+	var open bool
+	err = tx.Get(&open, `SELECT EXISTS (SELECT 1 FROM rr_award_cycles c WHERE c.program_id = p.id AND c.status = 'open')
+		FROM rr_award_programs p WHERE p.id = $1 AND p.team_id = $2 FOR UPDATE OF p`, programID, teamID)
+	switch {
+	case err == sql.ErrNoRows:
+		return ErrAwardNotFound
+	case err != nil:
+		return errors.Wrap(err, "failed to lock an award program")
+	case !open:
+		return ErrAwardEnded
+	}
+	if _, err = tx.Exec(`UPDATE rr_award_programs SET updated_by = $2, updated_at = $3 WHERE id = $1`, programID, by, at); err != nil {
+		return errors.Wrap(err, "failed to change an award program")
+	}
+	if err = saveAwardCommittee(tx, programID, committeeIDs); err != nil {
+		return err
+	}
+	return errors.Wrap(tx.Commit(), "failed to commit an award committee")
+}
+
 func saveAwardCommittee(tx *sqlx.Tx, programID string, userIDs []string) error {
 	if _, err := tx.Exec(`DELETE FROM rr_award_committee WHERE program_id = $1`, programID); err != nil {
 		return errors.Wrap(err, "failed to clear an award committee")

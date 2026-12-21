@@ -344,7 +344,7 @@ func (p *Plugin) storeAwardProgram(ctx *awardContext, userID, id string, req *aw
 			return nil, nil, err
 		}
 		if !old.Active {
-			return nil, nil, sqlstore.ErrAwardEnded
+			return p.storeAwardCommittee(ctx, userID, old, req)
 		}
 	}
 	next, bad, err := p.checkAwardProgram(ctx, userID, old, req)
@@ -357,6 +357,24 @@ func (p *Plugin) storeAwardProgram(ctx *awardContext, userID, id string, req *aw
 	}
 	next.ID, next.TeamID, next.CreatedBy, next.CreatedAt = model.NewId(), ctx.teamID, userID, ctx.clock.now
 	return next, nil, p.store.CreateAwardProgram(*next)
+}
+
+// storeAwardCommittee changes only the committee of an ended program, for a cycle still open:
+// anything else changed is refused as for any ended program (review T018).
+func (p *Plugin) storeAwardCommittee(ctx *awardContext, userID string, old *sqlstore.AwardProgram, req *awardProgramRequest) (*sqlstore.AwardProgram, *recognitionError, error) {
+	if strings.TrimSpace(req.Name) != old.Name || strings.TrimSpace(req.Description) != old.Description || req.Cadence != old.Cadence ||
+		req.StartOn != nil || req.EndOn != nil || derefString(req.ScopeUnitID) != derefString(old.ScopeUnitID) || req.BadgeID != old.BadgeID {
+		return nil, nil, sqlstore.ErrAwardEnded
+	}
+	if n := len(req.CommitteeIDs); n < 1 || n > maxAwardCommittee || !p.validNamedPeople(ctx.teamID, req.CommitteeIDs, old.CommitteeIDs) {
+		return nil, badField(rrErrAwardCommitteeInvalid, "committee_ids"), nil
+	}
+	if err := p.store.ChangeAwardCommittee(ctx.teamID, old.ID, req.CommitteeIDs, userID, ctx.clock.now); err != nil {
+		return nil, nil, err
+	}
+	next := *old
+	next.CommitteeIDs = req.CommitteeIDs
+	return &next, nil, nil
 }
 
 // checkAwardProgram turns a request into the program to store. Values that are the same as the

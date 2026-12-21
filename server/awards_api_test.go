@@ -361,3 +361,23 @@ func TestAwardListChecksTheCaller(t *testing.T) {
 	}
 	requireRecognitionError(t, env.do(http.MethodGet, "/awards?team_id=x", rrMember, nil), http.StatusBadRequest, "rr.request.invalid", "")
 }
+
+// Someone who left the award's unit can still take back their nomination before it is
+// published under their name (review T018); joining it again is still refused.
+func TestWithdrawAfterLeavingTheUnit(t *testing.T) {
+	env := newAwardEnv(t)
+	env.mem.org = awardUnitsOrg()
+	env.mem.org.profiles = []sqlstore.OrgProfile{{UserID: rrMember, UnitID: awDivision}, {UserID: sdSora, UnitID: awUnit}}
+	division := awDivision
+	c := env.openCycle(func(p *sqlstore.AwardProgram) { p.ScopeUnitID = &division })
+	require.Equal(t, http.StatusOK, env.nominate(c.ID, rrMember, sdSora, awReason).Code)
+	env.mem.org.profiles[0].UnitID = awElsewhere
+	requireRecognitionError(t, env.nominate(c.ID, rrMember, sdSora, awReason), http.StatusForbidden, "rr.awards.not_eligible", "")
+	rec := env.do(http.MethodDelete, cyclePath(c.ID)+"/nomination", rrMember, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Empty(t, env.mem.awards.nominations)
+
+	// A guest or someone who left the team still cannot.
+	require.Equal(t, http.StatusForbidden, env.do(http.MethodDelete, cyclePath(c.ID)+"/nomination", sdGuest, nil).Code)
+	require.Equal(t, http.StatusNotFound, env.do(http.MethodDelete, cyclePath(c.ID)+"/nomination", rrLeftMember, nil).Code)
+}
