@@ -31,6 +31,8 @@ const (
 	AwardStepAnnounced = "announced_at"
 	AwardStepReminded  = "reminded_at"
 	AwardStepNotified  = "notified_at"
+	// AwardStepVoteAnnounced is the post that opens a vote (specs/024-award-voting).
+	AwardStepVoteAnnounced = "vote_announced_at"
 )
 
 var (
@@ -45,21 +47,25 @@ var (
 // AwardProgram is a program as its admins set it. StartOn and EndOn are the first nomination
 // period (YYYY-MM-DD); Opened is how many periods since then were opened or passed.
 type AwardProgram struct {
-	ID           string   `db:"id"`
-	TeamID       string   `db:"team_id"`
-	Name         string   `db:"name"`
-	Description  string   `db:"description"`
-	Cadence      string   `db:"cadence"`
-	StartOn      string   `db:"start_on"`
-	EndOn        string   `db:"end_on"`
-	Opened       int      `db:"opened"`
-	ScopeUnitID  *string  `db:"scope_unit_id"`
-	BadgeID      string   `db:"badge_id"`
-	Active       bool     `db:"active"`
-	CreatedBy    string   `db:"created_by"`
-	CreatedAt    int64    `db:"created_at"`
-	UpdatedBy    string   `db:"updated_by"`
-	UpdatedAt    int64    `db:"updated_at"`
+	ID          string  `db:"id"`
+	TeamID      string  `db:"team_id"`
+	Name        string  `db:"name"`
+	Description string  `db:"description"`
+	Cadence     string  `db:"cadence"`
+	StartOn     string  `db:"start_on"`
+	EndOn       string  `db:"end_on"`
+	Opened      int     `db:"opened"`
+	ScopeUnitID *string `db:"scope_unit_id"`
+	BadgeID     string  `db:"badge_id"`
+	Active      bool    `db:"active"`
+	CreatedBy   string  `db:"created_by"`
+	CreatedAt   int64   `db:"created_at"`
+	UpdatedBy   string  `db:"updated_by"`
+	UpdatedAt   int64   `db:"updated_at"`
+	// VoteDays is how long members vote after nominations; nil when the committee decides alone
+	// (specs/024-award-voting). BonusPoints go to each winner, 0 for none.
+	VoteDays     *int     `db:"vote_days"`
+	BonusPoints  int      `db:"bonus_points"`
 	CommitteeIDs []string `db:"-"`
 }
 
@@ -82,6 +88,11 @@ type AwardCycle struct {
 	DecidedBy     *string `db:"decided_by"`
 	DecidedAt     *int64  `db:"decided_at"`
 	CreatedAt     int64   `db:"created_at"`
+	// VoteUntil is when the vote ends, nil when the committee decides alone. BonusPoints and the
+	// vote were copied from the program when the cycle opened (specs/024-award-voting).
+	VoteUntil       *int64 `db:"vote_until"`
+	VoteAnnouncedAt *int64 `db:"vote_announced_at"`
+	BonusPoints     int    `db:"bonus_points"`
 	// Nominations is how many people nominated someone.
 	Nominations int `db:"nominations"`
 }
@@ -91,15 +102,19 @@ type AwardCycleDates struct {
 	StartsOn      string
 	EndsOn        string
 	NominateUntil int64
-	Opened        int
+	// VoteUntil is when the vote ends, nil for a program without a vote.
+	VoteUntil *int64
+	Opened    int
 }
 
 const awardProgramColumns = `id, team_id, name, description, cadence, to_char(start_on, 'YYYY-MM-DD') AS start_on,
-	to_char(end_on, 'YYYY-MM-DD') AS end_on, opened, scope_unit_id, badge_id, active, created_by, created_at, updated_by, updated_at`
+	to_char(end_on, 'YYYY-MM-DD') AS end_on, opened, scope_unit_id, badge_id, active, created_by, created_at, updated_by, updated_at,
+	CASE WHEN selection = 'vote' THEN vote_days END AS vote_days, bonus_points`
 
 const awardCycleSelect = `SELECT c.id, c.program_id, c.team_id, c.name, c.description, c.scope_unit_id, c.badge_id,
 	to_char(c.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(c.ends_on, 'YYYY-MM-DD') AS ends_on, c.nominate_until, c.status,
 	c.announced_at, c.reminded_at, c.notified_at, c.decided_by, c.decided_at, c.created_at,
+	c.vote_until, c.vote_announced_at, c.bonus_points,
 	(SELECT count(*) FROM rr_nominations n WHERE n.cycle_id = c.id) AS nominations
 	FROM rr_award_cycles c `
 
@@ -156,9 +171,12 @@ func (s *SQLStore) CreateAwardProgram(p AwardProgram) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 	if _, err = tx.Exec(`INSERT INTO rr_award_programs
-		(id, team_id, name, description, cadence, start_on, end_on, opened, scope_unit_id, badge_id, active, created_by, created_at, updated_by, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10, TRUE, $11, $12, $11, $12)`,
-		p.ID, p.TeamID, p.Name, p.Description, p.Cadence, p.StartOn, p.EndOn, p.Opened, p.ScopeUnitID, p.BadgeID, p.CreatedBy, p.CreatedAt); err != nil {
+		(id, team_id, name, description, cadence, start_on, end_on, opened, scope_unit_id, badge_id, active, created_by, created_at, updated_by, updated_at,
+		 selection, vote_days, bonus_points)
+		VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10, TRUE, $11, $12, $11, $12,
+		 CASE WHEN $13::int IS NULL THEN 'committee' ELSE 'vote' END, COALESCE($13::int, 3), $14)`,
+		p.ID, p.TeamID, p.Name, p.Description, p.Cadence, p.StartOn, p.EndOn, p.Opened, p.ScopeUnitID, p.BadgeID, p.CreatedBy, p.CreatedAt,
+		p.VoteDays, p.BonusPoints); err != nil {
 		return errors.Wrap(err, "failed to add an award program")
 	}
 	if err = saveAwardCommittee(tx, p.ID, p.CommitteeIDs); err != nil {
@@ -191,8 +209,11 @@ func (s *SQLStore) UpdateAwardProgram(p AwardProgram, wasOpened int) error {
 		return ErrAwardChanged
 	}
 	if _, err = tx.Exec(`UPDATE rr_award_programs SET name = $2, description = $3, cadence = $4, start_on = $5::date, end_on = $6::date,
-		opened = $7, scope_unit_id = $8, badge_id = $9, updated_by = $10, updated_at = $11 WHERE id = $1`,
-		p.ID, p.Name, p.Description, p.Cadence, p.StartOn, p.EndOn, p.Opened, p.ScopeUnitID, p.BadgeID, p.UpdatedBy, p.UpdatedAt); err != nil {
+		opened = $7, scope_unit_id = $8, badge_id = $9, updated_by = $10, updated_at = $11,
+		selection = CASE WHEN $12::int IS NULL THEN 'committee' ELSE 'vote' END, vote_days = COALESCE($12::int, vote_days), bonus_points = $13
+		WHERE id = $1`,
+		p.ID, p.Name, p.Description, p.Cadence, p.StartOn, p.EndOn, p.Opened, p.ScopeUnitID, p.BadgeID, p.UpdatedBy, p.UpdatedAt,
+		p.VoteDays, p.BonusPoints); err != nil {
 		return errors.Wrap(err, "failed to change an award program")
 	}
 	if err = saveAwardCommittee(tx, p.ID, p.CommitteeIDs); err != nil {
@@ -259,14 +280,18 @@ func (s *SQLStore) OpenAwardCycle(p AwardProgram, dates AwardCycleDates, at int6
 	res, err := s.db.Exec(`WITH program AS (
 			UPDATE rr_award_programs SET opened = $6
 			WHERE id = $1 AND active AND opened = $2 AND cadence = $3 AND start_on = $4::date AND end_on = $5::date
-			RETURNING id, team_id, name, description, scope_unit_id, badge_id
+				AND (CASE WHEN selection = 'vote' THEN vote_days END) IS NOT DISTINCT FROM $12::int
+				AND (selection = 'vote') = ($13::bigint IS NOT NULL)
+			RETURNING id, team_id, name, description, scope_unit_id, badge_id, selection, bonus_points
 		)
 		INSERT INTO rr_award_cycles
-			(id, program_id, team_id, name, description, scope_unit_id, badge_id, starts_on, ends_on, nominate_until, created_at)
-		SELECT $7, id, team_id, name, description, scope_unit_id, badge_id, $8::date, $9::date, $10, $11 FROM program
+			(id, program_id, team_id, name, description, scope_unit_id, badge_id, starts_on, ends_on, nominate_until, created_at,
+			 selection, vote_until, bonus_points)
+		SELECT $7, id, team_id, name, description, scope_unit_id, badge_id, $8::date, $9::date, $10, $11,
+			selection, $13::bigint, bonus_points FROM program
 		ON CONFLICT ON CONSTRAINT rr_award_cycles_start_key DO NOTHING`,
 		p.ID, p.Opened, p.Cadence, p.StartOn, p.EndOn, dates.Opened,
-		model.NewId(), dates.StartsOn, dates.EndsOn, dates.NominateUntil, at)
+		model.NewId(), dates.StartsOn, dates.EndsOn, dates.NominateUntil, at, p.VoteDays, dates.VoteUntil)
 	if err != nil {
 		return false, errors.Wrap(err, "failed to open an award cycle")
 	}
@@ -305,7 +330,7 @@ func (s *SQLStore) AwardCycle(id string) (*AwardCycle, error) {
 
 func validAwardStep(step string) error {
 	switch step {
-	case AwardStepAnnounced, AwardStepReminded, AwardStepNotified:
+	case AwardStepAnnounced, AwardStepReminded, AwardStepNotified, AwardStepVoteAnnounced:
 		return nil
 	}
 	return errors.Errorf("unknown award step %q", step)

@@ -2,7 +2,9 @@ package sqlstore
 
 import (
 	"testing"
+	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/require"
 )
 
@@ -107,4 +109,75 @@ func TestAwardVoteTableRules(t *testing.T) {
 	require.NoError(t, audit("a1", AuditCategoryAward, AuditActionAwardBonusPaid))
 	require.Error(t, audit("a2", "awards", AuditActionAwardBonusPaid))
 	require.Error(t, audit("a3", AuditCategoryAward, "award_bonus_taken"))
+}
+
+func TestAwardProgramVoteValues(t *testing.T) {
+	s := newTestStore(t)
+	p := newAwardProgram("t1", "투표 시상")
+	p.VoteDays, p.BonusPoints = model.NewPointer(5), 50
+	require.NoError(t, s.CreateAwardProgram(p))
+	got, err := s.AwardProgram("t1", p.ID)
+	require.NoError(t, err)
+	require.Equal(t, &p, got)
+
+	// The cycle copies the vote and the bonus when it opens (research R1).
+	opened, err := s.OpenAwardCycle(p, AwardCycleDates{StartsOn: p.StartOn, EndsOn: p.EndOn, NominateUntil: 100, VoteUntil: model.NewPointer[int64](200), Opened: 1}, 20)
+	require.NoError(t, err)
+	require.True(t, opened)
+	cycles, err := s.OpenAwardCycles("t1")
+	require.NoError(t, err)
+	require.Len(t, cycles, 1)
+	c := cycles[0]
+	require.Equal(t, int64(200), *c.VoteUntil)
+	require.Equal(t, 50, c.BonusPoints)
+	require.Nil(t, c.VoteAnnouncedAt)
+
+	// Changing the program leaves the open cycle as it was (FR-004).
+	p.VoteDays, p.BonusPoints, p.Opened, p.UpdatedAt = nil, 0, 1, 11
+	require.NoError(t, s.UpdateAwardProgram(p, 1))
+	got, err = s.AwardProgram("t1", p.ID)
+	require.NoError(t, err)
+	require.Nil(t, got.VoteDays)
+	require.Equal(t, 0, got.BonusPoints)
+	c, err = s.AwardCycle(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, int64(200), *c.VoteUntil)
+	require.Equal(t, 50, c.BonusPoints)
+
+	// A committee program comes back to its saved vote length when it votes again.
+	p.VoteDays = model.NewPointer(7)
+	require.NoError(t, s.UpdateAwardProgram(p, 1))
+	got, err = s.AwardProgram("t1", p.ID)
+	require.NoError(t, err)
+	require.Equal(t, 7, *got.VoteDays)
+}
+
+func TestOpenAwardCycleNeedsTheVoteItWasGiven(t *testing.T) {
+	s := newTestStore(t)
+	p := newAwardProgram("t1", "투표 시상")
+	p.VoteDays = model.NewPointer(3)
+	require.NoError(t, s.CreateAwardProgram(p))
+	// A caller that read the program before it switched to voting computes no vote end: nothing opens.
+	stale := p
+	stale.VoteDays = nil
+	opened, err := s.OpenAwardCycle(stale, AwardCycleDates{StartsOn: p.StartOn, EndsOn: p.EndOn, NominateUntil: 100, Opened: 1}, 20)
+	require.NoError(t, err)
+	require.False(t, opened)
+	opened, err = s.OpenAwardCycle(p, AwardCycleDates{StartsOn: p.StartOn, EndsOn: p.EndOn, NominateUntil: 100, VoteUntil: model.NewPointer[int64](200), Opened: 1}, 20)
+	require.NoError(t, err)
+	require.True(t, opened)
+}
+
+func TestClaimVoteAnnouncement(t *testing.T) {
+	s := newTestStore(t)
+	c := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "가"), time.Hour)
+	ok, err := s.ClaimAwardStep(c.ID, AwardStepVoteAnnounced, 50)
+	require.NoError(t, err)
+	require.True(t, ok)
+	ok, err = s.ClaimAwardStep(c.ID, AwardStepVoteAnnounced, 51)
+	require.NoError(t, err)
+	require.False(t, ok)
+	got, err := s.AwardCycle(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, int64(50), *got.VoteAnnouncedAt)
 }
