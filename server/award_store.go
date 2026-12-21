@@ -27,6 +27,15 @@ type AwardStore interface {
 	NominationsBy(nominatorID string, cycleIDs []string) (map[string]*sqlstore.Nomination, error)
 	AwardNominations(cycleID string) ([]*sqlstore.Nomination, error)
 
+	// SaveVote and DeleteVote return sqlstore.ErrAwardNotVoting outside the vote; SaveVote returns
+	// ErrAwardCandidateInvalid for someone not nominated or the voter (specs/024-award-voting).
+	SaveVote(v sqlstore.AwardVote) error
+	DeleteVote(cycleID, voterID string) error
+	VotesBy(voterID string, cycleIDs []string) (map[string]string, error)
+	AwardCandidates(cycleID string) ([]string, error)
+	AwardVoteCounts(cycleID string) (map[string]int, error)
+	AwardVoters(cycleIDs []string) (map[string]int, error)
+
 	// DecideAwardCycle returns sqlstore.ErrAwardStillOpen, ErrAwardDecided or ErrAwardWinnersInvalid
 	// when it changed nothing.
 	DecideAwardCycle(cycleID, by string, winnerIDs []string, at int64) error
@@ -133,4 +142,28 @@ func (s *sqlStoreAdapter) FinishedAwardCycles(teamID string, all bool, userID st
 
 func (s *sqlStoreAdapter) ChangeAwardCommittee(teamID, programID string, committeeIDs []string, by string, at int64) error {
 	return s.sql.ChangeAwardCommittee(teamID, programID, committeeIDs, by, at)
+}
+
+func (s *sqlStoreAdapter) SaveVote(v sqlstore.AwardVote) error {
+	return s.sql.SaveVote(v)
+}
+
+func (s *sqlStoreAdapter) DeleteVote(cycleID, voterID string) error {
+	return s.sql.DeleteVote(cycleID, voterID)
+}
+
+func (s *sqlStoreAdapter) VotesBy(voterID string, cycleIDs []string) (map[string]string, error) {
+	return s.sql.VotesBy(voterID, cycleIDs)
+}
+
+func (s *sqlStoreAdapter) AwardCandidates(cycleID string) ([]string, error) {
+	return s.sql.AwardCandidates(cycleID)
+}
+
+func (s *sqlStoreAdapter) AwardVoteCounts(cycleID string) (map[string]int, error) {
+	return s.sql.AwardVoteCounts(cycleID)
+}
+
+func (s *sqlStoreAdapter) AwardVoters(cycleIDs []string) (map[string]int, error) {
+	return s.sql.AwardVoters(cycleIDs)
 }

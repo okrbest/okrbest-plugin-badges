@@ -23,6 +23,8 @@ type memAwards struct {
 	// nominations are in the order they were made.
 	nominations []*sqlstore.Nomination
 	winners     []*sqlstore.AwardWinner
+	// votes are one per voter and cycle (specs/024-award-voting).
+	votes []*sqlstore.AwardVote
 	// failPosted fails recording that a card is out.
 	failPosted error
 	// changes makes that many program updates fail as if a cycle had opened meanwhile.

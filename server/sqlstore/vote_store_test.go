@@ -1,10 +1,12 @@
 package sqlstore
 
 import (
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -180,4 +182,133 @@ func TestClaimVoteAnnouncement(t *testing.T) {
 	got, err := s.AwardCycle(c.ID)
 	require.NoError(t, err)
 	require.Equal(t, int64(50), *got.VoteAnnouncedAt)
+}
+
+// openVote opens a voting cycle whose nominations ended and whose vote runs until ms from now.
+func openVote(t *testing.T, s *SQLStore, teamID, name string, until time.Duration) *AwardCycle {
+	t.Helper()
+	p := newAwardProgram(teamID, name)
+	p.VoteDays = model.NewPointer(3)
+	require.NoError(t, s.CreateAwardProgram(p))
+	opened, err := s.OpenAwardCycle(p, AwardCycleDates{
+		StartsOn: p.StartOn, EndsOn: p.EndOn, NominateUntil: time.Now().Add(until / 2).UnixMilli(),
+		VoteUntil: model.NewPointer(time.Now().Add(until).UnixMilli()), Opened: 1,
+	}, 20)
+	require.NoError(t, err)
+	require.True(t, opened)
+	cycles, err := s.OpenAwardCycles(teamID)
+	require.NoError(t, err)
+	for _, c := range cycles {
+		if c.ProgramID == p.ID {
+			return c
+		}
+	}
+	t.Fatal("the cycle is not listed")
+	return nil
+}
+
+func vote(s *SQLStore, cycleID, voter, nominee string, at int64) error {
+	return s.SaveVote(AwardVote{CycleID: cycleID, VoterID: voter, NomineeID: nominee, UpdatedAt: at})
+}
+
+func TestVoteIsOneEach(t *testing.T) {
+	s := newTestStore(t)
+	c := openVote(t, s, "t1", "투표 시상", time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	nominate(t, s, c.ID, "u2", "u3", 30)
+	nominate(t, s, c.ID, "u4", "u3", 31)
+	endNominations(t, s, c.ID)
+
+	require.NoError(t, vote(s, c.ID, "u1", "u2", 40))
+	require.NoError(t, vote(s, c.ID, "u5", "u3", 41))
+	require.NoError(t, vote(s, c.ID, "u1", "u3", 42), "a vote can change")
+	mine, err := s.VotesBy("u1", []string{c.ID})
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{c.ID: "u3"}, mine)
+
+	counts, err := s.AwardVoteCounts(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]int{"u3": 2}, counts)
+	voters, err := s.AwardVoters([]string{c.ID, "other"})
+	require.NoError(t, err)
+	require.Equal(t, map[string]int{c.ID: 2}, voters)
+
+	candidates, err := s.AwardCandidates(c.ID)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{"u2", "u3"}, candidates)
+
+	require.NoError(t, s.DeleteVote(c.ID, "u1"))
+	require.NoError(t, s.DeleteVote(c.ID, "u1"), "nothing to withdraw is fine")
+	mine, err = s.VotesBy("u1", []string{c.ID})
+	require.NoError(t, err)
+	require.Empty(t, mine)
+	counts, err = s.AwardVoteCounts(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]int{"u3": 1}, counts)
+}
+
+func TestVoteOnlyForANomineeOtherThanOneself(t *testing.T) {
+	s := newTestStore(t)
+	c := openVote(t, s, "t1", "투표 시상", time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	endNominations(t, s, c.ID)
+	require.ErrorIs(t, vote(s, c.ID, "u1", "u9", 40), ErrAwardCandidateInvalid, "not nominated")
+	require.ErrorIs(t, vote(s, c.ID, "u2", "u2", 40), ErrAwardCandidateInvalid, "oneself")
+	counts, err := s.AwardVoteCounts(c.ID)
+	require.NoError(t, err)
+	require.Empty(t, counts)
+}
+
+// The vote is open from the end of nominations to vote_until, by the database's clock.
+func TestVotesOnlyWhileVoting(t *testing.T) {
+	s := newTestStore(t)
+	early := openVote(t, s, "t1", "추천 중", time.Hour)
+	nominate(t, s, early.ID, "u1", "u2", 30)
+	late := openVote(t, s, "t1", "투표 끝", time.Hour)
+	nominate(t, s, late.ID, "u1", "u2", 30)
+	endNominations(t, s, late.ID)
+	require.NoError(t, vote(s, late.ID, "u3", "u2", 40))
+	_, err := s.db.Exec(`UPDATE rr_award_cycles SET vote_until = (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint WHERE id = $1`, late.ID)
+	require.NoError(t, err)
+	committee := openAwardCycle(t, s, createAwardProgram(t, s, "t1", "위원 선정"), time.Hour)
+	nominate(t, s, committee.ID, "u1", "u2", 30)
+	endNominations(t, s, committee.ID)
+	decided := openVote(t, s, "t1", "결정됨", time.Hour)
+	nominate(t, s, decided.ID, "u1", "u2", 30)
+	endNominations(t, s, decided.ID)
+	_, err = s.db.Exec(`UPDATE rr_award_cycles SET status = 'no_award', decided_at = 5 WHERE id = $1`, decided.ID)
+	require.NoError(t, err)
+
+	for id, want := range map[string]error{early.ID: ErrAwardNotVoting, late.ID: ErrAwardNotVoting, committee.ID: ErrAwardNotVoting, decided.ID: ErrAwardNotVoting, "nope": ErrAwardNotFound} {
+		require.ErrorIs(t, vote(s, id, "u3", "u2", 60), want)
+		require.ErrorIs(t, s.DeleteVote(id, "u3"), want)
+	}
+	mine, err := s.VotesBy("u3", []string{late.ID})
+	require.NoError(t, err)
+	require.Equal(t, "u2", mine[late.ID], "a vote stays after the vote ended")
+}
+
+// One person's concurrent votes leave one vote (SC-003).
+func TestConcurrentVotesLeaveOne(t *testing.T) {
+	s := newTestStore(t)
+	c := openVote(t, s, "t1", "투표 시상", time.Hour)
+	for _, nominee := range []string{"u2", "u3", "u4"} {
+		nominate(t, s, c.ID, "n-"+nominee, nominee, 30)
+	}
+	endNominations(t, s, c.ID)
+	var wg sync.WaitGroup
+	for i := range 12 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			assert.NoError(t, vote(s, c.ID, "u1", []string{"u2", "u3", "u4"}[i%3], int64(40+i)))
+		}()
+	}
+	wg.Wait()
+	voters, err := s.AwardVoters([]string{c.ID})
+	require.NoError(t, err)
+	require.Equal(t, 1, voters[c.ID])
+	var rows int
+	require.NoError(t, s.db.Get(&rows, `SELECT count(*) FROM rr_award_votes WHERE cycle_id = $1`, c.ID))
+	require.Equal(t, 1, rows)
 }

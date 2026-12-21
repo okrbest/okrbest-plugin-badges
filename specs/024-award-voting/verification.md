@@ -19,3 +19,4 @@
 | T005 | 새 시험 6개 실패: selection·vote_days·bonus_points 무시, points_enabled 없음 | 기본값, 값 검증 7건, 투표+보너스 생성과 회차 복사, 다음 회차부터 적용, 포인트 끈 팀의 보너스 유지, 끝낸 프로그램의 변경 거부 통과. 기존 Award 시험 통과 |
 | T006 | api.test 새 3줄 실패(메서드 없음, tsc TS7053) | jest 54 suites·644, tsc·lint 통과. 관리자 표의 voting 상태 이름을 더해 Record 타입을 채움 |
 | T007 | 새 시험 7건 실패(요약·라디오·투표 기간·보너스 칸 없음) | jest 54 suites·652, tsc·lint 통과. 기존 awards_tab 시험 무변경 |
+| T008 | vote 시험 빌드 실패(저장소 메서드 없음) | 넣기·바꾸기·거두기, 기간 경계(DB 시각, 위원 선정·결정된 회차 포함), 추천받지 않은 후보·자기 자신, 동시 12표 → 1표, 득표수·투표자 수 통과. sqlstore -race 전체 통과 |
