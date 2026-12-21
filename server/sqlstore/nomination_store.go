@@ -105,6 +105,8 @@ type AwardWinner struct {
 	PostedAt      *int64 `db:"posted_at"`
 	// PostID is the card's post, nil when it is not out or is gone.
 	PostID *string `db:"post_id"`
+	// BonusPoints is what the winner was paid when the cycle was decided (specs/024-award-voting).
+	BonusPoints int `db:"bonus_points"`
 }
 
 // AwardNominations lists the cycle's nominations grouped by nominee: the most nominated first,
@@ -117,15 +119,17 @@ func (s *SQLStore) AwardNominations(cycleID string) ([]*Nomination, error) {
 	return nominations, errors.Wrap(err, "failed to list nominations")
 }
 
-// lockAwardCycle holds the cycle for a decision, waiting for nominations being saved. It returns
-// an error unless the cycle is open and its nominations ended, by the database's clock.
-func lockAwardCycle(tx *sqlx.Tx, cycleID string) error {
+// lockAwardCycle holds the cycle for a decision, waiting for nominations and votes being saved.
+// It returns an error unless the cycle is open and its nominations ended, by the database's clock;
+// with afterVote, its vote too (specs/024-award-voting research R2).
+func lockAwardCycle(tx *sqlx.Tx, cycleID string, afterVote bool) error {
 	var now struct {
 		Status string `db:"status"`
 		Ended  bool   `db:"ended"`
 	}
-	err := tx.Get(&now, `SELECT status, (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint >= nominate_until AS ended
-		FROM rr_award_cycles WHERE id = $1 FOR UPDATE`, cycleID)
+	err := tx.Get(&now, `SELECT status, (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint >=
+			CASE WHEN $2 THEN COALESCE(vote_until, nominate_until) ELSE nominate_until END AS ended
+		FROM rr_award_cycles WHERE id = $1 FOR UPDATE`, cycleID, afterVote)
 	switch {
 	case err == sql.ErrNoRows:
 		return ErrAwardNotFound
@@ -139,15 +143,17 @@ func lockAwardCycle(tx *sqlx.Tx, cycleID string) error {
 	return nil
 }
 
-// DecideAwardCycle ends the cycle with the winners, or without one when winnerIDs is empty. Of
-// several calls one succeeds; the others get ErrAwardDecided (research R13).
+// DecideAwardCycle ends the cycle with the winners, or without one when winnerIDs is empty, and
+// pays each winner the cycle's bonus when the team has points (specs/024-award-voting research
+// R7). Of several calls one succeeds; the others get ErrAwardDecided (research R13). The
+// decision, the bonus and its audit lines are kept together or not at all.
 func (s *SQLStore) DecideAwardCycle(cycleID, by string, winnerIDs []string, at int64) error {
 	tx, err := s.db.Beginx()
 	if err != nil {
 		return errors.Wrap(err, "failed to begin transaction")
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err = lockAwardCycle(tx, cycleID); err != nil {
+	if err = lockAwardCycle(tx, cycleID, true); err != nil {
 		return err
 	}
 	status := AwardNoAward
@@ -162,16 +168,76 @@ func (s *SQLStore) DecideAwardCycle(cycleID, by string, winnerIDs []string, at i
 			return ErrAwardWinnersInvalid
 		}
 	}
+	recognitions := make(map[string]string, len(winnerIDs))
 	for _, userID := range winnerIDs {
+		recognitions[userID] = model.NewId()
 		if _, err = tx.Exec(`INSERT INTO rr_award_winners (cycle_id, user_id, recognition_id) VALUES ($1, $2, $3)`,
-			cycleID, userID, model.NewId()); err != nil {
+			cycleID, userID, recognitions[userID]); err != nil {
 			return errors.Wrap(err, "failed to add an award winner")
 		}
 	}
 	if _, err = tx.Exec(`UPDATE rr_award_cycles SET status = $2, decided_by = $3, decided_at = $4 WHERE id = $1`, cycleID, status, by, at); err != nil {
 		return errors.Wrap(err, "failed to decide an award cycle")
 	}
+	if err = payAwardBonus(tx, cycleID, by, recognitions, at); err != nil {
+		return err
+	}
 	return errors.Wrap(tx.Commit(), "failed to commit an award decision")
+}
+
+// awardBonusDetail is the detail of an award_bonus_paid audit line (data-model.md 보너스 지급).
+type awardBonusDetail struct {
+	Points  int    `json:"points"`
+	Program string `json:"program"`
+}
+
+// payAwardBonus pays the cycle's bonus to each winner, by recognition, when the team has points
+// now: a ledger line, a higher balance, an audit line, and the amount on the winner's row. It
+// runs in the decision's transaction, after the cycle row was locked.
+func payAwardBonus(tx *sqlx.Tx, cycleID, by string, recognitions map[string]string, at int64) error {
+	if len(recognitions) == 0 {
+		return nil
+	}
+	var c struct {
+		TeamID string `db:"team_id"`
+		Name   string `db:"name"`
+		Bonus  int    `db:"bonus_points"`
+	}
+	if err := tx.Get(&c, `SELECT team_id, name, bonus_points FROM rr_award_cycles WHERE id = $1`, cycleID); err != nil {
+		return errors.Wrap(err, "failed to read an award bonus")
+	}
+	if c.Bonus <= 0 {
+		return nil
+	}
+	var enabled bool
+	if err := tx.Get(&enabled, `SELECT COALESCE((SELECT points_enabled FROM rr_team_settings WHERE team_id = $1 FOR SHARE), false)`, c.TeamID); err != nil {
+		return errors.Wrap(err, "failed to read the point settings")
+	}
+	if !enabled {
+		return nil
+	}
+	winners := make([]string, 0, len(recognitions))
+	for userID := range recognitions {
+		winners = append(winners, userID)
+	}
+	if err := lockPointBalances(tx, c.TeamID, winners, at); err != nil {
+		return err
+	}
+	lines := make([]AuditLine, 0, len(winners))
+	for _, userID := range uniqueSorted(winners) {
+		recognitionID := recognitions[userID]
+		if err := addPointLine(tx, c.TeamID, userID, PointKindAwardBonus, c.Bonus, pointRefAward, recognitionID, by, "", at); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE rr_award_winners SET bonus_points = $2 WHERE recognition_id = $1`, recognitionID, c.Bonus); err != nil {
+			return errors.Wrap(err, "failed to record an award bonus")
+		}
+		lines = append(lines, AuditLine{
+			TeamID: c.TeamID, ActorID: by, SubjectID: userID, Category: AuditCategoryAward, Action: AuditActionAwardBonusPaid,
+			EntityType: "award_cycle", EntityID: cycleID, Detail: awardBonusDetail{Points: c.Bonus, Program: c.Name}, CreatedAt: at,
+		})
+	}
+	return addAuditLines(tx, lines...)
 }
 
 // CloseEmptyAwardCycle ends a cycle no one was nominated in. It returns false when there is
@@ -182,7 +248,7 @@ func (s *SQLStore) CloseEmptyAwardCycle(cycleID string, at int64) (bool, error) 
 		return false, errors.Wrap(err, "failed to begin transaction")
 	}
 	defer func() { _ = tx.Rollback() }()
-	err = lockAwardCycle(tx, cycleID)
+	err = lockAwardCycle(tx, cycleID, false)
 	if err == ErrAwardDecided || err == ErrAwardStillOpen {
 		return false, nil
 	}
@@ -204,7 +270,7 @@ func (s *SQLStore) CloseEmptyAwardCycle(cycleID string, at int64) (bool, error) 
 // AwardWinners lists the winners of the cycles, by cycle and person.
 func (s *SQLStore) AwardWinners(cycleIDs []string) ([]*AwardWinner, error) {
 	winners := []*AwardWinner{}
-	err := s.db.Select(&winners, `SELECT w.cycle_id, w.user_id, w.recognition_id, w.posted_at, r.post_id
+	err := s.db.Select(&winners, `SELECT w.cycle_id, w.user_id, w.recognition_id, w.posted_at, r.post_id, w.bonus_points
 		FROM rr_award_winners w LEFT JOIN rr_recognitions r ON r.id = w.recognition_id AND r.post_missing_at IS NULL
 		WHERE w.cycle_id = ANY($1) ORDER BY w.cycle_id, w.user_id`, pq.Array(cycleIDs))
 	return winners, errors.Wrap(err, "failed to list award winners")

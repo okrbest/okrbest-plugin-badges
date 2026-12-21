@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"encoding/json"
 	"sync"
 	"testing"
 	"time"
@@ -311,4 +312,147 @@ func TestConcurrentVotesLeaveOne(t *testing.T) {
 	var rows int
 	require.NoError(t, s.db.Get(&rows, `SELECT count(*) FROM rr_award_votes WHERE cycle_id = $1`, c.ID))
 	require.Equal(t, 1, rows)
+}
+
+// pointsOn turns the team's points on or off.
+func pointsOn(t *testing.T, s *SQLStore, teamID string, on bool) {
+	t.Helper()
+	points := DefaultPointSettings()
+	points.Enabled = on
+	require.NoError(t, s.SaveTeamRecognitionSettings(&TeamRecognitionSettings{TeamID: teamID, Timezone: "UTC", UpdatedBy: "a1", UpdatedAt: 1, Points: &points}))
+}
+
+// bonusCycle is a committee cycle with a bonus whose nominations ended: u2 and u3 are nominated.
+func bonusCycle(t *testing.T, s *SQLStore, bonus int) *AwardCycle {
+	t.Helper()
+	p := newAwardProgram("t1", "이달의 동료")
+	p.BonusPoints = bonus
+	require.NoError(t, s.CreateAwardProgram(p))
+	c := openAwardCycle(t, s, p, time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	nominate(t, s, c.ID, "u2", "u3", 30)
+	endNominations(t, s, c.ID)
+	return c
+}
+
+func rowCount(t *testing.T, s *SQLStore, query string, args ...any) int {
+	t.Helper()
+	var n int
+	require.NoError(t, s.db.Get(&n, query, args...))
+	return n
+}
+
+// The committee decides once the vote ended, by the database's clock (research R2).
+func TestDecideWaitsForTheVote(t *testing.T) {
+	s := newTestStore(t)
+	c := openVote(t, s, "t1", "투표 시상", time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	endNominations(t, s, c.ID)
+	require.ErrorIs(t, s.DecideAwardCycle(c.ID, "boss", []string{"u2"}, 90), ErrAwardStillOpen)
+	closed, err := s.CloseEmptyAwardCycle(c.ID, 90)
+	require.NoError(t, err)
+	require.False(t, closed)
+	_, err = s.db.Exec(`UPDATE rr_award_cycles SET vote_until = (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint WHERE id = $1`, c.ID)
+	require.NoError(t, err)
+	require.NoError(t, s.DecideAwardCycle(c.ID, "boss", []string{"u2"}, 90))
+}
+
+func TestDecidePaysTheBonus(t *testing.T) {
+	s := newTestStore(t)
+	pointsOn(t, s, "t1", true)
+	c := bonusCycle(t, s, 50)
+	audits := rowCount(t, s, `SELECT count(*) FROM rr_audit_log`)
+	require.NoError(t, s.DecideAwardCycle(c.ID, "boss", []string{"u3", "u2"}, 90))
+
+	winners, err := s.AwardWinners([]string{c.ID})
+	require.NoError(t, err)
+	require.Len(t, winners, 2)
+	for _, w := range winners {
+		require.Equal(t, 50, w.BonusPoints)
+		require.Equal(t, 50, balanceOf(t, s, "t1", w.UserID))
+		var line struct {
+			Kind    string `db:"kind"`
+			Delta   int    `db:"delta"`
+			RefType string `db:"ref_type"`
+			RefID   string `db:"ref_id"`
+			ActorID string `db:"actor_id"`
+			Key     string `db:"idempotency_key"`
+		}
+		require.NoError(t, s.db.Get(&line, `SELECT kind, delta, ref_type, ref_id, actor_id, idempotency_key FROM rr_point_ledger WHERE user_id = $1`, w.UserID))
+		require.Equal(t, PointKindAwardBonus, line.Kind)
+		require.Equal(t, 50, line.Delta)
+		require.Equal(t, "award", line.RefType)
+		require.Equal(t, w.RecognitionID, line.RefID)
+		require.Equal(t, "boss", line.ActorID)
+		require.Equal(t, "award_bonus:"+w.RecognitionID+":"+w.UserID, line.Key)
+	}
+	lines, err := s.ListAuditLines("t1", AuditFilter{Category: AuditCategoryAward}, nil, 10)
+	require.NoError(t, err)
+	require.Len(t, lines, 2)
+	require.Equal(t, audits+2, rowCount(t, s, `SELECT count(*) FROM rr_audit_log`))
+	for _, l := range lines {
+		require.Equal(t, AuditActionAwardBonusPaid, l.Action)
+		require.Equal(t, "boss", l.ActorID)
+		require.Contains(t, []string{"u2", "u3"}, l.SubjectID)
+		require.Equal(t, "award_cycle", l.EntityType)
+		require.Equal(t, c.ID, l.EntityID)
+		require.JSONEq(t, `{"points": 50, "program": "이달의 동료"}`, string(l.Detail.(json.RawMessage)))
+	}
+	off, err := s.PointMismatches("t1")
+	require.NoError(t, err)
+	require.Empty(t, off, "the ledger adds up to the balances (SC-005)")
+}
+
+func TestDecidePaysNoBonusWithPointsOffOrNoBonus(t *testing.T) {
+	for name, setup := range map[string]struct {
+		points bool
+		bonus  int
+	}{"points off": {false, 50}, "no bonus": {true, 0}} {
+		t.Run(name, func(t *testing.T) {
+			s := newTestStore(t)
+			pointsOn(t, s, "t1", setup.points)
+			c := bonusCycle(t, s, setup.bonus)
+			require.NoError(t, s.DecideAwardCycle(c.ID, "boss", []string{"u2"}, 90))
+			winners, err := s.AwardWinners([]string{c.ID})
+			require.NoError(t, err)
+			require.Equal(t, 0, winners[0].BonusPoints)
+			require.Zero(t, rowCount(t, s, `SELECT count(*) FROM rr_point_ledger`))
+			require.Zero(t, rowCount(t, s, `SELECT count(*) FROM rr_audit_log WHERE category = 'award'`))
+		})
+	}
+}
+
+// Of concurrent decisions one pays, once (SC-003).
+func TestConcurrentDecisionsPayOnce(t *testing.T) {
+	s := newTestStore(t)
+	pointsOn(t, s, "t1", true)
+	c := bonusCycle(t, s, 50)
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			err := s.DecideAwardCycle(c.ID, "boss", []string{[]string{"u2", "u3"}[i%2]}, 90)
+			assert.True(t, err == nil || err == ErrAwardDecided, err)
+		}()
+	}
+	wg.Wait()
+	require.Equal(t, 1, rowCount(t, s, `SELECT count(*) FROM rr_point_ledger WHERE kind = 'award_bonus'`))
+	require.Equal(t, 50, rowCount(t, s, `SELECT COALESCE(sum(balance), 0) FROM rr_point_balances WHERE team_id = 't1'`))
+	require.Equal(t, 1, rowCount(t, s, `SELECT count(*) FROM rr_audit_log WHERE category = 'award'`))
+}
+
+// When the audit line cannot be written, the decision is not kept either (FR-014).
+func TestDecideKeepsNothingWhenTheAuditFails(t *testing.T) {
+	s := newTestStore(t)
+	pointsOn(t, s, "t1", true)
+	c := bonusCycle(t, s, 50)
+	failAuditWrites(t, s)
+	require.Error(t, s.DecideAwardCycle(c.ID, "boss", []string{"u2"}, 90))
+	got, err := s.AwardCycle(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, AwardOpen, got.Status)
+	require.Zero(t, rowCount(t, s, `SELECT count(*) FROM rr_award_winners`))
+	require.Zero(t, rowCount(t, s, `SELECT count(*) FROM rr_point_ledger`))
+	require.Zero(t, rowCount(t, s, `SELECT COALESCE(sum(balance), 0) FROM rr_point_balances`))
 }

@@ -140,3 +140,15 @@ func TestCommitteeCycleHasNoVoteValues(t *testing.T) {
 	}
 	require.Equal(t, sqlstore.AwardOpen, c.Status)
 }
+
+func TestDecisionWaitsForTheVote(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.voteCycle()
+	rec := env.do(http.MethodPost, cyclePath(c.ID)+"/decision", sdJunho, map[string]any{"winner_ids": []string{sdSora}})
+	require.Equal(t, http.StatusConflict, rec.Code)
+	require.Equal(t, "rr.awards.still_open", decodeJSON(t, rec)["id"])
+	env.at("2027-01-14", 9)
+	rec = env.do(http.MethodPost, cyclePath(c.ID)+"/decision", sdJunho, map[string]any{"winner_ids": []string{sdSora}})
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "decided", decodeJSON(t, rec)["cycle"].(map[string]any)["status"])
+}

@@ -457,7 +457,7 @@ func (p *Plugin) decideAward(w http.ResponseWriter, r *http.Request, userID stri
 	now := notificationNow().UnixMilli()
 	var err error
 	switch awardStatus(v.cycle, now) {
-	case awardNominating:
+	case awardNominating, awardVoting:
 		err = sqlstore.ErrAwardStillOpen
 	case awardSelecting:
 		if err = p.checkAwardWinners(v, *req.WinnerIDs); err == nil {

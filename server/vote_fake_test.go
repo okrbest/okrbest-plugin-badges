@@ -114,3 +114,11 @@ func (m *memRecognitionStore) AwardVoters(cycleIDs []string) (map[string]int, er
 	}
 	return out, nil
 }
+
+// pointsOn says whether the team gives points, as the decision reads it.
+func (m *memRecognitionStore) pointsOn(teamID string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, ok := m.settings[teamID]
+	return ok && s.Points != nil && s.Points.Enabled
+}

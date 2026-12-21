@@ -25,6 +25,8 @@ type memAwards struct {
 	winners     []*sqlstore.AwardWinner
 	// votes are one per voter and cycle (specs/024-award-voting).
 	votes []*sqlstore.AwardVote
+	// bonuses are the winners paid a bonus, as the ledger would have them.
+	bonuses []*sqlstore.AwardWinner
 	// failPosted fails recording that a card is out.
 	failPosted error
 	// changes makes that many program updates fail as if a cycle had opened meanwhile.
@@ -328,6 +330,9 @@ func (m *memRecognitionStore) DecideAwardCycle(cycleID, by string, winnerIDs []s
 	if c.Status != sqlstore.AwardOpen {
 		return sqlstore.ErrAwardDecided
 	}
+	if c.VoteUntil != nil && notificationNow().UnixMilli() < *c.VoteUntil {
+		return sqlstore.ErrAwardStillOpen
+	}
 	nominated := map[string]bool{}
 	for _, n := range m.awards.nominations {
 		if n.CycleID == cycleID {
@@ -341,6 +346,12 @@ func (m *memRecognitionStore) DecideAwardCycle(cycleID, by string, winnerIDs []s
 		}
 		nominated[id] = false
 		winners = append(winners, &sqlstore.AwardWinner{CycleID: cycleID, UserID: id, RecognitionID: model.NewId()})
+	}
+	if c.BonusPoints > 0 && m.pointsOn(c.TeamID) {
+		for _, w := range winners {
+			w.BonusPoints = c.BonusPoints
+		}
+		m.awards.bonuses = append(m.awards.bonuses, winners...)
 	}
 	c.Status = sqlstore.AwardNoAward
 	if len(winners) > 0 {
