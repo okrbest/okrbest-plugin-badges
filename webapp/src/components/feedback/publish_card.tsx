@@ -1,6 +1,6 @@
 import type Client from 'client/api';
 import {RecognitionApiError} from 'client/api';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
@@ -30,6 +30,16 @@ export function FeedbackPublishCard({post, client}: Props) {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
 
+    // The buttons give way to the outcome, which takes the focus so it is not lost.
+    const told = useRef<HTMLSpanElement>(null);
+    const decided = useRef(false);
+    useEffect(() => {
+        if (decided.current && !sending) {
+            decided.current = false;
+            told.current?.focus();
+        }
+    }, [sending, feedback]);
+
     const read = useCallback(() => client.getOneFeedback(teamID, id), [client, teamID, id]);
     useEffect(() => {
         let live = true;
@@ -52,6 +62,7 @@ export function FeedbackPublishCard({post, client}: Props) {
         }
         setSending(true);
         setError('');
+        decided.current = true;
         try {
             setFeedback(await client.decideFeedbackPublish(teamID, id, agree));
         } catch (err) {
@@ -61,6 +72,7 @@ export function FeedbackPublishCard({post, client}: Props) {
                 setFeedback(await read().catch(() => feedback));
             }
             setError(body?.message || intl.formatMessage({id: 'rr.feedback.card.failed', defaultMessage: "Couldn't do it. Try again."}));
+            decided.current = body?.status_code === 409;
         }
         setSending(false);
     };
@@ -77,8 +89,10 @@ export function FeedbackPublishCard({post, client}: Props) {
     if (state) {
         footer = (
             <span
+                ref={told}
                 className='CelebrationCard__count'
                 role='status'
+                tabIndex={-1}
             >{state}</span>
         );
     } else if (sending) {

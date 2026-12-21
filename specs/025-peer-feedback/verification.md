@@ -30,3 +30,4 @@
 | T016 | feedbackPublishPostType 등 없음으로 빌드 실패 | TestGetOneFeedback·TestPublish 7개 통과(동시 동의는 T015 저장소 시험), Go 1,411 통과 0 실패, lint 0 |
 | T017 | publish_dialog·publish_card 모듈 없음으로 스위트 실패, 탭 공개 상태·단추 테스트 2개 실패 | jest 64 suites / 725 통과, tsc·lint 통과, src/styles 통과 |
 | T018 | FeedbackCount 필드 없음으로 저장소·서버 테스트 빌드 실패 | TestWeeklySummaryCountsFeedback 2개 통과, Go 1,413 통과 0 실패, lint 0 |
+| T019 | 동의 카드 결정 뒤 포커스 단언 실패(activeElement가 body) | 문구 ko·en·자리표시자 대조 이상 없음, 카드 포커스 이동 수정, feedback jest 7 suites / 36 통과, tsc·lint 통과 |

@@ -65,6 +65,7 @@ describe('feedback publish card', () => {
         await flush();
         expect(client.decideFeedbackPublish).toHaveBeenCalledWith('t9', 'f1', false);
         expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('공개하지 않기로 했어요');
+        expect(document.activeElement).toBe(ui.container.querySelector('[role="status"]'));
     });
 
     test('shows a decision already made instead of the buttons', async () => {
