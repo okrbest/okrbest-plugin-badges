@@ -89,3 +89,8 @@ speckit-converge로 spec·plan·tasks를 지금 코드와 대조했다(읽기 �
 - 미룬 Minor는 T019 절에 있다.
 | T021 | 해당 없음(수렴 확인) | converged — 새 태스크 없음, SC별 결과는 아래 T021 절 |
 | T022 | 해당 없음(문서) | HANDOFF·03-roadmap·02-design 갱신, rr_votes→rr_award_votes, 구성 검사 통과 |
+
+## 마무리(T023)
+
+- 마무리 전 최종 트리 검사: Go `-race` 1,330 통과·실패 0·건너뜀 0, jest 57 suites·677 통과, tsc·lint 통과.
+- 사용자 승인 뒤 브랜치를 push하고 PR #28(`master` 대상)을 만들었다. `master` 반영은 CI 통과 뒤 따로 승인받는다.
