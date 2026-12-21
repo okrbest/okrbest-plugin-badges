@@ -126,9 +126,13 @@ describe('feedback tab', () => {
         expect(onPendingDone).toHaveBeenCalledTimes(1);
         ui.unmount();
 
+        await mount({kind: 'answer', requestId: 'q1', teamId: 't9'});
+        expect(client.getFeedbackRequest).toHaveBeenLastCalledWith('t9', 'q1');
+        ui.unmount();
+
         await mount({kind: 'request', sourcePostId: 'p1', sourcePreview: '배포 장애를 밤새 막았어요'});
         expect(ui.container.querySelector('#rr-feedback-request-topic')).not.toBeNull();
         expect(text()).toContain('배포 장애를 밤새 막았어요');
-        expect(onPendingDone).toHaveBeenCalledTimes(2);
+        expect(onPendingDone).toHaveBeenCalledTimes(3);
     });
 });

@@ -88,6 +88,7 @@ func TestRequestFeedbackAsksEachPersonInADM(t *testing.T) {
 	require.Equal(t, "custom_rr_feedback_request", junho[0].Type)
 	require.Equal(t, body["id"], junho[0].GetProp("rr_feedback_request_id"))
 	require.Equal(t, "request", junho[0].GetProp("rr_feedback_kind"))
+	require.Equal(t, rrTeam, junho[0].GetProp("rr_feedback_team_id"))
 	require.Contains(t, junho[0].Message, "@member 님이 피드백을 요청했어요: 출시 발표 어땠나요")
 	require.Contains(t, junho[0].Message, "1월 8일까지 응답해 주세요.")
 	sora := env.postsTo(sdSora)

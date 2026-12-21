@@ -59,6 +59,7 @@ func (p *Plugin) notifyFeedbackRequest(r *sqlstore.FeedbackRequest, due civilDat
 		post.AddProp("from_plugin", true)
 		post.AddProp("rr_feedback_request_id", r.ID)
 		post.AddProp("rr_feedback_kind", feedbackKindRequest)
+		post.AddProp("rr_feedback_team_id", r.TeamID)
 		if err := p.mm.Post.DM(p.BotUserID, id, post); err != nil {
 			p.mm.Log.Warn("Failed to send a feedback request DM", "request_id", r.ID, "error", err.Error())
 		}

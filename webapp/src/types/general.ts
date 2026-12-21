@@ -17,7 +17,7 @@ export type PluginState = {
 // PendingFeedback is what the feedback tab opens once it shows: a request to answer from a DM
 // card, or a new request from a post's menu (specs/025-peer-feedback/research.md R12).
 export type PendingFeedback =
-    | {kind: 'answer'; requestId: string}
+    | {kind: 'answer'; requestId: string; teamId?: string}
     | {kind: 'request'; sourcePostId?: string; sourcePreview?: string}
     | {kind: 'give'}
     | {kind: 'publish'; feedbackId: string};

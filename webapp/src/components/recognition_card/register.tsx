@@ -18,6 +18,7 @@ import {RecognitionCard} from './recognition_card';
 import {id as pluginId} from '../../manifest';
 import {registerAwardCards} from '../awards/register';
 import {registerCelebrationCards} from '../celebration_card/register';
+import {registerFeedbackCards} from '../feedback/register';
 import IntlProviderWrapper from '../intl_provider_wrapper';
 import {runCommand} from '../recognition_send/commands';
 
@@ -49,6 +50,7 @@ export function registerRecognitionCards(registry: PluginRegistry, store: Store<
     registry.registerPostTypeComponent(recognitionPostType, ConnectedRecognitionCard);
     registerCelebrationCards(registry);
     registerAwardCards(registry);
+    registerFeedbackCards(registry, store);
     registry.registerWebSocketEventHandler(recognitionChangedEvent, (msg) => {
         store.dispatch(recognitionChanged(msg));
     });

@@ -44,7 +44,7 @@ description: "025 동료 피드백 실행 태스크"
 - [X] T007 [US1] `GET /feedback/requests/{id}`와 `POST /feedback/requests/{id}/answer`, 요청자 응답 DM을 TDD로 만든다. 좋았던 점은 `Feedback.strengths`, 더 좋아질 점은 `Feedback.suggestions` 규칙(data-model.md)을 따른다. 요청 대상에게 다른 대상이 보이지 않는다(FR-012)
 - [X] T008 [US1] `GET /feedback`(탭 목록, `due` 기본·범위, `can_publish`)을 TDD로 만든다. 내용은 받은 사람과 준 사람에게만 간다(FR-011, research R13)
 - [X] T009 [US1] 웹앱 `webapp/src/components/feedback/`에 피드백 탭(목록 넷, 빈 화면, 두 칸 위계), 요청 대화상자, 응답 대화상자를 TDD로 만들고 패널에 탭을 연결한다([contracts/ui.md](contracts/ui.md) §2·§3)
-- [ ] T010 [US1] 요청 DM 카드(`custom_rr_feedback_request`)와 메시지 메뉴 "피드백 요청"을 `webapp/src/components/recognition_card/register.tsx`·`recognition_send/register.tsx`에서 등록하고, 둘 다 `openFeedback`으로 패널을 연다(TDD)
+- [X] T010 [US1] 요청 DM 카드(`custom_rr_feedback_request`)와 메시지 메뉴 "피드백 요청"을 `webapp/src/components/recognition_card/register.tsx`·`recognition_send/register.tsx`에서 등록하고, 둘 다 `openFeedback`으로 패널을 연다(TDD)
 
 ## Phase 4: User Story 2 - 마감 알림과 닫기 (P1)
 

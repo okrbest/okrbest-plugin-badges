@@ -8,10 +8,12 @@ import type {UserProfile} from '@mattermost/types/users';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
+import {openFeedback} from 'actions/actions';
+
 import type {PluginRegistry} from 'types/mattermost-webapp';
 
 import {runCommand} from './commands';
-import {postMenuAction} from './post_menu';
+import {canRecognizePost, postMenuAction} from './post_menu';
 import {ProfileButton} from './profile_button';
 
 import IntlProviderWrapper from '../intl_provider_wrapper';
@@ -51,5 +53,21 @@ export function registerRecognitionSend(registry: PluginRegistry, store: Store<G
         menu.action,
         menu.filter,
     );
+
+    // Asking for feedback on a message opens the feedback tab with the message linked
+    // (specs/025-peer-feedback/contracts/ui.md §1). It is offered on the same messages.
+    registry.registerPostDropdownMenuAction(
+        formatMessage({id: 'rr.feedback.post_menu', defaultMessage: 'Ask for feedback'}),
+        (postId: string) => {
+            const post = getPost(store.getState(), postId);
+            if (post) {
+                store.dispatch(openFeedback({kind: 'request', sourcePostId: post.id, sourcePreview: Array.from(post.message ?? '').slice(0, FEEDBACK_PREVIEW).join('')}) as unknown as AnyAction);
+            }
+        },
+        (postId: string) => canRecognizePost(getPost(store.getState(), postId), getCurrentUser(store.getState())),
+    );
     registry.registerPopoverUserActionsComponent(ConnectedProfileButton);
 }
+
+// FEEDBACK_PREVIEW is how much of a message the request dialog shows.
+const FEEDBACK_PREVIEW = 100;

@@ -25,7 +25,7 @@ type Props = {
     onPendingDone: () => void;
 };
 
-type Dialog = {kind: 'answer'; requestID: string} | {kind: 'request'; source?: {id: string; preview: string}};
+type Dialog = {kind: 'answer'; requestID: string; teamID?: string} | {kind: 'request'; source?: {id: string; preview: string}};
 
 type Load = {status: 'loading'} | {status: 'failed'} | {status: 'ready'; data: TabData};
 
@@ -68,7 +68,7 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
             return;
         }
         if (pending.kind === 'answer') {
-            setDialog({kind: 'answer', requestID: pending.requestId});
+            setDialog({kind: 'answer', requestID: pending.requestId, teamID: pending.teamId});
         } else if (pending.kind === 'request' && load.status === 'ready') {
             setDialog({kind: 'request', source: pending.sourcePostId ? {id: pending.sourcePostId, preview: pending.sourcePreview ?? ''} : undefined});
         }
@@ -270,7 +270,7 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
             {dialog?.kind === 'answer' && (
                 <FeedbackAnswerDialog
                     client={client}
-                    teamID={teamID}
+                    teamID={dialog.teamID || teamID}
                     requestID={dialog.requestID}
                     siteURL={siteURL}
                     navigate={navigate}
