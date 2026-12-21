@@ -134,10 +134,14 @@ func (p *Plugin) openDueAwardCycle(program *sqlstore.AwardProgram, clock awardCl
 	if !ok || clock.today.before(next.Start) {
 		return nil
 	}
-	_, err = p.store.OpenAwardCycle(*program, sqlstore.AwardCycleDates{
+	dates := sqlstore.AwardCycleDates{
 		StartsOn: next.Start.String(), EndsOn: next.End.String(),
 		NominateUntil: awardNominateUntil(next.End, clock.loc), Opened: n + 1,
-	}, clock.now)
+	}
+	if program.VoteDays != nil {
+		dates.VoteUntil = model.NewPointer(awardVoteUntil(next.End, *program.VoteDays, clock.loc))
+	}
+	_, err = p.store.OpenAwardCycle(*program, dates, clock.now)
 	return err
 }
 

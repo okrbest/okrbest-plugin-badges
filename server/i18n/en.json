@@ -1405,7 +1405,7 @@
     },
     {
         "id": "badges.server.rr.awards.error.period_invalid",
-        "translation": "Check the nomination period. It can last up to 90 days, must end before the next cycle starts, and can't overlap an open cycle."
+        "translation": "Check the nomination period. It can last up to 90 days, must end before the next cycle starts (with the vote, when there is one), and can't overlap an open cycle."
     },
     {
         "id": "badges.server.rr.awards.error.start_past",
@@ -1466,5 +1466,17 @@
     {
         "id": "badges.server.rr.awards.error.channel_required",
         "translation": "There is no recognition channel to announce in. Ask an admin to choose one in the recognition settings."
+    },
+    {
+        "id": "badges.server.rr.awards.error.vote_days_invalid",
+        "translation": "Set the vote to 1 to 14 days."
+    },
+    {
+        "id": "badges.server.rr.awards.error.bonus_invalid",
+        "translation": "Set the bonus to 0 to 10,000 points."
+    },
+    {
+        "id": "badges.server.rr.awards.error.bonus_points_off",
+        "translation": "Points are off in this team, so the bonus cannot change. Turn points on in the points settings first."
     }
 ]

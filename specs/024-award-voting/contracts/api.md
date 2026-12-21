@@ -12,7 +12,7 @@
 {"selection": "vote", "vote_days": 3, "bonus_points": 50}
 ```
 
-`cycles[]`에 `"voters": 12`를 더한다(투표 방식 회차에서 투표한 사람 수, 위원 선정이면 0). 맨 위에 `"points_enabled": true`를 더한다.
+`cycles[]`에 `"voters": 12`를 더한다. 투표 방식 회차의 투표가 끝난 뒤에만 투표한 사람 수이고, 투표 중이거나 위원 선정이면 null이다. 맨 위에 `"points_enabled": true`를 더한다.
 
 ### POST·PUT /award_programs
 

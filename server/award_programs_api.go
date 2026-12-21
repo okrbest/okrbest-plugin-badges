@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/gorilla/mux"
@@ -38,6 +39,9 @@ const (
 	rrErrAwardWinnerSelf        = "rr.awards.winner_self"
 	rrErrAwardWinnersInvalid    = "rr.awards.winners_invalid"
 	rrErrAwardChannelRequired   = "rr.awards.channel_required"
+	rrErrAwardVoteDaysInvalid   = "rr.awards.vote_days_invalid"
+	rrErrAwardBonusInvalid      = "rr.awards.bonus_invalid"
+	rrErrAwardBonusPointsOff    = "rr.awards.bonus_points_off"
 )
 
 // Limits of a program (data-model.md AwardProgram, AwardCommittee).
@@ -46,6 +50,23 @@ const (
 	maxAwardDescription = 300
 	maxAwardCommittee   = 10
 )
+
+// How a program picks its winners, and its limits (specs/024-award-voting/data-model.md).
+const (
+	awardSelectionCommittee = "committee"
+	awardSelectionVote      = "vote"
+	defaultAwardVoteDays    = 3
+	maxAwardVoteDays        = 14
+	maxAwardBonusPoints     = 10000
+)
+
+// awardSelection names how a program or cycle picks its winners.
+func awardSelection(voting bool) string {
+	if voting {
+		return awardSelectionVote
+	}
+	return awardSelectionCommittee
+}
 
 func (p *Plugin) initializeAwardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/award_programs", p.extractUserMiddleWare(p.getAwardPrograms, ResponseTypeJSON)).Methods(http.MethodGet)
@@ -88,15 +109,19 @@ type awardProgramBody struct {
 	ScopeUnit   *awardUnitBody          `json:"scope_unit"`
 	Badge       recognitionStateBadge   `json:"badge"`
 	Committee   *[]rewardManagerBody    `json:"committee"`
+	Selection   string                  `json:"selection"`
+	VoteDays    int                     `json:"vote_days"`
+	BonusPoints int                     `json:"bonus_points"`
 	Cycles      []awardCycleSummaryBody `json:"cycles"`
 }
 
 type awardProgramsBody struct {
-	Today        string                  `json:"today"`
-	ChannelReady bool                    `json:"channel_ready"`
-	Programs     []awardProgramBody      `json:"programs"`
-	Units        []awardUnitBody         `json:"units"`
-	Badges       []recognitionStateBadge `json:"badges"`
+	Today         string                  `json:"today"`
+	ChannelReady  bool                    `json:"channel_ready"`
+	PointsEnabled bool                    `json:"points_enabled"`
+	Programs      []awardProgramBody      `json:"programs"`
+	Units         []awardUnitBody         `json:"units"`
+	Badges        []recognitionStateBadge `json:"badges"`
 }
 
 // What people see of an open cycle (contracts/api.md status).
@@ -181,7 +206,11 @@ func (p *Plugin) awardProgramBody(ctx *awardContext, program *sqlstore.AwardProg
 	body := awardProgramBody{
 		ID: program.ID, Name: program.Name, Description: program.Description, Cadence: program.Cadence, Active: program.Active,
 		ScopeUnit: ctx.unitBody(program.ScopeUnitID), Committee: p.managerBodies(program.TeamID, program.CommitteeIDs),
-		Cycles: []awardCycleSummaryBody{},
+		Cycles: []awardCycleSummaryBody{}, Selection: awardSelection(program.VoteDays != nil), VoteDays: defaultAwardVoteDays,
+		BonusPoints: program.BonusPoints,
+	}
+	if program.VoteDays != nil {
+		body.VoteDays = *program.VoteDays
 	}
 	var err error
 	if body.Next, err = ctx.nextOf(program); err != nil {
@@ -235,7 +264,7 @@ func (p *Plugin) awardProgramsOf(teamID, userID string) (*awardProgramsBody, err
 		return nil, err
 	}
 	body := &awardProgramsBody{
-		Today: ctx.clock.today.String(), ChannelReady: channelID != "",
+		Today: ctx.clock.today.String(), ChannelReady: channelID != "", PointsEnabled: ctx.pointsEnabled(),
 		Programs: []awardProgramBody{}, Units: []awardUnitBody{}, Badges: []recognitionStateBadge{},
 	}
 	for _, program := range programs {
@@ -279,6 +308,10 @@ type awardProgramRequest struct {
 	ScopeUnitID  *string  `json:"scope_unit_id"`
 	BadgeID      string   `json:"badge_id"`
 	CommitteeIDs []string `json:"committee_ids"`
+	// Selection, VoteDays and BonusPoints keep the saved values when left out (specs/024-award-voting).
+	Selection   *string `json:"selection"`
+	VoteDays    *int    `json:"vote_days"`
+	BonusPoints *int    `json:"bonus_points"`
 }
 
 func (p *Plugin) createAwardProgram(w http.ResponseWriter, r *http.Request, userID string) {
@@ -363,7 +396,8 @@ func (p *Plugin) storeAwardProgram(ctx *awardContext, userID, id string, req *aw
 // anything else changed is refused as for any ended program (review T018).
 func (p *Plugin) storeAwardCommittee(ctx *awardContext, userID string, old *sqlstore.AwardProgram, req *awardProgramRequest) (*sqlstore.AwardProgram, *recognitionError, error) {
 	if strings.TrimSpace(req.Name) != old.Name || strings.TrimSpace(req.Description) != old.Description || req.Cadence != old.Cadence ||
-		req.StartOn != nil || req.EndOn != nil || derefString(req.ScopeUnitID) != derefString(old.ScopeUnitID) || req.BadgeID != old.BadgeID {
+		req.StartOn != nil || req.EndOn != nil || derefString(req.ScopeUnitID) != derefString(old.ScopeUnitID) || req.BadgeID != old.BadgeID ||
+		!sameAwardVote(old, req) {
 		return nil, nil, sqlstore.ErrAwardEnded
 	}
 	if n := len(req.CommitteeIDs); n < 1 || n > maxAwardCommittee || !p.validNamedPeople(ctx.teamID, req.CommitteeIDs, old.CommitteeIDs) {
@@ -394,8 +428,20 @@ func (p *Plugin) checkAwardProgram(ctx *awardContext, userID string, old *sqlsto
 	if req.Cadence != sqlstore.AwardMonthly && req.Cadence != sqlstore.AwardQuarterly && req.Cadence != sqlstore.AwardOnce {
 		return nil, badField(rrErrRequestInvalid, "cadence"), nil
 	}
+	if bad := ctx.voteOfAwardProgram(&next, old, req); bad != nil {
+		return nil, bad, nil
+	}
 	if bad, err := p.scheduleAwardProgram(ctx, &next, old, req); bad != nil || err != nil {
 		return nil, bad, err
+	}
+	if next.VoteDays != nil {
+		base, err := awardProgramPeriod(&next)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !validAwardVotePeriod(next.Cadence, base, *next.VoteDays) {
+			return nil, badField(rrErrAwardPeriodInvalid, "vote_days"), nil
+		}
 	}
 
 	if req.ScopeUnitID != nil && (old == nil || derefString(old.ScopeUnitID) != *req.ScopeUnitID) {
@@ -482,7 +528,7 @@ func (p *Plugin) scheduleAwardProgram(ctx *awardContext, next, old *sqlstore.Awa
 			return nil, err
 		}
 		for _, c := range cycles {
-			if c.ProgramID == old.ID && c.EndsOn >= start.String() {
+			if c.ProgramID == old.ID && !ctx.awardCycleLastDay(c).before(start) {
 				return badField(rrErrAwardPeriodInvalid, "start_on"), nil
 			}
 		}
@@ -555,4 +601,74 @@ func (p *Plugin) writeAwardError(w http.ResponseWriter, userID string, err error
 		}
 	}
 	p.writeRecognitionInternalError(w, userID, err)
+}
+
+// The vote and the bonus of a program (specs/024-award-voting).
+
+// pointsEnabled says whether the team gives points now.
+func (ctx *awardContext) pointsEnabled() bool {
+	return ctx.settings.Points != nil && ctx.settings.Points.Enabled
+}
+
+// voteOfAwardProgram sets the program's selection, vote length and bonus from a request. A value
+// left out keeps the saved one. With points off the bonus may only stay as it is (research R12).
+func (ctx *awardContext) voteOfAwardProgram(next, old *sqlstore.AwardProgram, req *awardProgramRequest) *recognitionError {
+	if req.Selection != nil && *req.Selection != awardSelectionCommittee && *req.Selection != awardSelectionVote {
+		return badField(rrErrRequestInvalid, "selection")
+	}
+	if req.VoteDays != nil && (*req.VoteDays < 1 || *req.VoteDays > maxAwardVoteDays) {
+		return badField(rrErrAwardVoteDaysInvalid, "vote_days")
+	}
+	voting := next.VoteDays != nil
+	if req.Selection != nil {
+		voting = *req.Selection == awardSelectionVote
+	}
+	switch {
+	case !voting:
+		next.VoteDays = nil
+	case req.VoteDays != nil:
+		next.VoteDays = model.NewPointer(*req.VoteDays)
+	case next.VoteDays == nil:
+		next.VoteDays = model.NewPointer(defaultAwardVoteDays)
+	}
+	if req.BonusPoints == nil {
+		return nil
+	}
+	if *req.BonusPoints < 0 || *req.BonusPoints > maxAwardBonusPoints {
+		return badField(rrErrAwardBonusInvalid, "bonus_points")
+	}
+	saved := 0
+	if old != nil {
+		saved = old.BonusPoints
+	}
+	if !ctx.pointsEnabled() && *req.BonusPoints != saved {
+		return badField(rrErrAwardBonusPointsOff, "bonus_points")
+	}
+	next.BonusPoints = *req.BonusPoints
+	return nil
+}
+
+// sameAwardVote says whether a request leaves the program's selection, vote length and bonus as
+// they are. A vote length sent with the committee is not compared.
+func sameAwardVote(old *sqlstore.AwardProgram, req *awardProgramRequest) bool {
+	voting := old.VoteDays != nil
+	if req.Selection != nil && (*req.Selection == awardSelectionVote) != voting {
+		return false
+	}
+	if voting && req.VoteDays != nil && *req.VoteDays != *old.VoteDays {
+		return false
+	}
+	return req.BonusPoints == nil || *req.BonusPoints == old.BonusPoints
+}
+
+// awardCycleLastDay is the cycle's last day of nominations, or of the vote when it has one.
+func (ctx *awardContext) awardCycleLastDay(c *sqlstore.AwardCycle) civilDate {
+	if c.VoteUntil != nil {
+		return civilDateOf(time.UnixMilli(*c.VoteUntil - 1).In(ctx.clock.loc))
+	}
+	end, err := parseCivilDate(c.EndsOn)
+	if err != nil {
+		return ctx.clock.today
+	}
+	return end
 }

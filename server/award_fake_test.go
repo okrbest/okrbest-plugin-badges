@@ -129,11 +129,15 @@ func (m *memRecognitionStore) OpenAwardCycle(p sqlstore.AwardProgram, dates sqls
 	if now == nil || !now.Active || now.Opened != p.Opened || now.Cadence != p.Cadence || now.StartOn != p.StartOn || now.EndOn != p.EndOn {
 		return false, nil
 	}
+	// As the SQL store, the caller must have read the program's vote (specs/024-award-voting).
+	if (now.VoteDays == nil) != (p.VoteDays == nil) || (now.VoteDays != nil && *now.VoteDays != *p.VoteDays) || (now.VoteDays != nil) != (dates.VoteUntil != nil) {
+		return false, nil
+	}
 	now.Opened = dates.Opened
 	m.awards.cycles = append(m.awards.cycles, &sqlstore.AwardCycle{
 		ID: model.NewId(), ProgramID: p.ID, TeamID: p.TeamID, Name: now.Name, Description: now.Description, ScopeUnitID: now.ScopeUnitID,
 		BadgeID: now.BadgeID, StartsOn: dates.StartsOn, EndsOn: dates.EndsOn, NominateUntil: dates.NominateUntil,
-		Status: sqlstore.AwardOpen, CreatedAt: at,
+		Status: sqlstore.AwardOpen, CreatedAt: at, VoteUntil: dates.VoteUntil, BonusPoints: now.BonusPoints,
 	})
 	return true, nil
 }
@@ -186,6 +190,7 @@ func (m *memAwards) step(cycleID, step string) **int64 {
 		if c.ID == cycleID {
 			return map[string]**int64{
 				sqlstore.AwardStepAnnounced: &c.AnnouncedAt, sqlstore.AwardStepReminded: &c.RemindedAt, sqlstore.AwardStepNotified: &c.NotifiedAt,
+				sqlstore.AwardStepVoteAnnounced: &c.VoteAnnouncedAt,
 			}[step]
 		}
 	}

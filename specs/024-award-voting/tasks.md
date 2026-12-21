@@ -41,7 +41,7 @@ description: "024 시상 투표와 보너스 포인트 실행 태스크"
 **Independent Test**: 투표 방식에 보너스 50P인 프로그램을 저장하고 목록과 회차 값을 본다.
 
 - [X] T004 [US1] 프로그램·회차 저장에 새 값을 더한다(`server/sqlstore/award_store.go`, `server/award_store.go`, research R1). 시험을 먼저 쓴다: 저장·수정 왕복, 회차를 열 때 복사(`vote_until` 포함), 진행 중 회차는 그대로
-- [ ] T005 [US1] 관리자 API에 새 값을 더한다(`server/award_programs_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md) 관리자, research R12·R13). 시험을 먼저 쓴다(`server/award_programs_api_test.go`): 기본값, 값 검증과 필드, 포인트 끈 팀의 보너스, 투표 기간 겹침, 끝낸 프로그램의 위원 바꾸기, `points_enabled`, `voters`
+- [X] T005 [US1] 관리자 API에 새 값을 더한다(`server/award_programs_api.go`, `server/recognition.go`, `server/i18n/{ko,en}.json`, [contracts/api.md](contracts/api.md) 관리자, research R12·R13). 시험을 먼저 쓴다(`server/award_programs_api_test.go`): 기본값, 값 검증과 필드, 포인트 끈 팀의 보너스, 투표 기간 겹침, 끝낸 프로그램의 위원 바꾸기, `points_enabled`, `voters`
 - [ ] T006 [P] [US1] 웹앱 타입과 클라이언트를 더한다(`webapp/src/types/recognition.ts`, `webapp/src/client/api.ts`, 시험 `webapp/src/client/api.test.ts`)
 - [ ] T007 [US1] 시상 탭 요약과 대화상자를 넓힌다(`webapp/src/components/recognition_admin/{awards_tab,award_modal}.tsx`, `recognition_admin.scss`, `webapp/i18n/{ko,en}.json`, [contracts/ui.md](contracts/ui.md) 1·2절). 시험을 먼저 쓴다: 선정 방식 라디오와 투표 기간 칸, 보너스 칸(포인트 끈 팀에서 없음), 요약 문구, 오류 필드 초점
 

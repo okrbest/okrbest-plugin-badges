@@ -158,6 +158,9 @@ var recognitionErrorKeys = map[string]string{
 	rrErrAwardWinnerSelf:        "badges.server.rr.awards.error.winner_self",
 	rrErrAwardWinnersInvalid:    "badges.server.rr.awards.error.winners_invalid",
 	rrErrAwardChannelRequired:   "badges.server.rr.awards.error.channel_required",
+	rrErrAwardVoteDaysInvalid:   "badges.server.rr.awards.error.vote_days_invalid",
+	rrErrAwardBonusInvalid:      "badges.server.rr.awards.error.bonus_invalid",
+	rrErrAwardBonusPointsOff:    "badges.server.rr.awards.error.bonus_points_off",
 	rrErrDepartedNoteLength:     "badges.server.rr.departed_note_length",
 }
 
