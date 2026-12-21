@@ -118,3 +118,5 @@ speckit-converge로 spec·plan·tasks와 현재 코드를 대조했다(읽기 �
 - 마지막 전체 검사(커밋 `358a160`): Go 1,264 통과·0 실패·0 건너뜀(`-race`, 시험 DB 필수), golangci-lint 0, jest 54 suites·641, tsc 0, lint 0, 구성 검사 0.
 - 사용자 결정(2026-12-21): push하고 PR을 만든다. 남은 시험 행을 지운다.
 - 남은 시험 행 정리: 시험 팀의 `rr_recognition_posts` 3, `rr_recognition_recipients` 3, `rr_recognitions` 3, `rr_notification_runs` 5, `rr_team_settings` 1을 한 트랜잭션에서 지웠다. 다시 센 결과 그 팀의 `rr_` 행은 0이다. 다른 팀 행은 건드리지 않았다.
+| T022 | 해당 없음(마무리) | 전체 검사 통과, push, PR #27 |
+- push: `origin/023-award-programs`. PR: https://github.com/okrbest/okrbest-plugin-badges/pull/27 (`master` 대상). 병합은 따로 승인받는다.
