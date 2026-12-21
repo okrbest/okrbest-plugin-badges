@@ -25,7 +25,7 @@ description: "024 시상 투표와 보너스 포인트 실행 태스크"
 
 ## Phase 1: Setup
 
-- [ ] T001 worktree의 웹앱 의존성과 테스트 DB 컨테이너(`badges-test-pg-024`)를 준비하고 기준선과 UI 스킬 검사 결과를 `specs/024-award-voting/verification.md`에 적는다
+- [X] T001 worktree의 웹앱 의존성과 테스트 DB 컨테이너(`badges-test-pg-024`)를 준비하고 기준선과 UI 스킬 검사 결과를 `specs/024-award-voting/verification.md`에 적는다
 
 ## Phase 2: Foundational
 

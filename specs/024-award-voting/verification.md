@@ -1,0 +1,15 @@
+# 검증 기록: 시상 투표와 보너스 포인트
+
+## 작업 격리와 기준선(T001)
+
+- 분류: 전체 결합 흐름. 사용자가 설계 질문을 생략하고 판단을 맡겼다("네 판단으로 진행해줘"). brainstorming은 접근 비교 한 번으로 끝내고 clarify·analyze는 건너뛰었다(판단은 spec Clarifications).
+- worktree `.worktrees/024-award-voting`, 브랜치 `024-award-voting`, 시작 `master` `bdf3573`
+- 기준선(2026-12-21): Go 1,264 통과·실패 0·건너뜀 0(PostgreSQL 15 컨테이너 `badges-test-pg-024`, `-race`), jest 54 suites·641 통과, 타입·lint 통과
+- UI 스킬: `node .specify/scripts/check-ui-skills.mjs` "nothing missing". frontend-design·web-design-guidelines·ui-ux-pro-max가 세션 스킬 목록에 있다
+- 실행 방식: executing-plans(순차, TDD). 서브에이전트는 마지막 독립 리뷰에만 쓴다
+
+## 태스크 기록
+
+| 태스크 | RED | GREEN |
+|---|---|---|
+| T001 | 해당 없음(준비) | 기준선 Go 1,264·jest 641 |
