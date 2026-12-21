@@ -25,3 +25,18 @@
 | T013 | award 필드·RecognitionAward가 없어 빌드 실패, 웹앱 제목 시험 1건 실패 | Go 전체 1,257, jest 52 suites·615 통과, tsc·lint 0 |
 | T014 | select_dialog.test.tsx: 모듈 없음으로 실패. 구현 뒤 확인 단계 초점 실패(단추 재사용) 확인 | 선정 대화상자 시험 10건 통과(단추에 key로 초점 수정) |
 | T015 | FinishedAwardCycles·목록 API 빌드 실패, awards_tab 모듈 없음, 패널 탭 시험 7건 실패 | Go 1,261·실패 0·건너뜀 0, golangci-lint 0, jest 54 suites·640, tsc 0, lint 0 |
+
+## 무변경 확인(T016)
+
+- 기준 `master` `320937a`에서 `server/plugin.go`, `server/store.go`, `server/api.go`, `badgesmodel/`, `webapp/src/index.tsx`, `webapp/src/components/rhs/`, `webapp/src/components/user_popover/`, 마이그레이션 000001~000015의 diff가 없다(FR-018).
+- 기존 시험에서 지운 줄은 세 줄이다: 오류 키 목록 길이 값(`server/recognition_api_test.go`), 문구 시험이 읽는 폴더 목록에 `../awards` 추가, 패널 키 목록에 `tab_awards` 추가(`i18n.test.ts`). 나머지는 가짜 저장소·클라이언트 메서드와 새 시험의 추가다. 모두 공통 규칙 안이다.
+- 추천 사유와 추천 관계는 로그와 오류 문자열에 쓰지 않는다(FR-019). 아래 T017에서 검색으로 다시 본다.
+| T016 | 해당 없음(확인 태스크) | 보호 파일 diff 0, 기존 시험 변경 3줄 모두 공통 규칙 안 |
+
+## i18n과 품질 게이트(T017)
+
+- 한국어·영어 카탈로그의 `rr.*` 키 집합과 자리표시자가 같다(`i18n.test.ts`, 서버 `TestI18n*`). 패널 키 목록은 계약과 코드와 같다.
+- FR-019: 시상 코드(`server/award*.go`, `server/sqlstore/{award,nomination}_store.go`)의 로그와 오류 문자열은 고정 문구뿐이고 사유·추천한 사람·추천받은 사람을 담지 않는다.
+- 게이트(2026-12-21, `ba56a64`): `go vet` 0, `make check-style` 0(golangci-lint 0건, eslint·tsc 통과), Go 전체 1,261 통과·실패 0·건너뜀 0(PostgreSQL 15, `-race`, `make test`와 같은 범위), jest 54 suites·640 통과(`src/styles` 규칙 시험 포함), `make dist` 성공.
+- 기준선 대비: Go 1,120 → 1,261, jest 49·570 → 54·640.
+| T017 | 해당 없음(검사 태스크) | vet·check-style·Go 1,261·jest 640·dist 모두 통과 |

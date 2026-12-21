@@ -81,8 +81,8 @@ description: "023 시상 프로그램 실행 태스크"
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T016 원본 소유 파일, `server/api.go`, `badgesmodel/`, 배포한 마이그레이션에 diff가 없고 기존 시험에서 바뀐 줄이 공통 규칙 안인지 확인해 `specs/023-award-programs/verification.md`에 적는다(FR-018, FR-019)
-- [ ] T017 i18n 키 집합과 자리표시자를 대조하고 품질 게이트([quickstart.md](quickstart.md) 4절)를 돌려 verification.md에 적는다(FR-020, SC-008)
+- [X] T016 원본 소유 파일, `server/api.go`, `badgesmodel/`, 배포한 마이그레이션에 diff가 없고 기존 시험에서 바뀐 줄이 공통 규칙 안인지 확인해 `specs/023-award-programs/verification.md`에 적는다(FR-018, FR-019)
+- [X] T017 i18n 키 집합과 자리표시자를 대조하고 품질 게이트([quickstart.md](quickstart.md) 4절)를 돌려 verification.md에 적는다(FR-020, SC-008)
 - [ ] T018 독립 코드 리뷰를 받고 web-design-guidelines로 변경 화면(`webapp/src/components/`)을 검토한다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
 - [ ] T019 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤). SC-001·SC-002를 재고 어두운 테마와 좁은 화면을 본다
 - [ ] T020 speckit-converge로 구현을 대조하고 SC별 결과를 verification.md에 적는다
