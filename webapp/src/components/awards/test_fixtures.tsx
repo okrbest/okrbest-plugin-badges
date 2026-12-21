@@ -20,6 +20,19 @@ export const awardCycle = (patch: Partial<AwardCycle> = {}): AwardCycle => ({
     ...patch,
 });
 
+// votingCycle is a cycle whose vote is open (specs/024-award-voting).
+export const votingCycle = (patch: Partial<AwardCycle> = {}): AwardCycle => awardCycle({
+    status: 'voting',
+    can_nominate: false,
+    selection: 'vote',
+    vote_ends_on: '2027-01-13',
+    bonus_points: 0,
+    can_vote: true,
+    my_vote: null,
+    voters: null,
+    ...patch,
+});
+
 // mockBootstrap draws a dialog in place; Escape asks it to close. Like the real one, it keeps the
 // focus inside while it is there.
 export function mockBootstrap() {

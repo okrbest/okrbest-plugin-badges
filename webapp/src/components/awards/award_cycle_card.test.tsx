@@ -26,7 +26,7 @@ const mine = awardCycle({my_nomination: {nominee: person('u2', '민지'), reason
 
 describe('award cycle card', () => {
     let ui: ReturnType<typeof mountUI>;
-    const client = {getAwardCycle: jest.fn(), nominate: jest.fn(), withdrawNomination: jest.fn()};
+    const client = {getAwardCycle: jest.fn(), nominate: jest.fn(), withdrawNomination: jest.fn(), getAwardCandidates: jest.fn(), vote: jest.fn(), withdrawVote: jest.fn()};
     beforeEach(() => jest.resetAllMocks());
     afterEach(() => ui.unmount());
 
