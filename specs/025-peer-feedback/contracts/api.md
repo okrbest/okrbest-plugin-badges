@@ -14,8 +14,7 @@
   "to_answer": [{"id": "…", "requester": {…}, "topic": "발표 어땠나요", "due_on": "2026-12-28", "source_post_id": "…"}],
   "my_requests": [{
     "id": "…", "topic": "…", "due_on": "…", "status": "open", "source_post_id": null, "created_at": 0,
-    "asks": [{"user": {…}, "answered": true}],
-    "answers": [/* feedback, 아래 모양 */]
+    "asks": [{"user": {…}, "answered": true}]
   }],
   "received": [/* feedback */],
   "sent": [/* feedback */]
@@ -23,7 +22,7 @@
 ```
 
 - `to_answer`: 내가 대상이고 아직 응답하지 않은 열린 요청 전부(마감일 순).
-- `my_requests`: 최근 20개. `received`: 최근 50개(응답과 먼저 주기). `sent`: 최근 20개.
+- `my_requests`: 최근 20개. 누가 응답했는지만 있고 내용은 `received`에 있다. `received`: 최근 50개(응답과 먼저 주기). `sent`: 최근 20개.
 - `can_publish`: 칭찬 채널을 쓸 수 있다.
 
 feedback 모양:

@@ -1,8 +1,11 @@
 package sqlstore
 
 import (
+	"sync"
 	"testing"
+	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/require"
 )
 
@@ -68,4 +71,175 @@ func TestFeedbackTableRules(t *testing.T) {
 	var suggestions string
 	require.NoError(t, s.db.Get(&suggestions, `SELECT suggestions FROM rr_feedback WHERE id = 'f1'`))
 	require.Equal(t, "", suggestions)
+}
+
+// feedbackRequest saves a request of a to the users, open for the given time from now.
+func feedbackRequest(t *testing.T, s *SQLStore, requester string, open time.Duration, users ...string) *FeedbackRequest {
+	t.Helper()
+	r := FeedbackRequest{
+		ID: model.NewId(), TeamID: "t1", RequesterID: requester, Topic: "발표 어땠나요", DueOn: "2027-01-08",
+		DueUntil: time.Now().Add(open).UnixMilli(), CreatedAt: time.Now().UnixMilli(), UserIDs: users,
+	}
+	require.NoError(t, s.CreateFeedbackRequest(r, FeedbackMaxOpen))
+	return &r
+}
+
+func answer(s *SQLStore, requestID, giver string) (*Feedback, error) {
+	f := Feedback{ID: model.NewId(), TeamID: "t1", RequestID: &requestID, GiverID: giver,
+		Strengths: "설명이 아주 또렷했어요", Suggestions: "", CreatedAt: time.Now().UnixMilli()}
+	return &f, s.AnswerFeedback(f)
+}
+
+func TestCreateFeedbackRequest(t *testing.T) {
+	s := newTestStore(t)
+	src := "post1"
+	r := FeedbackRequest{ID: model.NewId(), TeamID: "t1", RequesterID: "a", Topic: "발표", SourcePostID: &src,
+		DueOn: "2027-01-08", DueUntil: 99, CreatedAt: 5, UserIDs: []string{"c", "b"}}
+	require.NoError(t, s.CreateFeedbackRequest(r, FeedbackMaxOpen))
+	got, err := s.FeedbackRequest(r.ID)
+	require.NoError(t, err)
+	require.Equal(t, "발표", got.Topic)
+	require.Equal(t, "2027-01-08", got.DueOn)
+	require.Equal(t, FeedbackOpen, got.Status)
+	require.Equal(t, &src, got.SourcePostID)
+	require.Equal(t, []string{"b", "c"}, got.UserIDs)
+	_, err = s.FeedbackRequest("nope")
+	require.ErrorIs(t, err, ErrFeedbackNotFound)
+}
+
+func TestFeedbackRequestsOpenAtMostTen(t *testing.T) {
+	s := newTestStore(t)
+	for i := 0; i < FeedbackMaxOpen-1; i++ {
+		feedbackRequest(t, s, "a", time.Hour, "b")
+	}
+	// One past its due does not count.
+	feedbackRequest(t, s, "a", -time.Hour, "b")
+	var wg sync.WaitGroup
+	errs := make([]error, 6)
+	for i := range errs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			errs[i] = s.CreateFeedbackRequest(FeedbackRequest{ID: model.NewId(), TeamID: "t1", RequesterID: "a", Topic: "가",
+				DueOn: "2027-01-08", DueUntil: time.Now().Add(time.Hour).UnixMilli(), CreatedAt: 1, UserIDs: []string{"b"}}, FeedbackMaxOpen)
+		}(i)
+	}
+	wg.Wait()
+	ok := 0
+	for _, err := range errs {
+		if err == nil {
+			ok++
+		} else {
+			require.ErrorIs(t, err, ErrFeedbackTooManyOpen)
+		}
+	}
+	require.Equal(t, 1, ok, "the tenth is the last")
+	feedbackRequest(t, s, "z", time.Hour, "b")
+}
+
+func TestAnswerFeedbackOnce(t *testing.T) {
+	s := newTestStore(t)
+	r := feedbackRequest(t, s, "a", time.Hour, "b", "c")
+	f, err := answer(s, r.ID, "b")
+	require.NoError(t, err)
+	got, err := s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Equal(t, "a", got.ReceiverID, "an answer goes to the requester")
+	require.Equal(t, "발표 어땠나요", got.Topic, "an answer has the request's topic")
+	_, err = answer(s, r.ID, "b")
+	require.ErrorIs(t, err, ErrFeedbackAnswered)
+	_, err = answer(s, r.ID, "d")
+	require.ErrorIs(t, err, ErrFeedbackNotFound, "not asked")
+	_, err = answer(s, r.ID, "a")
+	require.ErrorIs(t, err, ErrFeedbackNotFound, "the requester")
+	_, err = answer(s, "nope", "b")
+	require.ErrorIs(t, err, ErrFeedbackNotFound)
+
+	var wg sync.WaitGroup
+	errs := make([]error, 8)
+	for i := range errs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			_, errs[i] = answer(s, r.ID, "c")
+		}(i)
+	}
+	wg.Wait()
+	require.Equal(t, 1, rowCount(t, s, `SELECT count(*) FROM rr_feedback WHERE request_id = $1 AND giver_id = 'c'`, r.ID))
+}
+
+func TestAnswerFeedbackOnlyBeforeTheDue(t *testing.T) {
+	s := newTestStore(t)
+	late := feedbackRequest(t, s, "a", -time.Millisecond, "b")
+	_, err := answer(s, late.ID, "b")
+	require.ErrorIs(t, err, ErrFeedbackClosed)
+	closed := feedbackRequest(t, s, "a", time.Hour, "b")
+	_, err = s.db.Exec(`UPDATE rr_feedback_requests SET status = 'closed' WHERE id = $1`, closed.ID)
+	require.NoError(t, err)
+	_, err = answer(s, closed.ID, "b")
+	require.ErrorIs(t, err, ErrFeedbackClosed)
+}
+
+func TestGiveFeedback(t *testing.T) {
+	s := newTestStore(t)
+	f := Feedback{ID: model.NewId(), TeamID: "t1", GiverID: "b", ReceiverID: "a", Topic: "회의 진행",
+		Strengths: "시간을 잘 지켰어요", Suggestions: "자료를 먼저 주면 좋겠어요", CreatedAt: 3}
+	require.NoError(t, s.GiveFeedback(f))
+	got, err := s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Nil(t, got.RequestID)
+	require.Equal(t, "회의 진행", got.Topic)
+	require.Equal(t, "자료를 먼저 주면 좋겠어요", got.Suggestions)
+	f.ID, f.Topic = model.NewId(), ""
+	require.NoError(t, s.GiveFeedback(f), "giving first again")
+	got, err = s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Equal(t, "", got.Topic)
+	_, err = s.GetFeedback("nope")
+	require.ErrorIs(t, err, ErrFeedbackNotFound)
+}
+
+func TestFeedbackLists(t *testing.T) {
+	s := newTestStore(t)
+	mine := feedbackRequest(t, s, "a", time.Hour, "b", "c")
+	theirs := feedbackRequest(t, s, "d", time.Hour, "a")
+	answered := feedbackRequest(t, s, "e", time.Hour, "a")
+	feedbackRequest(t, s, "f", -time.Hour, "a")
+	other := FeedbackRequest{ID: model.NewId(), TeamID: "t2", RequesterID: "g", Topic: "가", DueOn: "2027-01-08",
+		DueUntil: time.Now().Add(time.Hour).UnixMilli(), CreatedAt: 1, UserIDs: []string{"a"}}
+	require.NoError(t, s.CreateFeedbackRequest(other, FeedbackMaxOpen))
+	_, err := answer(s, answered.ID, "a")
+	require.NoError(t, err)
+	_, err = answer(s, mine.ID, "b")
+	require.NoError(t, err)
+	require.NoError(t, s.GiveFeedback(Feedback{ID: model.NewId(), TeamID: "t1", GiverID: "c", ReceiverID: "a",
+		Strengths: "먼저 드리는 피드백이에요", CreatedAt: time.Now().UnixMilli() + 10}))
+
+	toAnswer, err := s.FeedbackToAnswer("t1", "a")
+	require.NoError(t, err)
+	require.Len(t, toAnswer, 1, "not answered, not late, not another team's")
+	require.Equal(t, theirs.ID, toAnswer[0].ID)
+	require.Empty(t, toAnswer[0].UserIDs, "the others asked are not shown")
+
+	requests, err := s.FeedbackRequestsBy("t1", "a", 20)
+	require.NoError(t, err)
+	require.Len(t, requests, 1)
+	asks, err := s.FeedbackAsks([]string{mine.ID})
+	require.NoError(t, err)
+	require.Equal(t, []FeedbackAsk{{RequestID: mine.ID, UserID: "b", Answered: true}, {RequestID: mine.ID, UserID: "c"}}, asks)
+
+	received, err := s.FeedbackReceived("t1", "a", 50)
+	require.NoError(t, err)
+	require.Len(t, received, 2, "the answer and the one given first")
+	require.Equal(t, "c", received[0].GiverID, "the newest first")
+	require.Equal(t, "b", received[1].GiverID)
+	require.Equal(t, "발표 어땠나요", received[1].Topic)
+	received, err = s.FeedbackReceived("t1", "a", 1)
+	require.NoError(t, err)
+	require.Len(t, received, 1)
+
+	sent, err := s.FeedbackSent("t1", "a", 20)
+	require.NoError(t, err)
+	require.Len(t, sent, 1)
+	require.Equal(t, "e", sent[0].ReceiverID)
 }

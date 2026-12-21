@@ -14,3 +14,4 @@
 |---|---|---|
 | T001 | 해당 없음(준비) | 기준선 Go 1,330·jest 677 |
 | T002 | 표 시험 실패: 000018 파일·rr_feedback_requests 없음 | 000018 왕복, 상태·공개 상태 CHECK, 한 번 응답 부분 유일 색인, 자기 피드백 거부 통과. sqlstore 전체 통과 |
+| T003 | 빌드 실패: FeedbackRequest·CreateFeedbackRequest·AnswerFeedback 등 없음 | 요청 저장·읽기, 열린 요청 10개(동시 6건 중 1건, 지난 요청 제외), 한 번 응답(동시 8건 → 1건), 요청자·미대상 거부, DB 시각 마감·닫힘, 먼저 주기, 목록 넷 통과. -race 3회, 전체 Go 통과 |
