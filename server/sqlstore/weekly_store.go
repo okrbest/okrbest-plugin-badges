@@ -70,18 +70,27 @@ func (s *SQLStore) ThanksTimeStats(teamID string, from, to int64) (*ThanksTimeSt
 }
 
 // WeeklySummaryRecipients lists, once each and sorted, the people who received a recognition of
-// the team in the range that they can still see, or peer feedback (specs/025-peer-feedback R14).
+// the team in the range that they can still see.
 func (s *SQLStore) WeeklySummaryRecipients(teamID string, from, to int64) ([]string, error) {
 	recipients := []string{}
 	err := s.db.Select(&recipients,
-		`SELECT rr.user_id FROM rr_recognitions r
+		`SELECT DISTINCT rr.user_id FROM rr_recognitions r
 		 JOIN rr_recognition_recipients rr ON rr.recognition_id = r.id
 		 WHERE r.team_id = $1 AND r.created_at >= $2 AND r.created_at < $3 AND `+visibleRecognition+`
-		 UNION
-		 SELECT f.receiver_id FROM rr_feedback f
-		 WHERE f.team_id = $1 AND f.created_at >= $2 AND f.created_at < $3
-		 ORDER BY 1`, teamID, from, to)
+		 ORDER BY rr.user_id`, teamID, from, to)
 	return recipients, errors.Wrap(err, "failed to list weekly summary recipients")
+}
+
+// WeeklyFeedbackReceivers lists, once each and sorted, the people who received peer feedback of
+// the team in the range (specs/025-peer-feedback R14). It is kept apart from
+// WeeklySummaryRecipients, which the leader nudge also reads.
+func (s *SQLStore) WeeklyFeedbackReceivers(teamID string, from, to int64) ([]string, error) {
+	receivers := []string{}
+	err := s.db.Select(&receivers,
+		`SELECT DISTINCT receiver_id FROM rr_feedback
+		 WHERE team_id = $1 AND created_at >= $2 AND created_at < $3
+		 ORDER BY 1`, teamID, from, to)
+	return receivers, errors.Wrap(err, "failed to list weekly feedback receivers")
 }
 
 // WeeklySummaryFor sums up what the person received in the range: how many recognitions, the

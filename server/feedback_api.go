@@ -325,6 +325,12 @@ func feedbackRequestOpen(r *sqlstore.FeedbackRequest) bool {
 	return r.Status == sqlstore.FeedbackOpen && notificationNow().UnixMilli() < r.DueUntil
 }
 
+// feedbackRequestTakesAnswers says whether the people asked can still answer: the request is open
+// and its requester is still an active member (an answer to a gone requester gets 409 closed).
+func (p *Plugin) feedbackRequestTakesAnswers(r *sqlstore.FeedbackRequest) bool {
+	return feedbackRequestOpen(r) && p.activeCelebrationMember(r.TeamID, r.RequesterID)
+}
+
 // visitFeedbackRequest reads the request a call names, with its asks, for its requester or a
 // person asked; to anyone else it is not found.
 func (p *Plugin) visitFeedbackRequest(r *http.Request, teamID, userID string) (*sqlstore.FeedbackRequest, []sqlstore.FeedbackAsk, error) {
@@ -364,7 +370,7 @@ func (p *Plugin) getFeedbackRequest(w http.ResponseWriter, r *http.Request, user
 	people := p.newFeedbackPeople(teamID)
 	out := feedbackRequestViewBody{
 		ID: req.ID, Requester: people.of(req.RequesterID), Topic: req.Topic, DueOn: req.DueOn, Status: req.Status,
-		SourcePostID: req.SourcePostID, Open: feedbackRequestOpen(req), IsRequester: req.RequesterID == userID,
+		SourcePostID: req.SourcePostID, Open: p.feedbackRequestTakesAnswers(req), IsRequester: req.RequesterID == userID,
 	}
 	for _, a := range asks {
 		if a.UserID == userID {
@@ -543,6 +549,9 @@ func (p *Plugin) feedbackTab(teamID, userID string) (*feedbackTabBody, error) {
 		return nil, err
 	}
 	for _, q := range toAnswer {
+		if !p.activeCelebrationMember(teamID, q.RequesterID) {
+			continue
+		}
 		out.ToAnswer = append(out.ToAnswer, feedbackToAnswerBody{
 			ID: q.ID, Requester: people.of(q.RequesterID), Topic: q.Topic, DueOn: q.DueOn, SourcePostID: q.SourcePostID,
 		})

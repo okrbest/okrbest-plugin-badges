@@ -364,6 +364,15 @@ func (m *memRecognitionStore) SetFeedbackRecognition(id, recognitionID string) e
 	return nil
 }
 
+func (m *memRecognitionStore) UnaskFeedbackPublish(id string) error {
+	m.feedback.mu.Lock()
+	defer m.feedback.mu.Unlock()
+	if f := m.feedback.find(id); f != nil && f.PublishState != nil && *f.PublishState == sqlstore.FeedbackPublishAsked {
+		f.PublishState, f.PublishAskedAt = nil, nil
+	}
+	return nil
+}
+
 func (m *memRecognitionStore) RevertFeedbackPublish(id string) error {
 	m.feedback.mu.Lock()
 	defer m.feedback.mu.Unlock()

@@ -59,6 +59,11 @@ func (p *Plugin) sendWeeklySummaries(teamID, periodKey string) error {
 	if err != nil {
 		return err
 	}
+	feedbackReceivers, err := p.store.WeeklyFeedbackReceivers(teamID, from, to)
+	if err != nil {
+		return err
+	}
+	recipients = mergeUnique(recipients, feedbackReceivers)
 	var failures []string
 	for _, userID := range recipients {
 		_, err := p.sendPeriodicNotification(PeriodicNotification{
@@ -148,4 +153,17 @@ func firstLine(message string, limit int) string {
 		return string(runes[:limit]) + "…"
 	}
 	return line
+}
+
+// mergeUnique joins two lists of user IDs, once each, keeping the first list's order.
+func mergeUnique(a, b []string) []string {
+	seen := make(map[string]bool, len(a)+len(b))
+	out := make([]string, 0, len(a)+len(b))
+	for _, id := range append(append([]string{}, a...), b...) {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
 }

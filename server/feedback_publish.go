@@ -95,17 +95,25 @@ func (p *Plugin) askToPublishFeedback(w http.ResponseWriter, r *http.Request, us
 		p.feedbackConflict(w, userID, rrErrFeedbackPublishDone)
 		return
 	}
-	p.notifyFeedbackPublishAsked(f)
+	if !p.notifyFeedbackPublishAsked(f) {
+		// The giver cannot decide without the card, so the request is taken back.
+		if err := p.store.UnaskFeedbackPublish(f.ID); err != nil {
+			p.mm.Log.Warn("Failed to take back a feedback publish request", "feedback_id", f.ID, "error", err.Error())
+		}
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrFeedbackPublishFailed, status: http.StatusInternalServerError})
+		return
+	}
 	p.writeFeedback(w, userID, teamID, f.ID)
 }
 
-// notifyFeedbackPublishAsked sends the giver the consent card in their language.
-func (p *Plugin) notifyFeedbackPublishAsked(f *sqlstore.Feedback) {
+// notifyFeedbackPublishAsked sends the giver the consent card in their language and reports
+// whether it was sent.
+func (p *Plugin) notifyFeedbackPublishAsked(f *sqlstore.Feedback) bool {
 	giver, appErr := p.API.GetUser(f.GiverID)
 	receiver, appErr2 := p.API.GetUser(f.ReceiverID)
 	if appErr != nil || appErr2 != nil || giver == nil || receiver == nil {
 		p.mm.Log.Warn("Failed to read the people of a feedback", "feedback_id", f.ID)
-		return
+		return false
 	}
 	t := p.tForUser(giver)
 	post := &model.Post{Type: feedbackPublishPostType, Message: strings.Join([]string{
@@ -118,7 +126,9 @@ func (p *Plugin) notifyFeedbackPublishAsked(f *sqlstore.Feedback) {
 	post.AddProp("rr_feedback_team_id", f.TeamID)
 	if err := p.mm.Post.DM(p.BotUserID, giver.Id, post); err != nil {
 		p.mm.Log.Warn("Failed to send a feedback consent DM", "feedback_id", f.ID, "error", err.Error())
+		return false
 	}
+	return true
 }
 
 // decideFeedbackPublish takes the giver's answer. Of agreements at the same time one wins and

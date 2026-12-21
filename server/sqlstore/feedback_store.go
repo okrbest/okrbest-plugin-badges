@@ -83,7 +83,7 @@ const feedbackRequestColumns = `id, team_id, requester_id, topic, source_post_id
 const feedbackSelect = `SELECT f.id, f.team_id, f.request_id, f.giver_id, f.receiver_id,
 	COALESCE(q.topic, f.topic, '') AS topic, f.strengths, f.suggestions, f.publish_state, f.publish_asked_at,
 	f.publish_decided_at, f.recognition_id, r.post_id AS recognition_post_id,
-	(f.recognition_id IS NOT NULL AND r.id IS NULL) AS recognition_gone, f.created_at
+	(f.recognition_id IS NOT NULL AND (r.id IS NULL OR r.post_missing_at IS NOT NULL)) AS recognition_gone, f.created_at
 	FROM rr_feedback f
 	LEFT JOIN rr_feedback_requests q ON q.id = f.request_id
 	LEFT JOIN rr_recognitions r ON r.id = f.recognition_id`
@@ -284,6 +284,14 @@ func (s *SQLStore) AskFeedbackPublish(id string, at int64) (bool, error) {
 	ok, err := claimed(s.db.Exec(`UPDATE rr_feedback SET publish_state = 'asked', publish_asked_at = $2
 		WHERE id = $1 AND publish_state IS NULL`, id, at))
 	return ok, errors.Wrap(err, "failed to ask to publish feedback")
+}
+
+// UnaskFeedbackPublish takes back a request to publish that the giver never received, so the
+// receiver can ask again. A decided request is left as it is.
+func (s *SQLStore) UnaskFeedbackPublish(id string) error {
+	_, err := s.db.Exec(`UPDATE rr_feedback SET publish_state = NULL, publish_asked_at = NULL
+		WHERE id = $1 AND publish_state = 'asked'`, id)
+	return errors.Wrap(err, "failed to take back the request to publish feedback")
 }
 
 // DecideFeedbackPublish moves asked feedback to published when agree, or else to declined, at at.

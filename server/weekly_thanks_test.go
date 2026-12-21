@@ -25,6 +25,8 @@ type memWeeklyStore struct {
 	recipientTeams  []string
 	summaries       map[string]*sqlstore.WeeklySummary
 	summaryErr      map[string]error
+	// Feedback receivers for the weekly summary (025 R14).
+	feedbackReceivers []string
 
 	// Leader nudge fakes (leader_nudge_test.go).
 	members     map[string][]sqlstore.NudgeMember
@@ -61,6 +63,10 @@ func (s weeklyStoreMix) ThanksTimeStats(teamID string, from, to int64) (*sqlstor
 
 func (s weeklyStoreMix) WeeklySummaryRecipients(teamID string, from, to int64) ([]string, error) {
 	return s.weekly.WeeklySummaryRecipients(teamID, from, to)
+}
+
+func (s weeklyStoreMix) WeeklyFeedbackReceivers(teamID string, from, to int64) ([]string, error) {
+	return s.weekly.WeeklyFeedbackReceivers(teamID, from, to)
 }
 
 func (s weeklyStoreMix) NudgeMembers(teamID string) ([]sqlstore.NudgeMember, error) {

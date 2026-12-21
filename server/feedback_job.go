@@ -76,6 +76,9 @@ func (p *Plugin) feedbackAsksOf(requests []*sqlstore.FeedbackRequest) map[string
 func (p *Plugin) remindFeedback(requests []*sqlstore.FeedbackRequest) {
 	asks := p.feedbackAsksOf(requests)
 	for _, r := range requests {
+		if !p.activeCelebrationMember(r.TeamID, r.RequesterID) {
+			continue
+		}
 		requester, appErr := p.API.GetUser(r.RequesterID)
 		if appErr != nil || requester == nil {
 			p.mm.Log.Warn("Failed to read the requester of a feedback request", "request_id", r.ID)

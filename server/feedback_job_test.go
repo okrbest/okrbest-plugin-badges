@@ -115,3 +115,14 @@ func TestFeedbackJobClosesWithoutTellingARequesterWhoLeft(t *testing.T) {
 	require.Equal(t, sqlstore.FeedbackClosed, saved.Status)
 	require.Len(t, env.postsTo(rrMember), before)
 }
+
+func TestFeedbackJobDoesNotRemindForAGoneRequester(t *testing.T) {
+	env := newFeedbackEnv(t)
+	env.request(t)
+	env.leave(rrMember)
+
+	env.at("2027-01-08", 9)
+	env.runFeedback(t)
+	require.Empty(t, env.reminders(sdJunho))
+	require.Empty(t, env.reminders(sdSora))
+}

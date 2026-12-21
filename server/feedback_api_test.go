@@ -434,3 +434,14 @@ func TestFeedbackTabSaysWhenNothingCanBePublished(t *testing.T) {
 	}
 	requireRecognitionError(t, env.do(http.MethodGet, feedbackTabPath(rrTeam), sdGuest, nil), http.StatusForbidden, "rr.forbidden", "")
 }
+
+func TestRequestOfAGoneRequesterIsNoLongerAnswerable(t *testing.T) {
+	env := newFeedbackEnv(t)
+	id := env.request(t)["id"].(string)
+	env.leave(rrMember)
+
+	view := decodeJSON(t, env.do(http.MethodGet, feedbackRequestItemPath(id), sdJunho, nil))
+	require.Equal(t, false, view["open"], "the card and dialog agree with the 409 an answer gets")
+	junho, _ := env.tab(t, sdJunho)
+	require.Empty(t, junho["to_answer"])
+}

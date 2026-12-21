@@ -202,3 +202,20 @@ func TestPublishFailureCanBeTriedAgain(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Equal(t, "published", decodeJSON(t, rec)["publish"])
 }
+
+func TestPublishRequestUndoneWhenTheConsentDMFails(t *testing.T) {
+	env := newFeedbackEnv(t)
+	id := env.received(t)
+
+	env.failPosts["dm-"+sdJunho] = true
+	rec := env.do(http.MethodPost, feedbackItemPath(id, "/publish_request"), rrMember, nil)
+	requireRecognitionError(t, rec, http.StatusInternalServerError, "rr.feedback.publish_failed", "")
+	got, err := env.mem.GetFeedback(id)
+	require.NoError(t, err)
+	require.Nil(t, got.PublishState, "the giver never saw it, so the receiver can ask again")
+	require.Nil(t, got.PublishAskedAt)
+
+	env.failPosts["dm-"+sdJunho] = false
+	require.Equal(t, "asked", env.askToPublish(t, id)["publish"])
+	require.Len(t, env.publishCards(), 1)
+}

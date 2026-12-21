@@ -19,6 +19,12 @@ func (m *memWeeklyStore) WeeklySummaryRecipients(teamID string, from, to int64) 
 	return append([]string{}, m.recipients...), nil
 }
 
+func (m *memWeeklyStore) WeeklyFeedbackReceivers(_ string, _, _ int64) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]string{}, m.feedbackReceivers...), nil
+}
+
 func (m *memWeeklyStore) WeeklySummaryFor(_, userID string, _, _ int64, limit int) (*sqlstore.WeeklySummary, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -100,6 +106,10 @@ func TestWeeklySummaryCountsFeedback(t *testing.T) {
 	env.setSummary(sdJunho, &sqlstore.WeeklySummary{Count: 1, FeedbackCount: 2, TopValues: []string{},
 		Recent: []sqlstore.WeeklySummaryItem{{SenderID: sdSora, Message: "고마워요", CreatedAt: 1}}})
 	env.setSummary(sdSora, &sqlstore.WeeklySummary{FeedbackCount: 1, TopValues: []string{}, Recent: []sqlstore.WeeklySummaryItem{}})
+	env.weekly.mu.Lock()
+	env.weekly.recipients = []string{sdJunho}
+	env.weekly.feedbackReceivers = []string{sdJunho, sdSora}
+	env.weekly.mu.Unlock()
 
 	require.NoError(t, env.p.sendWeeklySummaries(rrTeam, "2026-W50"))
 	junho := env.dmsTo(sdJunho)

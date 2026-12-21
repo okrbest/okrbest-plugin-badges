@@ -24,6 +24,7 @@ type FeedbackStore interface {
 	// AskFeedbackPublish and DecideFeedbackPublish report whether the call moved the publish state
 	// (research R8).
 	AskFeedbackPublish(id string, at int64) (bool, error)
+	UnaskFeedbackPublish(id string) error
 	DecideFeedbackPublish(id string, agree bool, at int64) (bool, error)
 	SetFeedbackRecognition(id, recognitionID string) error
 	RevertFeedbackPublish(id string) error
@@ -83,6 +84,10 @@ func (s *sqlStoreAdapter) DecideFeedbackPublish(id string, agree bool, at int64)
 
 func (s *sqlStoreAdapter) SetFeedbackRecognition(id, recognitionID string) error {
 	return s.sql.SetFeedbackRecognition(id, recognitionID)
+}
+
+func (s *sqlStoreAdapter) UnaskFeedbackPublish(id string) error {
+	return s.sql.UnaskFeedbackPublish(id)
 }
 
 func (s *sqlStoreAdapter) RevertFeedbackPublish(id string) error {

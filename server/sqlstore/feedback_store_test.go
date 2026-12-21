@@ -391,6 +391,12 @@ func TestFeedbackPublishAgreesOnceAndLinksTheRecognition(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, FeedbackPublishPublished, *got.PublishState)
 
+	_, err = s.db.Exec(`UPDATE rr_recognitions SET post_missing_at = 7 WHERE id = $1`, rid)
+	require.NoError(t, err)
+	got, err = s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.True(t, got.RecognitionGone, "a card deleted after the edit window shows as withdrawn")
+
 	_, err = s.db.Exec(`DELETE FROM rr_recognitions WHERE id = $1`, rid)
 	require.NoError(t, err)
 	got, err = s.GetFeedback(f.ID)
@@ -433,7 +439,10 @@ func TestWeeklySummaryCountsFeedbackReceived(t *testing.T) {
 
 	got, err := s.WeeklySummaryRecipients("team1", from, to)
 	require.NoError(t, err)
-	require.Equal(t, []string{"u1", "u9"}, got, "feedback alone brings a summary, once each")
+	require.Equal(t, []string{"u1"}, got, "feedback stays out of the recognition recipients the leader nudge reads")
+	receivers, err := s.WeeklyFeedbackReceivers("team1", from, to)
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u9"}, receivers, "feedback alone brings a summary, once each")
 
 	only, err := s.WeeklySummaryFor("team1", "u9", from, to, 5)
 	require.NoError(t, err)
@@ -443,4 +452,28 @@ func TestWeeklySummaryCountsFeedbackReceived(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, both.Count)
 	require.Equal(t, 1, both.FeedbackCount)
+}
+
+func TestFeedbackPublishUnaskOnlyFromAsked(t *testing.T) {
+	s := newTestStore(t)
+	f := givenFeedback(t, s)
+	require.NoError(t, s.UnaskFeedbackPublish(f.ID), "nothing asked: no change")
+	_, err := s.AskFeedbackPublish(f.ID, 4)
+	require.NoError(t, err)
+
+	require.NoError(t, s.UnaskFeedbackPublish(f.ID))
+	got, err := s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Nil(t, got.PublishState)
+	require.Nil(t, got.PublishAskedAt)
+
+	_, err = s.AskFeedbackPublish(f.ID, 5)
+	require.NoError(t, err)
+	ok, err := s.DecideFeedbackPublish(f.ID, false, 6)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NoError(t, s.UnaskFeedbackPublish(f.ID))
+	got, err = s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Equal(t, FeedbackPublishDeclined, *got.PublishState, "a decision is not undone")
 }
