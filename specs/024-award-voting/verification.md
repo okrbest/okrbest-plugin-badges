@@ -28,3 +28,4 @@
 | T014 | 새 시험 6개 실패 확인(카드 줄·DM·award_name·보낸 사람 숨김; 취소·한도 가드 2개는 구조상 통과) | server -race 1,325 통과, go vet 통과 |
 | T015 | 웹 새 시험 8개 실패 확인, 서버 points_enabled 시험 실패 확인 | jest 57 suites·672 통과, tsc·lint 통과, server 패키지 통과 |
 | T016 | 패널 새 시험 5개 실패 확인, 서버 목록 points_enabled 시험 실패 확인 | jest 57 suites·677 통과, tsc·lint 통과, server 패키지 통과 |
+| T017 | 해당 없음(검사 태스크) | 보호 파일·api.go·badgesmodel·000001~000016 diff 없음; 기존 시험 변경은 가짜 메서드·키 수·import·칩 목록뿐; 새 로그 없음, 오류 문자열에 사람·표·금액 없음 |

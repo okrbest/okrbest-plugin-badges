@@ -79,7 +79,7 @@ description: "024 시상 투표와 보너스 포인트 실행 태스크"
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T017 원본 소유 파일, `server/api.go`, `badgesmodel/`, 배포한 마이그레이션에 diff가 없고 기존 시험에서 바뀐 줄이 공통 규칙 안인지 확인한다. 표·금액이 로그와 오류에 없는지 검색한다(FR-020, FR-021)
+- [X] T017 원본 소유 파일, `server/api.go`, `badgesmodel/`, 배포한 마이그레이션에 diff가 없고 기존 시험에서 바뀐 줄이 공통 규칙 안인지 확인한다. 표·금액이 로그와 오류에 없는지 검색한다(FR-020, FR-021)
 - [ ] T018 i18n 키 집합과 자리표시자를 대조하고 품질 게이트([quickstart.md](quickstart.md) 4절)를 돌려 verification.md에 적는다(FR-022, SC-008)
 - [ ] T019 독립 코드 리뷰를 받고 web-design-guidelines로 변경 화면(`webapp/src/components/`)을 검토한다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
 - [ ] T020 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤). SC-001을 재고 어두운 테마, 좁은 화면, 영어를 본다
