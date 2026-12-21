@@ -52,7 +52,7 @@ description: "025 동료 피드백 실행 태스크"
 
 **Independent Test**: 마감일과 다음 날 9시 작업을 돌린다.
 
-- [ ] T011 [US2] 저장소에 알림 차지(`FeedbackRequest.reminded_at`)와 닫기 차지(`FeedbackRequest.status`·`closed_at`)와 미응답 대상 조회를 TDD로 더한다(research R5)
+- [X] T011 [US2] 저장소에 알림 차지(`FeedbackRequest.reminded_at`)와 닫기 차지(`FeedbackRequest.status`·`closed_at`)와 미응답 대상 조회를 TDD로 더한다(research R5)
 - [ ] T012 [US2] `server/feedback_job.go`의 작업 `feedback`(Daily 9시)을 `notificationJobs`에 더하고 알림·결과 DM을 TDD로 만든다. 당일 요청에는 알리지 않고 떠난 사람은 건너뛴다(FR-009, FR-010, research R6)
 
 ## Phase 5: User Story 3 - 먼저 주기 (P2)

@@ -18,6 +18,9 @@ type FeedbackStore interface {
 	FeedbackRequestsBy(teamID, requesterID string, limit int) ([]*sqlstore.FeedbackRequest, error)
 	FeedbackReceived(teamID, userID string, limit int) ([]*sqlstore.Feedback, error)
 	FeedbackSent(teamID, userID string, limit int) ([]*sqlstore.Feedback, error)
+	// ClaimFeedbackReminders and ClaimFeedbackClosing return each request once (research R5).
+	ClaimFeedbackReminders(teamID, dueOn string, createdBefore, now int64) ([]*sqlstore.FeedbackRequest, error)
+	ClaimFeedbackClosing(teamID string, now int64) ([]*sqlstore.FeedbackRequest, error)
 }
 
 func (s *sqlStoreAdapter) CreateFeedbackRequest(r sqlstore.FeedbackRequest, maxOpen int) error {
@@ -54,4 +57,12 @@ func (s *sqlStoreAdapter) FeedbackReceived(teamID, userID string, limit int) ([]
 
 func (s *sqlStoreAdapter) FeedbackSent(teamID, userID string, limit int) ([]*sqlstore.Feedback, error) {
 	return s.sql.FeedbackSent(teamID, userID, limit)
+}
+
+func (s *sqlStoreAdapter) ClaimFeedbackReminders(teamID, dueOn string, createdBefore, now int64) ([]*sqlstore.FeedbackRequest, error) {
+	return s.sql.ClaimFeedbackReminders(teamID, dueOn, createdBefore, now)
+}
+
+func (s *sqlStoreAdapter) ClaimFeedbackClosing(teamID string, now int64) ([]*sqlstore.FeedbackRequest, error) {
+	return s.sql.ClaimFeedbackClosing(teamID, now)
 }

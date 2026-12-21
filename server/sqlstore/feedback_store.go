@@ -240,3 +240,24 @@ func (s *SQLStore) feedbackList(where, teamID, userID string, limit int) ([]*Fee
 	err := s.db.Select(&out, feedbackSelect+` WHERE `+where+` ORDER BY f.created_at DESC, f.id DESC LIMIT $3`, teamID, userID, limit)
 	return out, errors.Wrap(err, "failed to list feedback")
 }
+
+// ClaimFeedbackReminders marks the team's open requests due on dueOn, made before createdBefore and
+// not reminded of yet, as reminded at now, and returns them. Each is claimed once, so its reminder
+// goes out once (research R5).
+func (s *SQLStore) ClaimFeedbackReminders(teamID, dueOn string, createdBefore, now int64) ([]*FeedbackRequest, error) {
+	out := []*FeedbackRequest{}
+	err := s.db.Select(&out, `UPDATE rr_feedback_requests SET reminded_at = $4
+		WHERE team_id = $1 AND status = 'open' AND due_on = $2::date AND created_at < $3 AND reminded_at IS NULL
+		RETURNING `+feedbackRequestColumns, teamID, dueOn, createdBefore, now)
+	return out, errors.Wrap(err, "failed to claim feedback reminders")
+}
+
+// ClaimFeedbackClosing closes the team's open requests past their due by the database's clock,
+// at now, and returns them. Each is closed once, so its result goes out once (research R2, R5).
+func (s *SQLStore) ClaimFeedbackClosing(teamID string, now int64) ([]*FeedbackRequest, error) {
+	out := []*FeedbackRequest{}
+	err := s.db.Select(&out, `UPDATE rr_feedback_requests SET status = 'closed', closed_at = $2
+		WHERE team_id = $1 AND status = 'open' AND due_until <= `+dbNowSQL+`
+		RETURNING `+feedbackRequestColumns, teamID, now)
+	return out, errors.Wrap(err, "failed to close feedback requests")
+}

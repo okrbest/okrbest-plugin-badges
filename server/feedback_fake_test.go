@@ -42,6 +42,34 @@ func TestMemFeedbackAnswersLikeTheStore(t *testing.T) {
 	require.Equal(t, "가", got.Topic)
 }
 
+func TestMemFeedbackClaimsLikeTheStore(t *testing.T) {
+	m := &memRecognitionStore{}
+	now := notificationNow().UnixMilli()
+	for _, r := range []sqlstore.FeedbackRequest{
+		{ID: "due", TeamID: "t", RequesterID: "a", DueOn: "2027-01-01", DueUntil: now + 1000, CreatedAt: now - 2000},
+		{ID: "new", TeamID: "t", RequesterID: "b", DueOn: "2027-01-01", DueUntil: now + 1000, CreatedAt: now},
+		{ID: "past", TeamID: "t", RequesterID: "c", DueOn: "2026-12-31", DueUntil: now, CreatedAt: now - 9000},
+	} {
+		require.NoError(t, m.CreateFeedbackRequest(r, 10))
+	}
+	got, err := m.ClaimFeedbackReminders("t", "2027-01-01", now-1000, now)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	require.Equal(t, "due", got[0].ID)
+	again, err := m.ClaimFeedbackReminders("t", "2027-01-01", now-1000, now)
+	require.NoError(t, err)
+	require.Empty(t, again)
+
+	closed, err := m.ClaimFeedbackClosing("t", now)
+	require.NoError(t, err)
+	require.Len(t, closed, 1)
+	require.Equal(t, "past", closed[0].ID)
+	require.Equal(t, sqlstore.FeedbackClosed, closed[0].Status)
+	none, err := m.ClaimFeedbackClosing("t", now)
+	require.NoError(t, err)
+	require.Empty(t, none)
+}
+
 func cloneFeedbackRequest(r *sqlstore.FeedbackRequest) *sqlstore.FeedbackRequest {
 	c := *r
 	c.UserIDs = append([]string{}, r.UserIDs...)
@@ -219,4 +247,34 @@ func (m *memRecognitionStore) feedbackList(keep func(*sqlstore.Feedback) bool, l
 		}
 	}
 	return out
+}
+
+func (m *memRecognitionStore) ClaimFeedbackReminders(teamID, dueOn string, createdBefore, now int64) ([]*sqlstore.FeedbackRequest, error) {
+	m.feedback.mu.Lock()
+	defer m.feedback.mu.Unlock()
+	out := []*sqlstore.FeedbackRequest{}
+	for _, r := range m.feedback.requests {
+		if r.TeamID == teamID && r.Status == sqlstore.FeedbackOpen && r.DueOn == dueOn && r.CreatedAt < createdBefore && r.RemindedAt == nil {
+			at := now
+			r.RemindedAt = &at
+			out = append(out, cloneFeedbackRequest(r))
+		}
+	}
+	return out, nil
+}
+
+// ClaimFeedbackClosing stands in notificationNow for the database's clock.
+func (m *memRecognitionStore) ClaimFeedbackClosing(teamID string, now int64) ([]*sqlstore.FeedbackRequest, error) {
+	m.feedback.mu.Lock()
+	defer m.feedback.mu.Unlock()
+	clock := notificationNow().UnixMilli()
+	out := []*sqlstore.FeedbackRequest{}
+	for _, r := range m.feedback.requests {
+		if r.TeamID == teamID && r.Status == sqlstore.FeedbackOpen && r.DueUntil <= clock {
+			at := now
+			r.Status, r.ClosedAt = sqlstore.FeedbackClosed, &at
+			out = append(out, cloneFeedbackRequest(r))
+		}
+	}
+	return out, nil
 }

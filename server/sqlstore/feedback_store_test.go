@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -242,4 +243,68 @@ func TestFeedbackLists(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, sent, 1)
 	require.Equal(t, "e", sent[0].ReceiverID)
+}
+
+func TestClaimFeedbackReminders(t *testing.T) {
+	s := newTestStore(t)
+	mk := func(team, dueOn string, createdAt int64, users ...string) string {
+		r := FeedbackRequest{ID: model.NewId(), TeamID: team, RequesterID: "a", Topic: "발표", DueOn: dueOn,
+			DueUntil: time.Now().Add(time.Hour).UnixMilli(), CreatedAt: createdAt, UserIDs: users}
+		require.NoError(t, s.CreateFeedbackRequest(r, FeedbackMaxOpen))
+		return r.ID
+	}
+	due := mk("t1", "2027-01-08", 100, "b", "c")
+	mk("t1", "2027-01-08", 500, "b") // made on the due day itself
+	mk("t1", "2027-01-09", 100, "b") // due another day
+	mk("t2", "2027-01-08", 100, "b") // another team
+	closed := mk("t1", "2027-01-08", 100, "b")
+	_, err := s.db.Exec(`UPDATE rr_feedback_requests SET status = 'closed' WHERE id = $1`, closed)
+	require.NoError(t, err)
+
+	got, err := s.ClaimFeedbackReminders("t1", "2027-01-08", 500, 777)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	require.Equal(t, due, got[0].ID)
+	require.Equal(t, "2027-01-08", got[0].DueOn)
+	require.Equal(t, int64(777), *got[0].RemindedAt)
+
+	again, err := s.ClaimFeedbackReminders("t1", "2027-01-08", 500, 888)
+	require.NoError(t, err)
+	require.Empty(t, again, "a request is reminded of once")
+}
+
+func TestClaimFeedbackClosing(t *testing.T) {
+	s := newTestStore(t)
+	past := feedbackRequest(t, s, "a", -time.Minute, "b", "c")
+	feedbackRequest(t, s, "a", time.Hour, "b")
+	other := FeedbackRequest{ID: model.NewId(), TeamID: "t2", RequesterID: "a", Topic: "발표", DueOn: "2027-01-08",
+		DueUntil: time.Now().Add(-time.Minute).UnixMilli(), CreatedAt: 1, UserIDs: []string{"b"}}
+	require.NoError(t, s.CreateFeedbackRequest(other, FeedbackMaxOpen))
+
+	var wg sync.WaitGroup
+	claims := make([][]*FeedbackRequest, 6)
+	for i := range claims {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			var err error
+			claims[i], err = s.ClaimFeedbackClosing("t1", 999)
+			assert.NoError(t, err)
+		}(i)
+	}
+	wg.Wait()
+	var won []*FeedbackRequest
+	for _, c := range claims {
+		won = append(won, c...)
+	}
+	require.Len(t, won, 1, "a request closes once")
+	require.Equal(t, past.ID, won[0].ID)
+	require.Equal(t, FeedbackClosed, won[0].Status)
+	require.Equal(t, int64(999), *won[0].ClosedAt)
+
+	saved, err := s.FeedbackRequest(past.ID)
+	require.NoError(t, err)
+	require.Equal(t, FeedbackClosed, saved.Status)
+	_, err = answer(s, past.ID, "b")
+	require.ErrorIs(t, err, ErrFeedbackClosed)
 }

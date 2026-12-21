@@ -22,3 +22,4 @@
 | T008 | 탭 테스트 2개가 경로 없음으로 실패 | FeedbackTab 통과, Go 1,379 통과, golangci-lint 0 |
 | T009 | feedback 테스트 3개 파일이 모듈 없음으로 실패, 패널 연결 테스트 2개가 피드백 탭 없음으로 실패 | jest 60 suites/705, tsc·lint·styles 통과, Go 1,379 통과 |
 | T010 | 카드 테스트(모듈 없음)·메뉴 테스트(등록 1개)·서버 팀 prop 단언이 실패 | jest 61 suites/710, tsc·lint 통과, Go 1,379 통과 |
+| T011 | Claim 저장소·가짜 테스트가 메서드 없음으로 빌드 실패 | q.sh sqlstore Feedback ok, Go 1,382 통과 0 실패, lint 0 |
