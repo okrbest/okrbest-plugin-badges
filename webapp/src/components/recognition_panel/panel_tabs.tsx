@@ -8,6 +8,7 @@ const allTabs: Array<{tab: PanelTab; id: string; defaultMessage: string}> = [
     {tab: 'department', id: 'rr.panel.tab_department', defaultMessage: 'My team'},
     {tab: 'received', id: 'rr.panel.tab_received', defaultMessage: 'Received'},
     {tab: 'sent', id: 'rr.panel.tab_sent', defaultMessage: 'Sent'},
+    {tab: 'feedback', id: 'rr.panel.tab_feedback', defaultMessage: 'Feedback'},
     {tab: 'awards', id: 'rr.panel.tab_awards', defaultMessage: 'Awards'},
     {tab: 'points', id: 'rr.panel.tab_points', defaultMessage: 'Points'},
     {tab: 'rewards', id: 'rr.panel.tab_rewards', defaultMessage: 'Rewards'},

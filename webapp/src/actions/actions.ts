@@ -7,8 +7,10 @@ import {getCurrentChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import type {GetStateFunc} from 'mattermost-redux/types/actions';
 
+import {getShowRHS} from 'selectors';
+
 import type {BadgeID} from 'types/badges';
-import type {PanelTab, RHSState} from 'types/general';
+import type {PanelTab, PendingFeedback, RHSState} from 'types/general';
 
 /**
  * Stores`showRHSPlugin` action returned by
@@ -36,6 +38,23 @@ export function selectPanelTab(tab: PanelTab) {
         type: ActionTypes.PANEL_TAB_SELECTED,
         data: tab,
     };
+}
+
+// openFeedback shows the feedback tab, opens the panel and keeps what the tab opens first
+// (specs/025-peer-feedback/research.md R12).
+export function openFeedback(pending: PendingFeedback) {
+    return (dispatch: Dispatch<AnyAction>, getState: GetStateFunc) => {
+        dispatch({type: ActionTypes.FEEDBACK_OPENED, data: pending});
+        const show = getShowRHS(getState());
+        if (show) {
+            show();
+        }
+    };
+}
+
+// clearPendingFeedback forgets what the feedback tab was asked to open, once it opened it.
+export function clearPendingFeedback() {
+    return {type: ActionTypes.FEEDBACK_PENDING_CLEARED};
 }
 
 export function setRHSUser(userID: string | null) {

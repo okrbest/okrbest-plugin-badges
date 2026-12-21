@@ -137,7 +137,7 @@ describe('recognition panel department tab', () => {
         expect(tabNames(ui)).not.toContain('우리 부서');
         await act(async () => undefined);
         expect(mockGetOrgMe).toHaveBeenCalledWith('team1');
-        expect(tabNames(ui)).toEqual(['전체', '우리 부서', '받은 칭찬', '보낸 칭찬', '배지']);
+        expect(tabNames(ui)).toEqual(['전체', '우리 부서', '받은 칭찬', '보낸 칭찬', '피드백', '배지']);
         ui.unmount();
     });
 
@@ -228,7 +228,7 @@ describe('recognition panel points tab', () => {
         mockGetMyPoints.mockResolvedValue(pointsOn);
         const on = mountPanel();
         await act(async () => undefined);
-        expect(tabNames(on)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '포인트', '리워드', '배지']);
+        expect(tabNames(on)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '피드백', '포인트', '리워드', '배지']);
         on.unmount();
     });
 
@@ -241,7 +241,7 @@ describe('recognition panel points tab', () => {
         mockGetMyPoints.mockResolvedValue({enabled: false, open_redemptions: 1});
         const ui = mountPanel();
         await act(async () => undefined);
-        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '리워드', '배지']);
+        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '피드백', '리워드', '배지']);
         act(() => ui.buttonNamed('리워드')?.click());
         await act(async () => undefined);
         expect(ui.selected()).toBe('리워드');
@@ -267,7 +267,7 @@ describe('recognition panel points tab', () => {
         mockGetMyPoints.mockResolvedValue({enabled: false, open_redemptions: 0, balance: 60, entries: [], next_cursor: ''});
         const ui = mountPanel();
         await act(async () => undefined);
-        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '포인트', '배지']);
+        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '피드백', '포인트', '배지']);
         act(() => ui.buttonNamed('포인트')?.click());
         await act(async () => undefined);
         expect(ui.selected()).toBe('포인트');
@@ -306,7 +306,7 @@ describe('recognition panel awards tab', () => {
         const ui = mountPanel();
         await act(async () => undefined);
         expect(mockGetAwards).toHaveBeenCalledWith('team1');
-        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '배지']);
+        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '피드백', '배지']);
         ui.unmount();
     });
 

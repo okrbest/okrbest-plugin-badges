@@ -364,6 +364,23 @@ describe('redemption client', () => {
         expect(fetchMock.mock.calls[0][1].body).toBe(body);
     });
 
+    test.each([
+        ['getFeedback', ['team 1'], 'get', '/feedback?team_id=team%201', undefined],
+        ['requestFeedback', ['team 1', {topic: '발표'}], 'post', '/feedback/requests?team_id=team%201', '{"topic":"발표"}'],
+        ['getFeedbackRequest', ['team 1', 'q/1'], 'get', '/feedback/requests/q%2F1?team_id=team%201', undefined],
+        ['answerFeedback', ['team 1', 'q/1', {strengths: '좋아요'}], 'post', '/feedback/requests/q%2F1/answer?team_id=team%201', '{"strengths":"좋아요"}'],
+        ['giveFeedback', ['team 1', {receiver_id: 'u1'}], 'post', '/feedback?team_id=team%201', '{"receiver_id":"u1"}'],
+        ['getOneFeedback', ['team 1', 'f/1'], 'get', '/feedback/f%2F1?team_id=team%201', undefined],
+        ['askToPublishFeedback', ['team 1', 'f/1'], 'post', '/feedback/f%2F1/publish_request?team_id=team%201', '{}'],
+        ['decideFeedbackPublish', ['team 1', 'f/1', false], 'post', '/feedback/f%2F1/publish?team_id=team%201', '{"agree":false}'],
+    ] as const)('%s calls the feedback API', async (method, args, httpMethod, path, body) => {
+        const fetchMock = respond(200, {id: 'x'});
+        const call = new Client()[method] as unknown as (...a: readonly unknown[]) => Promise<unknown>;
+        await expect(call.apply(new Client(), args as unknown as unknown[])).resolves.toEqual({id: 'x'});
+        expect(fetchMock).toHaveBeenCalledWith(base + path, expect.objectContaining({method: httpMethod}));
+        expect(fetchMock.mock.calls[0][1].body).toBe(body);
+    });
+
     test('newRequestKey makes a key the server takes, different each time', () => {
         const a = newRequestKey();
         const b = newRequestKey();

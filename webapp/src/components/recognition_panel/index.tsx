@@ -247,7 +247,7 @@ const RecognitionPanel: React.FC = () => {
                         renderEmoji={renderRewardEmoji}
                     />
                 )}
-                {tab !== 'badges' && tab !== 'points' && tab !== 'rewards' && tab !== 'awards' && !departmentPending && !leaveDepartment && (
+                {tab !== 'badges' && tab !== 'points' && tab !== 'rewards' && tab !== 'awards' && tab !== 'feedback' && !departmentPending && !leaveDepartment && (
                     <RecognitionList
                         client={client}
                         teamId={teamId}

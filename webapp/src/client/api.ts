@@ -29,6 +29,13 @@ import type {
     CompanyValue,
     CompanyValueList,
     CompanyValuePatch,
+    FeedbackAnswerInput,
+    FeedbackGiveInput,
+    FeedbackItem,
+    FeedbackMyRequest,
+    FeedbackRequestInput,
+    FeedbackRequestView,
+    FeedbackTab,
     HandlerRedemptionList,
     DepartedPage,
     DepartedSettlementRequest,
@@ -412,6 +419,44 @@ export default class Client {
 
     withdrawVote(cycleID: string): Promise<AwardCycle> {
         return this.doJSON('delete', this.awardCycleURL(cycleID, '/vote'));
+    }
+
+    // Peer feedback (specs/025-peer-feedback/contracts/api.md).
+    getFeedback(teamID: string): Promise<FeedbackTab> {
+        return this.doJSON('get', `${this.url}/feedback?team_id=${encodeURIComponent(teamID)}`);
+    }
+
+    requestFeedback(teamID: string, request: FeedbackRequestInput): Promise<FeedbackMyRequest> {
+        return this.doJSON('post', `${this.url}/feedback/requests?team_id=${encodeURIComponent(teamID)}`, request);
+    }
+
+    getFeedbackRequest(teamID: string, id: string): Promise<FeedbackRequestView> {
+        return this.doJSON('get', this.feedbackURL(teamID, `/requests/${encodeURIComponent(id)}`));
+    }
+
+    answerFeedback(teamID: string, id: string, answer: FeedbackAnswerInput): Promise<FeedbackItem> {
+        return this.doJSON('post', this.feedbackURL(teamID, `/requests/${encodeURIComponent(id)}/answer`), answer);
+    }
+
+    giveFeedback(teamID: string, feedback: FeedbackGiveInput): Promise<FeedbackItem> {
+        return this.doJSON('post', this.feedbackURL(teamID, ''), feedback);
+    }
+
+    getOneFeedback(teamID: string, id: string): Promise<FeedbackItem> {
+        return this.doJSON('get', this.feedbackURL(teamID, `/${encodeURIComponent(id)}`));
+    }
+
+    // askToPublishFeedback asks the giver to make the strengths a public recognition.
+    askToPublishFeedback(teamID: string, id: string): Promise<FeedbackItem> {
+        return this.doJSON('post', this.feedbackURL(teamID, `/${encodeURIComponent(id)}/publish_request`), {});
+    }
+
+    decideFeedbackPublish(teamID: string, id: string, agree: boolean): Promise<FeedbackItem> {
+        return this.doJSON('post', this.feedbackURL(teamID, `/${encodeURIComponent(id)}/publish`), {agree});
+    }
+
+    private feedbackURL(teamID: string, path: string) {
+        return `${this.url}/feedback${path}?team_id=${encodeURIComponent(teamID)}`;
     }
 
     private awardCycleURL(id: string, suffix = '') {

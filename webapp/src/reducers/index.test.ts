@@ -1,4 +1,6 @@
-import {recognitionChanged, selectPanelTab, setRHSView} from 'actions/actions';
+import type {AnyAction, Dispatch} from 'redux';
+
+import {clearPendingFeedback, openFeedback, recognitionChanged, selectPanelTab, setRHSView} from 'actions/actions';
 import {getPanelTab} from 'selectors';
 
 import {PANEL_TAB_ALL, PANEL_TAB_BADGES, PANEL_TAB_RECEIVED, PANEL_TAB_SENT, RHS_STATE_ALL, RHS_STATE_DETAIL} from '../constants';
@@ -59,5 +61,25 @@ describe('recognition panel tab', () => {
         expect(getPanelTab({} as never)).toBe(PANEL_TAB_ALL);
         const state = reducer(undefined, selectPanelTab(PANEL_TAB_RECEIVED));
         expect(getPanelTab({[`plugins-${pluginId}`]: state} as never)).toBe(PANEL_TAB_RECEIVED);
+    });
+});
+
+describe('feedback opened from outside the panel', () => {
+    test('openFeedback keeps what to open, shows the feedback tab and opens the panel', () => {
+        const showRHS = jest.fn();
+        let state = reducer(undefined, {type: '@@INIT'});
+        expect(state.pendingFeedback).toBeNull();
+        const dispatch = (<T extends AnyAction>(a: T): T => {
+            state = reducer(state, a);
+            return a;
+        }) as Dispatch<AnyAction>;
+        const getState = () => ({['plugins-' + pluginId]: {...state, showRHS}});
+        openFeedback({kind: 'answer', requestId: 'q1'})(dispatch, getState as never);
+        expect(state.pendingFeedback).toEqual({kind: 'answer', requestId: 'q1'});
+        expect(state.panelTab).toBe('feedback');
+        expect(showRHS).toHaveBeenCalledTimes(1);
+        state = reducer(state, clearPendingFeedback());
+        expect(state.pendingFeedback).toBeNull();
+        expect(state.panelTab).toBe('feedback');
     });
 });

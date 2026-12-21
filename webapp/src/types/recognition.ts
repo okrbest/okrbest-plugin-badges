@@ -823,3 +823,95 @@ export type AwardDecision = {
     // unposted counts the cards that are not up yet; the server tries them again.
     unposted: number;
 };
+
+// Peer feedback (specs/025-peer-feedback/contracts/api.md).
+export type FeedbackPerson = {
+    id: string;
+    username: string;
+    display_name: string;
+    active: boolean;
+};
+
+export type FeedbackPublish = 'none' | 'asked' | 'declined' | 'published' | 'withdrawn';
+
+export type FeedbackItem = {
+    id: string;
+    request_id: string | null;
+    topic: string;
+    giver: FeedbackPerson;
+    receiver: FeedbackPerson;
+    strengths: string;
+    suggestions: string;
+    publish: FeedbackPublish;
+
+    // recognition_post_id is set only while published.
+    recognition_post_id: string | null;
+    created_at: number;
+};
+
+export type FeedbackAsk = {
+    user: FeedbackPerson;
+    answered: boolean;
+};
+
+// FeedbackToAnswer is a request the viewer was asked and has not answered.
+export type FeedbackToAnswer = {
+    id: string;
+    requester: FeedbackPerson;
+    topic: string;
+    due_on: string;
+    source_post_id: string | null;
+};
+
+// FeedbackMyRequest is a request of the viewer: who answered, never what.
+export type FeedbackMyRequest = {
+    id: string;
+    topic: string;
+    due_on: string;
+    status: 'open' | 'closed';
+    source_post_id: string | null;
+    created_at: number;
+    asks: FeedbackAsk[];
+};
+
+export type FeedbackTab = {
+    today: string;
+    due: {default: string; min: string; max: string};
+    can_publish: boolean;
+    to_answer: FeedbackToAnswer[];
+    my_requests: FeedbackMyRequest[];
+    received: FeedbackItem[];
+    sent: FeedbackItem[];
+};
+
+// FeedbackRequestView is one request, for its requester and the people asked. asks is only for
+// the requester.
+export type FeedbackRequestView = {
+    id: string;
+    requester: FeedbackPerson;
+    topic: string;
+    due_on: string;
+    status: 'open' | 'closed';
+    source_post_id: string | null;
+    open: boolean;
+    is_requester: boolean;
+    answered: boolean;
+    asks?: FeedbackAsk[];
+};
+
+export type FeedbackRequestInput = {
+    topic: string;
+    user_ids: string[];
+    due_on: string;
+    source_post_id: string | null;
+};
+
+export type FeedbackAnswerInput = {
+    strengths: string;
+    suggestions: string;
+};
+
+export type FeedbackGiveInput = FeedbackAnswerInput & {
+    receiver_id: string;
+    topic: string;
+};

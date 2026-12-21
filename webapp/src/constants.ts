@@ -12,6 +12,7 @@ export const RHS_STATE_DETAIL: RHSState = 'detail';
 export const PANEL_TAB_ALL: PanelTab = 'all';
 export const PANEL_TAB_RECEIVED: PanelTab = 'received';
 export const PANEL_TAB_SENT: PanelTab = 'sent';
+export const PANEL_TAB_FEEDBACK: PanelTab = 'feedback';
 export const PANEL_TAB_BADGES: PanelTab = 'badges';
 
 export const initialState: PluginState = {
@@ -21,4 +22,5 @@ export const initialState: PluginState = {
     rhsUser: null,
     recognitionRefresh: {},
     panelTab: PANEL_TAB_ALL,
+    pendingFeedback: null,
 };

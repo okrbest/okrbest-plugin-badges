@@ -17,7 +17,7 @@ describe('recognition panel', () => {
                 <p id='content'/>
             </Panel>,
         );
-        expect(html).toMatch(/^<div class="RecognitionPanel"><div class="RecognitionPanel__header"><div class="RecognitionPanel__tabs" role="tablist"[^>]*>(<button[^>]*role="tab"[^>]*>[^<]*<\/button>){5}<\/div><\/div><div class="RecognitionPanel__body"/);
+        expect(html).toMatch(/^<div class="RecognitionPanel"><div class="RecognitionPanel__header"><div class="RecognitionPanel__tabs" role="tablist"[^>]*>(<button[^>]*role="tab"[^>]*>[^<]*<\/button>){6}<\/div><\/div><div class="RecognitionPanel__body"/);
         expect(html).toContain('우리 부서');
         expect(html).toMatch(/<\/div><div class="RecognitionPanel__footer"><button type="button" class="RecognitionPanel__compose"><i class="icon icon-star-outline" aria-hidden="true"><\/i>칭찬하기<\/button><\/div><\/div>$/);
     });

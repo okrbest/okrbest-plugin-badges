@@ -1,10 +1,10 @@
 import {combineReducers} from 'redux';
 import type {AnyAction} from 'redux';
 
-import type {PanelTab} from 'types/general';
+import type {PanelTab, PendingFeedback} from 'types/general';
 
 import ActionTypes from '../action_types';
-import {PANEL_TAB_ALL, PANEL_TAB_BADGES, RHS_STATE_MY} from '../constants';
+import {PANEL_TAB_ALL, PANEL_TAB_BADGES, PANEL_TAB_FEEDBACK, RHS_STATE_MY} from '../constants';
 
 function showRHS(state = null, action: AnyAction) {
     switch (action.type) {
@@ -62,8 +62,22 @@ function panelTab(state: PanelTab = PANEL_TAB_ALL, action: AnyAction): PanelTab 
     switch (action.type) {
     case ActionTypes.PANEL_TAB_SELECTED:
         return action.data;
+    case ActionTypes.FEEDBACK_OPENED:
+        return PANEL_TAB_FEEDBACK;
     case ActionTypes.RECEIVED_RHS_VIEW:
         return PANEL_TAB_BADGES;
+    default:
+        return state;
+    }
+}
+
+// pendingFeedback is what the feedback tab opens once it shows (specs/025-peer-feedback/research.md R12).
+function pendingFeedback(state: PendingFeedback | null = null, action: AnyAction): PendingFeedback | null {
+    switch (action.type) {
+    case ActionTypes.FEEDBACK_OPENED:
+        return action.data;
+    case ActionTypes.FEEDBACK_PENDING_CLEARED:
+        return null;
     default:
         return state;
     }
@@ -76,4 +90,5 @@ export default combineReducers({
     rhsBadge,
     recognitionRefresh,
     panelTab,
+    pendingFeedback,
 });
