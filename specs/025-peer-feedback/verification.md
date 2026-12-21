@@ -37,6 +37,7 @@
 | T023 | 해당 없음(로컬 확인) | quickstart 3절 1~9 실행, SC-001 3단계·1.3초(자동화), SC-007 탭 229ms, 로그 내용 0건, 정리 뒤 재집계 0 |
 | T024 | 해당 없음(수렴) | 수렴 결과 남은 일 없음, make check-style·test·dist 0(Go 1,417/0, jest 64/725), SC-001~008 기록 |
 | T025 | 해당 없음(문서) | HANDOFF(024 PR #28 반영, 025 행과 넘기는 사항), 03-roadmap, 02-design 5.7·7절 갱신 |
+| T026 | 해당 없음(마무리) | push, PR #29 생성(병합은 별도 승인) |
 
 ## 독립 리뷰와 화면 검토(T022)
 
@@ -88,3 +89,7 @@ T022 수정 뒤 게이트 복사본에서 다시 돌렸다: `make check-style` 0
 | SC-006 | 통과 | 로컬: 공개 칭찬이 받은 칭찬 목록에 `points: null`로 들어감. 주간 칭찬 수는 같은 공개 칭찬 행을 세는 기존 질의로 셈(로컬에서 따로 재지 않음) |
 | SC-007 | 통과 | 피드백 1,000건, 탭 API 89ms, 화면 229ms |
 | SC-008 | 통과 | 기준선 Go 1,330·jest 677 대비 새 실패 0 |
+
+## 마무리(T026)
+
+finishing-a-development-branch: 마지막 게이트(T024) 뒤로는 문서만 바뀌었다. 브랜치는 `origin/master`(`5fa67ee`) 위에 있어 선형 반영이 된다. 사용자가 "push하고 PR 만들기"를 골랐다. `025-peer-feedback`를 push하고 PR #29(https://github.com/okrbest/okrbest-plugin-badges/pull/29)를 만들었다. 병합은 따로 승인받는다. worktree는 PR 피드백을 위해 남긴다.

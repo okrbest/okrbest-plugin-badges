@@ -79,7 +79,7 @@ description: "025 동료 피드백 실행 태스크"
 - [X] T023 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤). SC-001을 재고 어두운 테마, 좁은 화면, 영어를 본다
 - [X] T024 speckit-converge로 구현을 대조하고 SC별 결과를 verification.md에 적는다
 - [X] T025 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(024 반영 완료 표기 포함), `spec-docs/recognition/03-roadmap.md`, `spec-docs/recognition/02-design.md` 5.7·7절
-- [ ] T026 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다. 결과를 verification.md에 적는다
+- [X] T026 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다. 결과를 verification.md에 적는다
 
 ## Dependencies & Execution Order
 
