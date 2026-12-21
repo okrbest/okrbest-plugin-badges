@@ -1568,6 +1568,14 @@
         "translation": "**What could be even better**"
     },
     {
+        "id": "badges.server.rr.feedback.dm.reminder",
+        "translation": "Today is the due date of @%s's feedback request: %s."
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.closed",
+        "translation": "Your feedback request (%s) is closed. %[3]d of %[2]d people answered."
+    },
+    {
         "id": "badges.server.rr.feedback.error.strengths_length",
         "translation": "Write what went well in 10 to 1,000 characters."
     },

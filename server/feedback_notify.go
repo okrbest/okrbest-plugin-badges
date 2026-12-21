@@ -55,14 +55,19 @@ func (p *Plugin) notifyFeedbackRequest(r *sqlstore.FeedbackRequest, due civilDat
 		if source != "" {
 			lines = append(lines, t("badges.server.rr.feedback.dm.source", source))
 		}
-		post := &model.Post{Type: feedbackRequestPostType, Message: strings.Join(lines, "\n")}
-		post.AddProp("from_plugin", true)
-		post.AddProp("rr_feedback_request_id", r.ID)
-		post.AddProp("rr_feedback_kind", feedbackKindRequest)
-		post.AddProp("rr_feedback_team_id", r.TeamID)
-		if err := p.mm.Post.DM(p.BotUserID, id, post); err != nil {
-			p.mm.Log.Warn("Failed to send a feedback request DM", "request_id", r.ID, "error", err.Error())
-		}
+		p.sendFeedbackRequestPost(r, id, feedbackKindRequest, strings.Join(lines, "\n"))
+	}
+}
+
+// sendFeedbackRequestPost sends userID a request card of the kind, with an answer button.
+func (p *Plugin) sendFeedbackRequestPost(r *sqlstore.FeedbackRequest, userID, kind, message string) {
+	post := &model.Post{Type: feedbackRequestPostType, Message: message}
+	post.AddProp("from_plugin", true)
+	post.AddProp("rr_feedback_request_id", r.ID)
+	post.AddProp("rr_feedback_kind", kind)
+	post.AddProp("rr_feedback_team_id", r.TeamID)
+	if err := p.mm.Post.DM(p.BotUserID, userID, post); err != nil {
+		p.mm.Log.Warn("Failed to send a feedback request DM", "request_id", r.ID, "kind", kind, "error", err.Error())
 	}
 }
 

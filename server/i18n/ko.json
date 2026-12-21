@@ -1568,6 +1568,14 @@
         "translation": "**다음에 더 좋아질 점**"
     },
     {
+        "id": "badges.server.rr.feedback.dm.reminder",
+        "translation": "오늘이 @%s 님 피드백 요청(%s)의 마감일이에요."
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.closed",
+        "translation": "피드백 요청(%s)이 닫혔어요. %d명 중 %d명이 응답했어요."
+    },
+    {
         "id": "badges.server.rr.feedback.error.strengths_length",
         "translation": "좋았던 점은 10~1,000자로 적어 주세요."
     },
