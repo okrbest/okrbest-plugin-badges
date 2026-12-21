@@ -85,3 +85,29 @@
 
 미검증: 위원 마감 DM(매일 9시 작업이 보내서 확인 시각을 지났다. `award_job_test.go`로만 확인), 끝낸 시상의 위원 바꾸기(시험으로만 확인), 화면 낭독기 실제 낭독.
 | T019 | 발표 뒤 초점이 몸통으로 빠짐(시험 대화상자에 가두기를 넣어 재현) | 로컬 quickstart 3절 통과, 초점 수정 확인. 위원 DM은 미검증 |
+
+## 수렴 확인(T020)
+
+speckit-converge로 spec·plan·tasks와 현재 코드를 대조했다(읽기 전용 평가). 결과: 수렴. tasks.md에 더할 태스크는 없다.
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| FR-001~006 | 통과 | 관리자 API·저장소 시험(`award_programs_api_test.go`, `award_store_test.go`), 작업 시험(`TestAwardsJob*`: 한 번 열기, 안내·독려, 짧은 기간 독려 없음), T019 만들기 |
+| FR-007~010 | 통과 | `TestNominateChangeWithdraw`, 부서 대상·자격 시험, `TestWithdrawAfterLeavingTheUnit`, 공개 안내 문구(T010), 위원만 읽기(`TestCommitteeReadsNominations*`), T019 |
+| FR-011 | 통과(시험) | `TestAwardsJobTellsTheCommittee`, `TestAwardsJobWaitsForACommittee`, `TestAwardsJobClosesAnEmptyCycle`. 로컬 DM은 미검증 |
+| FR-012~013 | 통과 | 확정 API 시험(1~5명, 자기 제외, 동시 확정 8건 중 1건), 선정 대화상자 시험, T019 |
+| FR-014~015 | 통과 | `award_publish_test.go`(카드·배지·DM·다음 날 다시), 채널 없음 거절, T019 카드·배지·함께 칭찬 단추 |
+| FR-016 | 통과 | `TestAwardList*`, `TestFinishedAwardCycles`(20회, 수상 없음은 관리자·위원만), 패널 시상 탭 시험, T019 |
+| FR-017 | 통과 | `TestWeeklySummaryNamesTheAward`와 주간 집계 시험(T013) |
+| FR-018 | 통과 | 보호 파일 diff 0(T016), 기존 시험 실패 0 |
+| FR-019 | 통과 | 로그·오류 문자열 검색(T017), `badgesmodel/` 무변경 |
+| FR-020 | 통과 | 카탈로그 키·자리표시자 시험, T019 영어 화면 |
+| SC-001·SC-002 | 부분 | 스크립트 기준 1.4초·0.7초. 사람이 잰 시간은 미검증 |
+| SC-003 | 통과(시험) | 작업 시험의 한 번만 보내기·다시 시도 |
+| SC-004 | 통과 | T003 1년 시험 |
+| SC-005·SC-006 | 통과 | 호출자 검사 시험, 위원 아닌 사람 응답에 사유 없음 |
+| SC-007 | 부분 | 저장소 1,000건 2초 이내. API 경로(추천받은 사람마다 호스트 조회)는 미측정 |
+| SC-008 | 통과 | Go 1,120 → 1,264, jest 570 → 641, 새 실패 0 |
+
+판정: SC-007의 API 경로 측정은 로드맵 6단계(개시 준비의 성능 점검)로 넘긴다. 틀렸을 때의 비용은 큰 팀에서 위원의 추천 목록이 2초를 넘는 것이다.
+| T020 | 해당 없음(평가) | 수렴. SC-001·002 사람 시간, SC-007 API 경로는 미검증으로 기록 |
