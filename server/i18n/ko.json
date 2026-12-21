@@ -1568,6 +1568,14 @@
         "translation": "@%s 님이 피드백을 먼저 보냈어요."
     },
     {
+        "id": "badges.server.rr.feedback.dm.publish_asked",
+        "translation": "@%s 님이 보내 주신 좋았던 점을 공개 칭찬으로 올리고 싶어 해요."
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.publish_terms",
+        "translation": "동의하면 내 이름으로 칭찬 채널에 올라가요. 더 좋아질 점은 공개되지 않아요."
+    },
+    {
         "id": "badges.server.rr.feedback.dm.strengths",
         "translation": "**좋았던 점**"
     },
@@ -1602,5 +1610,25 @@
     {
         "id": "badges.server.rr.feedback.error.receiver_invalid",
         "translation": "피드백을 줄 수 없는 사람이에요. 팀의 활성 구성원 한 명을 골라 주세요."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.publish_done",
+        "translation": "이미 공개를 요청했거나 결정한 피드백이에요."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.no_channel",
+        "translation": "칭찬 채널이 없어 공개 칭찬으로 올릴 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.giver_inactive",
+        "translation": "피드백을 준 사람이 더 이상 팀에 없어요."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.receiver_inactive",
+        "translation": "피드백을 받은 사람이 더 이상 팀에 없어요."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.publish_failed",
+        "translation": "공개 칭찬을 올리지 못했어요. 다시 시도해 주세요."
     }
 ]

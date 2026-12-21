@@ -1568,6 +1568,14 @@
         "translation": "@%s gave you feedback."
     },
     {
+        "id": "badges.server.rr.feedback.dm.publish_asked",
+        "translation": "@%s would like to post what went well, from your feedback, as a public recognition."
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.publish_terms",
+        "translation": "If you agree, it is posted in the recognition channel in your name. What could be better stays private."
+    },
+    {
         "id": "badges.server.rr.feedback.dm.strengths",
         "translation": "**What went well**"
     },
@@ -1602,5 +1610,25 @@
     {
         "id": "badges.server.rr.feedback.error.receiver_invalid",
         "translation": "You can't give feedback to this person. Choose an active member of the team."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.publish_done",
+        "translation": "Publishing this feedback was already asked for or decided."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.no_channel",
+        "translation": "There is no recognition channel to post it in."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.giver_inactive",
+        "translation": "The person who gave this feedback is no longer on the team."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.receiver_inactive",
+        "translation": "The person who received this feedback is no longer on the team."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.publish_failed",
+        "translation": "Couldn't post the recognition. Try again."
     }
 ]

@@ -24,6 +24,13 @@ func newFeedbackEnv(t *testing.T) *feedbackEnv {
 	t.Helper()
 	env := &feedbackEnv{newAwardEnv(t)}
 	env.addSourcePosts()
+	env.mem.feedback.recognition = func(id string) (*string, bool) {
+		r := env.flow.store.recognitions[id]
+		if r == nil {
+			return nil, false
+		}
+		return r.PostID, true
+	}
 	return env
 }
 

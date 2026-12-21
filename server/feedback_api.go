@@ -32,6 +32,11 @@ const (
 	rrErrFeedbackClosed        = "rr.feedback.closed"
 	rrErrFeedbackAnswered      = "rr.feedback.answered"
 	rrErrFeedbackReceiver      = "rr.feedback.receiver_invalid"
+	rrErrFeedbackPublishDone   = "rr.feedback.publish_done"
+	rrErrFeedbackNoChannel     = "rr.feedback.no_channel"
+	rrErrFeedbackGiverGone     = "rr.feedback.giver_inactive"
+	rrErrFeedbackReceiverGone  = "rr.feedback.receiver_inactive"
+	rrErrFeedbackPublishFailed = "rr.feedback.publish_failed"
 )
 
 // Limits of a request (data-model.md FeedbackRequest, FeedbackAsk).
@@ -69,6 +74,9 @@ func (p *Plugin) initializeFeedbackAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/feedback/requests", p.extractUserMiddleWare(p.createFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/feedback/requests/{id}", p.extractUserMiddleWare(p.getFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/feedback/requests/{id}/answer", p.extractUserMiddleWare(p.answerFeedback, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/feedback/{id}", p.extractUserMiddleWare(p.getOneFeedback, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/feedback/{id}/publish_request", p.extractUserMiddleWare(p.askToPublishFeedback, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/feedback/{id}/publish", p.extractUserMiddleWare(p.decideFeedbackPublish, ResponseTypeJSON)).Methods(http.MethodPost)
 }
 
 // feedbackPersonBody is a person as feedback shows them; active is a member of the team now.

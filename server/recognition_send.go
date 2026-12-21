@@ -278,6 +278,9 @@ type sendRequest struct {
 	// (specs/017-points-foundation).
 	points      int
 	pointsLimit *sqlstore.PointsLimit
+	// recognitionID is set once a public recognition is sent, for a caller that links to it
+	// (specs/025-peer-feedback research R9).
+	recognitionID string
 }
 
 func (req *sendRequest) recipientIDs() []string {
@@ -461,6 +464,7 @@ func (p *Plugin) sendPublicRecognition(req *sendRequest) *sendIssue {
 	// A card that fetched its state before the post was linked found nothing; it fetches again.
 	p.publishRecognitionChanged(r)
 	p.confirmToSender(req, publicConfirmation(p.tForUser(req.sender), postLink, partial))
+	req.recognitionID = r.ID
 	return nil
 }
 

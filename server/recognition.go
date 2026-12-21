@@ -177,6 +177,11 @@ var recognitionErrorKeys = map[string]string{
 	rrErrFeedbackClosed:         "badges.server.rr.feedback.error.closed",
 	rrErrFeedbackAnswered:       "badges.server.rr.feedback.error.answered",
 	rrErrFeedbackReceiver:       "badges.server.rr.feedback.error.receiver_invalid",
+	rrErrFeedbackPublishDone:    "badges.server.rr.feedback.error.publish_done",
+	rrErrFeedbackNoChannel:      "badges.server.rr.feedback.error.no_channel",
+	rrErrFeedbackGiverGone:      "badges.server.rr.feedback.error.giver_inactive",
+	rrErrFeedbackReceiverGone:   "badges.server.rr.feedback.error.receiver_inactive",
+	rrErrFeedbackPublishFailed:  "badges.server.rr.feedback.error.publish_failed",
 }
 
 // recognitionError is an expected failure of a recognition API request.

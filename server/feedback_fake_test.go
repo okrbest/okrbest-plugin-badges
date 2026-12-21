@@ -21,6 +21,9 @@ type memFeedback struct {
 	feedback []*sqlstore.Feedback
 	// gone are recognitions made public and then canceled.
 	gone map[string]bool
+	// recognition, when set, reads a recognition's post as the store would: ok is false when the
+	// recognition is gone. Without it, every recognition not in gone has a made-up post.
+	recognition func(id string) (postID *string, ok bool)
 }
 
 var _ FeedbackStore = (*memRecognitionStore)(nil)
@@ -134,7 +137,13 @@ func (m *memFeedback) shown(f *sqlstore.Feedback) *sqlstore.Feedback {
 			c.Topic = r.Topic
 		}
 	}
-	if f.RecognitionID != nil {
+	if f.RecognitionID != nil && m.recognition != nil {
+		if post, ok := m.recognition(*f.RecognitionID); ok {
+			c.RecognitionPostID = post
+		} else {
+			c.RecognitionGone = true
+		}
+	} else if f.RecognitionID != nil {
 		if m.gone[*f.RecognitionID] {
 			c.RecognitionGone = true
 		} else {
