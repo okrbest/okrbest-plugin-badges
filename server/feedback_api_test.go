@@ -349,3 +349,80 @@ func TestAnswerFeedbackOnlyBeforeTheDueAndToAMember(t *testing.T) {
 	requireRecognitionError(t, other.do(http.MethodPost, feedbackAnswerPath(id), sdSora, map[string]any{"strengths": feedbackStrengths}), http.StatusConflict, "rr.feedback.closed", "")
 	require.Empty(t, other.postsTo(rrMember))
 }
+
+func feedbackTabPath(teamID string) string { return "/feedback?team_id=" + teamID }
+
+func (e *feedbackEnv) tab(t *testing.T, userID string) (map[string]any, string) {
+	t.Helper()
+	rec := e.do(http.MethodGet, feedbackTabPath(rrTeam), userID, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	return decodeJSON(t, rec), rec.Body.String()
+}
+
+func TestFeedbackTabShowsEachPersonTheirOwn(t *testing.T) {
+	env := newFeedbackEnv(t)
+	id := env.request(t)["id"].(string)
+	env.answer(t, id, sdJunho, feedbackStrengths, "예시가 하나 더 있으면 좋겠어요")
+	given := "준비를 꼼꼼히 해 줘서 든든했어요"
+	require.NoError(t, env.mem.GiveFeedback(sqlstore.Feedback{
+		ID: model.NewId(), TeamID: rrTeam, GiverID: sdSora, ReceiverID: rrMember, Topic: "회고 진행", Strengths: given, CreatedAt: 5,
+	}))
+
+	mine, _ := env.tab(t, rrMember)
+	require.Equal(t, "2027-01-01", mine["today"])
+	require.Equal(t, map[string]any{"default": "2027-01-08", "min": "2027-01-02", "max": "2027-01-31"}, mine["due"])
+	require.Equal(t, true, mine["can_publish"])
+	require.Empty(t, mine["to_answer"])
+	require.Empty(t, mine["sent"])
+	requests := mine["my_requests"].([]any)
+	require.Len(t, requests, 1)
+	require.Equal(t, id, requests[0].(map[string]any)["id"])
+	require.Len(t, requests[0].(map[string]any)["asks"], 2)
+	received := mine["received"].([]any)
+	require.Len(t, received, 2)
+	strengths := []any{}
+	for _, r := range received {
+		strengths = append(strengths, r.(map[string]any)["strengths"])
+	}
+	require.ElementsMatch(t, []any{feedbackStrengths, given}, strengths)
+
+	junho, _ := env.tab(t, sdJunho)
+	require.Empty(t, junho["to_answer"])
+	require.Empty(t, junho["my_requests"])
+	require.Empty(t, junho["received"])
+	sent := junho["sent"].([]any)
+	require.Len(t, sent, 1)
+	require.Equal(t, "예시가 하나 더 있으면 좋겠어요", sent[0].(map[string]any)["suggestions"])
+
+	sora, raw := env.tab(t, sdSora)
+	toAnswer := sora["to_answer"].([]any)
+	require.Len(t, toAnswer, 1)
+	ask := toAnswer[0].(map[string]any)
+	require.Equal(t, id, ask["id"])
+	require.Equal(t, "출시 발표 어땠나요", ask["topic"])
+	require.Equal(t, "2027-01-08", ask["due_on"])
+	require.Equal(t, rrMember, ask["requester"].(map[string]any)["id"])
+	require.NotContains(t, raw, feedbackStrengths, "a person asked does not see another's answer (FR-011)")
+
+	_, raw = env.tab(t, rrAdmin)
+	require.NotContains(t, raw, feedbackStrengths, "a team admin sees no one's feedback (FR-013)")
+	require.NotContains(t, raw, given)
+
+	env.at("2027-01-09", 0)
+	sora, _ = env.tab(t, sdSora)
+	require.Empty(t, sora["to_answer"], "a request past its due is no longer to answer")
+}
+
+func TestFeedbackTabSaysWhenNothingCanBePublished(t *testing.T) {
+	env := newFeedbackEnv(t)
+	settings := env.mem.settings[rrTeam]
+	settings.RecognitionChannelID = nil
+	env.mem.settings[rrTeam] = settings
+
+	tab, _ := env.tab(t, rrMember)
+	require.Equal(t, false, tab["can_publish"])
+	for _, list := range []string{"to_answer", "my_requests", "received", "sent"} {
+		require.Equal(t, []any{}, tab[list], list)
+	}
+	requireRecognitionError(t, env.do(http.MethodGet, feedbackTabPath(rrTeam), sdGuest, nil), http.StatusForbidden, "rr.forbidden", "")
+}

@@ -38,6 +38,15 @@ const (
 	maxFeedbackTopic   = 100
 	maxFeedbackAsks    = 5
 	maxFeedbackDueDays = 30
+	// defaultFeedbackDueDays is how far ahead the request dialog sets the due date.
+	defaultFeedbackDueDays = 7
+)
+
+// How much of each list the feedback tab shows (research R11).
+const (
+	feedbackTabMyRequests = 20
+	feedbackTabReceived   = 50
+	feedbackTabSent       = 20
 )
 
 // Limits of feedback (data-model.md Feedback.strengths, Feedback.suggestions).
@@ -54,6 +63,7 @@ const (
 )
 
 func (p *Plugin) initializeFeedbackAPI(apiRouter *mux.Router) {
+	apiRouter.HandleFunc("/feedback", p.extractUserMiddleWare(p.getFeedbackTab, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/feedback/requests", p.extractUserMiddleWare(p.createFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/feedback/requests/{id}", p.extractUserMiddleWare(p.getFeedbackRequest, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/feedback/requests/{id}/answer", p.extractUserMiddleWare(p.answerFeedback, ResponseTypeJSON)).Methods(http.MethodPost)
@@ -415,4 +425,98 @@ func (p *Plugin) answerFeedback(w http.ResponseWriter, r *http.Request, userID s
 	}
 	p.notifyFeedback(saved, "badges.server.rr.feedback.dm.answered")
 	writeRecognitionJSON(w, http.StatusCreated, p.newFeedbackPeople(teamID).feedback(saved))
+}
+
+type feedbackDueBody struct {
+	Default string `json:"default"`
+	Min     string `json:"min"`
+	Max     string `json:"max"`
+}
+
+type feedbackToAnswerBody struct {
+	ID           string             `json:"id"`
+	Requester    feedbackPersonBody `json:"requester"`
+	Topic        string             `json:"topic"`
+	DueOn        string             `json:"due_on"`
+	SourcePostID *string            `json:"source_post_id"`
+}
+
+type feedbackTabBody struct {
+	Today      string                  `json:"today"`
+	Due        feedbackDueBody         `json:"due"`
+	CanPublish bool                    `json:"can_publish"`
+	ToAnswer   []feedbackToAnswerBody  `json:"to_answer"`
+	MyRequests []feedbackMyRequestBody `json:"my_requests"`
+	Received   []feedbackBody          `json:"received"`
+	Sent       []feedbackBody          `json:"sent"`
+}
+
+// getFeedbackTab lists the caller's own feedback: requests to answer, their requests with who
+// answered, what they got and what they gave (FR-011, FR-012, research R11, R13).
+func (p *Plugin) getFeedbackTab(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID, ok := p.feedbackCaller(w, r, userID)
+	if !ok {
+		return
+	}
+	out, err := p.feedbackTab(teamID, userID)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, out)
+}
+
+func (p *Plugin) feedbackTab(teamID, userID string) (*feedbackTabBody, error) {
+	today, _, err := p.feedbackToday(teamID)
+	if err != nil {
+		return nil, err
+	}
+	out := &feedbackTabBody{
+		Today: today.String(),
+		Due: feedbackDueBody{
+			Default: today.addDays(defaultFeedbackDueDays).String(), Min: today.addDays(1).String(), Max: today.addDays(maxFeedbackDueDays).String(),
+		},
+		CanPublish: p.recognitionChannel(teamID) != nil,
+		ToAnswer:   []feedbackToAnswerBody{}, MyRequests: []feedbackMyRequestBody{}, Received: []feedbackBody{}, Sent: []feedbackBody{},
+	}
+	people := p.newFeedbackPeople(teamID)
+	toAnswer, err := p.store.FeedbackToAnswer(teamID, userID)
+	if err != nil {
+		return nil, err
+	}
+	for _, q := range toAnswer {
+		out.ToAnswer = append(out.ToAnswer, feedbackToAnswerBody{
+			ID: q.ID, Requester: people.of(q.RequesterID), Topic: q.Topic, DueOn: q.DueOn, SourcePostID: q.SourcePostID,
+		})
+	}
+	mine, err := p.store.FeedbackRequestsBy(teamID, userID, feedbackTabMyRequests)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(mine))
+	for _, q := range mine {
+		ids = append(ids, q.ID)
+	}
+	asks, err := p.store.FeedbackAsks(ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, q := range mine {
+		out.MyRequests = append(out.MyRequests, people.myRequest(q, asks))
+	}
+	received, err := p.store.FeedbackReceived(teamID, userID, feedbackTabReceived)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range received {
+		out.Received = append(out.Received, people.feedback(f))
+	}
+	sent, err := p.store.FeedbackSent(teamID, userID, feedbackTabSent)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range sent {
+		out.Sent = append(out.Sent, people.feedback(f))
+	}
+	return out, nil
 }
