@@ -337,7 +337,7 @@ describe('points admin tab: audit log', () => {
         const client = fakeClient({getAuditLines: jest.fn().mockResolvedValue(AUDIT)});
         await mount(client);
         expect(chips()).toEqual([
-            ['전체', 'true'], ['잔액 조정', 'false'], ['설정', 'false'], ['리워드 항목', 'false'], ['교환 신청', 'false'], ['칭찬 숨김', 'false'], ['검토', 'false'], ['떠난 사람 정산', 'false'],
+            ['전체', 'true'], ['잔액 조정', 'false'], ['설정', 'false'], ['리워드 항목', 'false'], ['교환 신청', 'false'], ['칭찬 숨김', 'false'], ['검토', 'false'], ['떠난 사람 정산', 'false'], ['시상', 'false'],
         ]);
         await click(buttonIn('교환 신청'));
         expect(client.getAuditLines).toHaveBeenLastCalledWith('t1', {category: 'redemption'}, '');

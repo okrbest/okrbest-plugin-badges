@@ -85,7 +85,9 @@ function PointsChip({points, each}: {points: number; each: boolean}) {
 export function CardView({state, currentUserId, cosign, actions, below, onEdit, onCancel, variant = 'card', context}: Props) {
     const intl = useIntl();
     const headline = useHeadline(state, currentUserId);
-    const points = state.recipients[0]?.points ?? null;
+
+    // An award card has no recognition points; its paid bonus takes the chip (024 contracts/ui.md §8).
+    const points = state.recipients[0]?.points ?? (state.award?.bonus_points || null);
     const hasChips = state.values.length > 0 || state.badge !== null || points !== null;
     const editable = useBefore(state.viewer.editable_until) && state.sender.id === currentUserId && Boolean(onEdit && onCancel);
     const [confirming, setConfirming] = useState(false);

@@ -122,6 +122,9 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
         if (e.kind === 'departed_settlement') {
             return intl.formatMessage({id: 'rr.points.entry_departed', defaultMessage: 'Settled when you left'});
         }
+        if (e.kind === 'award_bonus') {
+            return intl.formatMessage({id: 'rr.points.entry_award_bonus', defaultMessage: 'Award bonus · {name}'}, {name: e.award_name ?? ''});
+        }
         const name = (e.actor_id && nameOf(e.actor_id)) || intl.formatMessage({id: 'rr.points.unknown_person', defaultMessage: 'Unknown user'});
         if (e.kind === 'adjustment') {
             return intl.formatMessage({id: 'rr.points.entry.adjustment', defaultMessage: 'Admin adjustment · {name}'}, {name});

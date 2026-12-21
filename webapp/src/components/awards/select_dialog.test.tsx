@@ -189,4 +189,59 @@ describe('select dialog', () => {
         await press('다시 시도');
         expect(boxes()).toHaveLength(1);
     });
+
+    // specs/024-award-voting/contracts/ui.md §7.
+    test('shows the votes in the order the server gives, with what they mean', async () => {
+        await mount([nominee('u3', '소라', {votes: 3}), nominee('u2', '민지', {votes: 3}), nominee('u4', '준호', {votes: 0})]);
+        const rows = Array.from(ui.container.querySelectorAll('.AwardNominee'));
+        expect(rows.map((r) => r.querySelector('.AwardNominee__name')?.textContent)).toEqual(['소라', '민지', '준호']);
+        expect(rows.map((r) => r.querySelector('.AwardNominee__votes')?.textContent)).toEqual(['3표', '3표', '0표']);
+        expect(text()).toContain('득표수는 위원에게만 보여요. 득표와 다르게 정할 수도 있어요.');
+    });
+
+    test('shows no votes on a committee cycle', async () => {
+        await mount([nominee('u2', '민지')]);
+        expect(ui.container.querySelector('.AwardNominee__votes')).toBeNull();
+        expect(text()).not.toContain('득표');
+    });
+
+    const bonusAsk = async (pointsEnabled?: boolean) => {
+        const cycle = awardCycle({status: 'selecting', is_committee: true, can_nominate: false, bonus_points: 50});
+        client.getAwardNominations.mockResolvedValue({cycle, nominees: [nominee('u2', '민지')], points_enabled: pointsEnabled});
+        ui = mountUI(
+            <SelectDialog
+                client={client}
+                currentUserID='me'
+                cycle={cycle}
+                onClose={onClose}
+                onDone={onDone}
+            />,
+        );
+        await flush();
+        click(boxes()[0]);
+        await press('확정하기');
+        return ui.container.querySelector('.AwardDialog__ask')?.textContent ?? '';
+    };
+
+    test('says before confirming that each winner gets the bonus', async () => {
+        expect(await bonusAsk(true)).toContain('수상자마다 보너스 50P를 줘요.');
+    });
+
+    test('says before confirming that no bonus is paid with points off', async () => {
+        const ask = await bonusAsk(false);
+        expect(ask).toContain('포인트가 꺼져 있어 보너스는 주지 않아요.');
+        expect(ask).not.toContain('50P를 줘요');
+    });
+
+    test('says nothing of a bonus without one, or when ending without a winner', async () => {
+        await mount([nominee('u2', '민지')]);
+        click(boxes()[0]);
+        await press('확정하기');
+        expect(text()).not.toContain('보너스');
+        ui.unmount();
+        await bonusAsk(true);
+        await press('돌아가기');
+        await press('수상 없이 마치기');
+        expect(text()).not.toContain('보너스');
+    });
 });

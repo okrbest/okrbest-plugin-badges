@@ -39,7 +39,7 @@ type Props = {
 const PERSON_INPUT_ID = 'rr-points-person';
 const AUDIT_PERSON_INPUT_ID = 'rr-audit-person';
 
-const AUDIT_CATEGORIES: AuditCategory[] = ['adjustment', 'settings', 'reward', 'redemption', 'recognition', 'review', 'departure'];
+const AUDIT_CATEGORIES: AuditCategory[] = ['adjustment', 'settings', 'reward', 'redemption', 'recognition', 'review', 'departure', 'award'];
 
 const formatTime = (intl: ReturnType<typeof useIntl>, at: number) => intl.formatDate(at, {month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'});
 

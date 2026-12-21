@@ -38,6 +38,8 @@ const PointEntryRow = ({entry: e, nameFor}: Props) => {
             return intl.formatMessage({id: 'rr.points_admin.entry_adjustment', defaultMessage: 'Admin adjustment · {name}'}, {name: nameFor(e.actor_id)});
         case 'departed_settlement':
             return intl.formatMessage({id: 'rr.points_admin.entry_departed', defaultMessage: 'Departed member settlement · {name}'}, {name: nameFor(e.actor_id)});
+        case 'award_bonus':
+            return intl.formatMessage({id: 'rr.points.entry_award_bonus', defaultMessage: 'Award bonus · {name}'}, {name: e.award_name ?? ''});
         case 'recognition_cancel':
             if (e.private) {
                 return intl.formatMessage({id: 'rr.points_admin.entry_thanks_cancel', defaultMessage: 'Thank-you message canceled'});

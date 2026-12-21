@@ -132,6 +132,19 @@ describe('points tab', () => {
         ui.unmount();
     });
 
+    test('an award bonus names the award and no one (024 contracts/ui.md §8)', async () => {
+        const client = fakeClient();
+        const loadNames = jest.fn();
+        const ui = mountTab(client, jest.fn(), loadNames);
+        await answer(client.calls[0], points([
+            entry('l1', {kind: 'award_bonus', delta: 50, actor_id: null, recognition_id: null, permalink: null, award_name: '이달의 동료'}),
+        ]));
+        expect(ui.container.querySelector('.PointsTab__what')?.textContent).toBe('시상 보너스 · 이달의 동료');
+        expect(ui.container.querySelector('.PointsTab__delta')?.textContent).toBe('+50P');
+        expect(loadNames).not.toHaveBeenCalled();
+        ui.unmount();
+    });
+
     test('an adjustment names the admin and the reason (019 contracts/ui.md §3)', async () => {
         const client = fakeClient();
         const loadNames = jest.fn();

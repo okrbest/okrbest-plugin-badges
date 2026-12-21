@@ -64,6 +64,11 @@ describe('audit line sentences', () => {
         expect(text({...line, detail: {outcome: 'none', points: 5}})).toBe('민지 님의 남은 5P를 정산 없음으로 마무리했어요');
     });
 
+    test('an award bonus names the winner, the points and the program (024)', () => {
+        expect(text({category: 'award', action: 'award_bonus_paid', subject_id: 'm1', entity_type: 'award_cycle', detail: {points: 50, program: '이달의 동료'}})).
+            toBe('민지 님에게 시상 보너스 50P를 줬어요(이달의 동료)');
+    });
+
     test('settlement managers', () => {
         expect(text({action: 'settlement_manager_added', subject_id: 'm1'})).toBe('정산 담당자에 민지 님을 더했어요');
         expect(text({action: 'settlement_manager_removed', subject_id: 'm1'})).toBe('정산 담당자에서 민지 님을 뺐어요');

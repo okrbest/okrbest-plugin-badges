@@ -107,6 +107,16 @@
         font-variant-numeric: tabular-nums;
     }
 
+    // The votes come before the nominations: the committee reads them first (024 contracts/ui.md §7).
+    &__votes {
+        flex-shrink: 0;
+        margin-left: auto;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        line-height: 16px;
+    }
+
     &__why {
         margin: 4px 0 0;
     }

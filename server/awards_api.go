@@ -425,7 +425,13 @@ func (p *Plugin) getAwardNominations(w http.ResponseWriter, r *http.Request, use
 		// The most votes first; a tie keeps the order of nominations.
 		sort.SliceStable(nominees, func(i, j int) bool { return *nominees[i].Votes > *nominees[j].Votes })
 	}
-	writeRecognitionJSON(w, http.StatusOK, map[string]any{"cycle": cycle, "nominees": nominees})
+	body := map[string]any{"cycle": cycle, "nominees": nominees}
+	// With a bonus, the committee sees before deciding whether it will be paid (024 FR-017).
+	if v.cycle.BonusPoints > 0 {
+		ps, _, ok := p.pointsSettings(v.cycle.TeamID)
+		body["points_enabled"] = ok && ps.Enabled
+	}
+	writeRecognitionJSON(w, http.StatusOK, body)
 }
 
 // checkAwardWinners checks what the store cannot: who decides and whether the winners are still

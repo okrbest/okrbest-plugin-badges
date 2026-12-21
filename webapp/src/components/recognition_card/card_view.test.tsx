@@ -83,6 +83,18 @@ describe('recognition card view', () => {
         expect(view(cardState({values: [], badge: null, recipients: pointed(5).recipients}))).toContain('RecognitionCard__chips');
     });
 
+    // specs/024-award-voting/contracts/ui.md §8: the bonus sits where the points chip would.
+    test('shows an award bonus as the points chip', () => {
+        const award = (bonus?: number) => cardState({
+            award: {name: '이달의 동료', bonus_points: bonus},
+            sender: {id: 'bot', username: 'badges', display_name: 'badges'},
+            recipients: [{id: 'minji', username: 'minji', display_name: '민지', points: null}],
+        });
+        expect(view(award(50))).toContain('<li class="RecognitionCard__chip"><span aria-hidden="true">+50P</span><span class="sr-only">포인트 50P</span></li>');
+        expect(view(award())).not.toContain('P</span>');
+        expect(view(award(0))).not.toContain('P</span>');
+    });
+
     test('links the recognized message when there is one', () => {
         expect(view()).toContain('<a class="RecognitionCard__source" href="http://localhost/dev/pl/src1">원본 메시지 보기</a>');
         expect(view(cardState({source_post_link: ''}))).not.toContain('RecognitionCard__source');

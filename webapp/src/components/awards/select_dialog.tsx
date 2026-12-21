@@ -30,6 +30,9 @@ export function SelectDialog({client, currentUserID, cycle, onClose, onDone}: Pr
     const intl = useIntl();
     const deciding = cycle.status === 'selecting';
     const [nominees, setNominees] = useState<AwardNominee[] | null>(null);
+
+    // bonus is what deciding now pays each winner: the points, or null with points off (024 §7).
+    const [bonus, setBonus] = useState<number | null>(0);
     const [loadFailed, setLoadFailed] = useState(false);
     const [picked, setPicked] = useState<string[]>([]);
     const [asking, setAsking] = useState<'winners' | 'none' | null>(null);
@@ -42,7 +45,10 @@ export function SelectDialog({client, currentUserID, cycle, onClose, onDone}: Pr
     const load = useCallback(async () => {
         setLoadFailed(false);
         try {
-            const next = (await client.getAwardNominations(cycle.id)).nominees;
+            const read = await client.getAwardNominations(cycle.id);
+            const next = read.nominees;
+            const points = read.cycle.bonus_points ?? 0;
+            setBonus(points > 0 && read.points_enabled === false ? null : points);
             setNominees(next);
             setPicked((ids) => ids.filter((id) => next.some((n) => n.user.id === id && n.can_win)));
         } catch {
@@ -96,7 +102,7 @@ export function SelectDialog({client, currentUserID, cycle, onClose, onDone}: Pr
         intl.formatMessage({id: 'rr.awards.select.title', defaultMessage: 'Choose winners for {name}'}, {name: cycle.name}) :
         intl.formatMessage({id: 'rr.awards.select.read_title', defaultMessage: 'Nominations for {name}'}, {name: cycle.name});
 
-    const row = ({user, can_win: canWin, nominations}: AwardNominee) => {
+    const row = ({user, can_win: canWin, nominations, votes}: AwardNominee) => {
         const chosen = picked.includes(user.id);
         let why = '';
         if (deciding && !canWin) {
@@ -125,6 +131,11 @@ export function SelectDialog({client, currentUserID, cycle, onClose, onDone}: Pr
                             {name}
                         </label>
                     ) : name}
+                    {typeof votes === 'number' && (
+                        <span className='AwardNominee__votes'>
+                            {intl.formatMessage({id: 'rr.awards.select.votes', defaultMessage: 'Votes: {count}'}, {count: intl.formatNumber(votes)})}
+                        </span>
+                    )}
                     <span className='AwardNominee__count'>
                         {intl.formatMessage({id: 'rr.awards.select.count', defaultMessage: 'Nominations: {count}'}, {count: intl.formatNumber(nominations.length)})}
                     </span>
@@ -173,6 +184,11 @@ export function SelectDialog({client, currentUserID, cycle, onClose, onDone}: Pr
     } else {
         body = (
             <>
+                {nominees.some((n) => typeof n.votes === 'number') && (
+                    <p className='AwardDialog__note'>
+                        {intl.formatMessage({id: 'rr.awards.select.votes_note', defaultMessage: 'Only the committee sees the votes. You may decide differently from them.'})}
+                    </p>
+                )}
                 {deciding && (
                     <div className='AwardDialog__picked'>
                         <span>{intl.formatMessage({id: 'rr.awards.select.help', defaultMessage: 'Choose up to {max} winners.'}, {max: MAX_WINNERS})}</span>
@@ -196,6 +212,12 @@ export function SelectDialog({client, currentUserID, cycle, onClose, onDone}: Pr
     if (asking) {
         const none = asking === 'none';
         const names = winners.map((n) => n.user.display_name).join(', ');
+        let bonusNote = '';
+        if (bonus === null) {
+            bonusNote = intl.formatMessage({id: 'rr.awards.select.bonus_off', defaultMessage: "Points are off, so there's no bonus."});
+        } else if (bonus > 0) {
+            bonusNote = intl.formatMessage({id: 'rr.awards.select.bonus', defaultMessage: 'Each winner gets a {points}P bonus.'}, {points: intl.formatNumber(bonus)});
+        }
         let yes: string;
         if (none) {
             yes = sending ? intl.formatMessage({id: 'rr.awards.select.none_sending', defaultMessage: 'Ending…'}) : intl.formatMessage({id: 'rr.awards.select.none_yes', defaultMessage: 'End the cycle'});
@@ -213,7 +235,7 @@ export function SelectDialog({client, currentUserID, cycle, onClose, onDone}: Pr
                 >
                     {none ?
                         intl.formatMessage({id: 'rr.awards.select.none_ask', defaultMessage: "End this cycle without a winner? This can't be undone."}) :
-                        intl.formatMessage({id: 'rr.awards.select.ask', defaultMessage: "Confirm {names}? It is announced in the recognition channel right away and can't be undone."}, {names})}
+                        [intl.formatMessage({id: 'rr.awards.select.ask', defaultMessage: "Confirm {names}? It is announced in the recognition channel right away and can't be undone."}, {names}), bonusNote].filter(Boolean).join(' ')}
                 </p>
                 <button
                     type='button'

@@ -809,6 +809,9 @@ export type AwardNominee = {
 export type AwardNominations = {
     cycle: AwardCycle;
     nominees: AwardNominee[];
+
+    // points_enabled says, on a cycle with a bonus, whether deciding now pays it (024 FR-017).
+    points_enabled?: boolean;
 };
 
 export type AwardDecision = {

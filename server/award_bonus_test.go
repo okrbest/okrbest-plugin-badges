@@ -126,3 +126,23 @@ func TestPersonPointsShowAnAwardBonus(t *testing.T) {
 		"recognition_id": nil, "permalink": nil, "private": false, "award_name": "이달의 동료", "created_at": float64(1000),
 	}}, decodeJSON(t, rec)["entries"])
 }
+
+// The committee learns before deciding whether the bonus will be paid (FR-017).
+func TestNominationsSayWhetherTheBonusIsPaid(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.bonusSelecting(true)
+	read := func() map[string]any {
+		rec := env.nominations(c.ID, sdJunho)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decodeJSON(t, rec)
+	}
+	require.Equal(t, true, read()["points_enabled"])
+	settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+	require.NoError(t, err)
+	settings.Points.Enabled = false
+	require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+	require.Equal(t, false, read()["points_enabled"])
+
+	plain := newAwardEnv(t)
+	require.NotContains(t, decodeJSON(t, plain.nominations(plain.selecting().ID, sdJunho)), "points_enabled", "no bonus, as in 023")
+}

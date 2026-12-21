@@ -139,6 +139,9 @@ export function auditLineText(line: AuditLine, intl: IntlShape, nameOf: NameOf):
     case 'departed_settled':
         // Paid or closed without paying, each with its own sentence (specs/022-departed-points).
         return withNote(say({points: f.points(d.points)}, d.outcome === 'paid' ? 'departed_settled_paid' : 'departed_settled_none'));
+    case 'award_bonus_paid':
+        // Who decided is the line's actor (specs/024-award-voting).
+        return say({points: f.points(d.points), program: str(d.program)});
     default:
         // reward_manager_* and settlement_manager_*, recognition_hidden
         return say({});
