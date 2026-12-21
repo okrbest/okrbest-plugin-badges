@@ -31,6 +31,14 @@ export function AwardCycleCard({post, teamID, currentUserID, client}: Props) {
     const [nominating, setNominating] = useState(false);
     const opener = useRef<HTMLElement | null>(null);
 
+    // The dialog keeps the focus while it is there, so it goes back once the dialog is gone.
+    useEffect(() => {
+        if (!nominating) {
+            opener.current?.focus();
+            opener.current = null;
+        }
+    }, [nominating]);
+
     useEffect(() => {
         let live = true;
         client.getAwardCycle(id).then(
@@ -63,10 +71,7 @@ export function AwardCycleCard({post, teamID, currentUserID, client}: Props) {
     } else if (mine) {
         state = intl.formatMessage({id: 'rr.awards.nominated', defaultMessage: 'You nominated {name}'}, {name: mine.nominee.display_name});
     }
-    const closeDialog = () => {
-        setNominating(false);
-        opener.current?.focus();
-    };
+    const closeDialog = () => setNominating(false);
 
     return (
         <article

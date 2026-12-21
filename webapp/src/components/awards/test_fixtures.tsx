@@ -20,14 +20,34 @@ export const awardCycle = (patch: Partial<AwardCycle> = {}): AwardCycle => ({
     ...patch,
 });
 
-// mockBootstrap draws a dialog in place; Escape asks it to close.
+// mockBootstrap draws a dialog in place; Escape asks it to close. Like the real one, it keeps the
+// focus inside while it is there.
 export function mockBootstrap() {
+    const {useEffect, useRef} = jest.requireActual('react');
     const pass = ({children}: {children?: React.ReactNode}) => children;
+    const Shown = ({onHide, children}: {onHide: () => void; children?: React.ReactNode}) => {
+        const box = useRef(null);
+        useEffect(() => {
+            const keep = (e: FocusEvent) => {
+                const el = box.current as HTMLElement | null;
+                if (el && !el.contains(e.target as Node)) {
+                    el.focus();
+                }
+            };
+            document.addEventListener('focusin', keep);
+            return () => document.removeEventListener('focusin', keep);
+        }, []);
+        return (
+            <div
+                ref={box}
+                data-modal='true'
+                tabIndex={-1}
+                onKeyDown={(e) => e.key === 'Escape' && onHide()}
+            >{children}</div>
+        );
+    };
     const Modal = ({show, onHide, children}: {show: boolean; onHide: () => void; children?: React.ReactNode}) => (show ? (
-        <div
-            data-modal='true'
-            onKeyDown={(e) => e.key === 'Escape' && onHide()}
-        >{children}</div>
+        <Shown onHide={onHide}>{children}</Shown>
     ) : null);
     Modal.Header = pass;
     Modal.Title = ({children, id}: {children?: React.ReactNode; id?: string}) => <h2 id={id}>{children}</h2>;

@@ -1,5 +1,5 @@
 import type Client from 'client/api';
-import React, {useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import type {AwardCycle, AwardList, AwardResult} from 'types/recognition';
@@ -36,6 +36,15 @@ export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awa
     const told = useRef<HTMLParagraphElement>(null);
     const opener = useRef<HTMLElement | null>(null);
 
+    // The dialog keeps the focus while it is there, so it moves once the dialog is gone.
+    const focusNext = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        if (!dialog && focusNext.current) {
+            focusNext.current.focus();
+            focusNext.current = null;
+        }
+    }, [dialog]);
+
     const open = (kind: 'nominate' | 'select', cycle: AwardCycle) => {
         opener.current = document.activeElement as HTMLElement | null;
         setNotice('');
@@ -45,18 +54,16 @@ export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awa
     // An out of date award may lose its button once the list is read again, so the focus goes to
     // the tab then.
     const close = (stale: boolean) => {
+        focusNext.current = stale ? root.current : opener.current;
         setDialog(null);
         if (stale) {
-            root.current?.focus();
             reload();
-        } else {
-            opener.current?.focus();
         }
     };
     const done = (message: string, focus: HTMLElement | null) => {
+        focusNext.current = focus;
         setDialog(null);
         setNotice(message);
-        focus?.focus();
         reload();
     };
 
