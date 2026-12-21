@@ -28,5 +28,25 @@
 | T014 | 새 시험 6개 실패 확인(카드 줄·DM·award_name·보낸 사람 숨김; 취소·한도 가드 2개는 구조상 통과) | server -race 1,325 통과, go vet 통과 |
 | T015 | 웹 새 시험 8개 실패 확인, 서버 points_enabled 시험 실패 확인 | jest 57 suites·672 통과, tsc·lint 통과, server 패키지 통과 |
 | T016 | 패널 새 시험 5개 실패 확인, 서버 목록 points_enabled 시험 실패 확인 | jest 57 suites·677 통과, tsc·lint 통과, server 패키지 통과 |
-| T017 | 해당 없음(검사 태스크) | 보호 파일·api.go·badgesmodel·000001~000016 diff 없음; 기존 시험 변경은 가짜 메서드·키 수·import·칩 목록뿐; 새 로그 없음, 오류 문자열에 사람·표·금액 없음 |
+| T017 | 해당 없음(검사 태스크) | 보호 파일·api.go·badgesmodel·000001~000016 diff 없음; 기존 시험 변경은 가짜 메서드 추가·키 수·import·칩 목록, 그리고 기존 가짜 저장소 몸체 변경(`award_fake_test.go`의 memAwards 필드, `OpenAwardCycle`의 VoteUntil·BonusPoints 복사, `DecideAwardCycle`의 투표 확인·보너스, 단계 맵) — 리뷰 지적 5로 바로잡음, 저장소의 새 동작을 따라가는 데 필요해 규칙 예외로 판정; 새 로그 없음, 오류 문자열에 사람·표·금액 없음 |
 | T018 | 해당 없음(게이트 태스크) | i18n 웹 814/814·서버 378/378, 024 추가 키 웹 49·서버 11 자리표시자 일치; go vet 통과; make check-style(eslint·tsc·golangci-lint 0 issues) 통과; make test(Go 1,327 통과·0 건너뜀, DB 필수; jest 57·677) 통과; make dist 통과(com.okrbest.badges-0.3.0.tar.gz). 게이트는 worktree 사본(스크래치, node_modules 재사용)에서 실행 |
+
+## 독립 리뷰와 화면 검토(T019)
+
+- 독립 리뷰: 새 컨텍스트 서브에이전트(opus, 읽기 전용)가 `bdf3573..241c227`을 plan.md Review Focus 항목별로 검토했다. Critical·Important 없음, Minor 7건.
+- 재판정과 처리(사용자가 받는 영향 기준):
+  - 1(득표수가 앱 시계로 열리고 표는 DB 시계로 받음): SC-004 위반 가능이라 고쳤다. `EndedAwardVoteCounts`가 회차를 FOR UPDATE로 잠그고 DB 시계로 마감을 확인한다. `TestEndedAwardVoteCountsWaitForTheDatabaseClock`, `TestCommitteeSeesNoVotesWhileTheDatabaseSaysOpen` 실패 확인 → 통과.
+  - 4(포인트를 끈 뒤 올린 카드의 DM에 지급한 보너스가 빠짐): FR-018이라 고쳤다. DM은 지급액 `w.BonusPoints`를 쓰고 카드만 설정을 따른다. `TestAwardDMTellsThePaidBonusAfterPointsTurnOff` 실패 확인 → 통과.
+  - 3(위원 선정으로 바꿨다 되돌리면 저장한 투표 일수가 아닌 기본 3일이 보임): 동작은 화면과 서버가 일치해 그대로 두고 T005 판정 기록을 바로잡았다.
+  - 5(기존 가짜 저장소 몸체 변경): T017 기록을 바로잡았다.
+  - 2·6·7: 미룸(아래).
+- 고친 뒤 server -race 1,330 통과, go vet 통과.
+- 미룬 Minor:
+  - 투표 대화상자가 이미 떠난 후보를 내 표로 미리 고른 채 "투표 바꾸기"를 켜 둔다. 누르면 후보 오류 문구가 나온다(리뷰 2).
+  - 한 달 전체를 추천 기간으로 두면 투표를 둘 수 없는데 도움말이 미리 말하지 않는다(리뷰 6).
+  - 수상 카드마다 보너스 조회 질의가 하나 더 돈다(리뷰 7).
+  - 투표 대화상자의 후보 필드 오류가 화면 낭독기에 알려지지 않는다(화면 검토).
+  - 시상 설정의 새 숫자 칸 두 개에 `autoComplete='off'`가 없다(화면 검토).
+- 리뷰가 판단하지 않은 항목과 판정: 회차 중 팀 시간대 변경(명세 밖, 그대로), 채널 안 수상자는 DM이 없어 카드 표시가 꺼지면 보너스를 포인트 탭에서만 봄(023 DM 규칙, 그대로), 후보가 모두 떠난 투표(대화상자가 빈 안내를 보임, 그대로), 투표 중 위원의 사유 보기(US3-4가 허용), 투표 표 FK 없음·잠금 순서·관리자 내역의 actor 숨김(기존 판정 유지), 023 카드 게시 재시도(범위 밖).
+- web-design-guidelines(프로젝트 사본 `.claude/skills/web-design-guidelines`, 자체 검토): `vote_dialog.tsx`, `award_modal.tsx`, `select_dialog.tsx`, `award_cycle_card.tsx`, `recognition_panel/awards_tab.tsx`, `card_view.tsx`, `points_tab.tsx`, `point_entry_row.tsx`, `audit_lines.ts`, `points_admin_tab.tsx`, `awards.scss`. 진행 문구는 "…"로 끝나고, 라디오는 label이 감싸고, 숫자는 tabular-nums와 `formatNumber`를 쓴다. 위 Minor 2건 말고는 지적이 없다. 브라우저 확인은 T020에서 한다.
+| T019 | 리뷰 지적 1·4 회귀 시험 3개 실패 확인 | server -race 1,330 통과, go vet 통과; 상세는 아래 T019 절 |

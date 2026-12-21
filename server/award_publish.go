@@ -198,15 +198,15 @@ func (p *Plugin) giveAwardBadge(r *sqlstore.Recognition, badge *badgesmodel.Badg
 }
 
 // tellAwardWinner sends a winner who is not in the channel a DM; the mention tells the others.
-// A paid bonus is told in the DM whatever the card shows (024 FR-018).
+// A paid bonus is told in the DM whatever the card shows or points are now (024 FR-018).
 func (p *Plugin) tellAwardWinner(c *sqlstore.AwardCycle, w *sqlstore.AwardWinner, r *sqlstore.Recognition, winner *model.User) {
 	if p.isChannelMember(*r.ChannelID, winner.Id) {
 		return
 	}
 	t := p.tForUser(winner)
 	message := t("badges.server.rr.awards.dm.won", c.Name, p.permalink(c.TeamID, *r.PostID))
-	if _, inDM := p.pointsShown(c.TeamID, w.BonusPoints); inDM > 0 {
-		message += "\n" + t("badges.server.rr.awards.card.bonus", inDM)
+	if w.BonusPoints > 0 {
+		message += "\n" + t("badges.server.rr.awards.card.bonus", w.BonusPoints)
 	}
 	dm := &model.Post{Message: message}
 	if err := p.mm.Post.DM(p.BotUserID, winner.Id, dm); err != nil {

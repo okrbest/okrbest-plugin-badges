@@ -535,3 +535,21 @@ func TestAwardBonusStaysOutOfLimitsAndReviews(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, pairs)
 }
+
+// The committee's counts wait for the vote's end by the database's clock, the same clock that
+// takes the votes (SC-004; review finding 1).
+func TestEndedAwardVoteCountsWaitForTheDatabaseClock(t *testing.T) {
+	s := newTestStore(t)
+	c := openVote(t, s, "t1", "투표 시상", time.Hour)
+	nominate(t, s, c.ID, "u1", "u2", 30)
+	endNominations(t, s, c.ID)
+	require.NoError(t, vote(s, c.ID, "u3", "u2", 41))
+	counts, err := s.EndedAwardVoteCounts(c.ID)
+	require.NoError(t, err)
+	require.Nil(t, counts, "not while the vote is open")
+	_, err = s.db.Exec(`UPDATE rr_award_cycles SET vote_until = (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint WHERE id = $1`, c.ID)
+	require.NoError(t, err)
+	counts, err = s.EndedAwardVoteCounts(c.ID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]int{"u2": 1}, counts)
+}

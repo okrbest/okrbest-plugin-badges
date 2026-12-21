@@ -422,17 +422,20 @@ func (p *Plugin) getAwardNominations(w http.ResponseWriter, r *http.Request, use
 		last.Nominations = append(last.Nominations, awardGivenNominationBody{Nominator: p.lookupUser(lookups, n.NominatorID), Reason: n.Reason})
 	}
 	if v.cycle.VoteUntil != nil && notificationNow().UnixMilli() >= *v.cycle.VoteUntil {
-		counts, err := p.store.AwardVoteCounts(v.cycle.ID)
+		counts, err := p.store.EndedAwardVoteCounts(v.cycle.ID)
 		if err != nil {
 			p.writeRecognitionInternalError(w, userID, err)
 			return
 		}
-		for _, one := range nominees {
-			n := counts[one.User.ID]
-			one.Votes = &n
+		// No counts while the database's clock has the vote still open (SC-004).
+		if counts != nil {
+			for _, one := range nominees {
+				n := counts[one.User.ID]
+				one.Votes = &n
+			}
+			// The most votes first; a tie keeps the order of nominations.
+			sort.SliceStable(nominees, func(i, j int) bool { return *nominees[i].Votes > *nominees[j].Votes })
 		}
-		// The most votes first; a tie keeps the order of nominations.
-		sort.SliceStable(nominees, func(i, j int) bool { return *nominees[i].Votes > *nominees[j].Votes })
 	}
 	body := map[string]any{"cycle": cycle, "nominees": nominees}
 	// With a bonus, the committee sees before deciding whether it will be paid (024 FR-017).

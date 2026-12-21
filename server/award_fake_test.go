@@ -25,6 +25,8 @@ type memAwards struct {
 	winners     []*sqlstore.AwardWinner
 	// votes are one per voter and cycle (specs/024-award-voting).
 	votes []*sqlstore.AwardVote
+	// endedVoteOpen plays a database clock that still has the vote open (review finding 1).
+	endedVoteOpen bool
 	// bonuses are the winners paid a bonus, as the ledger would have them.
 	bonuses []*sqlstore.AwardWinner
 	// failPosted fails recording that a card is out.

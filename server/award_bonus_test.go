@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -158,4 +159,25 @@ func TestAwardListSaysWhetherPointsAreOn(t *testing.T) {
 	settings.Points.Enabled = false
 	require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
 	require.Equal(t, false, env.awards(rrMember)["points_enabled"])
+}
+
+// The DM tells the bonus that was paid, even if points went off before the card went out
+// (FR-018; review finding 4). The card follows the setting at the time.
+func TestAwardDMTellsThePaidBonusAfterPointsTurnOff(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.bonusSelecting(true)
+	env.channelAccess(chPublic, rrMember, false, true)
+	env.store.failCreate = errors.New("db down")
+	require.EqualValues(t, 1, env.unposted(c.ID, rrMember))
+	env.store.failCreate = nil
+	settings, err := env.mem.GetTeamRecognitionSettings(rrTeam)
+	require.NoError(t, err)
+	settings.Points.Enabled = false
+	require.NoError(t, env.mem.SaveTeamRecognitionSettings(settings))
+	env.runAwards()
+
+	require.Len(t, env.cards(), 1)
+	require.NotContains(t, env.cards()[0].Message, "보너스")
+	require.Len(t, env.dmsTo(rrMember), 1)
+	require.True(t, strings.HasSuffix(env.dmsTo(rrMember)[0], "\n보너스 50P를 받았어요."))
 }

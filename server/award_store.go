@@ -34,6 +34,8 @@ type AwardStore interface {
 	VotesBy(voterID string, cycleIDs []string) (map[string]string, error)
 	AwardCandidates(cycleID string) ([]string, error)
 	AwardVoteCounts(cycleID string) (map[string]int, error)
+	// EndedAwardVoteCounts is AwardVoteCounts once the vote ended by the database's clock, else nil.
+	EndedAwardVoteCounts(cycleID string) (map[string]int, error)
 	AwardVoters(cycleIDs []string) (map[string]int, error)
 
 	// DecideAwardCycle returns sqlstore.ErrAwardStillOpen, ErrAwardDecided or ErrAwardWinnersInvalid
@@ -168,6 +170,10 @@ func (s *sqlStoreAdapter) AwardCandidates(cycleID string) ([]string, error) {
 
 func (s *sqlStoreAdapter) AwardVoteCounts(cycleID string) (map[string]int, error) {
 	return s.sql.AwardVoteCounts(cycleID)
+}
+
+func (s *sqlStoreAdapter) EndedAwardVoteCounts(cycleID string) (map[string]int, error) {
+	return s.sql.EndedAwardVoteCounts(cycleID)
 }
 
 func (s *sqlStoreAdapter) AwardVoters(cycleIDs []string) (map[string]int, error) {

@@ -133,3 +133,11 @@ func (m *memRecognitionStore) RecognitionAwardBonus(recognitionID string) (int, 
 	}
 	return 0, nil
 }
+
+// EndedAwardVoteCounts reads the fake's clock; endedVoteOpen plays a database clock still in the vote.
+func (m *memRecognitionStore) EndedAwardVoteCounts(cycleID string) (map[string]int, error) {
+	if m.awards.endedVoteOpen {
+		return nil, nil
+	}
+	return m.AwardVoteCounts(cycleID)
+}

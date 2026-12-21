@@ -183,3 +183,16 @@ func TestCommitteeSeesVotesAfterTheVote(t *testing.T) {
 	raw := env.do(http.MethodGet, cyclePath(c.ID)+"/nominations", sdJunho, nil).Body.String()
 	require.NotContains(t, raw, rrAdmin, "no voter is named")
 }
+
+// The app's clock may pass the end before the database's clock does: no counts until both agree.
+func TestCommitteeSeesNoVotesWhileTheDatabaseSaysOpen(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.voteCycle()
+	require.Equal(t, http.StatusOK, env.vote(c.ID, sdJunho, rrMember))
+	env.at("2027-01-14", 9)
+	env.mem.awards.endedVoteOpen = true
+	nominees := decodeJSON(t, env.do(http.MethodGet, cyclePath(c.ID)+"/nominations", sdJunho, nil))["nominees"].([]any)
+	for _, n := range nominees {
+		require.NotContains(t, n, "votes")
+	}
+}

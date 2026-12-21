@@ -120,6 +120,39 @@ func (s *SQLStore) AwardVoteCounts(cycleID string) (map[string]int, error) {
 	return counts, nil
 }
 
+// EndedAwardVoteCounts is AwardVoteCounts once the vote ended by the database's clock, and nil
+// before. The lock waits for a vote still being saved (SC-004).
+func (s *SQLStore) EndedAwardVoteCounts(cycleID string) (map[string]int, error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to begin transaction")
+	}
+	defer func() { _ = tx.Rollback() }()
+	var ended bool
+	err = tx.Get(&ended, `SELECT vote_until IS NOT NULL AND (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint >= vote_until
+		FROM rr_award_cycles WHERE id = $1 FOR UPDATE`, cycleID)
+	switch {
+	case err == sql.ErrNoRows:
+		return nil, ErrAwardNotFound
+	case err != nil:
+		return nil, errors.Wrap(err, "failed to lock an award cycle")
+	case !ended:
+		return nil, nil
+	}
+	rows := []struct {
+		NomineeID string `db:"nominee_id"`
+		Votes     int    `db:"votes"`
+	}{}
+	if err := tx.Select(&rows, `SELECT nominee_id, count(*) AS votes FROM rr_award_votes WHERE cycle_id = $1 GROUP BY nominee_id`, cycleID); err != nil {
+		return nil, errors.Wrap(err, "failed to count votes")
+	}
+	counts := make(map[string]int, len(rows))
+	for _, r := range rows {
+		counts[r.NomineeID] = r.Votes
+	}
+	return counts, nil
+}
+
 // AwardVoters returns how many voted in each cycle; a cycle without votes is not in it.
 func (s *SQLStore) AwardVoters(cycleIDs []string) (map[string]int, error) {
 	rows := []struct {
