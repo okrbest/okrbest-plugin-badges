@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gorilla/mux"
+	"github.com/mattermost/mattermost/server/public/model"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
@@ -116,6 +117,141 @@ func (p *Plugin) getAwardCycle(w http.ResponseWriter, r *http.Request, userID st
 		return
 	}
 	p.writeAwardCycle(w, v)
+}
+
+// awardResultsShown is how many finished cycles the list has (FR-016).
+const awardResultsShown = 20
+
+type awardWinnerBody struct {
+	User      recognitionStateUser `json:"user"`
+	Permalink string               `json:"permalink"`
+}
+
+type awardResultBody struct {
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	DecidedAt int64             `json:"decided_at"`
+	Winners   []awardWinnerBody `json:"winners"`
+}
+
+type awardListBody struct {
+	Cycles  []awardCycleBody  `json:"cycles"`
+	Results []awardResultBody `json:"results"`
+}
+
+// getAwards lists the team's open cycles and its last results.
+func (p *Plugin) getAwards(w http.ResponseWriter, r *http.Request, userID string) {
+	teamID := r.URL.Query().Get("team_id")
+	if !model.IsValidId(teamID) {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
+		return
+	}
+	access := p.recognitionAccessFor(userID, teamID)
+	if !access.member {
+		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
+		return
+	}
+	body, err := p.awardList(teamID, userID, access.admin)
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	writeRecognitionJSON(w, http.StatusOK, body)
+}
+
+// awardList is empty for a guest, who takes no part and may not see the recognition channel.
+func (p *Plugin) awardList(teamID, userID string, admin bool) (*awardListBody, error) {
+	body := &awardListBody{Cycles: []awardCycleBody{}, Results: []awardResultBody{}}
+	if !admin && !p.activeCelebrationMember(teamID, userID) {
+		return body, nil
+	}
+	cycles, err := p.store.OpenAwardCycles(teamID)
+	if err != nil {
+		return nil, err
+	}
+	if len(cycles) > 0 {
+		if body.Cycles, err = p.openAwardBodies(teamID, userID, cycles); err != nil {
+			return nil, err
+		}
+	}
+	body.Results, err = p.awardResults(teamID, userID, admin)
+	return body, err
+}
+
+func (p *Plugin) openAwardBodies(teamID, userID string, cycles []*sqlstore.AwardCycle) ([]awardCycleBody, error) {
+	ctx, err := p.newAwardContext(teamID)
+	if err != nil {
+		return nil, err
+	}
+	programs, err := p.store.AwardPrograms(teamID)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]*sqlstore.AwardProgram{}
+	for _, program := range programs {
+		byID[program.ID] = program
+	}
+	ids := []string{}
+	scoped := false
+	for _, c := range cycles {
+		ids = append(ids, c.ID)
+		scoped = scoped || c.ScopeUnitID != nil
+	}
+	member, err := p.readAwardMember(teamID, userID, scoped)
+	if err != nil {
+		return nil, err
+	}
+	mine, err := p.store.NominationsBy(userID, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := []awardCycleBody{}
+	for _, c := range cycles {
+		program := byID[c.ProgramID]
+		if program == nil {
+			continue
+		}
+		one, err := p.awardCycleBody(ctx, &awardVisit{cycle: c, program: program, member: member}, mine[c.ID])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, one)
+	}
+	return out, nil
+}
+
+func (p *Plugin) awardResults(teamID, userID string, admin bool) ([]awardResultBody, error) {
+	cycles, err := p.store.FinishedAwardCycles(teamID, admin, userID, awardResultsShown)
+	if err != nil {
+		return nil, err
+	}
+	ids := []string{}
+	for _, c := range cycles {
+		ids = append(ids, c.ID)
+	}
+	winners, err := p.store.AwardWinners(ids)
+	if err != nil {
+		return nil, err
+	}
+	lookups := newStateLookups()
+	byCycle := map[string][]awardWinnerBody{}
+	for _, one := range winners {
+		won := awardWinnerBody{User: p.lookupUser(lookups, one.UserID)}
+		if one.PostID != nil {
+			won.Permalink = p.lookupPermalink(lookups, teamID, *one.PostID)
+		}
+		byCycle[one.CycleID] = append(byCycle[one.CycleID], won)
+	}
+	out := []awardResultBody{}
+	for _, c := range cycles {
+		result := awardResultBody{ID: c.ID, Name: c.Name, Winners: []awardWinnerBody{}}
+		if c.DecidedAt != nil {
+			result.DecidedAt = *c.DecidedAt
+		}
+		result.Winners = append(result.Winners, byCycle[c.ID]...)
+		out = append(out, result)
+	}
+	return out, nil
 }
 
 // nominatingVisit reads the cycle of a nomination request, answering when it is closed or not open

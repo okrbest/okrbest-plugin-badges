@@ -682,3 +682,110 @@ a.RecognitionPanel__where:focus-visible {
         line-height: 20px;
     }
 }
+
+// The awards tab (specs/023-award-programs/contracts/ui.md §5): open awards, then past winners, in
+// divided rows under the same heading as the viewer's reward requests.
+.AwardsTab {
+    display: flex;
+    flex-direction: column;
+
+    &:focus {
+        outline: none;
+    }
+
+    &__notice {
+        margin: 0;
+        padding: 12px 20px;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        font-size: 13px;
+        line-height: 20px;
+
+        &:empty {
+            padding: 0;
+            border: 0;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: -2px;
+        }
+    }
+
+    &__heading {
+        margin: 0;
+        padding: 16px 20px 4px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 20px;
+    }
+
+    &__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li + li {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        }
+    }
+
+    &__cycle {
+        padding: 12px 20px;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    &__name {
+        min-width: 0;
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+    }
+
+    &__fact,
+    &__when {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__description,
+    &__mine,
+    &__winners {
+        font-size: 13px;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+    }
+
+    &__description {
+        white-space: pre-wrap;
+    }
+
+    &__mine {
+        font-weight: 600;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    // Name and day on the first line, the winners below.
+    &__result {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: baseline;
+        padding: 12px 20px;
+    }
+
+    &__winners {
+        grid-column: 1 / span 2;
+    }
+}

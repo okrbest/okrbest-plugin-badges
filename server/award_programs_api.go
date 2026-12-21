@@ -52,6 +52,7 @@ func (p *Plugin) initializeAwardAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/award_programs", p.extractUserMiddleWare(p.createAwardProgram, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/award_programs/{id}", p.extractUserMiddleWare(p.updateAwardProgram, ResponseTypeJSON)).Methods(http.MethodPut)
 	apiRouter.HandleFunc("/award_programs/{id}/end", p.extractUserMiddleWare(p.endAwardProgram, ResponseTypeJSON)).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/awards", p.extractUserMiddleWare(p.getAwards, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/awards/cycles/{id}", p.extractUserMiddleWare(p.getAwardCycle, ResponseTypeJSON)).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/awards/cycles/{id}/nomination", p.extractUserMiddleWare(p.saveNomination, ResponseTypeJSON)).Methods(http.MethodPut)
 	apiRouter.HandleFunc("/awards/cycles/{id}/nomination", p.extractUserMiddleWare(p.deleteNomination, ResponseTypeJSON)).Methods(http.MethodDelete)

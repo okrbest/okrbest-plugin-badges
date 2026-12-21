@@ -1,5 +1,5 @@
 import Client from 'client/api';
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AnyAction} from 'redux';
 
@@ -15,8 +15,9 @@ import {selectPanelTab, setRHSView} from 'actions/actions';
 import {getPanelTab, getRecognitionRefresh} from 'selectors';
 
 import type {PanelTab} from 'types/general';
-import type {RecognitionPanelItem} from 'types/recognition';
+import type {AwardList, RecognitionPanelItem} from 'types/recognition';
 
+import {AwardsTab} from './awards_tab';
 import {Panel} from './panel';
 import {PanelItem} from './panel_item';
 import {PointsTab} from './points_tab';
@@ -110,6 +111,31 @@ function usePointsTabs(teamId: string): PointsAnswer | undefined {
     return answer?.teamId === teamId ? answer.points : undefined;
 }
 
+// useAwards reads the team's awards when the panel opens, when the viewer comes to the awards tab
+// and on reload. Like the other tabs' lookups it is undefined until the first answer; a failed read
+// keeps the list there is, and without one there is no tab.
+function useAwards(teamId: string, chosen: boolean): [AwardList | undefined, () => void] {
+    const [answer, setAnswer] = useState<{teamId: string; awards: AwardList} | null>(null);
+    const [reads, setReads] = useState(0);
+    const reload = useCallback(() => setReads((n) => n + 1), []);
+    const known = answer?.teamId === teamId;
+    const wanted = chosen || !known;
+    useEffect(() => {
+        if (!teamId || !wanted) {
+            return undefined;
+        }
+        let current = true;
+        client.getAwards(teamId).then(
+            (awards) => current && setAnswer({teamId, awards}),
+            () => current && setAnswer((had) => (had?.teamId === teamId ? had : {teamId, awards: {cycles: [], results: []}})),
+        );
+        return () => {
+            current = false;
+        };
+    }, [teamId, wanted, reads]);
+    return [known ? answer.awards : undefined, reload];
+}
+
 // RecognitionPanel is the right-hand sidebar the plugin registers. The badges tab shows the
 // original badge screen unchanged.
 const RecognitionPanel: React.FC = () => {
@@ -158,6 +184,17 @@ const RecognitionPanel: React.FC = () => {
             dispatch(selectPanelTab('all'));
         }
     }, [leaveRewards, dispatch]);
+
+    // And the awards tab.
+    const [awards, reloadAwards] = useAwards(teamId, tab === 'awards');
+    const hasAwards = awards && awards.cycles.length + awards.results.length > 0;
+    const showAwards = tab === 'awards' ? hasAwards !== false : hasAwards === true;
+    const leaveAwards = tab === 'awards' && hasAwards === false;
+    useEffect(() => {
+        if (leaveAwards) {
+            dispatch(selectPanelTab('all'));
+        }
+    }, [leaveAwards, dispatch]);
     const nameOf = (userId: string) => {
         const user = users[userId] ?? fetched[userId];
         return user ? displayUsername(user, nameDisplay, false) : '';
@@ -176,10 +213,23 @@ const RecognitionPanel: React.FC = () => {
                 showDepartment={showDepartment}
                 showPoints={showPoints}
                 showRewards={showRewards}
+                showAwards={showAwards}
                 onSelect={onSelect}
                 onCompose={compose}
             >
                 {tab === 'badges' && <BadgeScreen/>}
+                {tab === 'awards' && awards && hasAwards && (
+                    <AwardsTab
+                        key={teamId}
+                        client={client}
+                        teamID={teamId}
+                        currentUserID={currentUserId}
+                        siteURL={siteURL}
+                        navigate={navigateTo}
+                        awards={awards}
+                        reload={reloadAwards}
+                    />
+                )}
                 {tab === 'points' && pointsShown === true && (
                     <PointsTab
                         client={client}
@@ -197,7 +247,7 @@ const RecognitionPanel: React.FC = () => {
                         renderEmoji={renderRewardEmoji}
                     />
                 )}
-                {tab !== 'badges' && tab !== 'points' && tab !== 'rewards' && !departmentPending && !leaveDepartment && (
+                {tab !== 'badges' && tab !== 'points' && tab !== 'rewards' && tab !== 'awards' && !departmentPending && !leaveDepartment && (
                     <RecognitionList
                         client={client}
                         teamId={teamId}

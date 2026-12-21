@@ -108,4 +108,21 @@ describe('recognition panel tabs', () => {
         expect(onSelect).toHaveBeenLastCalledWith('received');
         unmount();
     });
+
+    // specs/023-award-programs/contracts/ui.md §5
+    test('show the awards before the points and rewards', () => {
+        const ui = mountUI(
+            <PanelTabs
+                tab='awards'
+                showPoints={true}
+                showRewards={true}
+                showAwards={true}
+                onSelect={jest.fn()}
+            />,
+        );
+        const tabs = Array.from(ui.container.querySelectorAll('[role="tab"]'));
+        expect(tabs.map((t) => t.textContent)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '시상', '포인트', '리워드', '배지']);
+        expect(tabs[3].getAttribute('aria-selected')).toBe('true');
+        ui.unmount();
+    });
 });

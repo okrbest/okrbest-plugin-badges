@@ -2,7 +2,7 @@ import type {BadgeID} from './badges';
 
 export type RHSState = string;
 
-export type PanelTab = 'all' | 'department' | 'received' | 'sent' | 'points' | 'rewards' | 'badges';
+export type PanelTab = 'all' | 'department' | 'received' | 'sent' | 'awards' | 'points' | 'rewards' | 'badges';
 
 export type PluginState = {
     showRHS: (() => void)| null;

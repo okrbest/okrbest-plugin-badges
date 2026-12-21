@@ -103,6 +103,8 @@ type AwardWinner struct {
 	UserID        string `db:"user_id"`
 	RecognitionID string `db:"recognition_id"`
 	PostedAt      *int64 `db:"posted_at"`
+	// PostID is the card's post, nil when it is not out or is gone.
+	PostID *string `db:"post_id"`
 }
 
 // AwardNominations lists the cycle's nominations grouped by nominee: the most nominated first,
@@ -202,8 +204,9 @@ func (s *SQLStore) CloseEmptyAwardCycle(cycleID string, at int64) (bool, error) 
 // AwardWinners lists the winners of the cycles, by cycle and person.
 func (s *SQLStore) AwardWinners(cycleIDs []string) ([]*AwardWinner, error) {
 	winners := []*AwardWinner{}
-	err := s.db.Select(&winners, `SELECT cycle_id, user_id, recognition_id, posted_at FROM rr_award_winners
-		WHERE cycle_id = ANY($1) ORDER BY cycle_id, user_id`, pq.Array(cycleIDs))
+	err := s.db.Select(&winners, `SELECT w.cycle_id, w.user_id, w.recognition_id, w.posted_at, r.post_id
+		FROM rr_award_winners w LEFT JOIN rr_recognitions r ON r.id = w.recognition_id AND r.post_missing_at IS NULL
+		WHERE w.cycle_id = ANY($1) ORDER BY w.cycle_id, w.user_id`, pq.Array(cycleIDs))
 	return winners, errors.Wrap(err, "failed to list award winners")
 }
 
@@ -238,4 +241,14 @@ func (s *SQLStore) RecognitionAward(recognitionID string) (string, error) {
 		return "", nil
 	}
 	return name, errors.Wrap(err, "failed to get the award of a recognition")
+}
+
+// FinishedAwardCycles lists the team's last finished cycles, newest first. Those that ended
+// without a winner are only there with all, or when userID is on the program's committee.
+func (s *SQLStore) FinishedAwardCycles(teamID string, all bool, userID string, limit int) ([]*AwardCycle, error) {
+	cycles := []*AwardCycle{}
+	err := s.db.Select(&cycles, awardCycleSelect+`WHERE c.team_id = $1 AND (c.status = 'decided' OR (c.status = 'no_award' AND ($2
+			OR EXISTS (SELECT 1 FROM rr_award_committee m WHERE m.program_id = c.program_id AND m.user_id = $3))))
+		ORDER BY c.decided_at DESC, c.id LIMIT $4`, teamID, all, userID, limit)
+	return cycles, errors.Wrap(err, "failed to list finished award cycles")
 }

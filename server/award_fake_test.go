@@ -362,6 +362,32 @@ func (m *memRecognitionStore) AwardWinners(cycleIDs []string) ([]*sqlstore.Award
 	return out, nil
 }
 
+func (m *memRecognitionStore) FinishedAwardCycles(teamID string, all bool, userID string, limit int) ([]*sqlstore.AwardCycle, error) {
+	out := m.awardCycles(func(c *sqlstore.AwardCycle) bool {
+		if c.TeamID != teamID || c.Status == sqlstore.AwardOpen {
+			return false
+		}
+		mine := false
+		for _, id := range m.awards.program(teamID, c.ProgramID).CommitteeIDs {
+			mine = mine || id == userID
+		}
+		return all || mine || c.Status == sqlstore.AwardDecided
+	})
+	sort.SliceStable(out, func(i, j int) bool { return *out[i].DecidedAt > *out[j].DecidedAt })
+	return out[:min(len(out), limit)], nil
+}
+
+// AwardWinners adds where each card is, which the recognitions know.
+func (m *memCardStore) AwardWinners(cycleIDs []string) ([]*sqlstore.AwardWinner, error) {
+	winners, err := m.memRecognitionStore.AwardWinners(cycleIDs)
+	for _, w := range winners {
+		if r := m.recognitions[w.RecognitionID]; r != nil && r.PostMissingAt == nil {
+			w.PostID = r.PostID
+		}
+	}
+	return winners, err
+}
+
 func (m *memRecognitionStore) UnpostedAwardCycles(teamID string) ([]*sqlstore.AwardCycle, error) {
 	waiting := map[string]bool{}
 	m.awards.mu.Lock()

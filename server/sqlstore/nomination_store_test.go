@@ -261,3 +261,43 @@ func TestRecognitionBadgeGiven(t *testing.T) {
 	require.False(t, given("r1", "u2"))
 	require.False(t, given("r2", "u1"))
 }
+
+func TestFinishedAwardCycles(t *testing.T) {
+	s := newTestStore(t)
+	p := createAwardProgram(t, s, "t1", "이달의 동료")
+	var boss string
+	require.NoError(t, s.db.Get(&boss, `SELECT user_id FROM rr_award_committee WHERE program_id = $1 LIMIT 1`, p.ID))
+	_, err := s.db.Exec(`INSERT INTO rr_award_cycles (id, program_id, team_id, name, description, badge_id, starts_on, ends_on, nominate_until, status, decided_at, created_at)
+		SELECT 'c' || i, $1, 't1', '가', '', 'b1', DATE '2020-01-01' + i, DATE '2020-01-01' + i, 5,
+			CASE WHEN i % 2 = 0 THEN 'decided' ELSE 'no_award' END, i, 1 FROM generate_series(1, 50) i`, p.ID)
+	require.NoError(t, err)
+	list := func(all bool, userID string) []string {
+		cycles, err := s.FinishedAwardCycles("t1", all, userID, 20)
+		require.NoError(t, err)
+		require.Len(t, cycles, 20)
+		return []string{cycles[0].ID, cycles[1].ID, cycles[19].ID}
+	}
+	require.Equal(t, []string{"c50", "c48", "c12"}, list(false, "u1"))
+	require.Equal(t, []string{"c50", "c49", "c31"}, list(true, "u1"))
+	require.Equal(t, []string{"c50", "c49", "c31"}, list(false, boss))
+	none, err := s.FinishedAwardCycles("t2", true, boss, 20)
+	require.NoError(t, err)
+	require.Empty(t, none)
+
+	// A winner's card is where it was posted, until it is gone.
+	id := putRecognition(t, s, "t1", "bot", RecognitionPublic, 5, []string{"u1"}, nil, "사유")
+	_, err = s.db.Exec(`INSERT INTO rr_award_winners (cycle_id, user_id, recognition_id) VALUES ('c50', 'u1', $1), ('c50', 'u2', 'cancelled')`, id)
+	require.NoError(t, err)
+	post := func() *string {
+		winners, err := s.AwardWinners([]string{"c50"})
+		require.NoError(t, err)
+		require.Len(t, winners, 2)
+		require.Nil(t, winners[1].PostID)
+		return winners[0].PostID
+	}
+	require.Nil(t, post())
+	require.NoError(t, s.SetRecognitionPost(id, "ch", "post1"))
+	require.Equal(t, "post1", *post())
+	require.NoError(t, s.MarkRecognitionPostMissing(id, 9))
+	require.Nil(t, post())
+}

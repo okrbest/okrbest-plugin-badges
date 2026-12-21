@@ -293,3 +293,71 @@ func TestDecideNeedsAChannelForWinners(t *testing.T) {
 	require.EqualValues(t, 0, body["unposted"])
 	require.Len(t, env.awardPosts(chPublic), 1, "ending without a winner is not announced")
 }
+
+func (e *awardEnv) awards(who string) map[string]any {
+	e.t.Helper()
+	rec := e.do(http.MethodGet, "/awards?team_id="+rrTeam, who, nil)
+	require.Equal(e.t, http.StatusOK, rec.Code, rec.Body.String())
+	return decodeJSON(e.t, rec)
+}
+
+func TestAwardListOfMembers(t *testing.T) {
+	env := newAwardEnv(t)
+	require.Equal(t, map[string]any{"cycles": []any{}, "results": []any{}}, env.awards(rrMember))
+
+	first := env.selecting()
+	later := env.addProgram(func(p *sqlstore.AwardProgram) {
+		p.Name, p.StartOn, p.EndOn, p.CommitteeIDs = "올해의 동료", "2027-01-11", "2027-01-20", []string{rrAdmin}
+	})
+	env.runAwards()
+	body := env.awards(sdJunho)
+	cycles := body["cycles"].([]any)
+	require.Len(t, cycles, 2)
+	one, two := cycles[0].(map[string]any), cycles[1].(map[string]any)
+	require.Equal(t, []any{"이달의 동료", "selecting", true, false}, []any{one["name"], one["status"], one["is_committee"], one["can_nominate"]}, "the first to end first")
+	require.Equal(t, []any{"올해의 동료", "nominating", false, true}, []any{two["name"], two["status"], two["is_committee"], two["can_nominate"]})
+	require.Equal(t, sdSora, one["my_nomination"].(map[string]any)["nominee"].(map[string]any)["id"])
+	require.Nil(t, two["my_nomination"])
+	require.Empty(t, body["results"])
+
+	require.Zero(t, env.unposted(first.ID, sdSora))
+	results := env.awards(rrMember)["results"].([]any)
+	require.Equal(t, []any{map[string]any{
+		"id": first.ID, "name": "이달의 동료", "decided_at": float64(env.now.UnixMilli()),
+		"winners": []any{map[string]any{
+			"user": map[string]any{"id": sdSora, "username": "sora", "display_name": "sora"}, "permalink": "/dev/pl/" + env.cards()[0].Id,
+		}},
+	}}, results)
+	require.NotEmpty(t, later.ID)
+
+	// The card is gone: the winner stays, without a link.
+	require.NoError(t, env.store.MarkRecognitionPostMissing(env.mem.awards.winners[0].RecognitionID, 5))
+	won := env.awards(rrMember)["results"].([]any)[0].(map[string]any)["winners"].([]any)[0].(map[string]any)
+	require.Equal(t, "", won["permalink"])
+}
+
+func TestAwardListHidesCyclesWithoutAWinner(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.selecting()
+	require.Equal(t, http.StatusOK, env.decide(c.ID, sdJunho).Code)
+	env.mem.awards.programs[0].CommitteeIDs = []string{sdJunho}
+	for who, want := range map[string]int{sdJunho: 1, rrAdmin: 1, rrSysadmin: 1, rrMember: 0, sdSora: 0} {
+		results := env.awards(who)["results"].([]any)
+		require.Len(t, results, want, who)
+		if want == 1 {
+			require.Equal(t, []any{}, results[0].(map[string]any)["winners"])
+		}
+	}
+}
+
+func TestAwardListChecksTheCaller(t *testing.T) {
+	env := newAwardEnv(t)
+	env.openCycle(nil)
+	c := env.selecting()
+	require.Zero(t, env.unposted(c.ID, sdSora))
+	require.Equal(t, map[string]any{"cycles": []any{}, "results": []any{}}, env.awards(sdGuest), "guests take no part")
+	for _, who := range []string{rrOutsider, rrLeftMember} {
+		requireRecognitionError(t, env.do(http.MethodGet, "/awards?team_id="+rrTeam, who, nil), http.StatusForbidden, "rr.forbidden", "")
+	}
+	requireRecognitionError(t, env.do(http.MethodGet, "/awards?team_id=x", rrMember, nil), http.StatusBadRequest, "rr.request.invalid", "")
+}

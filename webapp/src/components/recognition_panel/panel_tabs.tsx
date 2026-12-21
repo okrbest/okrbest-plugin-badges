@@ -8,6 +8,7 @@ const allTabs: Array<{tab: PanelTab; id: string; defaultMessage: string}> = [
     {tab: 'department', id: 'rr.panel.tab_department', defaultMessage: 'My team'},
     {tab: 'received', id: 'rr.panel.tab_received', defaultMessage: 'Received'},
     {tab: 'sent', id: 'rr.panel.tab_sent', defaultMessage: 'Sent'},
+    {tab: 'awards', id: 'rr.panel.tab_awards', defaultMessage: 'Awards'},
     {tab: 'points', id: 'rr.panel.tab_points', defaultMessage: 'Points'},
     {tab: 'rewards', id: 'rr.panel.tab_rewards', defaultMessage: 'Rewards'},
     {tab: 'badges', id: 'rr.panel.tab_badges', defaultMessage: 'Badges'},
@@ -28,14 +29,18 @@ type Props = {
     // showRewards shows the rewards tab, for a team with points on or a viewer with an open
     // request (specs/018-reward-redemption/contracts/ui.md §1).
     showRewards?: boolean;
+
+    // showAwards shows the awards tab, for a team with an open or past award
+    // (specs/023-award-programs/contracts/ui.md §5).
+    showAwards?: boolean;
     onSelect: (tab: PanelTab) => void;
 };
 
 // PanelTabs is the WAI-ARIA tab list of the recognition panel. Arrows, Home and End move focus;
 // a click (or Enter, Space) selects, so moving through the tabs does not load each list.
-export function PanelTabs({tab, showDepartment = false, showPoints = false, showRewards = false, onSelect}: Props) {
+export function PanelTabs({tab, showDepartment = false, showPoints = false, showRewards = false, showAwards = false, onSelect}: Props) {
     const intl = useIntl();
-    const tabs = allTabs.filter((t) => (showDepartment || t.tab !== 'department') && (showPoints || t.tab !== 'points') && (showRewards || t.tab !== 'rewards'));
+    const tabs = allTabs.filter((t) => (showDepartment || t.tab !== 'department') && (showPoints || t.tab !== 'points') && (showRewards || t.tab !== 'rewards') && (showAwards || t.tab !== 'awards'));
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
 
     const onKeyDown = (e: React.KeyboardEvent) => {

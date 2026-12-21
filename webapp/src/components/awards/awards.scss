@@ -26,4 +26,109 @@
         font-size: 13px;
         line-height: 20px;
     }
+
+    &__note,
+    &__picked {
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.75);
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    &__picked {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 12px;
+        margin-bottom: 8px;
+    }
+
+    &__failed {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    &__error {
+        margin: 12px 0 0;
+    }
+
+    // The list scrolls, so that the buttons stay in view with many nominations.
+    &__nominees {
+        overflow-y: auto;
+        max-height: 50vh;
+        margin: 0;
+        padding: 0;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        border-radius: 8px;
+        list-style: none;
+        overscroll-behavior: contain;
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.AwardNominee {
+    padding: 12px 16px;
+
+    & + & {
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    &__name {
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+    }
+
+    &__count,
+    &__why,
+    &__by {
+        color: rgba(var(--center-channel-color-rgb), 0.75);
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    &__count {
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__why {
+        margin: 4px 0 0;
+    }
+
+    &__reasons {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__reason {
+        margin: 0;
+        font-size: 13px;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    &__by {
+        margin: 4px 0 0;
+    }
 }

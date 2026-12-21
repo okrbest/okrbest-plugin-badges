@@ -1,0 +1,219 @@
+import type Client from 'client/api';
+import React, {useRef, useState} from 'react';
+import {useIntl} from 'react-intl';
+
+import type {AwardCycle, AwardList, AwardResult} from 'types/recognition';
+
+import {sitePath} from './panel_item';
+
+import {awardDay, awardScope} from '../awards/format';
+import {NominateDialog} from '../awards/nominate_dialog';
+import {SelectDialog} from '../awards/select_dialog';
+
+type Props = {
+    client: Pick<Client, 'nominate' | 'withdrawNomination' | 'getAwardNominations' | 'decideAward'>;
+    teamID: string;
+    currentUserID: string;
+
+    // siteURL and navigate open an award card inside the app.
+    siteURL: string;
+    navigate: (path: string) => void;
+    awards: AwardList;
+
+    // reload reads the awards again after a change.
+    reload: () => void;
+};
+
+const nameID = (cycle: AwardCycle) => `rr-award-${cycle.id}`;
+
+// AwardsTab is the team's open awards, with what the viewer can do in each, and its past winners
+// (specs/023-award-programs/contracts/ui.md §5).
+export function AwardsTab({client, teamID, currentUserID, siteURL, navigate, awards, reload}: Props) {
+    const intl = useIntl();
+    const [dialog, setDialog] = useState<{kind: 'nominate' | 'select'; cycle: AwardCycle} | null>(null);
+    const [notice, setNotice] = useState('');
+    const root = useRef<HTMLDivElement>(null);
+    const told = useRef<HTMLParagraphElement>(null);
+    const opener = useRef<HTMLElement | null>(null);
+
+    const open = (kind: 'nominate' | 'select', cycle: AwardCycle) => {
+        opener.current = document.activeElement as HTMLElement | null;
+        setNotice('');
+        setDialog({kind, cycle});
+    };
+
+    // An out of date award may lose its button once the list is read again, so the focus goes to
+    // the tab then.
+    const close = (stale: boolean) => {
+        setDialog(null);
+        if (stale) {
+            root.current?.focus();
+            reload();
+        } else {
+            opener.current?.focus();
+        }
+    };
+    const done = (message: string, focus: HTMLElement | null) => {
+        setDialog(null);
+        setNotice(message);
+        focus?.focus();
+        reload();
+    };
+
+    const cycleRow = (cycle: AwardCycle) => {
+        const nominating = cycle.status === 'nominating';
+        const described = nameID(cycle);
+        const button = (label: string, kind: 'nominate' | 'select') => (
+            <button
+                type='button'
+                className='RecognitionList__retry'
+                aria-describedby={described}
+                onClick={() => open(kind, cycle)}
+            >{label}</button>
+        );
+        return (
+            <li
+                key={cycle.id}
+                className='AwardsTab__cycle'
+            >
+                <h4
+                    id={described}
+                    className='AwardsTab__name'
+                >{cycle.name}</h4>
+                <p className='AwardsTab__fact'>
+                    {nominating ?
+                        intl.formatMessage({id: 'rr.awards.card.until', defaultMessage: 'Nominate by {day}.'}, {day: awardDay(intl, cycle.ends_on)}) :
+                        intl.formatMessage({id: 'rr.awards.tab.selecting', defaultMessage: 'Nominations have ended. The committee is choosing the winners.'})}
+                </p>
+                <p className='AwardsTab__fact'>
+                    {intl.formatMessage({id: 'rr.awards.card.scope', defaultMessage: 'Open to: {scope}'}, {scope: awardScope(intl, cycle.scope_unit)})}
+                </p>
+                {cycle.description && <p className='AwardsTab__description'>{cycle.description}</p>}
+                {cycle.my_nomination && (
+                    <p className='AwardsTab__mine'>
+                        {intl.formatMessage({id: 'rr.awards.nominated', defaultMessage: 'You nominated {name}'}, {name: cycle.my_nomination.nominee.display_name})}
+                    </p>
+                )}
+                {(cycle.can_nominate || cycle.is_committee) && (
+                    <div className='AwardsTab__actions'>
+                        {cycle.can_nominate && button(cycle.my_nomination ?
+                            intl.formatMessage({id: 'rr.awards.nominate.change', defaultMessage: 'Change nomination'}) :
+                            intl.formatMessage({id: 'rr.awards.nominate.submit', defaultMessage: 'Nominate'}), 'nominate')}
+                        {cycle.is_committee && button(nominating ?
+                            intl.formatMessage({id: 'rr.awards.tab.read', defaultMessage: 'View nominations'}) :
+                            intl.formatMessage({id: 'rr.awards.tab.choose', defaultMessage: 'Choose winners'}), 'select')}
+                    </div>
+                )}
+            </li>
+        );
+    };
+
+    const winner = ({user, permalink}: AwardResult['winners'][number]) => (permalink ? (
+        <a
+            href={permalink}
+            onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                    return;
+                }
+                e.preventDefault();
+                navigate(sitePath(permalink, siteURL));
+            }}
+        >{user.display_name}</a>
+    ) : user.display_name);
+
+    const resultRow = (result: AwardResult) => {
+        const at = new Date(result.decided_at);
+        const thisYear = at.getFullYear() === new Date(Date.now()).getFullYear();
+        return (
+            <li
+                key={result.id}
+                className='AwardsTab__result'
+            >
+                <span className='AwardsTab__name'>{result.name}</span>
+                <time
+                    className='AwardsTab__when'
+                    dateTime={at.toISOString()}
+                >
+                    {intl.formatDate(at, thisYear ? {month: 'long', day: 'numeric'} : {year: 'numeric', month: 'long', day: 'numeric'})}
+                </time>
+                <span className='AwardsTab__winners'>
+                    {result.winners.length === 0 && intl.formatMessage({id: 'rr.awards.status_no_award', defaultMessage: 'ended without a winner'})}
+                    {result.winners.map((w, i) => (
+                        <React.Fragment key={w.user.id}>
+                            {i > 0 && ', '}
+                            {winner(w)}
+                        </React.Fragment>
+                    ))}
+                </span>
+            </li>
+        );
+    };
+
+    return (
+        <div
+            ref={root}
+            className='AwardsTab'
+            tabIndex={-1}
+        >
+            <p
+                ref={told}
+                className='AwardsTab__notice'
+                role='status'
+                tabIndex={-1}
+            >{notice}</p>
+            {awards.cycles.length > 0 && (
+                <section aria-labelledby='rr-awards-open'>
+                    <h3
+                        id='rr-awards-open'
+                        className='AwardsTab__heading'
+                    >
+                        {intl.formatMessage({id: 'rr.awards.tab.open_heading', defaultMessage: 'Open awards'})}
+                    </h3>
+                    <ul className='AwardsTab__list'>{awards.cycles.map(cycleRow)}</ul>
+                </section>
+            )}
+            {awards.results.length > 0 && (
+                <section aria-labelledby='rr-awards-results'>
+                    <h3
+                        id='rr-awards-results'
+                        className='AwardsTab__heading'
+                    >
+                        {intl.formatMessage({id: 'rr.awards.tab.results_heading', defaultMessage: 'Past awards'})}
+                    </h3>
+                    <ul className='AwardsTab__list'>{awards.results.map(resultRow)}</ul>
+                </section>
+            )}
+            {dialog?.kind === 'nominate' && (
+                <NominateDialog
+                    client={client}
+                    teamID={teamID}
+                    currentUserID={currentUserID}
+                    cycle={dialog.cycle}
+                    onClose={close}
+                    onDone={({name}, result) => done(result === 'saved' ?
+                        intl.formatMessage({id: 'rr.awards.tab.saved', defaultMessage: 'Your nomination for {name} is saved.'}, {name}) :
+                        intl.formatMessage({id: 'rr.awards.tab.withdrawn', defaultMessage: 'Your nomination for {name} is withdrawn.'}, {name}), opener.current)}
+                />
+            )}
+            {dialog?.kind === 'select' && (
+                <SelectDialog
+                    client={client}
+                    currentUserID={currentUserID}
+                    cycle={dialog.cycle}
+                    onClose={close}
+                    onDone={({cycle: {name, status}, unposted}) => {
+                        let message = intl.formatMessage({id: 'rr.awards.tab.decided', defaultMessage: 'The winners of {name} are announced.'}, {name});
+                        if (status === 'no_award') {
+                            message = intl.formatMessage({id: 'rr.awards.tab.ended', defaultMessage: '{name} ended without a winner.'}, {name});
+                        } else if (unposted > 0) {
+                            message = intl.formatMessage({id: 'rr.awards.tab.unposted', defaultMessage: 'The winners are chosen, but award cards not posted yet: {count}. They are tried again the next morning.'}, {count: unposted});
+                        }
+
+                        // The button that opened the dialog is about to go.
+                        done(message, told.current);
+                    }}
+                />
+            )}
+        </div>
+    );
+}

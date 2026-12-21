@@ -7,6 +7,7 @@ import {selectPanelTab, setRHSView} from 'actions/actions';
 import {RHS_STATE_ALL, RHS_STATE_DETAIL} from '../../constants';
 import {id as pluginId} from '../../manifest';
 import Reducer from '../../reducers';
+import {awardCycle} from '../awards/test_fixtures';
 import {mountUI} from '../recognition_card/test_mount';
 
 import RecognitionPanel from './index';
@@ -28,6 +29,7 @@ jest.mock('../rhs', () => ({__esModule: true, default: () => <p id='badge-screen
 jest.mock('../intl_provider_wrapper', () => ({__esModule: true, default: ({children}: {children: unknown}) => children}));
 const mockGetOrgMe = jest.fn();
 const mockGetMyPoints = jest.fn();
+const mockGetAwards = jest.fn();
 const mockRequest = {id: 'd1', reward_id: 'w1', reward_name: '커피 쿠폰', price: 50, status: 'approved', requested_at: 1, mine: true};
 jest.mock('client/api', () => ({
     __esModule: true,
@@ -35,6 +37,7 @@ jest.mock('client/api', () => ({
         listRecognitions = () => Promise.resolve({items: [], next_cursor: ''});
         getOrgMe = (teamId: string) => mockGetOrgMe(teamId);
         getMyPoints = (teamId: string, cursor?: string) => mockGetMyPoints(teamId, cursor);
+        getAwards = (teamId: string) => mockGetAwards(teamId);
         getRewards = () => Promise.resolve({krw_value: null, items: []});
         getMyRedemptions = () => Promise.resolve({items: [mockRequest], next_cursor: ''});
     },
@@ -58,6 +61,8 @@ beforeEach(() => {
     mockGetOrgMe.mockResolvedValue(noUnit);
     mockGetMyPoints.mockReset();
     mockGetMyPoints.mockResolvedValue({enabled: false, open_redemptions: 0});
+    mockGetAwards.mockReset();
+    mockGetAwards.mockResolvedValue({cycles: [], results: []});
 });
 
 function newStore(config: Record<string, string>) {
@@ -282,6 +287,78 @@ describe('recognition panel points tab', () => {
         });
         await act(async () => undefined);
         expect(tabNames(ui)).not.toContain('포인트');
+        expect(ui.selected()).toBe('전체');
+        ui.unmount();
+    });
+});
+
+// specs/023-award-programs/contracts/ui.md §5
+describe('recognition panel awards tab', () => {
+    const tabNames = (ui: ReturnType<typeof mountPanel>) => Array.from(ui.container.querySelectorAll('[role="tab"]')).map((t) => t.textContent);
+    const some = {cycles: [awardCycle()], results: []};
+    const none = {cycles: [], results: []};
+
+    test.each([
+        ['nothing is open or decided', () => Promise.resolve(none)],
+        ['the lookup fails', () => Promise.reject(new Error('offline'))],
+    ])('is hidden when %s', async (_, answer) => {
+        mockGetAwards.mockImplementation(answer);
+        const ui = mountPanel();
+        await act(async () => undefined);
+        expect(mockGetAwards).toHaveBeenCalledWith('team1');
+        expect(tabNames(ui)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '배지']);
+        ui.unmount();
+    });
+
+    test('shows with past awards alone', async () => {
+        mockGetAwards.mockResolvedValue({cycles: [], results: [{id: 'c0', name: '지난 시상', decided_at: 1, winners: []}]});
+        const ui = mountPanel();
+        await act(async () => undefined);
+        expect(tabNames(ui)).toContain('시상');
+        ui.unmount();
+    });
+
+    test('is read again when the viewer chooses it, and shows no recognition list', async () => {
+        mockGetAwards.mockResolvedValue(some);
+        const ui = mountPanel();
+        await act(async () => undefined);
+        expect(mockGetAwards).toHaveBeenCalledTimes(1);
+        act(() => ui.buttonNamed('시상')?.click());
+        await act(async () => undefined);
+        expect(mockGetAwards).toHaveBeenCalledTimes(2);
+        expect(ui.selected()).toBe('시상');
+        expect(ui.container.querySelector('.AwardsTab')?.textContent).toContain('이달의 동료');
+        expect(ui.container.querySelector('.RecognitionList')).toBeNull();
+
+        // Leaving the tab does not read it.
+        act(() => ui.buttonNamed('전체')?.click());
+        await act(async () => undefined);
+        expect(mockGetAwards).toHaveBeenCalledTimes(2);
+        ui.unmount();
+    });
+
+    test('keeps what it has when reading again fails', async () => {
+        mockGetAwards.mockResolvedValueOnce(some).mockRejectedValue(new Error('offline'));
+        const ui = mountPanel();
+        await act(async () => undefined);
+        act(() => ui.buttonNamed('시상')?.click());
+        await act(async () => undefined);
+        expect(ui.selected()).toBe('시상');
+        expect(ui.container.querySelector('.AwardsTab')?.textContent).toContain('이달의 동료');
+        ui.unmount();
+    });
+
+    test('gives way to all when the awards are gone', async () => {
+        mockGetAwards.mockImplementation((teamId: string) => Promise.resolve(teamId === 'team1' ? some : none));
+        const ui = mountPanel();
+        await act(async () => undefined);
+        act(() => ui.buttonNamed('시상')?.click());
+        await act(async () => undefined);
+        act(() => {
+            ui.store.dispatch({type: 'TEST_SWITCH_TEAM', teamId: 'team2'});
+        });
+        await act(async () => undefined);
+        expect(tabNames(ui)).not.toContain('시상');
         expect(ui.selected()).toBe('전체');
         ui.unmount();
     });
