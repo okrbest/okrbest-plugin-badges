@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
@@ -68,6 +69,36 @@ func TestMemFeedbackClaimsLikeTheStore(t *testing.T) {
 	none, err := m.ClaimFeedbackClosing("t", now)
 	require.NoError(t, err)
 	require.Empty(t, none)
+}
+
+func TestMemFeedbackPublishesLikeTheStore(t *testing.T) {
+	m := &memRecognitionStore{}
+	require.NoError(t, m.GiveFeedback(sqlstore.Feedback{ID: "f1", TeamID: "t", GiverID: "b", ReceiverID: "a", Strengths: "좋았어요"}))
+	decide := func(agree bool) bool {
+		ok, err := m.DecideFeedbackPublish("f1", agree, 5)
+		require.NoError(t, err)
+		return ok
+	}
+	require.False(t, decide(true), "not asked")
+	ok, err := m.AskFeedbackPublish("f1", 4)
+	require.NoError(t, err)
+	require.True(t, ok)
+	ok, err = m.AskFeedbackPublish("f1", 4)
+	require.NoError(t, err)
+	require.False(t, ok)
+	require.True(t, decide(true))
+	require.False(t, decide(true))
+	require.NoError(t, m.RevertFeedbackPublish("f1"))
+	got, err := m.GetFeedback("f1")
+	require.NoError(t, err)
+	require.Equal(t, sqlstore.FeedbackPublishAsked, *got.PublishState)
+	require.True(t, decide(true))
+	require.NoError(t, m.SetFeedbackRecognition("f1", "r1"))
+	require.NoError(t, m.RevertFeedbackPublish("f1"))
+	got, err = m.GetFeedback("f1")
+	require.NoError(t, err)
+	require.Equal(t, sqlstore.FeedbackPublishPublished, *got.PublishState)
+	require.Equal(t, "r1", *got.RecognitionID)
 }
 
 func cloneFeedbackRequest(r *sqlstore.FeedbackRequest) *sqlstore.FeedbackRequest {
@@ -277,4 +308,58 @@ func (m *memRecognitionStore) ClaimFeedbackClosing(teamID string, now int64) ([]
 		}
 	}
 	return out, nil
+}
+
+// find returns the stored feedback with the id, or nil. The caller holds the lock.
+func (m *memFeedback) find(id string) *sqlstore.Feedback {
+	for _, f := range m.feedback {
+		if f.ID == id {
+			return f
+		}
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) AskFeedbackPublish(id string, at int64) (bool, error) {
+	m.feedback.mu.Lock()
+	defer m.feedback.mu.Unlock()
+	f := m.feedback.find(id)
+	if f == nil || f.PublishState != nil {
+		return false, nil
+	}
+	f.PublishState, f.PublishAskedAt = model.NewPointer(sqlstore.FeedbackPublishAsked), &at
+	return true, nil
+}
+
+func (m *memRecognitionStore) DecideFeedbackPublish(id string, agree bool, at int64) (bool, error) {
+	m.feedback.mu.Lock()
+	defer m.feedback.mu.Unlock()
+	f := m.feedback.find(id)
+	if f == nil || f.PublishState == nil || *f.PublishState != sqlstore.FeedbackPublishAsked {
+		return false, nil
+	}
+	state := sqlstore.FeedbackPublishDeclined
+	if agree {
+		state = sqlstore.FeedbackPublishPublished
+	}
+	f.PublishState, f.PublishDecidedAt = &state, &at
+	return true, nil
+}
+
+func (m *memRecognitionStore) SetFeedbackRecognition(id, recognitionID string) error {
+	m.feedback.mu.Lock()
+	defer m.feedback.mu.Unlock()
+	if f := m.feedback.find(id); f != nil && f.PublishState != nil && *f.PublishState == sqlstore.FeedbackPublishPublished && f.RecognitionID == nil {
+		f.RecognitionID = &recognitionID
+	}
+	return nil
+}
+
+func (m *memRecognitionStore) RevertFeedbackPublish(id string) error {
+	m.feedback.mu.Lock()
+	defer m.feedback.mu.Unlock()
+	if f := m.feedback.find(id); f != nil && f.PublishState != nil && *f.PublishState == sqlstore.FeedbackPublishPublished && f.RecognitionID == nil {
+		f.PublishState, f.PublishDecidedAt = model.NewPointer(sqlstore.FeedbackPublishAsked), nil
+	}
+	return nil
 }

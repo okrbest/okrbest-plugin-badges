@@ -18,6 +18,13 @@ const (
 	FeedbackMaxOpen = 10
 )
 
+// Publish states of feedback (data-model.md Feedback.publish_state, research R8).
+const (
+	FeedbackPublishAsked     = "asked"
+	FeedbackPublishDeclined  = "declined"
+	FeedbackPublishPublished = "published"
+)
+
 var (
 	ErrFeedbackNotFound    = errors.New("feedback not found")
 	ErrFeedbackClosed      = errors.New("feedback request closed")
@@ -260,4 +267,48 @@ func (s *SQLStore) ClaimFeedbackClosing(teamID string, now int64) ([]*FeedbackRe
 		WHERE team_id = $1 AND status = 'open' AND due_until <= `+dbNowSQL+`
 		RETURNING `+feedbackRequestColumns, teamID, now)
 	return out, errors.Wrap(err, "failed to close feedback requests")
+}
+
+// claimed reports whether an UPDATE changed a row.
+func claimed(res sql.Result, err error) (bool, error) {
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
+}
+
+// AskFeedbackPublish marks feedback no one asked to publish as asked, at at. It reports whether
+// this call asked: feedback is asked once (research R8).
+func (s *SQLStore) AskFeedbackPublish(id string, at int64) (bool, error) {
+	ok, err := claimed(s.db.Exec(`UPDATE rr_feedback SET publish_state = 'asked', publish_asked_at = $2
+		WHERE id = $1 AND publish_state IS NULL`, id, at))
+	return ok, errors.Wrap(err, "failed to ask to publish feedback")
+}
+
+// DecideFeedbackPublish moves asked feedback to published when agree, or else to declined, at at.
+// It reports whether this call decided: of agreements at the same time, one wins (research R8).
+func (s *SQLStore) DecideFeedbackPublish(id string, agree bool, at int64) (bool, error) {
+	state := FeedbackPublishDeclined
+	if agree {
+		state = FeedbackPublishPublished
+	}
+	ok, err := claimed(s.db.Exec(`UPDATE rr_feedback SET publish_state = $2, publish_decided_at = $3
+		WHERE id = $1 AND publish_state = 'asked'`, id, state, at))
+	return ok, errors.Wrap(err, "failed to decide on publishing feedback")
+}
+
+// SetFeedbackRecognition links published feedback to the recognition made from it.
+func (s *SQLStore) SetFeedbackRecognition(id, recognitionID string) error {
+	_, err := s.db.Exec(`UPDATE rr_feedback SET recognition_id = $2
+		WHERE id = $1 AND publish_state = 'published' AND recognition_id IS NULL`, id, recognitionID)
+	return errors.Wrap(err, "failed to link feedback to its recognition")
+}
+
+// RevertFeedbackPublish puts feedback published without a recognition back to asked, so the giver
+// can agree again after the recognition failed (research R8).
+func (s *SQLStore) RevertFeedbackPublish(id string) error {
+	_, err := s.db.Exec(`UPDATE rr_feedback SET publish_state = 'asked', publish_decided_at = NULL
+		WHERE id = $1 AND publish_state = 'published' AND recognition_id IS NULL`, id)
+	return errors.Wrap(err, "failed to undo publishing feedback")
 }

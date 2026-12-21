@@ -21,6 +21,12 @@ type FeedbackStore interface {
 	// ClaimFeedbackReminders and ClaimFeedbackClosing return each request once (research R5).
 	ClaimFeedbackReminders(teamID, dueOn string, createdBefore, now int64) ([]*sqlstore.FeedbackRequest, error)
 	ClaimFeedbackClosing(teamID string, now int64) ([]*sqlstore.FeedbackRequest, error)
+	// AskFeedbackPublish and DecideFeedbackPublish report whether the call moved the publish state
+	// (research R8).
+	AskFeedbackPublish(id string, at int64) (bool, error)
+	DecideFeedbackPublish(id string, agree bool, at int64) (bool, error)
+	SetFeedbackRecognition(id, recognitionID string) error
+	RevertFeedbackPublish(id string) error
 }
 
 func (s *sqlStoreAdapter) CreateFeedbackRequest(r sqlstore.FeedbackRequest, maxOpen int) error {
@@ -65,4 +71,20 @@ func (s *sqlStoreAdapter) ClaimFeedbackReminders(teamID, dueOn string, createdBe
 
 func (s *sqlStoreAdapter) ClaimFeedbackClosing(teamID string, now int64) ([]*sqlstore.FeedbackRequest, error) {
 	return s.sql.ClaimFeedbackClosing(teamID, now)
+}
+
+func (s *sqlStoreAdapter) AskFeedbackPublish(id string, at int64) (bool, error) {
+	return s.sql.AskFeedbackPublish(id, at)
+}
+
+func (s *sqlStoreAdapter) DecideFeedbackPublish(id string, agree bool, at int64) (bool, error) {
+	return s.sql.DecideFeedbackPublish(id, agree, at)
+}
+
+func (s *sqlStoreAdapter) SetFeedbackRecognition(id, recognitionID string) error {
+	return s.sql.SetFeedbackRecognition(id, recognitionID)
+}
+
+func (s *sqlStoreAdapter) RevertFeedbackPublish(id string) error {
+	return s.sql.RevertFeedbackPublish(id)
 }

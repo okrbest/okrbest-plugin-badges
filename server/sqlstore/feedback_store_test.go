@@ -308,3 +308,111 @@ func TestClaimFeedbackClosing(t *testing.T) {
 	_, err = answer(s, past.ID, "b")
 	require.ErrorIs(t, err, ErrFeedbackClosed)
 }
+
+func givenFeedback(t *testing.T, s *SQLStore) *Feedback {
+	t.Helper()
+	f := Feedback{ID: model.NewId(), TeamID: "t1", GiverID: "b", ReceiverID: "a", Strengths: "시간을 잘 지켰어요", CreatedAt: 3}
+	require.NoError(t, s.GiveFeedback(f))
+	return &f
+}
+
+func TestFeedbackPublishAskAndDecline(t *testing.T) {
+	s := newTestStore(t)
+	f := givenFeedback(t, s)
+
+	ok, err := s.DecideFeedbackPublish(f.ID, false, 5)
+	require.NoError(t, err)
+	require.False(t, ok, "not asked yet")
+	ok, err = s.AskFeedbackPublish(f.ID, 4)
+	require.NoError(t, err)
+	require.True(t, ok)
+	ok, err = s.AskFeedbackPublish(f.ID, 4)
+	require.NoError(t, err)
+	require.False(t, ok, "asked once")
+
+	ok, err = s.DecideFeedbackPublish(f.ID, false, 5)
+	require.NoError(t, err)
+	require.True(t, ok)
+	got, err := s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Equal(t, FeedbackPublishDeclined, *got.PublishState)
+	require.Equal(t, int64(4), *got.PublishAskedAt)
+	require.Equal(t, int64(5), *got.PublishDecidedAt)
+
+	for _, agree := range []bool{true, false} {
+		ok, err = s.DecideFeedbackPublish(f.ID, agree, 6)
+		require.NoError(t, err)
+		require.False(t, ok, "decided once")
+	}
+	ok, err = s.AskFeedbackPublish(f.ID, 7)
+	require.NoError(t, err)
+	require.False(t, ok, "not asked again after a no")
+}
+
+func TestFeedbackPublishAgreesOnceAndLinksTheRecognition(t *testing.T) {
+	s := newTestStore(t)
+	f := givenFeedback(t, s)
+	_, err := s.AskFeedbackPublish(f.ID, 4)
+	require.NoError(t, err)
+
+	var wg sync.WaitGroup
+	won := make([]bool, 6)
+	for i := range won {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			var err error
+			won[i], err = s.DecideFeedbackPublish(f.ID, true, 5)
+			assert.NoError(t, err)
+		}(i)
+	}
+	wg.Wait()
+	n := 0
+	for _, w := range won {
+		if w {
+			n++
+		}
+	}
+	require.Equal(t, 1, n, "one agreement makes a recognition")
+
+	rid := model.NewId()
+	_, err = s.db.Exec(`INSERT INTO rr_recognitions (id, team_id, sender_id, message, visibility, post_id, created_at)
+		VALUES ($1, 't1', 'b', 'thanks', 'public', 'post1', 5)`, rid)
+	require.NoError(t, err)
+	require.NoError(t, s.SetFeedbackRecognition(f.ID, rid))
+	got, err := s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Equal(t, FeedbackPublishPublished, *got.PublishState)
+	require.Equal(t, rid, *got.RecognitionID)
+	require.Equal(t, "post1", *got.RecognitionPostID)
+	require.False(t, got.RecognitionGone)
+	require.NoError(t, s.RevertFeedbackPublish(f.ID), "a linked recognition is not undone")
+	got, err = s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Equal(t, FeedbackPublishPublished, *got.PublishState)
+
+	_, err = s.db.Exec(`DELETE FROM rr_recognitions WHERE id = $1`, rid)
+	require.NoError(t, err)
+	got, err = s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.True(t, got.RecognitionGone, "canceled recognition shows as withdrawn")
+}
+
+func TestFeedbackPublishRevertsWhenTheRecognitionFails(t *testing.T) {
+	s := newTestStore(t)
+	f := givenFeedback(t, s)
+	_, err := s.AskFeedbackPublish(f.ID, 4)
+	require.NoError(t, err)
+	ok, err := s.DecideFeedbackPublish(f.ID, true, 5)
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	require.NoError(t, s.RevertFeedbackPublish(f.ID))
+	got, err := s.GetFeedback(f.ID)
+	require.NoError(t, err)
+	require.Equal(t, FeedbackPublishAsked, *got.PublishState)
+	require.Nil(t, got.PublishDecidedAt)
+	ok, err = s.DecideFeedbackPublish(f.ID, true, 6)
+	require.NoError(t, err)
+	require.True(t, ok, "can agree again")
+}
