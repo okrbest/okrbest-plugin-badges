@@ -28,3 +28,4 @@
 | T014 | give_dialog 모듈 없음으로 스위트 실패, 탭의 주기 단추 테스트 실패 | jest 62 suites / 715 통과, tsc·lint 통과 |
 | T015 | 공개 전이 저장소·가짜 테스트가 메서드 없음으로 빌드 실패 | q.sh sqlstore Feedback ok(동시 동의 6→1), Go 1,404 통과 0 실패, lint 0 |
 | T016 | feedbackPublishPostType 등 없음으로 빌드 실패 | TestGetOneFeedback·TestPublish 7개 통과(동시 동의는 T015 저장소 시험), Go 1,411 통과 0 실패, lint 0 |
+| T017 | publish_dialog·publish_card 모듈 없음으로 스위트 실패, 탭 공개 상태·단추 테스트 2개 실패 | jest 64 suites / 725 통과, tsc·lint 통과, src/styles 통과 |

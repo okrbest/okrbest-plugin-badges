@@ -16,7 +16,7 @@ jest.mock('mattermost-redux/client', () => ({
 describe('feedback tab', () => {
     let ui: ReturnType<typeof mountUI>;
     const onPendingDone = jest.fn();
-    const client = {getFeedback: jest.fn(), requestFeedback: jest.fn(), getFeedbackRequest: jest.fn(), answerFeedback: jest.fn(), giveFeedback: jest.fn()};
+    const client = {getFeedback: jest.fn(), requestFeedback: jest.fn(), getFeedbackRequest: jest.fn(), answerFeedback: jest.fn(), giveFeedback: jest.fn(), askToPublishFeedback: jest.fn()};
 
     beforeEach(() => {
         jest.resetAllMocks();
@@ -151,5 +151,58 @@ describe('feedback tab', () => {
         await mount({kind: 'give'});
         expect(ui.container.querySelector('#rr-feedback-give-person')).not.toBeNull();
         expect(onPendingDone).toHaveBeenCalledTimes(1);
+    });
+
+    test('says where each feedback stands on going public, with the card when it is out', async () => {
+        const navigate = jest.fn();
+        client.getFeedback.mockResolvedValue(feedbackTab({
+            received: [
+                feedbackItem({id: 'f1', publish: 'asked'}),
+                feedbackItem({id: 'f2', publish: 'declined'}),
+                feedbackItem({id: 'f3', publish: 'published', recognition_post_id: 'rp1'}),
+                feedbackItem({id: 'f4', publish: 'withdrawn'}),
+            ],
+            sent: [feedbackItem({id: 'f5', giver: fperson('me', '나'), receiver: fperson('u9', '준호'), publish: 'published', recognition_post_id: 'rp2'})],
+        }));
+        ui = mountUI(
+            <FeedbackTab
+                client={client}
+                teamID='t1'
+                currentUserID='me'
+                siteURL='http://chat'
+                navigate={navigate}
+                pending={null}
+                onPendingDone={onPendingDone}
+            />,
+        );
+        await flush();
+        expect(text()).toContain('동의를 기다려요');
+        expect(text()).toContain('공개하지 않기로 했어요');
+        expect(text()).toContain('공개를 취소했어요');
+        const links = Array.from(ui.container.querySelectorAll('a')).filter((a) => a.textContent === '공개했어요');
+        expect(links.map((a) => a.getAttribute('href'))).toEqual(['http://chat/_redirect/pl/rp1', 'http://chat/_redirect/pl/rp2']);
+        click(links[0]);
+        expect(navigate).toHaveBeenCalledWith('/_redirect/pl/rp1');
+        expect(ui.buttonNamed('공개 칭찬으로')).toBeUndefined();
+    });
+
+    test('asks to make received feedback public when there is a recognition channel', async () => {
+        client.getFeedback.mockResolvedValue(feedbackTab({received: [feedbackItem()], sent: [feedbackItem({id: 'f5', giver: fperson('me', '나'), receiver: fperson('u9', '준호')})]}));
+        client.askToPublishFeedback.mockResolvedValue(feedbackItem({publish: 'asked'}));
+        await mount();
+        const buttons = Array.from(ui.container.querySelectorAll('button')).filter((b) => b.textContent === '공개 칭찬으로');
+        expect(buttons).toHaveLength(1);
+        click(buttons[0]);
+        await flush();
+        click(ui.buttonNamed('요청하기'));
+        await flush();
+        expect(client.askToPublishFeedback).toHaveBeenCalledWith('t1', 'f1');
+        expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('동의를 요청했어요');
+        expect(client.getFeedback).toHaveBeenCalledTimes(2);
+        ui.unmount();
+
+        client.getFeedback.mockResolvedValue(feedbackTab({can_publish: false, received: [feedbackItem()]}));
+        await mount();
+        expect(ui.buttonNamed('공개 칭찬으로')).toBeUndefined();
     });
 });

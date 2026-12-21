@@ -1,6 +1,6 @@
 import type {IntlShape} from 'react-intl';
 
-import type {FeedbackPerson} from 'types/recognition';
+import type {FeedbackItem, FeedbackPerson} from 'types/recognition';
 
 import {awardDay} from '../awards/format';
 
@@ -23,3 +23,19 @@ export function feedbackWhen(intl: IntlShape, at: number) {
 }
 
 export const personName = (p: FeedbackPerson) => p.display_name || p.username || p.id;
+
+// publishState says where feedback stands on going public; none says nothing.
+export function publishState(intl: IntlShape, publish: FeedbackItem['publish']) {
+    switch (publish) {
+    case 'asked':
+        return intl.formatMessage({id: 'rr.feedback.state.asked', defaultMessage: 'Waiting for consent'});
+    case 'declined':
+        return intl.formatMessage({id: 'rr.feedback.state.declined', defaultMessage: 'Not to be made public'});
+    case 'published':
+        return intl.formatMessage({id: 'rr.feedback.state.published', defaultMessage: 'Made public'});
+    case 'withdrawn':
+        return intl.formatMessage({id: 'rr.feedback.state.withdrawn', defaultMessage: 'Public recognition canceled'});
+    default:
+        return '';
+    }
+}

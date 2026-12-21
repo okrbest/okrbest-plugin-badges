@@ -64,7 +64,7 @@ description: "025 동료 피드백 실행 태스크"
 
 - [X] T015 [US4] 저장소에 공개 상태 전이(`Feedback.publish_state`, research R8)와 `recognition_id` 기록, 취소된 칭찬의 `withdrawn` 표시(research R10)를 TDD로 더한다. 동시 동의 시험을 포함한다
 - [X] T016 [US4] `POST /feedback/{id}/publish_request`, `GET /feedback/{id}`, `POST /feedback/{id}/publish`와 동의 DM, `sendPublicRecognition` 연결(`server/feedback_publish.go`, research R9)을 TDD로 만든다. 포인트 0, 더 좋아질 점 비공개, 실패하면 `asked`로 되돌린다
-- [ ] T017 [US4] 웹앱 공개 요청 확인 대화상자, 공개 상태 글, 동의 DM 카드(`custom_rr_feedback_publish`)를 TDD로 만든다
+- [X] T017 [US4] 웹앱 공개 요청 확인 대화상자, 공개 상태 글, 동의 DM 카드(`custom_rr_feedback_publish`)를 TDD로 만든다
 
 ## Phase 7: User Story 5 - 주간 요약 (P3)
 

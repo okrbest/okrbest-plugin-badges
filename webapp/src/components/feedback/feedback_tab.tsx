@@ -5,14 +5,15 @@ import {useIntl} from 'react-intl';
 import type {PendingFeedback} from 'types/general';
 import type {FeedbackItem, FeedbackMyRequest, FeedbackTab as TabData, FeedbackToAnswer} from 'types/recognition';
 
-import {FeedbackAnswerDialog} from './answer_dialog';
-import {feedbackDay, feedbackWhen, personName} from './format';
+import {FeedbackAnswerDialog, sourceLink} from './answer_dialog';
+import {feedbackDay, feedbackWhen, personName, publishState} from './format';
 import {FeedbackGiveDialog} from './give_dialog';
+import {FeedbackPublishDialog} from './publish_dialog';
 import {FeedbackRequestDialog} from './request_dialog';
 
 import './feedback.scss';
 
-export type FeedbackClient = Pick<Client, 'getFeedback' | 'requestFeedback' | 'getFeedbackRequest' | 'answerFeedback' | 'giveFeedback'>;
+export type FeedbackClient = Pick<Client, 'getFeedback' | 'requestFeedback' | 'getFeedbackRequest' | 'answerFeedback' | 'giveFeedback' | 'askToPublishFeedback'>;
 
 type Props = {
     client: FeedbackClient;
@@ -26,7 +27,7 @@ type Props = {
     onPendingDone: () => void;
 };
 
-type Dialog = {kind: 'answer'; requestID: string; teamID?: string} | {kind: 'request'; source?: {id: string; preview: string}} | {kind: 'give'};
+type Dialog = {kind: 'answer'; requestID: string; teamID?: string} | {kind: 'request'; source?: {id: string; preview: string}} | {kind: 'give'} | {kind: 'publish'; feedback: FeedbackItem};
 
 type Load = {status: 'loading'} | {status: 'failed'} | {status: 'ready'; data: TabData};
 
@@ -194,7 +195,45 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
         );
     };
 
-    const feedbackRow = (f: FeedbackItem, sent: boolean) => {
+    // publishLine says where feedback stands on going public, with a link to the card once it is
+    // out, and offers the receiver to ask for it while nothing was asked.
+    const publishLine = (f: FeedbackItem, sent: boolean, canPublish: boolean) => {
+        if (f.publish === 'none') {
+            return !sent && canPublish && (
+                <div className='AwardsTab__actions'>
+                    <button
+                        type='button'
+                        className='RecognitionList__retry'
+                        aria-describedby={`rr-feedback-item-${f.id}`}
+                        onClick={() => open({kind: 'publish', feedback: f})}
+                    >
+                        {intl.formatMessage({id: 'rr.feedback.tab.publish', defaultMessage: 'Make it public'})}
+                    </button>
+                </div>
+            );
+        }
+        const state = publishState(intl, f.publish);
+        if (f.publish === 'published' && f.recognition_post_id) {
+            const path = `/_redirect/pl/${f.recognition_post_id}`;
+            return (
+                <p className='FeedbackTab__publish'>
+                    <a
+                        href={sourceLink(siteURL, f.recognition_post_id)}
+                        onClick={(e) => {
+                            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                                return;
+                            }
+                            e.preventDefault();
+                            navigate(path);
+                        }}
+                    >{state}</a>
+                </p>
+            );
+        }
+        return <p className='FeedbackTab__publish'>{state}</p>;
+    };
+
+    const feedbackRow = (f: FeedbackItem, sent: boolean, canPublish: boolean) => {
         const who = sent ? intl.formatMessage({id: 'rr.feedback.tab.to', defaultMessage: 'To {name}'}, {name: personName(f.receiver)}) : personName(f.giver);
         const what = f.topic || (f.request_id ? '' : intl.formatMessage({id: 'rr.feedback.tab.first', defaultMessage: 'Sent first'}));
         return (
@@ -202,7 +241,10 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
                 key={f.id}
                 className='FeedbackTab__item'
             >
-                <p className='FeedbackTab__line'>
+                <p
+                    id={`rr-feedback-item-${f.id}`}
+                    className='FeedbackTab__line'
+                >
                     {[who, what, feedbackWhen(intl, f.created_at)].filter(Boolean).join(' · ')}
                 </p>
                 <div className='FeedbackTab__strengths'>
@@ -219,6 +261,7 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
                         <p className='FeedbackTab__text'>{f.suggestions}</p>
                     </div>
                 )}
+                {publishLine(f, sent, canPublish)}
             </li>
         );
     };
@@ -263,8 +306,8 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
             <>
                 {section('rr-feedback-to-answer', intl.formatMessage({id: 'rr.feedback.tab.to_answer', defaultMessage: 'Requests to answer ({count})'}, {count: data.to_answer.length}), data.to_answer.map(toAnswerRow))}
                 {section('rr-feedback-mine', intl.formatMessage({id: 'rr.feedback.tab.my_requests', defaultMessage: 'My requests'}), data.my_requests.map(myRequestRow))}
-                {section('rr-feedback-received', intl.formatMessage({id: 'rr.feedback.tab.received', defaultMessage: 'Feedback received'}), data.received.map((f) => feedbackRow(f, false)))}
-                {section('rr-feedback-sent', intl.formatMessage({id: 'rr.feedback.tab.sent', defaultMessage: 'Feedback sent'}), data.sent.map((f) => feedbackRow(f, true)))}
+                {section('rr-feedback-received', intl.formatMessage({id: 'rr.feedback.tab.received', defaultMessage: 'Feedback received'}), data.received.map((f) => feedbackRow(f, false, data.can_publish)))}
+                {section('rr-feedback-sent', intl.formatMessage({id: 'rr.feedback.tab.sent', defaultMessage: 'Feedback sent'}), data.sent.map((f) => feedbackRow(f, true, false)))}
             </>
         );
     }
@@ -299,6 +342,15 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
                     source={dialog.source}
                     onClose={() => close()}
                     onDone={() => done(intl.formatMessage({id: 'rr.feedback.tab.requested', defaultMessage: 'Request sent'}))}
+                />
+            )}
+            {dialog?.kind === 'publish' && (
+                <FeedbackPublishDialog
+                    client={client}
+                    teamID={teamID}
+                    feedback={dialog.feedback}
+                    onClose={close}
+                    onDone={() => done(intl.formatMessage({id: 'rr.feedback.tab.publish_asked', defaultMessage: 'Asked for consent'}))}
                 />
             )}
             {dialog?.kind === 'give' && (
