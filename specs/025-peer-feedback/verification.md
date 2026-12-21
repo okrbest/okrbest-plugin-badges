@@ -32,3 +32,4 @@
 | T018 | FeedbackCount 필드 없음으로 저장소·서버 테스트 빌드 실패 | TestWeeklySummaryCountsFeedback 2개 통과, Go 1,413 통과 0 실패, lint 0 |
 | T019 | 동의 카드 결정 뒤 포커스 단언 실패(activeElement가 body) | 문구 ko·en·자리표시자 대조 이상 없음, 카드 포커스 이동 수정, feedback jest 7 suites / 36 통과, tsc·lint 통과 |
 | T020 | 해당 없음(점검) | 보호 파일·마이그레이션 diff 없음, 기존 시험 변경은 공통 규칙 안(이름 하나 판정), 로그·오류에 내용·사람 짝 없음 |
+| T021 | 해당 없음(게이트) | make check-style·test·dist 모두 0, Go 1,413/0, jest 64/725, 기준선 대비 새 실패 0(SC-008), ko·en 키·자리표시자 일치(FR-022) |
