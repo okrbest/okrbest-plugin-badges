@@ -16,7 +16,7 @@ jest.mock('mattermost-redux/client', () => ({
 describe('feedback tab', () => {
     let ui: ReturnType<typeof mountUI>;
     const onPendingDone = jest.fn();
-    const client = {getFeedback: jest.fn(), requestFeedback: jest.fn(), getFeedbackRequest: jest.fn(), answerFeedback: jest.fn()};
+    const client = {getFeedback: jest.fn(), requestFeedback: jest.fn(), getFeedbackRequest: jest.fn(), answerFeedback: jest.fn(), giveFeedback: jest.fn()};
 
     beforeEach(() => {
         jest.resetAllMocks();
@@ -134,5 +134,22 @@ describe('feedback tab', () => {
         expect(ui.container.querySelector('#rr-feedback-request-topic')).not.toBeNull();
         expect(text()).toContain('배포 장애를 밤새 막았어요');
         expect(onPendingDone).toHaveBeenCalledTimes(3);
+    });
+
+    test('gives feedback first from its button or from outside the panel', async () => {
+        client.getFeedback.mockResolvedValue(feedbackTab());
+        await mount();
+        click(ui.buttonNamed('피드백 주기'));
+        await flush();
+        expect(ui.container.querySelector('#rr-feedback-give-person')).not.toBeNull();
+        expect(text()).toContain('보낸 뒤에는 고칠 수 없어요.');
+        click(ui.buttonNamed('취소'));
+        await flush();
+        expect(ui.container.querySelector('#rr-feedback-give-person')).toBeNull();
+        ui.unmount();
+
+        await mount({kind: 'give'});
+        expect(ui.container.querySelector('#rr-feedback-give-person')).not.toBeNull();
+        expect(onPendingDone).toHaveBeenCalledTimes(1);
     });
 });

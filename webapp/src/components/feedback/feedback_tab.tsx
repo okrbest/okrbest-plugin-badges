@@ -7,11 +7,12 @@ import type {FeedbackItem, FeedbackMyRequest, FeedbackTab as TabData, FeedbackTo
 
 import {FeedbackAnswerDialog} from './answer_dialog';
 import {feedbackDay, feedbackWhen, personName} from './format';
+import {FeedbackGiveDialog} from './give_dialog';
 import {FeedbackRequestDialog} from './request_dialog';
 
 import './feedback.scss';
 
-export type FeedbackClient = Pick<Client, 'getFeedback' | 'requestFeedback' | 'getFeedbackRequest' | 'answerFeedback'>;
+export type FeedbackClient = Pick<Client, 'getFeedback' | 'requestFeedback' | 'getFeedbackRequest' | 'answerFeedback' | 'giveFeedback'>;
 
 type Props = {
     client: FeedbackClient;
@@ -25,7 +26,7 @@ type Props = {
     onPendingDone: () => void;
 };
 
-type Dialog = {kind: 'answer'; requestID: string; teamID?: string} | {kind: 'request'; source?: {id: string; preview: string}};
+type Dialog = {kind: 'answer'; requestID: string; teamID?: string} | {kind: 'request'; source?: {id: string; preview: string}} | {kind: 'give'};
 
 type Load = {status: 'loading'} | {status: 'failed'} | {status: 'ready'; data: TabData};
 
@@ -71,6 +72,8 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
             setDialog({kind: 'answer', requestID: pending.requestId, teamID: pending.teamId});
         } else if (pending.kind === 'request' && load.status === 'ready') {
             setDialog({kind: 'request', source: pending.sourcePostId ? {id: pending.sourcePostId, preview: pending.sourcePreview ?? ''} : undefined});
+        } else if (pending.kind === 'give') {
+            setDialog({kind: 'give'});
         }
         onPendingDone();
     }, [pending, load.status, onPendingDone]);
@@ -112,6 +115,15 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
             onClick={() => open({kind: 'request'})}
         >
             {intl.formatMessage({id: 'rr.feedback.tab.request', defaultMessage: 'Ask for feedback'})}
+        </button>
+    );
+    const giveButton = (
+        <button
+            type='button'
+            className='RecognitionList__retry'
+            onClick={() => open({kind: 'give'})}
+        >
+            {intl.formatMessage({id: 'rr.feedback.tab.give', defaultMessage: 'Give feedback'})}
         </button>
     );
 
@@ -265,7 +277,7 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
                 role='status'
                 tabIndex={-1}
             >{notice}</p>
-            <div className='FeedbackTab__actions'>{requestButton}</div>
+            <div className='FeedbackTab__actions'>{requestButton}{giveButton}</div>
             {content}
             {dialog?.kind === 'answer' && (
                 <FeedbackAnswerDialog
@@ -287,6 +299,15 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
                     source={dialog.source}
                     onClose={() => close()}
                     onDone={() => done(intl.formatMessage({id: 'rr.feedback.tab.requested', defaultMessage: 'Request sent'}))}
+                />
+            )}
+            {dialog?.kind === 'give' && (
+                <FeedbackGiveDialog
+                    client={client}
+                    teamID={teamID}
+                    currentUserID={currentUserID}
+                    onClose={() => close()}
+                    onDone={() => done(intl.formatMessage({id: 'rr.feedback.tab.answered', defaultMessage: 'Feedback sent'}))}
                 />
             )}
         </div>

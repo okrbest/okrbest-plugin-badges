@@ -58,7 +58,7 @@ description: "025 동료 피드백 실행 태스크"
 ## Phase 5: User Story 3 - 먼저 주기 (P2)
 
 - [X] T013 [US3] `POST /feedback`과 받은 사람 DM을 TDD로 만든다. 주제는 `Feedback.topic` 규칙(data-model.md)
-- [ ] T014 [US3] 웹앱 피드백 주기 대화상자를 TDD로 만든다
+- [X] T014 [US3] 웹앱 피드백 주기 대화상자를 TDD로 만든다
 
 ## Phase 6: User Story 4 - 공개 칭찬 (P2)
 
