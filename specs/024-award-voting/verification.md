@@ -69,3 +69,22 @@
 - 선정 대화상자 화면 캡처는 열리는 중에 찍혀 흐리다. 내용은 텍스트로 확인했다.
 - 헤드리스 Chromium에서 회차 카드의 이모지와 일부 굵은 한글이 네모로 보인다(글꼴 문제, 023과 같음).
 | T020 | 해당 없음(확인 태스크) | quickstart 3절 1~7 통과, 상세는 아래 T020 절 |
+
+## 수렴 확인(T021)
+
+speckit-converge로 spec·plan·tasks를 지금 코드와 대조했다(읽기 전용). 남은 일이 없어 tasks.md에 새 단계를 더하지 않았다(converged).
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| SC-001 | 부분 확인 | 로컬 서버에서 3단계·0.6초(자동화). 사람 손으로 30초는 재지 않았다 |
+| SC-002 | 통과 | `TestAwardsJobAnnouncesTheVoteOnce`, `TestClaimVoteAnnouncement`, 위원 DM 한 번 시험; 로컬에서 안내·DM 각 1건 |
+| SC-003 | 통과 | `TestConcurrentVotesLeaveOne`, `TestConcurrentDecisionsPayOnce` |
+| SC-004 | 통과 | 후보·회차 응답에 사유·득표수 없음(`TestCandidatesAreNamesOnly`, `TestCommitteeSeesVotesAfterTheVote`), DB 시계 확인(`TestEndedAwardVoteCountsWaitForTheDatabaseClock`, `TestCommitteeSeesNoVotesWhileTheDatabaseSaysOpen`), 새 로그 없음(T017), 로컬 투표 중 `votes`·`voters` 없음 |
+| SC-005 | 통과 | `TestDecidePaysTheBonus`(장부·잔액 일치, 지급마다 감사 1줄), `TestDecideKeepsNothingWhenTheAuditFails` |
+| SC-006 | 통과 | `TestVoteRefusals`, 위원 아닌 사람의 추천 목록 거부(023 시험), 포인트 꺼짐 보너스 거부(`bonus_points_off`) |
+| SC-007 | 통과(저장소 수준) | `TestAwardVotesAtScale` 1,000추천·1,000표 2초 안. 화면 렌더링 시간은 재지 않았다 |
+| SC-008 | 통과 | `make test` Go 1,327(리뷰 수정 뒤 -race 1,330)·jest 677, 기준선 Go 1,264·jest 641 대비 새 실패 0 |
+
+- FR-001~FR-022는 태스크 T002~T016과 위 시험·로컬 확인으로 덮인다. 득표수가 나가는 곳은 위원 추천 목록 하나뿐이다(FR-013, `server/awards_api.go`).
+- 미룬 Minor는 T019 절에 있다.
+| T021 | 해당 없음(수렴 확인) | converged — 새 태스크 없음, SC별 결과는 아래 T021 절 |
