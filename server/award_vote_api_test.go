@@ -152,3 +152,34 @@ func TestDecisionWaitsForTheVote(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "decided", decodeJSON(t, rec)["cycle"].(map[string]any)["status"])
 }
+
+// The committee sees the votes once the vote ended, never who cast them (FR-011, SC-004).
+func TestCommitteeSeesVotesAfterTheVote(t *testing.T) {
+	env := newAwardEnv(t)
+	c := env.voteCycle()
+	// One more nominee who gets no vote.
+	env.mem.awards.nominations = append(env.mem.awards.nominations, &sqlstore.Nomination{CycleID: c.ID, NominatorID: sdGuest, NomineeID: sdJunho, Reason: awReason, CreatedAt: 1 << 40})
+	for _, v := range [][2]string{{sdJunho, rrMember}, {rrAdmin, rrMember}, {rrMember, sdSora}} {
+		require.Equal(t, http.StatusOK, env.vote(c.ID, v[0], v[1]))
+	}
+	nominees := func() []any {
+		return decodeJSON(t, env.do(http.MethodGet, cyclePath(c.ID)+"/nominations", sdJunho, nil))["nominees"].([]any)
+	}
+	for _, n := range nominees() {
+		require.NotContains(t, n, "votes", "not while voting")
+	}
+	require.Equal(t, sdSora, nominees()[0].(map[string]any)["user"].(map[string]any)["id"], "023 order while voting")
+
+	env.at("2027-01-14", 9)
+	got := nominees()
+	order := []string{}
+	votes := []any{}
+	for _, n := range got {
+		order = append(order, n.(map[string]any)["user"].(map[string]any)["id"].(string))
+		votes = append(votes, n.(map[string]any)["votes"])
+	}
+	require.Equal(t, []string{rrMember, sdSora, sdJunho}, order, "most votes first")
+	require.Equal(t, []any{float64(2), float64(1), float64(0)}, votes)
+	raw := env.do(http.MethodGet, cyclePath(c.ID)+"/nominations", sdJunho, nil).Body.String()
+	require.NotContains(t, raw, rrAdmin, "no voter is named")
+}

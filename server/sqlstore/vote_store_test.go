@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"encoding/json"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -455,4 +456,25 @@ func TestDecideKeepsNothingWhenTheAuditFails(t *testing.T) {
 	require.Zero(t, rowCount(t, s, `SELECT count(*) FROM rr_award_winners`))
 	require.Zero(t, rowCount(t, s, `SELECT count(*) FROM rr_point_ledger`))
 	require.Zero(t, rowCount(t, s, `SELECT COALESCE(sum(balance), 0) FROM rr_point_balances`))
+}
+
+// A cycle of 1,000 nominations and 1,000 votes is read for the committee within 2 seconds (SC-007).
+func TestAwardVotesAtScale(t *testing.T) {
+	s := newTestStore(t)
+	c := openVote(t, s, "t1", "투표 시상", time.Hour)
+	_, err := s.db.Exec(`INSERT INTO rr_nominations (cycle_id, nominator_id, nominee_id, reason, created_at, updated_at)
+		SELECT $1, 'n' || i, 'w' || (i % 50), repeat('가', 500), i, i FROM generate_series(1, 1000) i`, c.ID)
+	require.NoError(t, err)
+	_, err = s.db.Exec(`INSERT INTO rr_award_votes (cycle_id, voter_id, nominee_id, created_at, updated_at)
+		SELECT $1, 'v' || i, 'w' || (i % 50), i, i FROM generate_series(1, 1000) i`, c.ID)
+	require.NoError(t, err)
+	start := time.Now()
+	nominations, err := s.AwardNominations(c.ID)
+	require.NoError(t, err)
+	counts, err := s.AwardVoteCounts(c.ID)
+	require.NoError(t, err)
+	require.Len(t, nominations, 1000)
+	require.Len(t, counts, 50)
+	require.Equal(t, 20, counts["w0"])
+	require.Less(t, time.Since(start), 2*time.Second, fmt.Sprint("SC-007 ", time.Since(start)))
 }

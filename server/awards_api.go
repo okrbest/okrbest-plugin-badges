@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -365,6 +366,9 @@ type awardNomineeBody struct {
 	User        recognitionStateUser       `json:"user"`
 	CanWin      bool                       `json:"can_win"`
 	Nominations []awardGivenNominationBody `json:"nominations"`
+	// Votes is the nominee's count once the vote of a voting cycle ended, and left out otherwise
+	// (specs/024-award-voting research R6).
+	Votes *int `json:"votes,omitempty"`
 }
 
 // committeeVisit reads the cycle of a committee member's request, answering anyone else.
@@ -407,6 +411,19 @@ func (p *Plugin) getAwardNominations(w http.ResponseWriter, r *http.Request, use
 		}
 		last := nominees[len(nominees)-1]
 		last.Nominations = append(last.Nominations, awardGivenNominationBody{Nominator: p.lookupUser(lookups, n.NominatorID), Reason: n.Reason})
+	}
+	if v.cycle.VoteUntil != nil && notificationNow().UnixMilli() >= *v.cycle.VoteUntil {
+		counts, err := p.store.AwardVoteCounts(v.cycle.ID)
+		if err != nil {
+			p.writeRecognitionInternalError(w, userID, err)
+			return
+		}
+		for _, one := range nominees {
+			n := counts[one.User.ID]
+			one.Votes = &n
+		}
+		// The most votes first; a tie keeps the order of nominations.
+		sort.SliceStable(nominees, func(i, j int) bool { return *nominees[i].Votes > *nominees[j].Votes })
 	}
 	writeRecognitionJSON(w, http.StatusOK, map[string]any{"cycle": cycle, "nominees": nominees})
 }
