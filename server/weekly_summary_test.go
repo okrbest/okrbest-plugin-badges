@@ -94,6 +94,27 @@ func TestWeeklySummaryMessageWithMore(t *testing.T) {
 		"no values line; the person's language")
 }
 
+func TestWeeklySummaryCountsFeedback(t *testing.T) {
+	env := newThanksEnv(t)
+	env.monday9()
+	env.setSummary(sdJunho, &sqlstore.WeeklySummary{Count: 1, FeedbackCount: 2, TopValues: []string{},
+		Recent: []sqlstore.WeeklySummaryItem{{SenderID: sdSora, Message: "고마워요", CreatedAt: 1}}})
+	env.setSummary(sdSora, &sqlstore.WeeklySummary{FeedbackCount: 1, TopValues: []string{}, Recent: []sqlstore.WeeklySummaryItem{}})
+
+	require.NoError(t, env.p.sendWeeklySummaries(rrTeam, "2026-W50"))
+	junho := env.dmsTo(sdJunho)
+	require.Len(t, junho, 1)
+	require.Equal(t, "지난주 받은 칭찬 1건이에요.\n\n"+
+		"- @sora: 고마워요\n"+
+		"모든 칭찬은 칭찬 패널에서 볼 수 있어요.\n\n"+
+		"피드백 2개를 받았어요. 칭찬 패널의 피드백 탭에서 볼 수 있어요.\n\n"+
+		"이 알림은 설정 > 칭찬에서 끌 수 있어요.", junho[0].Message)
+	sora := env.dmsTo(sdSora)
+	require.Len(t, sora, 1)
+	require.Equal(t, "Feedback you received last week: 1. See it in the Feedback tab of the recognition panel.\n\n"+
+		"You can turn off this notification in Settings > Recognition.", sora[0].Message, "feedback alone, without the recognition lines")
+}
+
 func TestWeeklySummaryGoesOnlyToRecipients(t *testing.T) {
 	env := newThanksEnv(t)
 	at := env.monday9()

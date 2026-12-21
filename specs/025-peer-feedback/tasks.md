@@ -68,7 +68,7 @@ description: "025 동료 피드백 실행 태스크"
 
 ## Phase 7: User Story 5 - 주간 요약 (P3)
 
-- [ ] T018 [US5] `server/sqlstore/weekly_store.go`의 받는 사람과 요약에 지난주 받은 피드백 수를 더하고 `server/weekly_summary.go`에 줄을 더한다(TDD, research R14)
+- [X] T018 [US5] `server/sqlstore/weekly_store.go`의 받는 사람과 요약에 지난주 받은 피드백 수를 더하고 `server/weekly_summary.go`에 줄을 더한다(TDD, research R14)
 
 ## Phase 8: Polish & Cross-Cutting
 

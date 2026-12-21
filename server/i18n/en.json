@@ -916,6 +916,10 @@
         "translation": "See them all in the recognition panel."
     },
     {
+        "id": "badges.server.rr.summary.feedback",
+        "translation": "Feedback you received last week: %d. See it in the Feedback tab of the recognition panel."
+    },
+    {
         "id": "badges.server.rr.summary.item",
         "translation": "- %[1]s: %[2]s"
     },

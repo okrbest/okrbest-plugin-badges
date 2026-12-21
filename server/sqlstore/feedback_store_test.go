@@ -416,3 +416,31 @@ func TestFeedbackPublishRevertsWhenTheRecognitionFails(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok, "can agree again")
 }
+
+func TestWeeklySummaryCountsFeedbackReceived(t *testing.T) {
+	s := newTestStore(t)
+	const from, to = int64(1000), int64(2000)
+	give := func(team, receiver string, at int64) {
+		require.NoError(t, s.GiveFeedback(Feedback{ID: model.NewId(), TeamID: team, GiverID: "g", ReceiverID: receiver, Strengths: "시간을 잘 지켰어요", CreatedAt: at}))
+	}
+	putRecognition(t, s, "team1", "s1", RecognitionPublic, 1500, []string{"u1"}, nil, "m")
+	give("team1", "u1", 1500)
+	give("team1", "u9", from)
+	give("team1", "u9", 1999)
+	give("team1", "u8", to)
+	give("team1", "u7", from-1)
+	give("team2", "u6", 1500)
+
+	got, err := s.WeeklySummaryRecipients("team1", from, to)
+	require.NoError(t, err)
+	require.Equal(t, []string{"u1", "u9"}, got, "feedback alone brings a summary, once each")
+
+	only, err := s.WeeklySummaryFor("team1", "u9", from, to, 5)
+	require.NoError(t, err)
+	require.Equal(t, 0, only.Count)
+	require.Equal(t, 2, only.FeedbackCount)
+	both, err := s.WeeklySummaryFor("team1", "u1", from, to, 5)
+	require.NoError(t, err)
+	require.Equal(t, 1, both.Count)
+	require.Equal(t, 1, both.FeedbackCount)
+}

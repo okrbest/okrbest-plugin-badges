@@ -87,6 +87,14 @@ func (p *Plugin) sendWeeklySummaries(teamID, periodKey string) error {
 // weeklySummaryMessage writes the summary in the person's language
 // (specs/014-weekly-thanks/contracts/messages.md). The gate adds the footer.
 func (p *Plugin) weeklySummaryMessage(s *sqlstore.WeeklySummary, t i18n.Func) string {
+	feedback := ""
+	if s.FeedbackCount > 0 {
+		feedback = t("badges.server.rr.summary.feedback", s.FeedbackCount)
+	}
+	// Someone who got only feedback gets only its line (specs/025-peer-feedback R14).
+	if s.Count == 0 && feedback != "" {
+		return feedback
+	}
 	var b strings.Builder
 	b.WriteString(t("badges.server.rr.summary.title", s.Count))
 	if len(s.TopValues) > 0 {
@@ -116,6 +124,9 @@ func (p *Plugin) weeklySummaryMessage(s *sqlstore.WeeklySummary, t i18n.Func) st
 		b.WriteString("\n" + t("badges.server.rr.summary.more", more))
 	} else {
 		b.WriteString("\n" + t("badges.server.rr.summary.all"))
+	}
+	if feedback != "" {
+		b.WriteString("\n\n" + feedback)
 	}
 	return b.String()
 }

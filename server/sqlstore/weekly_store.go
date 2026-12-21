@@ -29,6 +29,8 @@ type WeeklySummary struct {
 	Count     int
 	TopValues []string
 	Recent    []WeeklySummaryItem
+	// FeedbackCount is how much peer feedback they received (specs/025-peer-feedback FR-019).
+	FeedbackCount int
 }
 
 // A public recognition counts while its card is in place.
@@ -68,14 +70,17 @@ func (s *SQLStore) ThanksTimeStats(teamID string, from, to int64) (*ThanksTimeSt
 }
 
 // WeeklySummaryRecipients lists, once each and sorted, the people who received a recognition of
-// the team in the range that they can still see.
+// the team in the range that they can still see, or peer feedback (specs/025-peer-feedback R14).
 func (s *SQLStore) WeeklySummaryRecipients(teamID string, from, to int64) ([]string, error) {
 	recipients := []string{}
 	err := s.db.Select(&recipients,
-		`SELECT DISTINCT rr.user_id FROM rr_recognitions r
+		`SELECT rr.user_id FROM rr_recognitions r
 		 JOIN rr_recognition_recipients rr ON rr.recognition_id = r.id
 		 WHERE r.team_id = $1 AND r.created_at >= $2 AND r.created_at < $3 AND `+visibleRecognition+`
-		 ORDER BY rr.user_id`, teamID, from, to)
+		 UNION
+		 SELECT f.receiver_id FROM rr_feedback f
+		 WHERE f.team_id = $1 AND f.created_at >= $2 AND f.created_at < $3
+		 ORDER BY 1`, teamID, from, to)
 	return recipients, errors.Wrap(err, "failed to list weekly summary recipients")
 }
 
@@ -94,6 +99,10 @@ func (s *SQLStore) WeeklySummaryFor(teamID, userID string, from, to int64, limit
 		return nil, err
 	}
 	summary.TopValues = values
+	if err := s.db.Get(&summary.FeedbackCount, `SELECT COUNT(*) FROM rr_feedback
+		 WHERE team_id = $1 AND created_at >= $2 AND created_at < $3 AND receiver_id = $4`, teamID, from, to, userID); err != nil {
+		return nil, errors.Wrap(err, "failed to count received feedback")
+	}
 	if err := s.db.Select(&summary.Recent,
 		`SELECT r.sender_id, r.message, r.created_at,
 		        COALESCE((SELECT a.name FROM rr_award_winners w JOIN rr_award_cycles a ON a.id = w.cycle_id WHERE w.recognition_id = r.id), '') AS award,

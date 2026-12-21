@@ -916,6 +916,10 @@
         "translation": "모든 칭찬은 칭찬 패널에서 볼 수 있어요."
     },
     {
+        "id": "badges.server.rr.summary.feedback",
+        "translation": "피드백 %d개를 받았어요. 칭찬 패널의 피드백 탭에서 볼 수 있어요."
+    },
+    {
         "id": "badges.server.rr.summary.item",
         "translation": "- %[1]s: %[2]s"
     },
