@@ -40,7 +40,7 @@ description: "025 동료 피드백 실행 태스크"
 
 **Independent Test**: 세 명에게 요청하고 두 명이 응답한 뒤 요청자 탭을 본다.
 
-- [ ] T006 [US1] `server/feedback_api.go`에 `POST /feedback/requests`와 요청 대상 DM(`server/feedback_notify.go`, `custom_rr_feedback_request`)을 TDD로 만든다. 주제는 [data-model.md](data-model.md)의 `FeedbackRequest.topic`, 마감일은 `FeedbackRequest.due_on`, 대상은 `FeedbackAsk.user_id` 규칙을 따른다. 원본은 `checkSourcePost`(research R16). 라우트는 `initializeCelebrationAPI` 사슬에서 등록한다
+- [X] T006 [US1] `server/feedback_api.go`에 `POST /feedback/requests`와 요청 대상 DM(`server/feedback_notify.go`, `custom_rr_feedback_request`)을 TDD로 만든다. 주제는 [data-model.md](data-model.md)의 `FeedbackRequest.topic`, 마감일은 `FeedbackRequest.due_on`, 대상은 `FeedbackAsk.user_id` 규칙을 따른다. 원본은 `checkSourcePost`(research R16). 라우트는 `initializeCelebrationAPI` 사슬에서 등록한다
 - [ ] T007 [US1] `GET /feedback/requests/{id}`와 `POST /feedback/requests/{id}/answer`, 요청자 응답 DM을 TDD로 만든다. 좋았던 점은 `Feedback.strengths`, 더 좋아질 점은 `Feedback.suggestions` 규칙(data-model.md)을 따른다. 요청 대상에게 다른 대상이 보이지 않는다(FR-012)
 - [ ] T008 [US1] `GET /feedback`(탭 목록, `due` 기본·범위, `can_publish`)을 TDD로 만든다. 내용은 받은 사람과 준 사람에게만 간다(FR-011, research R13)
 - [ ] T009 [US1] 웹앱 `webapp/src/components/feedback/`에 피드백 탭(목록 넷, 빈 화면, 두 칸 위계), 요청 대화상자, 응답 대화상자를 TDD로 만들고 패널에 탭을 연결한다([contracts/ui.md](contracts/ui.md) §2·§3)

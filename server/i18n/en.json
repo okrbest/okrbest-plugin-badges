@@ -1510,5 +1510,49 @@
     {
         "id": "badges.server.rr.awards.error.candidate_invalid",
         "translation": "You can't vote for this teammate. Load the candidates again."
+    },
+    {
+        "id": "badges.server.rr.feedback.date_layout",
+        "translation": "Jan 2"
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.request",
+        "translation": "@%s asked for your feedback: %s"
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.request_due",
+        "translation": "Please answer by %s."
+    },
+    {
+        "id": "badges.server.rr.feedback.dm.source",
+        "translation": "[Original message](%s)"
+    },
+    {
+        "id": "badges.server.rr.feedback.error.not_found",
+        "translation": "That feedback was not found."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.topic_length",
+        "translation": "Write a topic of 1 to 100 characters."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.asks_invalid",
+        "translation": "Choose 1 to 5 teammates other than yourself, each once."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.ask_not_allowed",
+        "translation": "You can only ask active members of the team."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.due_invalid",
+        "translation": "Choose a due date from tomorrow to 30 days ahead."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.source_invalid",
+        "translation": "The message to link can't be read."
+    },
+    {
+        "id": "badges.server.rr.feedback.error.too_many_open",
+        "translation": "You have 10 open requests. Ask again after one is due."
     }
 ]

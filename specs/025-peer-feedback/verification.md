@@ -17,3 +17,4 @@
 | T003 | 빌드 실패: FeedbackRequest·CreateFeedbackRequest·AnswerFeedback 등 없음 | 요청 저장·읽기, 열린 요청 10개(동시 6건 중 1건, 지난 요청 제외), 한 번 응답(동시 8건 → 1건), 요청자·미대상 거부, DB 시각 마감·닫힘, 먼저 주기, 목록 넷 통과. -race 3회, 전체 Go 통과 |
 | T004 | 빌드 실패: FeedbackStore 없음 | 인터페이스·어댑터를 RecognitionStore에 끼움, 메모리 가짜 저장소(열린 요청 제한·한 번 응답·주제) 시험 통과, 전체 Go 통과 |
 | T005 | jest: feedback client 8건·reducer openFeedback·탭 목록 실패, tsc가 openFeedback·pendingFeedback 없음 | jest 57 suites/686, tsc·lint 통과, Go 1,339 통과 |
+| T006 | 요청 테스트 6개 작성 후 구현을 먼저 써 버려, 경로 등록을 빼서 전부 404로 실패함을 확인하고 마감일 하한을 바꿔 due_today 실패도 확인 | RequestFeedback 6개 통과, Go 1,366 통과, golangci-lint 0 |

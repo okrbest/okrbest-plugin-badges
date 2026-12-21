@@ -165,6 +165,13 @@ var recognitionErrorKeys = map[string]string{
 	rrErrAwardVoteSelf:          "badges.server.rr.awards.error.vote_self",
 	rrErrAwardCandidateInvalid:  "badges.server.rr.awards.error.candidate_invalid",
 	rrErrDepartedNoteLength:     "badges.server.rr.departed_note_length",
+	rrErrFeedbackNotFound:       "badges.server.rr.feedback.error.not_found",
+	rrErrFeedbackTopicLength:    "badges.server.rr.feedback.error.topic_length",
+	rrErrFeedbackAsksInvalid:    "badges.server.rr.feedback.error.asks_invalid",
+	rrErrFeedbackAskNotAllowed:  "badges.server.rr.feedback.error.ask_not_allowed",
+	rrErrFeedbackDueInvalid:     "badges.server.rr.feedback.error.due_invalid",
+	rrErrFeedbackSourceInvalid:  "badges.server.rr.feedback.error.source_invalid",
+	rrErrFeedbackTooManyOpen:    "badges.server.rr.feedback.error.too_many_open",
 }
 
 // recognitionError is an expected failure of a recognition API request.

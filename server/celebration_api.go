@@ -39,6 +39,7 @@ func (p *Plugin) initializeCelebrationAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/celebrations/import", p.extractUserMiddleWare(p.importCelebrations, ResponseTypeJSON)).Methods(http.MethodPost)
 	apiRouter.HandleFunc("/celebrations/{user_id}", p.extractUserMiddleWare(p.putCelebrationProfile, ResponseTypeJSON)).Methods(http.MethodPut)
 	p.initializeAwardAPI(apiRouter)
+	p.initializeFeedbackAPI(apiRouter)
 }
 
 type birthdayBody struct {
