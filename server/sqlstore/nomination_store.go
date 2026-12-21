@@ -309,6 +309,13 @@ func (s *SQLStore) RecognitionAward(recognitionID string) (string, error) {
 	return name, errors.Wrap(err, "failed to get the award of a recognition")
 }
 
+// RecognitionAwardBonus returns the bonus paid with the award the recognition is the card of, or 0.
+func (s *SQLStore) RecognitionAwardBonus(recognitionID string) (int, error) {
+	var bonus int
+	err := s.db.Get(&bonus, `SELECT COALESCE(MAX(bonus_points), 0) FROM rr_award_winners WHERE recognition_id = $1`, recognitionID)
+	return bonus, errors.Wrap(err, "failed to get the bonus of an award")
+}
+
 // FinishedAwardCycles lists the team's last finished cycles, newest first. Those that ended
 // without a winner are only there with all, or when userID is on the program's committee.
 func (s *SQLStore) FinishedAwardCycles(teamID string, all bool, userID string, limit int) ([]*AwardCycle, error) {

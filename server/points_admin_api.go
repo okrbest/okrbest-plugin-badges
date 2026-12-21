@@ -37,6 +37,7 @@ type adminPointEntryBody struct {
 	Permalink     *string `json:"permalink"`
 	Private       bool    `json:"private"`
 	RewardName    *string `json:"reward_name,omitempty"`
+	AwardName     *string `json:"award_name,omitempty"`
 	Reason        string  `json:"reason,omitempty"`
 	CreatedAt     int64   `json:"created_at"`
 }
@@ -128,9 +129,13 @@ func (p *Plugin) adminPointEntry(e *sqlstore.PointEntry, adminID string, lookups
 	if e.Private {
 		return entry
 	}
-	entry.ActorID, entry.RecognitionID, entry.RewardName = e.ActorID, e.RecognitionID, e.RewardName
-	if e.Kind == sqlstore.PointKindAdjustment {
+	entry.ActorID, entry.RecognitionID, entry.RewardName, entry.AwardName = e.ActorID, e.RecognitionID, e.RewardName, e.AwardName
+	switch e.Kind {
+	case sqlstore.PointKindAdjustment:
 		entry.Reason = e.Memo
+	case sqlstore.PointKindAwardBonus:
+		// A bonus has no sender; who decided it is in the audit log (024 contracts/api.md).
+		entry.ActorID = nil
 	}
 	if id := derefString(e.RecognitionID); id != "" {
 		entry.Permalink = p.pointEntryLink(id, adminID, lookups)

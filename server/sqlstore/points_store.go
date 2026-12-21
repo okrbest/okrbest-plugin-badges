@@ -257,6 +257,8 @@ type PointEntry struct {
 	// (the name stored with the request).
 	RecognitionID *string `db:"ref_id"`
 	RewardName    *string `db:"reward_name"`
+	// AwardName names the award of an award bonus line (specs/024-award-voting research R10).
+	AwardName *string `db:"award_name"`
 	// Private is set on lines about a thank-you message (a private recognition), and on lines
 	// of a canceled recognition, whose kind is gone with it (019 FR-004). Memo is the line's
 	// note: the reason on an adjustment.
@@ -277,9 +279,11 @@ func (s *SQLStore) ListPointEntries(teamID, userID string, before *PointCursor, 
 	query := `SELECT l.id, l.kind, l.delta, l.actor_id, l.created_at,
 		CASE WHEN l.ref_type = '` + pointRefRecognition + `' THEN l.ref_id END AS ref_id, d.reward_name,
 		(l.ref_type = '` + pointRefRecognition + `' AND COALESCE(r.visibility <> '` + RecognitionPublic + `', TRUE)) AS private,
-		COALESCE(l.memo, '') AS memo
+		COALESCE(l.memo, '') AS memo, ac.name AS award_name
 		FROM rr_point_ledger l
 		LEFT JOIN rr_redemptions d ON l.ref_type = '` + pointRefRedemption + `' AND d.id = l.ref_id
+		LEFT JOIN rr_award_winners aw ON l.ref_type = '` + pointRefAward + `' AND aw.recognition_id = l.ref_id
+		LEFT JOIN rr_award_cycles ac ON ac.id = aw.cycle_id
 		LEFT JOIN rr_recognitions r ON l.ref_type = '` + pointRefRecognition + `' AND r.id = l.ref_id
 		WHERE l.team_id = $1 AND l.user_id = $2`
 	args := []any{teamID, userID}

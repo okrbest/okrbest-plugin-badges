@@ -1404,6 +1404,10 @@
         "translation": "Others who nominated them: %d."
     },
     {
+        "id": "badges.server.rr.awards.card.bonus",
+        "translation": "Bonus: %dP."
+    },
+    {
         "id": "badges.server.rr.awards.date_layout",
         "translation": "January 2"
     },

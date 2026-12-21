@@ -1404,6 +1404,10 @@
         "translation": "그 밖에 %d명이 추천했어요."
     },
     {
+        "id": "badges.server.rr.awards.card.bonus",
+        "translation": "보너스 %dP를 받았어요."
+    },
+    {
         "id": "badges.server.rr.awards.date_layout",
         "translation": "1월 2일"
     },

@@ -87,7 +87,7 @@ func (p *Plugin) publishAwardCard(c *sqlstore.AwardCycle, w *sqlstore.AwardWinne
 		return err
 	}
 	if r.PostID == nil {
-		if err = p.postAwardCard(c, r, winner, badge, channelID); err != nil {
+		if err = p.postAwardCard(c, w, r, winner, badge, channelID); err != nil {
 			return err
 		}
 	}
@@ -99,7 +99,7 @@ func (p *Plugin) publishAwardCard(c *sqlstore.AwardCycle, w *sqlstore.AwardWinne
 	if err = p.store.MarkAwardPosted(w.RecognitionID, now); err != nil {
 		return err
 	}
-	p.tellAwardWinner(c, r, winner)
+	p.tellAwardWinner(c, w, r, winner)
 	p.publishRecognitionChanged(r)
 	return nil
 }
@@ -149,10 +149,14 @@ func (p *Plugin) awardReasons(nominations []*sqlstore.Nomination, winnerID strin
 
 // postAwardCard posts the card and links it to the recognition. A post that cannot be linked is
 // deleted, so that the next try posts a new one.
-func (p *Plugin) postAwardCard(c *sqlstore.AwardCycle, r *sqlstore.Recognition, winner *model.User, badge *badgesmodel.Badge, channelID string) error {
+func (p *Plugin) postAwardCard(c *sqlstore.AwardCycle, w *sqlstore.AwardWinner, r *sqlstore.Recognition, winner *model.User, badge *badgesmodel.Badge, channelID string) error {
 	// The bot may notify a whole channel where the author of a reason may not.
 	reasons := strings.ReplaceAll(r.Message, "@", "@\u200b")
-	lines := []string{p.serverT()("badges.server.rr.awards.card.post", winner.Username, c.Name), quote(reasons)}
+	lines := []string{p.serverT()("badges.server.rr.awards.card.post", winner.Username, c.Name)}
+	if onPost, _ := p.pointsShown(c.TeamID, w.BonusPoints); onPost > 0 {
+		lines = append(lines, p.serverT()("badges.server.rr.awards.card.bonus", onPost))
+	}
+	lines = append(lines, quote(reasons))
 	if badge != nil {
 		lines = append(lines, p.badgeLine(badge))
 	}
@@ -194,11 +198,17 @@ func (p *Plugin) giveAwardBadge(r *sqlstore.Recognition, badge *badgesmodel.Badg
 }
 
 // tellAwardWinner sends a winner who is not in the channel a DM; the mention tells the others.
-func (p *Plugin) tellAwardWinner(c *sqlstore.AwardCycle, r *sqlstore.Recognition, winner *model.User) {
+// A paid bonus is told in the DM whatever the card shows (024 FR-018).
+func (p *Plugin) tellAwardWinner(c *sqlstore.AwardCycle, w *sqlstore.AwardWinner, r *sqlstore.Recognition, winner *model.User) {
 	if p.isChannelMember(*r.ChannelID, winner.Id) {
 		return
 	}
-	dm := &model.Post{Message: p.tForUser(winner)("badges.server.rr.awards.dm.won", c.Name, p.permalink(c.TeamID, *r.PostID))}
+	t := p.tForUser(winner)
+	message := t("badges.server.rr.awards.dm.won", c.Name, p.permalink(c.TeamID, *r.PostID))
+	if _, inDM := p.pointsShown(c.TeamID, w.BonusPoints); inDM > 0 {
+		message += "\n" + t("badges.server.rr.awards.card.bonus", inDM)
+	}
+	dm := &model.Post{Message: message}
 	if err := p.mm.Post.DM(p.BotUserID, winner.Id, dm); err != nil {
 		p.mm.Log.Warn("Failed to tell a winner about their award", "recognition_id", r.ID, "error", err.Error())
 		return

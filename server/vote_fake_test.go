@@ -122,3 +122,14 @@ func (m *memRecognitionStore) pointsOn(teamID string) bool {
 	s, ok := m.settings[teamID]
 	return ok && s.Points != nil && s.Points.Enabled
 }
+
+func (m *memRecognitionStore) RecognitionAwardBonus(recognitionID string) (int, error) {
+	m.awards.mu.Lock()
+	defer m.awards.mu.Unlock()
+	for _, w := range m.awards.winners {
+		if w.RecognitionID == recognitionID {
+			return w.BonusPoints, nil
+		}
+	}
+	return 0, nil
+}

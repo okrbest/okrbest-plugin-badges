@@ -478,3 +478,60 @@ func TestAwardVotesAtScale(t *testing.T) {
 	require.Equal(t, 20, counts["w0"])
 	require.Less(t, time.Since(start), 2*time.Second, fmt.Sprint("SC-007 ", time.Since(start)))
 }
+
+// decidedBonus decides u2 on a 50P cycle and makes the card's recognition, as the card would.
+func decidedBonus(t *testing.T, s *SQLStore) *AwardWinner {
+	t.Helper()
+	pointsOn(t, s, "t1", true)
+	c := bonusCycle(t, s, 50)
+	require.NoError(t, s.DecideAwardCycle(c.ID, "boss", []string{"u2"}, 90))
+	winners, err := s.AwardWinners([]string{c.ID})
+	require.NoError(t, err)
+	r := Recognition{ID: winners[0].RecognitionID, TeamID: "t1", SenderID: "bot", Message: "m", Visibility: RecognitionPublic, CreatedAt: model.GetMillis()}
+	require.NoError(t, s.CreateRecognition(r, []string{"u2"}, nil))
+	return winners[0]
+}
+
+// The history names the award through the winner (research R10). No card link, no sender.
+func TestAwardBonusInTheHistory(t *testing.T) {
+	s := newTestStore(t)
+	decidedBonus(t, s)
+	entries, err := s.ListPointEntries("t1", "u2", nil, 10)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	require.Equal(t, PointKindAwardBonus, entries[0].Kind)
+	require.Equal(t, 50, entries[0].Delta)
+	require.Equal(t, "이달의 동료", *entries[0].AwardName)
+	require.Nil(t, entries[0].RecognitionID)
+	require.Nil(t, entries[0].RewardName)
+	require.False(t, entries[0].Private)
+}
+
+// Taking the card back in its first 15 minutes leaves the bonus (FR-019).
+func TestAwardBonusStaysAfterTheCardIsCanceled(t *testing.T) {
+	s := newTestStore(t)
+	w := decidedBonus(t, s)
+	require.NoError(t, s.CancelRecognition(w.RecognitionID, recentWindow))
+	require.Equal(t, 50, balanceOf(t, s, "t1", "u2"))
+	entries, err := s.ListPointEntries("t1", "u2", nil, 10)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	require.Equal(t, "이달의 동료", *entries[0].AwardName)
+}
+
+// The bonus is no one's spending, can be spent at once and is not a mutual pair (spec edge cases).
+func TestAwardBonusStaysOutOfLimitsAndReviews(t *testing.T) {
+	s := newTestStore(t)
+	decidedBonus(t, s)
+	for _, who := range []string{"boss", "bot"} {
+		summary, err := s.PointsSummary("t1", who, 0)
+		require.NoError(t, err)
+		require.Zero(t, summary.Used, who)
+	}
+	points, err := s.RedeemablePoints("t1", "u2", recentWindow)
+	require.NoError(t, err)
+	require.Equal(t, 50, points.Redeemable)
+	pairs, err := s.ListMutualPairs("t1", 0, nil, 10)
+	require.NoError(t, err)
+	require.Empty(t, pairs)
+}

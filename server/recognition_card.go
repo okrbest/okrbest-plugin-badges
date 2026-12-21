@@ -157,6 +157,8 @@ type recognitionStateViewer struct {
 // recognitionStateAward is the award a recognition is the card of (specs/023-award-programs).
 type recognitionStateAward struct {
 	Name string `json:"name"`
+	// BonusPoints is the bonus paid with it, when the team shows points on cards (024 R8).
+	BonusPoints int `json:"bonus_points,omitempty"`
 }
 
 // recognitionStateResponse is the body of GET /recognitions/{id} (contracts/api.md).
@@ -326,7 +328,12 @@ func (p *Plugin) recognitionStateWith(r *sqlstore.Recognition, v cardViewer, now
 			return nil, err
 		}
 		if name != "" {
-			state.Award = &recognitionStateAward{Name: name}
+			bonus, err := p.store.RecognitionAwardBonus(r.ID)
+			if err != nil {
+				return nil, err
+			}
+			onPost, _ := p.pointsShown(r.TeamID, bonus)
+			state.Award = &recognitionStateAward{Name: name, BonusPoints: onPost}
 		}
 	}
 	points := p.lookupCardPoints(l, r)

@@ -28,6 +28,8 @@ type pointEntryBody struct {
 	Permalink     *string `json:"permalink"`
 	// RewardName names the item of an exchange or refund line (018 research R12).
 	RewardName *string `json:"reward_name,omitempty"`
+	// AwardName names the award of a bonus line (024 research R10).
+	AwardName *string `json:"award_name,omitempty"`
 	// Reason is why an admin adjusted the points, on an adjustment line (019 FR-010).
 	Reason    string `json:"reason,omitempty"`
 	CreatedAt int64  `json:"created_at"`
@@ -143,13 +145,16 @@ func (p *Plugin) pointEntryPage(teamID, userID string, cursor *sqlstore.Recognit
 	for _, e := range entries {
 		entry := pointEntryBody{
 			ID: e.ID, Kind: e.Kind, Delta: e.Delta, ActorID: e.ActorID, RecognitionID: e.RecognitionID,
-			RewardName: e.RewardName, CreatedAt: e.CreatedAt,
+			RewardName: e.RewardName, AwardName: e.AwardName, CreatedAt: e.CreatedAt,
 		}
 		switch e.Kind {
 		case sqlstore.PointKindAdjustment:
 			entry.Reason = e.Memo
 		case sqlstore.PointKindDepartedSettlement:
 			// Who settled the points is for admins only (022 research R8).
+			entry.ActorID = nil
+		case sqlstore.PointKindAwardBonus:
+			// A bonus has no sender; who decided it is in the audit log (024 contracts/api.md).
 			entry.ActorID = nil
 		}
 		if id := derefString(e.RecognitionID); id != "" {
