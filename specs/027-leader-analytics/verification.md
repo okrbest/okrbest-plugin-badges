@@ -1,0 +1,15 @@
+# 검증 기록: 리더 분석과 CSV 내보내기
+
+## 작업 격리와 기준선(T001)
+
+- 분류: 전체 결합 흐름. 사용자가 리더 범위를 정했다("리더는 자기 범위 전체만 보는 걸로 027 진행해줘"). 나머지 설계 판단은 spec Clarifications에 적었다. clarify·analyze는 건너뛰었다(수렴 확인에서 다시 본다).
+- worktree `.worktrees/027-leader-analytics`, 브랜치 `027-leader-analytics`, 시작 `master` `a94c2c3`
+- 기준선(2026-12-23): 026 마지막 게이트와 같은 트리다. Go 1,441 통과·실패 0·건너뜀 0, jest 67 suites·750 통과(이 worktree에서 다시 확인한 값은 T001 줄에 적는다)
+- 테스트 DB는 026 때 만든 컨테이너(`badges-test-pg-026`)를 다시 띄워 쓴다
+- UI 스킬: 026과 같은 세션이다(`check-ui-skills.mjs` "nothing missing"). 새 형태가 없어 frontend-design·dataviz는 026에서 정한 것을 따른다. web-design-guidelines는 T011에서 돌린다.
+- 실행 방식: executing-plans(순차, TDD). 서브에이전트는 마지막 독립 리뷰에만 쓴다
+
+## 태스크 기록
+
+| 태스크 | RED | GREEN |
+|---|---|---|
