@@ -30,3 +30,19 @@
 | T016 | 해당 없음(점검) | 웹앱 50개·서버 2개 키 ko·en과 자리표시자 일치. aria-busy·role=status·변화 낭독 글은 탭 시험으로 확인 |
 | T017 | 해당 없음(점검) | 보호 파일·마이그레이션 diff 0줄. 기존 시험 변경은 가짜 필드 추가·오류 키 개수·새 시험 추가뿐. 분석 저장소는 SELECT만, 분석 파일에 로그 호출 없음 |
 | T018 | 해당 없음(게이트) | make check-style·test·dist 모두 0. Go 1,439/0/0, jest 67 suites/748. 기준선 Go 1,417·jest 725 대비 새 실패 0(SC-007) |
+| T019 | 소규모 묶음·같은 이름 부서 서버 시험 2개, 부서 되돌리기·주별 수·autocomplete 웹 시험 3개 실패 | Important 2개와 영향으로 올린 2개 수정, 차분은 사용자 결정으로 넘김. Go 1,441/0, jest 67 suites/750, lint 0 |
+
+## 독립 리뷰와 화면 검토(T019)
+
+- 독립 리뷰: 서브에이전트, 범위 `d19bc1d..8d94990`, 읽기 전용. Critical 0, Important 3, Minor 9.
+- 회귀 시험을 먼저 실패시킨 뒤 고친 것:
+  - 소규모 부서 묶음이 한두 명일 수 있음(FR-017): 소규모 부서 구성원을 모두 합쳐 3명 미만이면 그 흐름을 뺀다.
+  - 이름이 같은 부서가 합쳐짐: 부서 ID로 따로 세고 "상위 부서 / 이름"으로 보인다.
+  - 고른 부서가 없어지면 화면이 실패에 갇힘: 전체로 돌아가 다시 읽는다.
+  - 주별 막대의 수를 볼 수 없음: 14개까지 막대 위에 수, 더 많으면 "최대 N건".
+  - 날짜 입력 `autoComplete="off"`(web-design-guidelines).
+- 고치지 않고 사용자 결정으로 넘긴 것(Important): 상위 부서 수치에서 하위 부서들 수치를 빼면 상위 부서 직속 1~2명의 참여 여부를 추정할 수 있다(차분). spec Edge Cases에 알려진 한계로 적었다.
+- Minor(보류): 자정에 시계가 바뀌는 시간대의 경계, 직전 기간의 쓰지 않는 집계, 한 스냅숏이 아닌 질의들, 쓰지 않는 조직 읽기 실패 때 500, 날짜에 연도 없음, 0건일 때 관계 묶음, 날짜 칸 `max`, 기간·부서가 주소에 남지 않음.
+- 판정: 없어진 부서 묶음은 인원 검사 없음, 수상 카드 함께 칭찬은 참여로 셈(spec 시나리오 1.4 문장 수정), 리뷰어가 판단을 미룬 항목은 spec대로. 근거와 비용은 PR 본문의 판정 목록에 적는다.
+- web-design-guidelines(프로젝트 사본 `references/command.md`) 검토 범위: `webapp/src/components/recognition_admin/analytics_tab.tsx`, `analytics_parts.tsx`, `analytics_format.ts`, `recognition_admin.scss`의 Analytics 블록, `tabs.ts`, `admin_view.tsx`, `index.tsx`. 통과: label·htmlFor, `<button>`·`aria-pressed`, 칸 아래 오류(role=alert)와 첫 칸 포커스, `role=status`, 진행 글 "…", Intl 숫자·날짜, tabular-nums, 긴 이름 줄바꿈, 빈 상태, 호버 상태, 움직임 줄이기, 장식 막대 aria-hidden과 낭독용 표. 포커스 링과 테마 대비는 T020에서 본다(아직 미검증).
+

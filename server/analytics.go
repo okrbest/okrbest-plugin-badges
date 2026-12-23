@@ -111,18 +111,34 @@ const (
 // analyticsFlowsMax is how many flows an answer lists.
 const analyticsFlowsMax = 10
 
-// analyticsUnits is the team's org data as analytics use it: the active units and how many
-// members each has directly.
+// analyticsUnits is the team's org data as analytics use it: the active units, how many members
+// each has directly, and how many people the small units have together.
 type analyticsUnits struct {
-	org    *orgSnapshot
-	direct map[string]int
+	org          *orgSnapshot
+	direct       map[string]int
+	smallMembers int
+	names        map[string]string
 }
 
 func newAnalyticsUnits(org *orgSnapshot, members []string) *analyticsUnits {
-	u := &analyticsUnits{org: org, direct: map[string]int{}}
+	u := &analyticsUnits{org: org, direct: map[string]int{}, names: map[string]string{}}
 	for _, id := range members {
 		if unitID := org.unitOf(id); unitID != "" {
 			u.direct[unitID]++
+		}
+	}
+	sameName := map[string]int{}
+	for _, unit := range org.units {
+		sameName[unit.Name]++
+		if n := u.direct[unit.ID]; n < analyticsMinMembers {
+			u.smallMembers += n
+		}
+	}
+	// Units of different parents can share a name: those say whose they are.
+	for id, unit := range org.units {
+		u.names[id] = unit.Name
+		if parent, ok := org.units[unit.ParentID]; ok && sameName[unit.Name] > 1 {
+			u.names[id] = parent.Name + " / " + unit.Name
 		}
 	}
 	return u
@@ -142,30 +158,44 @@ func (u *analyticsUnits) below(unitID string) map[string]bool {
 	return in
 }
 
-// label names a unit in a flow. A unit of one or two members would give those people's numbers
-// away, so it is only called small; a unit that is no longer there is called gone (research R5).
-func (u *analyticsUnits) label(unitID string) analyticsFlowUnitBody {
-	unit, ok := u.org.units[unitID]
-	switch {
+// analyticsFlowSide is one end of a flow: a unit shown by name, or the small or gone units as one.
+type analyticsFlowSide struct {
+	kind   string
+	unitID string
+}
+
+// side places a unit in a flow. A unit of one or two members would give those people's numbers
+// away, so it joins the small units; a unit that is no longer there joins the gone ones (research R5).
+func (u *analyticsUnits) side(unitID string) analyticsFlowSide {
+	switch _, ok := u.org.units[unitID]; {
 	case !ok:
-		return analyticsFlowUnitBody{Kind: analyticsUnitGone}
+		return analyticsFlowSide{kind: analyticsUnitGone}
 	case u.direct[unitID] < analyticsMinMembers:
-		return analyticsFlowUnitBody{Kind: analyticsUnitSmall}
+		return analyticsFlowSide{kind: analyticsUnitSmall}
 	default:
-		return analyticsFlowUnitBody{Kind: analyticsUnitNamed, Name: unit.Name}
+		return analyticsFlowSide{kind: analyticsUnitNamed, unitID: unitID}
 	}
 }
 
-// flows puts the unit pairs under their labels and keeps the largest.
+func (u *analyticsUnits) label(side analyticsFlowSide) analyticsFlowUnitBody {
+	return analyticsFlowUnitBody{Kind: side.kind, Name: u.names[side.unitID]}
+}
+
+// flows sums the unit pairs by their sides and keeps the largest. When the small units have too
+// few members even together, their flows are left out: they would be one or two people's (FR-017).
 func (u *analyticsUnits) flows(counted []sqlstore.AnalyticsFlow) []analyticsFlowBody {
-	type key struct{ from, to analyticsFlowUnitBody }
+	type key struct{ from, to analyticsFlowSide }
 	sums := map[key]int{}
 	for _, f := range counted {
-		sums[key{u.label(f.SenderUnitID), u.label(f.RecipientUnitID)}] += f.Count
+		k := key{u.side(f.SenderUnitID), u.side(f.RecipientUnitID)}
+		if u.smallMembers < analyticsMinMembers && (k.from.kind == analyticsUnitSmall || k.to.kind == analyticsUnitSmall) {
+			continue
+		}
+		sums[k] += f.Count
 	}
 	out := make([]analyticsFlowBody, 0, len(sums))
 	for k, n := range sums {
-		out = append(out, analyticsFlowBody{From: k.from, To: k.to, Count: n})
+		out = append(out, analyticsFlowBody{From: u.label(k.from), To: u.label(k.to), Count: n})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
@@ -192,7 +222,7 @@ func (u *analyticsUnits) idle(scope map[string]bool, participants []string) []an
 	out := []analyticsIdleUnitBody{}
 	for unitID, n := range u.direct {
 		if n >= analyticsMinMembers && !active[unitID] && (scope == nil || scope[unitID]) {
-			out = append(out, analyticsIdleUnitBody{Name: u.org.units[unitID].Name, Members: n})
+			out = append(out, analyticsIdleUnitBody{Name: u.names[unitID], Members: n})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {

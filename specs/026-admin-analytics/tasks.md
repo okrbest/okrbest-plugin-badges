@@ -69,7 +69,7 @@ description: "026 관리자 분석 실행 태스크"
 - [X] T016 문구 ko·en과 자리표시자를 대조하고, 초점·낭독(`aria-busy`, `role=status`, 변화 낭독 글)을 점검한다
 - [X] T017 무변경 점검: 보호 파일·마이그레이션 diff 없음, 기존 시험 변경이 규칙 안, 분석이 쓰는 SQL이 SELECT뿐, 응답·로그에 사람 ID 없음
 - [X] T018 게이트: `make check-style`, `make test`, `make dist`. 기준선 대비 새 실패 0(SC-007)
-- [ ] T019 독립 코드 리뷰를 받고 web-design-guidelines로 변경 화면을 검토한다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
+- [X] T019 독립 코드 리뷰를 받고 web-design-guidelines로 변경 화면을 검토한다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
 - [ ] T020 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤). 어두운 테마, 좁은 화면, 영어를 본다
 - [ ] T021 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
 - [ ] T022 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`, `spec-docs/recognition/03-roadmap.md`, `spec-docs/recognition/02-design.md` 8.1절

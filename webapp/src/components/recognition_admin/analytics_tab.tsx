@@ -26,6 +26,7 @@ const FROM_ID = 'rr-analytics-from';
 const TO_ID = 'rr-analytics-to';
 const DATE_ERROR_ID = 'rr-analytics-date-error';
 const RANGE_INVALID = 'rr.analytics.range_invalid';
+const UNIT_INVALID = 'rr.analytics.unit_invalid';
 
 const AnalyticsTab = ({client, teamID}: Props) => {
     const intl = useIntl();
@@ -41,28 +42,41 @@ const AnalyticsTab = ({client, teamID}: Props) => {
     const fromInput = useRef<HTMLInputElement>(null);
 
     // Only the newest request may update the screen, so a late answer for another range is dropped.
-    const load = useCallback(async (range: AnalyticsRange, unit: string) => {
+    const load = useCallback(async (range: AnalyticsRange, chosen: string) => {
         const n = ++latest.current;
-        asked.current = {range, unitID: unit};
         setState('loading');
         setDateError(false);
-        try {
-            const next = await client.getAnalyticsSummary(teamID, range, unit);
-            if (n === latest.current) {
-                setData(next);
-                setState('ready');
-            }
-        } catch (err) {
-            if (n !== latest.current) {
+        const failedWith = (err: unknown, id: string) => err instanceof RecognitionApiError && err.body.id === id;
+        let unit = chosen;
+        for (;;) {
+            asked.current = {range, unitID: unit};
+            try {
+                // eslint-disable-next-line no-await-in-loop
+                const next = await client.getAnalyticsSummary(teamID, range, unit);
+                if (n === latest.current) {
+                    setData(next);
+                    setState('ready');
+                }
+                return;
+            } catch (err) {
+                if (n !== latest.current) {
+                    return;
+                }
+                if (unit && failedWith(err, UNIT_INVALID)) {
+                    // The unit was removed since the list was read: show everyone instead.
+                    unit = '';
+                    setUnitID('');
+                    continue;
+                }
+                if (failedWith(err, RANGE_INVALID)) {
+                    setDateError(true);
+                    setState(data ? 'ready' : 'error');
+                    fromInput.current?.focus();
+                    return;
+                }
+                setState('error');
                 return;
             }
-            if (err instanceof RecognitionApiError && err.body.id === RANGE_INVALID) {
-                setDateError(true);
-                setState(data ? 'ready' : 'error');
-                fromInput.current?.focus();
-                return;
-            }
-            setState('error');
         }
     }, [client, teamID, data]);
 
@@ -214,6 +228,7 @@ const AnalyticsTab = ({client, teamID}: Props) => {
                             title: intl.formatMessage({id: 'rr.analytics.week_title', defaultMessage: 'Week of {date}: {count}'}, {date: day(w.start), count: recognitions(w.count)}),
                         }))}
                         format={count}
+                        maxLabel={intl.formatMessage({id: 'rr.analytics.week_max', defaultMessage: 'Highest: {count}'}, {count: recognitions(Math.max(0, ...(summary.weeks ?? []).map((w) => w.count)))})}
                         caption={intl.formatMessage({id: 'rr.analytics.weeks', defaultMessage: 'Recognitions by week'})}
                         dateHeader={intl.formatMessage({id: 'rr.analytics.week_start', defaultMessage: 'Week of'})}
                         countHeader={intl.formatMessage({id: 'rr.analytics.tile.recognitions', defaultMessage: 'Recognitions'})}
@@ -460,6 +475,7 @@ const AnalyticsTab = ({client, teamID}: Props) => {
                                 id={FROM_ID}
                                 name='from'
                                 type='date'
+                                autoComplete='off'
                                 className='form-control'
                                 value={from}
                                 aria-invalid={dateError || undefined}
@@ -481,6 +497,7 @@ const AnalyticsTab = ({client, teamID}: Props) => {
                                 id={TO_ID}
                                 name='to'
                                 type='date'
+                                autoComplete='off'
                                 className='form-control'
                                 value={to}
                                 aria-invalid={dateError || undefined}

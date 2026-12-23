@@ -44,11 +44,13 @@ func TestAnalyticsSkipsAwardCardsAndDeletedCards(t *testing.T) {
 	old := putRecognition(t, s, "team1", "x", RecognitionPublic, 500, []string{"y"}, nil, "m")
 	cosign(t, s, old, "e", 1500)
 	cosign(t, s, old, "f", 2000)
+	cosign(t, s, award, "g", 1500)
 
-	got, err := s.AnalyticsCounts(analyticsQuery("a", "b", "c", "d", "e", "f", "bot"))
+	got, err := s.AnalyticsCounts(analyticsQuery("a", "b", "c", "d", "e", "f", "g", "bot"))
 	require.NoError(t, err)
 	require.Equal(t, 0, got.Recognitions)
-	require.Equal(t, []string{"e"}, got.ParticipantIDs, "a cosign in the range on a live card counts, whenever the card was made")
+	require.Equal(t, []string{"e", "g"}, got.ParticipantIDs,
+		"a cosign in the range on a live card counts, whenever the card was made and also on an award card, as in the weekly thanks time")
 	require.Empty(t, got.RecipientIDs)
 }
 

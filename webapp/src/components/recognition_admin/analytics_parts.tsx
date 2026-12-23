@@ -69,31 +69,43 @@ export type Week = {start: string; date: string; count: number; title: string};
 type WeeksProps = {
     weeks: Week[];
     format: (n: number) => string;
+
+    // maxLabel names the tallest bar's count, shown when the bars are too many to label each.
+    maxLabel: string;
     caption: string;
     dateHeader: string;
     countHeader: string;
 };
 
-// Weeks draws one column a week. The same numbers are in a table for screen readers.
-export const Weeks = ({weeks, format, caption, dateHeader, countHeader}: WeeksProps) => {
+// WEEK_LABELS_MAX is how many columns still have room for a count over each bar.
+const WEEK_LABELS_MAX = 14;
+
+// Weeks draws one column a week, with its count over the bar while the columns are few; more
+// columns get the tallest count as a scale. The same numbers are in a table for screen readers.
+export const Weeks = ({weeks, format, maxLabel, caption, dateHeader, countHeader}: WeeksProps) => {
     const max = Math.max(...weeks.map((w) => w.count), 0);
+    const labelled = weeks.length <= WEEK_LABELS_MAX;
     return (
         <>
             <div
                 className='AnalyticsWeeks'
                 aria-hidden='true'
             >
+                {!labelled && <span className='AnalyticsWeeks__max'>{maxLabel}</span>}
                 <div className='AnalyticsWeeks__plot'>
                     {weeks.map((w) => (
                         <span
                             key={w.start}
                             className='AnalyticsWeeks__column'
                         >
-                            <span
-                                className='AnalyticsWeeks__bar'
-                                title={w.title}
-                                style={{height: `${max > 0 ? Math.round((w.count / max) * 100) : 0}%`}}
-                            />
+                            {labelled && <span className='AnalyticsWeeks__count'>{format(w.count)}</span>}
+                            <span className='AnalyticsWeeks__area'>
+                                <span
+                                    className='AnalyticsWeeks__bar'
+                                    title={w.title}
+                                    style={{height: `${max > 0 ? Math.round((w.count / max) * 100) : 0}%`}}
+                                />
+                            </span>
                         </span>
                     ))}
                 </div>

@@ -44,7 +44,7 @@
 - `unit`은 고른 부서다. 고르지 않았으면 null이다.
 - `too_few`가 true면 `current`, `previous`, `values`, `no_value`, `flows`, `idle_units`, `weeks`가 없다(null 또는 생략).
 - `org_available`이 false면 `relations`, `units`(짝 수), `flows`, `idle_units`가 없다.
-- `flows`의 `kind`는 `unit`(이름 있음), `small`(소규모 부서), `gone`(없어진 부서)이다. 많은 순서로 10개까지다.
+- `flows`의 `kind`는 `unit`(이름 있음), `small`(소규모 부서), `gone`(없어진 부서)이다. 많은 순서로 10개까지다. 소규모 부서를 모두 합쳐 구성원이 3명 미만이면 `small`이 낀 줄을 뺀다. 이름이 같은 부서는 "상위 부서 / 이름"으로 준다(`idle_units`도 같다).
 - `idle_units`는 구성원 수 많은 순서, 같은 수는 이름순이다.
 - `weeks`의 `start`는 그 주의 첫날이다(첫 주는 기간 시작일).
 - 사람 ID와 이름, 칭찬 내용, 포인트는 없다.

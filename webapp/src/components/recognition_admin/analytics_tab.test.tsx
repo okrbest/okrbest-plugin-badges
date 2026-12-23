@@ -126,6 +126,7 @@ describe('analytics tab', () => {
         const [from, to] = Array.from(ui.container.querySelectorAll('input[type="date"]')) as HTMLInputElement[];
         expect(from.value).toBe('2026-11-24');
         expect(to.value).toBe('2026-12-23');
+        expect([from.getAttribute('autocomplete'), to.getAttribute('autocomplete')]).toEqual(['off', 'off']);
 
         await type(from, '2026-12-20');
         await type(to, '2026-12-10');
@@ -227,6 +228,29 @@ describe('analytics tab', () => {
         expect(client.getAnalyticsSummary).toHaveBeenLastCalledWith('t1', {days: 30}, 'dev');
         await click('최근 7일');
         expect(client.getAnalyticsSummary).toHaveBeenLastCalledWith('t1', {days: 7}, 'dev');
+    });
+
+    test('goes back to everyone when the chosen unit is no longer there', async () => {
+        const client = fakeClient(withOrg());
+        await mount(client);
+        client.getAnalyticsSummary.mockRejectedValueOnce(new RecognitionApiError({id: 'rr.analytics.unit_invalid', message: '부서 없음', status_code: 400}));
+        await type(ui.container.querySelector('select') as HTMLSelectElement, 'dev');
+        await flush();
+        expect(client.getAnalyticsSummary).toHaveBeenLastCalledWith('t1', {days: 30}, '');
+        expect((ui.container.querySelector('select') as HTMLSelectElement).value).toBe('');
+        expect(ui.container.textContent).not.toContain('분석을 불러오지 못했어요');
+        expect(tile('칭찬 수')?.[0]).toBe('120건');
+    });
+
+    test('prints the count over each weekly bar when the bars are few enough to read', async () => {
+        await mount(fakeClient());
+        expect(text('.AnalyticsWeeks__count')).toEqual(['20', '0', '100']);
+        ui.unmount();
+        const many = Array.from({length: 20}, (_, i) => ({start: `2026-0${1 + Math.floor(i / 4)}-${String(1 + ((i % 4) * 7)).padStart(2, '0')}`, count: i}));
+        await mount(fakeClient(summary({weeks: many})));
+        expect(text('.AnalyticsWeeks__count')).toEqual([]);
+        expect(ui.container.querySelectorAll('.AnalyticsWeeks__bar')).toHaveLength(20);
+        expect(text('.AnalyticsWeeks__max')).toEqual(['최대 19건']);
     });
 
     test('keeps the numbers on screen, marked busy, while reading again', async () => {

@@ -942,5 +942,6 @@
     "rr.analytics.flow": "{from} → {to}",
     "rr.analytics.idle": "미참여 부서",
     "rr.analytics.idle_unit": "{name} · {members}명",
-    "rr.analytics.idle_none": "참여가 없는 부서가 없어요."
+    "rr.analytics.idle_none": "참여가 없는 부서가 없어요.",
+    "rr.analytics.week_max": "최대 {count}"
 }

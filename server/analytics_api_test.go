@@ -172,6 +172,7 @@ func (e *analyticsEnv) withOrg() {
 func TestAnalyticsSummaryShowsRelationsFlowsAndIdleUnits(t *testing.T) {
 	env := newAnalyticsEnv(t, analyticsSix...)
 	env.withOrg()
+	env.addUnit("admin", "총무팀", "", "ujjj") // a third person in small units: together they may be shown
 	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{
 		Recognitions: 20, ParticipantIDs: []string{"uaaa", "ueee"}, RecipientIDs: []string{"ueee"},
 		Relations: sqlstore.AnalyticsRelations{Up: 2, Down: 2, Peer: 6, Unknown: 5},
@@ -210,7 +211,7 @@ func TestAnalyticsSummaryShowsRelationsFlowsAndIdleUnits(t *testing.T) {
 	require.NotContains(t, raw, "디자인팀\",\"members", "a small unit is not listed as idle")
 
 	units := body["units"].([]any)
-	require.Len(t, units, 4)
+	require.Len(t, units, 5)
 	require.Equal(t, map[string]any{"id": "dev", "name": "개발팀", "parent_id": "hq"}, units[0], "by name")
 	require.Nil(t, body["unit"])
 }
@@ -299,4 +300,65 @@ func TestAnalyticsSummaryCountsWeeksFromMonday(t *testing.T) {
 
 	body, _ = env.ok(t, "&from=2026-12-21&to=2026-12-21")
 	require.Len(t, body["weeks"], 1, "a range that starts on a Monday")
+}
+
+// addUnit adds a unit with the members given.
+func (e *analyticsEnv) addUnit(id, name, parentID string, members ...string) {
+	e.mem.org.units = append(e.mem.org.units, sqlstore.OrgUnit{ID: id, Name: name, Type: "team", ParentID: parentID})
+	for _, userID := range members {
+		e.mem.analytics.members = append(e.mem.analytics.members, sqlstore.NudgeMember{UserID: userID, Username: userID})
+		e.mem.org.profiles = append(e.mem.org.profiles, sqlstore.OrgProfile{UserID: userID, UnitID: id})
+	}
+}
+
+// One or two people in all the small units together are still one or two people (FR-017, FR-019).
+func TestAnalyticsSummaryLeavesOutSmallUnitsThatAreTooFewTogether(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg() // design and hq have one member each
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{
+		ParticipantIDs: []string{}, RecipientIDs: []string{},
+		Flows: []sqlstore.AnalyticsFlow{
+			{SenderUnitID: "design", RecipientUnitID: "dev", Count: 7},
+			{SenderUnitID: "dev", RecipientUnitID: "hq", Count: 5},
+			{SenderUnitID: "dev", RecipientUnitID: "dev", Count: 4},
+		},
+	}
+
+	body, raw := env.ok(t, "")
+	require.Equal(t, []any{
+		map[string]any{"from": map[string]any{"kind": "unit", "name": "개발팀"}, "to": map[string]any{"kind": "unit", "name": "개발팀"}, "count": float64(4)},
+	}, body["flows"])
+	require.NotContains(t, raw, `"small"`)
+}
+
+// Units of different parents can share a name; they stay apart and say whose they are.
+func TestAnalyticsSummaryKeepsUnitsOfTheSameNameApart(t *testing.T) {
+	env := newAnalyticsEnv(t)
+	env.mem.org.available = true
+	env.addUnit("salesdiv", "영업본부", "")
+	env.addUnit("devdiv", "개발본부", "")
+	env.addUnit("s1", "1팀", "salesdiv", "usa", "usb", "usc")
+	env.addUnit("d1", "1팀", "devdiv", "uda", "udb", "udc")
+	env.addUnit("d2", "2팀", "devdiv", "udd", "ude", "udf")
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{
+		ParticipantIDs: []string{"udd"}, RecipientIDs: []string{},
+		Flows: []sqlstore.AnalyticsFlow{
+			{SenderUnitID: "s1", RecipientUnitID: "d1", Count: 6},
+			{SenderUnitID: "d1", RecipientUnitID: "d1", Count: 3},
+			{SenderUnitID: "d2", RecipientUnitID: "s1", Count: 2},
+		},
+	}
+
+	body, _ := env.ok(t, "")
+	sales1 := map[string]any{"kind": "unit", "name": "영업본부 / 1팀"}
+	dev1 := map[string]any{"kind": "unit", "name": "개발본부 / 1팀"}
+	require.Equal(t, []any{
+		map[string]any{"from": sales1, "to": dev1, "count": float64(6)},
+		map[string]any{"from": dev1, "to": dev1, "count": float64(3)},
+		map[string]any{"from": map[string]any{"kind": "unit", "name": "2팀"}, "to": sales1, "count": float64(2)},
+	}, body["flows"])
+	require.Equal(t, []any{
+		map[string]any{"name": "개발본부 / 1팀", "members": float64(3)},
+		map[string]any{"name": "영업본부 / 1팀", "members": float64(3)},
+	}, body["idle_units"])
 }
