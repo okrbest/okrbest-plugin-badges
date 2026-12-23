@@ -276,7 +276,7 @@ func TestAtLaunchScale(t *testing.T) {
 			if _, err := s.CultureStats("team1", from, scaleNow+1); err != nil {
 				return err
 			}
-			_, err := s.CultureStats("team1", from-days*scaleDay, from)
+			_, err := s.CultureRecognitions("team1", from-days*scaleDay, from)
 			return err
 		}
 	}

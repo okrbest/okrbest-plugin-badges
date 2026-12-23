@@ -108,7 +108,7 @@ func (p *Plugin) getCultureSummary(w http.ResponseWriter, r *http.Request, userI
 		p.writeRecognitionInternalError(w, userID, err)
 		return
 	}
-	before, err := p.store.CultureStats(teamID, rng.PreviousFrom.UnixMilli(), rng.From.UnixMilli())
+	before, err := p.store.CultureRecognitions(teamID, rng.PreviousFrom.UnixMilli(), rng.From.UnixMilli())
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
@@ -117,8 +117,8 @@ func (p *Plugin) getCultureSummary(w http.ResponseWriter, r *http.Request, userI
 		Period: period, From: rng.fromDate(), To: rng.toDate(), PreviousFrom: rng.previousFromDate(), PreviousTo: rng.previousToDate(),
 		Recognitions: now.Recognitions, Givers: now.Givers, Receivers: now.Receivers, Participants: now.Participants,
 		TopValues:            make([]cultureValueBody, 0, len(now.TopValues)),
-		PreviousRecognitions: before.Recognitions,
-		Trend:                cultureTrend(now.Recognitions, before.Recognitions),
+		PreviousRecognitions: before,
+		Trend:                cultureTrend(now.Recognitions, before),
 	}
 	for _, v := range now.TopValues {
 		body.TopValues = append(body.TopValues, cultureValueBody{ID: v.ID, Name: v.Name, Count: v.Count})

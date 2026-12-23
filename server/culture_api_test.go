@@ -21,6 +21,19 @@ import (
 type memCulture struct {
 	stats  map[int64]*sqlstore.CultureStats
 	ranges [][2]int64
+	// counted are the ranges that were only counted.
+	counted [][2]int64
+}
+
+func (m *memRecognitionStore) CultureRecognitions(_ string, from, to int64) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.culture.ranges = append(m.culture.ranges, [2]int64{from, to})
+	m.culture.counted = append(m.culture.counted, [2]int64{from, to})
+	if s, ok := m.culture.stats[from]; ok {
+		return s.Recognitions, nil
+	}
+	return 0, nil
 }
 
 func (m *memRecognitionStore) CultureStats(_ string, from, to int64) (*sqlstore.CultureStats, error) {
@@ -194,4 +207,18 @@ func TestSendThatCouldNotBeLinkedTellsNoDashboard(t *testing.T) {
 	require.NotNil(t, env.p.sendRecognition(req))
 	require.Empty(t, f.store.recognitions, "undone")
 	require.Empty(t, *f.culture)
+}
+
+// The range before the one shown is only counted (specs/029-performance).
+func TestCultureSummaryOnlyCountsTheRangeBefore(t *testing.T) {
+	env := newAnalyticsEnv(t)
+	env.mem.culture.stats = map[int64]*sqlstore.CultureStats{
+		env.day(12, 17): {Recognitions: 5, TopValues: []sqlstore.CultureValue{}},
+		env.day(12, 10): {Recognitions: 2, TopValues: []sqlstore.CultureValue{}},
+	}
+
+	body := decodeJSON(t, env.culture(rrMember, ""))
+
+	require.Equal(t, float64(2), body["previous_recognitions"])
+	require.Equal(t, [][2]int64{{env.day(12, 10), env.day(12, 17)}}, env.mem.culture.counted)
 }
