@@ -27,6 +27,7 @@
 | T012 | 해당 없음(로컬 확인) | quickstart 3절 실행: 팀장·본부장 범위, 범위 밖 403, 최소 인원, CSV와 요약 일치, 영어·어두운 테마·390px, 차트 폭 수정, 정리 뒤 재집계 0 |
 | T013 | 해당 없음(수렴) | 남은 일 없음. make check-style·test·dist 0(Go 1,461/0, jest 67/760), SC-001~006 기록 |
 | T014 | 해당 없음(문서) | HANDOFF 4-5절(027 행과 넘기는 사항), 03-roadmap 5단계, 02-design 8.1 분석 경로 갱신 |
+| T015 | 해당 없음(마무리) | push, PR 생성, CI 통과 뒤 master fast-forward(사용자 승인) |
 
 ## 독립 리뷰와 화면 검토(T011)
 
@@ -73,4 +74,8 @@ speckit-converge(읽기 전용 평가): FR-001~FR-017을 구현과 증거에 대
 | SC-004 | 통과 | 서버 시험이 파일에 구성원 ID가 없는지 단언, 로컬 파일에 ID·이름·칭찬 글 없음. 포인트 열 없음 |
 | SC-005 | 통과 | 단추 한 번으로 파일 저장(자동화) |
 | SC-006 | 통과 | 기준선 Go 1,441·jest 750 대비 새 실패 0 |
+
+## 마무리(T015)
+
+finishing-a-development-branch: 마지막 게이트(T013) 뒤로는 문서만 바뀌었다. 브랜치는 `origin/master`(`a94c2c3`) 위에 있어 선형 반영이 된다. 사용자가 "push·PR 뒤 CI 통과하면 병합까지"를 골랐다. `027-leader-analytics`를 push하고 PR #31(https://github.com/okrbest/okrbest-plugin-badges/pull/31)를 만들었다. CI(`checks`, `Workflow wiring`) 통과를 확인한 뒤 `master`를 fast-forward한다.
 

@@ -45,7 +45,7 @@ description: "027 리더 분석과 CSV 내보내기 실행 태스크"
 - [X] T012 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤)
 - [X] T013 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
 - [X] T014 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`, `03-roadmap.md`, `02-design.md` 8.1절
-- [ ] T015 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
+- [X] T015 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
 
