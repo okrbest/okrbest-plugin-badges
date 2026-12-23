@@ -39,8 +39,8 @@ description: "027 리더 분석과 CSV 내보내기 실행 태스크"
 
 ## Phase 5: Polish
 
-- [ ] T009 문구 ko·en과 자리표시자를 대조하고, 보호 파일·기존 시험 변경을 점검한다
-- [ ] T010 게이트: `make check-style`, `make test`, `make dist`. 기준선 대비 새 실패 0(SC-006)
+- [X] T009 문구 ko·en과 자리표시자를 대조하고, 보호 파일·기존 시험 변경을 점검한다
+- [X] T010 게이트: `make check-style`, `make test`, `make dist`. 기준선 대비 새 실패 0(SC-006)
 - [ ] T011 독립 코드 리뷰를 받고 web-design-guidelines로 변경 화면을 검토한다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
 - [ ] T012 로컬 서버에서 [quickstart.md](quickstart.md) 3절을 실행한다(배포와 SQL은 각각 사용자 승인 뒤)
 - [ ] T013 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
