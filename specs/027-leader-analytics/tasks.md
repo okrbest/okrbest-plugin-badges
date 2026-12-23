@@ -34,8 +34,8 @@ description: "027 리더 분석과 CSV 내보내기 실행 태스크"
 
 ## Phase 4: 화면
 
-- [ ] T007 [US1] 웹앱 타입·`index.tsx`에 `can_view_analytics`와 `viewer`를 더하고, 리더에게 부서 고르기 대신 범위 글과 안내를 보인다([contracts/ui.md](contracts/ui.md), TDD)
-- [ ] T008 [US2] `client/api.ts`에 `getAnalyticsFile`을, 탭에 [CSV 내보내기]와 진행·실패 상태를 만든다(TDD)
+- [X] T007 [US1] 웹앱 타입·`index.tsx`에 `can_view_analytics`와 `viewer`를 더하고, 리더에게 부서 고르기 대신 범위 글과 안내를 보인다([contracts/ui.md](contracts/ui.md), TDD)
+- [X] T008 [US2] `client/api.ts`에 `getAnalyticsFile`을, 탭에 [CSV 내보내기]와 진행·실패 상태를 만든다(TDD)
 
 ## Phase 5: Polish
 

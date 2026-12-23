@@ -19,4 +19,23 @@ describe('analytics client', () => {
         ]);
         expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({method: 'get'}));
     });
+
+    test('reads the file of a range and a unit, with its name', async () => {
+        const blob = new Blob(['csv']);
+        const fetchMock = jest.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            blob: () => Promise.resolve(blob),
+            headers: {get: (name: string) => (name === 'Content-Disposition' ? 'attachment; filename="recognition-analytics-2026-12-01_2026-12-10.csv"' : null)},
+        });
+        global.fetch = fetchMock as unknown as typeof fetch;
+        const client = new Client();
+
+        await expect(client.getAnalyticsFile('t1', {from: '2026-12-01', to: '2026-12-10'}, 'u1')).resolves.toEqual({blob, filename: 'recognition-analytics-2026-12-01_2026-12-10.csv'});
+        expect(fetchMock.mock.calls[0][0]).toBe(`${base}/analytics/export.csv?team_id=t1&from=2026-12-01&to=2026-12-10&org_unit_id=u1`);
+
+        fetchMock.mockResolvedValue({ok: true, status: 200, blob: () => Promise.resolve(blob), headers: {get: () => null}});
+        await expect(client.getAnalyticsFile('t1', {days: 30})).resolves.toEqual({blob, filename: 'recognition-analytics.csv'});
+        expect(fetchMock.mock.calls[1][0]).toBe(`${base}/analytics/export.csv?team_id=t1&days=30`);
+    });
 });

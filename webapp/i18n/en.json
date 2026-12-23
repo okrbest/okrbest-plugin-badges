@@ -943,5 +943,10 @@
     "rr.analytics.idle": "Departments with no activity",
     "rr.analytics.idle_unit": "{name} · {members} members",
     "rr.analytics.idle_none": "Every department took part.",
-    "rr.analytics.week_max": "Highest: {count}"
+    "rr.analytics.week_max": "Highest: {count}",
+    "rr.analytics.scope": "Scope: {name}",
+    "rr.analytics.leader_note": "These are the numbers of your department.",
+    "rr.analytics.export": "Export CSV",
+    "rr.analytics.exporting": "Exporting…",
+    "rr.analytics.export_failed": "Couldn't export. Try again."
 }

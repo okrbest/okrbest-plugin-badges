@@ -2,6 +2,7 @@ import {RecognitionApiError} from 'client/api';
 import type Client from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import {saveFile} from 'utils/download';
 
 import type {AnalyticsCounts, AnalyticsFlowUnit, AnalyticsRange, AnalyticsSummary} from 'types/recognition';
 
@@ -37,6 +38,8 @@ const AnalyticsTab = ({client, teamID}: Props) => {
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
     const [dateError, setDateError] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const [exportFailed, setExportFailed] = useState(false);
     const asked = useRef<{range: AnalyticsRange; unitID: string}>({range: {days: 30}, unitID: ''});
     const latest = useRef(0);
     const fromInput = useRef<HTMLInputElement>(null);
@@ -114,6 +117,22 @@ const AnalyticsTab = ({client, teamID}: Props) => {
             return;
         }
         load({from, to}, unitID);
+    };
+
+    // exportFile saves the numbers on screen: the range and the unit last asked for.
+    const exportFile = async () => {
+        if (exporting || state !== 'ready') {
+            return;
+        }
+        setExporting(true);
+        setExportFailed(false);
+        try {
+            const file = await client.getAnalyticsFile(teamID, asked.current.range, asked.current.unitID);
+            saveFile(file.blob, file.filename);
+        } catch {
+            setExportFailed(true);
+        }
+        setExporting(false);
     };
 
     const chooseUnit = (next: string) => {
@@ -393,6 +412,14 @@ const AnalyticsTab = ({client, teamID}: Props) => {
                         defaultMessage="See how recognition is changing, in totals. No one's own numbers are shown."
                     />
                 </p>
+                {data?.viewer === 'leader' && (
+                    <p className='RecognitionAdmin__note'>
+                        <FormattedMessage
+                            id='rr.analytics.leader_note'
+                            defaultMessage='These are the numbers of your department.'
+                        />
+                    </p>
+                )}
             </div>
             <div className='AnalyticsTab__filters'>
                 <div
@@ -423,7 +450,12 @@ const AnalyticsTab = ({client, teamID}: Props) => {
                         />
                     </button>
                 </div>
-                {data?.org_available && (
+                {data?.viewer === 'leader' && data.unit && (
+                    <p className='AnalyticsTab__scope'>
+                        {intl.formatMessage({id: 'rr.analytics.scope', defaultMessage: 'Scope: {name}'}, {name: data.unit.name})}
+                    </p>
+                )}
+                {data?.org_available && data.viewer !== 'leader' && (
                     <div className='AnalyticsTab__unit'>
                         <label
                             htmlFor={UNIT_ID}
@@ -450,6 +482,40 @@ const AnalyticsTab = ({client, teamID}: Props) => {
                                 </option>
                             ))}
                         </select>
+                    </div>
+                )}
+                {data?.current && (
+                    <div className='AnalyticsTab__export'>
+                        <button
+                            type='button'
+                            className='btn btn-tertiary'
+                            disabled={state !== 'ready'}
+                            aria-disabled={exporting || undefined}
+                            onClick={exportFile}
+                        >
+                            {exporting ? (
+                                <FormattedMessage
+                                    id='rr.analytics.exporting'
+                                    defaultMessage='Exporting…'
+                                />
+                            ) : (
+                                <FormattedMessage
+                                    id='rr.analytics.export'
+                                    defaultMessage='Export CSV'
+                                />
+                            )}
+                        </button>
+                        {exportFailed && (
+                            <p
+                                className='RecognitionAdmin__fieldError'
+                                role='alert'
+                            >
+                                <FormattedMessage
+                                    id='rr.analytics.export_failed'
+                                    defaultMessage="Couldn't export. Try again."
+                                />
+                            </p>
+                        )}
                     </div>
                 )}
             </div>

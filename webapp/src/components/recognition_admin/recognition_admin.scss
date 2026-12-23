@@ -1445,6 +1445,22 @@
         }
     }
 
+    &__scope {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 22px;
+        overflow-wrap: anywhere;
+    }
+
+    &__export {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-2, 8px) var(--okr-space-3, 12px);
+        margin-left: auto;
+    }
+
     &__dates {
         display: flex;
         flex-direction: column;

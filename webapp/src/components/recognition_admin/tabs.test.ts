@@ -1,4 +1,4 @@
-import {adminTabs, readTab} from './tabs';
+import {adminTabs, canViewAnalytics, readTab} from './tabs';
 
 describe('admin tabs', () => {
     test('members see settings and values', () => {
@@ -51,5 +51,17 @@ describe('analytics tab in the list', () => {
         expect(adminTabs(false, false, false, false, false, true)).toEqual(['settings', 'values', 'analytics']);
         expect(adminTabs(true, true, true, true, true)).not.toContain('analytics');
         expect(readTab('?tab=analytics')).toBe('analytics');
+    });
+});
+
+// Leaders see the analytics tab too; an older server does not say, and then team admins do
+// (specs/027-leader-analytics/contracts/ui.md).
+describe('who sees the analytics tab', () => {
+    test('follows can_view_analytics, or can_manage when the server does not say', () => {
+        expect(canViewAnalytics({can_manage: false, can_view_analytics: true})).toBe(true);
+        expect(canViewAnalytics({can_manage: true, can_view_analytics: false})).toBe(false);
+        expect(canViewAnalytics({can_manage: true})).toBe(true);
+        expect(canViewAnalytics({can_manage: false})).toBe(false);
+        expect(canViewAnalytics(null)).toBe(false);
     });
 });

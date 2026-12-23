@@ -1,6 +1,7 @@
 import {RecognitionApiError} from 'client/api';
 import type Client from 'client/api';
 import React, {act} from 'react';
+import {saveFile} from 'utils/download';
 
 import type {AnalyticsSummary} from 'types/recognition';
 
@@ -9,6 +10,7 @@ import AnalyticsTab from './analytics_tab';
 import {deferred, mountUI} from '../recognition_card/test_mount';
 
 jest.mock('mattermost-redux/client', () => ({Client4: {getOptions: (options: unknown) => options}}));
+jest.mock('utils/download', () => ({saveFile: jest.fn()}));
 
 // The analytics tab (specs/026-admin-analytics/contracts/ui.md).
 
@@ -46,7 +48,10 @@ const flush = () => act(async () => {
 });
 
 function fakeClient(answer: AnalyticsSummary | Promise<AnalyticsSummary> = summary()) {
-    return {getAnalyticsSummary: jest.fn().mockResolvedValue(answer)} as unknown as Client & {getAnalyticsSummary: jest.Mock};
+    return {
+        getAnalyticsSummary: jest.fn().mockResolvedValue(answer),
+        getAnalyticsFile: jest.fn().mockResolvedValue({blob: new Blob(['csv']), filename: 'recognition-analytics.csv'}),
+    } as unknown as Client & {getAnalyticsSummary: jest.Mock; getAnalyticsFile: jest.Mock};
 }
 
 describe('analytics tab', () => {
@@ -251,6 +256,59 @@ describe('analytics tab', () => {
         expect(text('.AnalyticsWeeks__count')).toEqual([]);
         expect(ui.container.querySelectorAll('.AnalyticsWeeks__bar')).toHaveLength(20);
         expect(text('.AnalyticsWeeks__max')).toEqual(['최대 19건']);
+    });
+
+    test('a leader sees the name of their scope instead of a unit to choose (027)', async () => {
+        await mount(fakeClient(withOrg({viewer: 'leader', units: [], unit: {id: 'dev', name: '개발팀'}})));
+        expect(ui.container.querySelector('select')).toBeNull();
+        expect(text('.AnalyticsTab__scope')).toEqual(['범위: 개발팀']);
+        expect(ui.container.textContent).toContain('내 부서 범위의 수치예요.');
+        expect(tile('칭찬 수')?.[0]).toBe('120건');
+    });
+
+    test('an admin is not told about a scope', async () => {
+        await mount(fakeClient(withOrg({viewer: 'admin'})));
+        expect(ui.container.querySelector('.AnalyticsTab__scope')).toBeNull();
+        expect(ui.container.textContent).not.toContain('내 부서 범위의 수치예요.');
+    });
+
+    test('exports what is on screen as a file (027)', async () => {
+        const client = fakeClient(withOrg());
+        await mount(client);
+        const file = deferred<{blob: Blob; filename: string}>();
+        client.getAnalyticsFile.mockReturnValueOnce(file.promise);
+        await click('CSV 내보내기');
+        expect(client.getAnalyticsFile).toHaveBeenCalledWith('t1', {days: 30}, '');
+        expect(ui.buttonNamed('내보내는 중…')?.getAttribute('aria-disabled')).toBe('true');
+        await click('내보내는 중…');
+        expect(client.getAnalyticsFile).toHaveBeenCalledTimes(1);
+
+        const blob = new Blob(['x']);
+        await act(async () => file.resolve({blob, filename: 'a.csv'}));
+        expect(saveFile).toHaveBeenCalledWith(blob, 'a.csv');
+        expect(ui.buttonNamed('CSV 내보내기')?.getAttribute('aria-disabled')).toBeNull();
+
+        await type(ui.container.querySelector('select') as HTMLSelectElement, 'dev');
+        await flush();
+        await click('최근 7일');
+        await click('CSV 내보내기');
+        expect(client.getAnalyticsFile).toHaveBeenLastCalledWith('t1', {days: 7}, 'dev');
+    });
+
+    test('says so when the export fails, and lets it be tried again', async () => {
+        const client = fakeClient();
+        await mount(client);
+        client.getAnalyticsFile.mockRejectedValueOnce(new Error('offline'));
+        await click('CSV 내보내기');
+        expect(text('.AnalyticsTab__export [role="alert"]')).toEqual(['내보내지 못했어요. 다시 시도해 주세요.']);
+        await click('CSV 내보내기');
+        expect(text('.AnalyticsTab__export [role="alert"]')).toEqual([]);
+        expect(saveFile).toHaveBeenCalled();
+    });
+
+    test('has nothing to export when there are no numbers', async () => {
+        await mount(fakeClient({...summary(), members: 2, too_few: true, current: undefined, previous: undefined, values: undefined, no_value: undefined, weeks: undefined}));
+        expect(ui.buttonNamed('CSV 내보내기')).toBeUndefined();
     });
 
     test('keeps the numbers on screen, marked busy, while reading again', async () => {

@@ -19,3 +19,5 @@
 | T004 | can_view_analytics 없음으로 실패 | 설정 응답 can_view_analytics(관리자·리더 참) 통과, 서버 패키지 전체 통과 |
 | T005 | analyticsCSV 없음으로 빌드 실패 | 네 열 긴 표, 비율 소수 한 자리·빈칸, 수식 막기, ko·en 이름 통과 |
 | T006 | 경로 없음으로 실패(같은 실행) | GET /analytics/export.csv: 파일 이름·머리, 요약과 같은 수, 거부(403·400), too_few 409, 리더 범위 파일. 오류 키 111→112, 서버 패키지 통과, lint 0 |
+| T007 | canViewAnalytics 없음, 리더 범위 글 없음으로 시험 실패 | 탭 조건(can_view_analytics, 없으면 can_manage), 리더 범위 글·안내, 부서 고르기 숨김 통과 |
+| T008 | getAnalyticsFile 없음, 단추 없음으로 시험 3개 실패 | CSV 내보내기 단추·진행·실패·다시 시도, 지금의 기간·부서로 호출, 수치 없으면 단추 없음. jest 67 suites/757, tsc·lint 통과 |

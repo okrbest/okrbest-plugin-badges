@@ -52,6 +52,10 @@ export type TeamRecognitionSettings = {
     // (specs/020-krw-settlement/contracts/api.md).
     can_view_settlement?: boolean;
 
+    // can_view_analytics says the viewer sees the analytics tab: team admins and leaders. An
+    // older server leaves it out (specs/027-leader-analytics/contracts/api.md).
+    can_view_analytics?: boolean;
+
     // settlement_managers are the named settlement managers; only a team admin gets them, and an
     // older server leaves them out.
     settlement_managers?: RewardManager[];
@@ -934,6 +938,9 @@ export type AnalyticsFlow = {from: AnalyticsFlowUnit; to: AnalyticsFlowUnit; cou
 
 export type AnalyticsSummary = {
     range: {from: string; to: string; days: number; previous_from: string; previous_to: string};
+
+    // viewer says whose view this is; a leader sees their own scope and cannot choose a unit (027).
+    viewer?: 'admin' | 'leader';
     org_available: boolean;
     units: AnalyticsUnit[];
     unit: {id: string; name: string} | null;

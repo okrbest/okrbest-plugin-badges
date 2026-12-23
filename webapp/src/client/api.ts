@@ -205,6 +205,18 @@ export default class Client {
         return this.doJSON('get', `${this.url}/analytics/summary?team_id=${encodeURIComponent(teamID)}${dates}${unit}`);
     }
 
+    // getAnalyticsFile reads the same numbers as a CSV file. The body stays bytes: reading it as
+    // text would drop the byte order mark Excel needs (specs/027-leader-analytics/contracts/api.md).
+    async getAnalyticsFile(teamID: string, range: AnalyticsRange, unitID = ''): Promise<{blob: Blob; filename: string}> {
+        const dates = 'days' in range ? `&days=${range.days}` : `&from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`;
+        const unit = unitID ? `&org_unit_id=${encodeURIComponent(unitID)}` : '';
+        const response = await this.request('get', `${this.url}/analytics/export.csv?team_id=${encodeURIComponent(teamID)}${dates}${unit}`, {});
+        return {
+            blob: await response.blob(),
+            filename: filenameFrom(response.headers.get('Content-Disposition'), 'recognition-analytics.csv'),
+        };
+    }
+
     // getMutualPairs lists the people who often sent each other points, a page at a time
     // (specs/021-abuse-review/contracts/api.md).
     getMutualPairs(teamID: string, cursor = ''): Promise<MutualPairsPage> {

@@ -25,7 +25,7 @@ import RedemptionsTab from './redemptions_tab';
 import RewardsTab from './rewards_tab';
 import SettingsTab from './settings_tab';
 import SettlementTab from './settlement_tab';
-import {adminTabs, readTab, shownTab, writeTab} from './tabs';
+import {adminTabs, canViewAnalytics, readTab, shownTab, writeTab} from './tabs';
 import type {AdminTab} from './tabs';
 import ValuesTab from './values_tab';
 
@@ -90,7 +90,7 @@ const RecognitionAdminScreen = () => {
         load();
     }, [load]);
 
-    const tabs = adminTabs(Boolean(settings?.can_manage_celebrations), Boolean(settings?.can_manage_rewards), Boolean(settings?.can_manage), Boolean(settings?.can_view_settlement), Boolean(settings?.can_manage), Boolean(settings?.can_manage));
+    const tabs = adminTabs(Boolean(settings?.can_manage_celebrations), Boolean(settings?.can_manage_rewards), Boolean(settings?.can_manage), Boolean(settings?.can_view_settlement), Boolean(settings?.can_manage), canViewAnalytics(settings));
 
     const onTabChange = (next: AdminTab) => {
         setTab(next);
@@ -165,7 +165,7 @@ const RecognitionAdminScreen = () => {
                     loadNames={loadNames}
                 />
             )}
-            analyticsPanel={settings?.can_manage && (
+            analyticsPanel={settings && canViewAnalytics(settings) && (
                 <AnalyticsTab
                     key={settings.team_id}
                     client={client}

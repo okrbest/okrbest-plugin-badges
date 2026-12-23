@@ -50,3 +50,9 @@ export function writeTab(search: string, tab: AdminTab): string {
     params.set('tab', tab);
     return `?${params.toString()}`;
 }
+
+// canViewAnalytics says whether the analytics tab is shown: the server says for team admins and
+// leaders; an older server does not say, and then team admins see it (specs/027-leader-analytics).
+export function canViewAnalytics(settings: {can_manage: boolean; can_view_analytics?: boolean} | null | undefined): boolean {
+    return Boolean(settings && (settings.can_view_analytics ?? settings.can_manage));
+}

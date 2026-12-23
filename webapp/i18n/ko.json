@@ -943,5 +943,10 @@
     "rr.analytics.idle": "미참여 부서",
     "rr.analytics.idle_unit": "{name} · {members}명",
     "rr.analytics.idle_none": "참여가 없는 부서가 없어요.",
-    "rr.analytics.week_max": "최대 {count}"
+    "rr.analytics.week_max": "최대 {count}",
+    "rr.analytics.scope": "범위: {name}",
+    "rr.analytics.leader_note": "내 부서 범위의 수치예요.",
+    "rr.analytics.export": "CSV 내보내기",
+    "rr.analytics.exporting": "내보내는 중…",
+    "rr.analytics.export_failed": "내보내지 못했어요. 다시 시도해 주세요."
 }
