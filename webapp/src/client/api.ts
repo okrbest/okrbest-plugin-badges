@@ -12,6 +12,8 @@ import type {AllBadgesBadge, BadgeDetails, BadgeID, UserBadge} from 'types/badge
 import type {
     AdjustmentRequest,
     AdjustmentResult,
+    AnalyticsRange,
+    AnalyticsSummary,
     AuditFilter,
     AuditPage,
     AwardCandidates,
@@ -193,6 +195,14 @@ export default class Client {
             query += `&cursor=${encodeURIComponent(cursor)}`;
         }
         return this.doJSON('get', `${this.url}/audit?${query}`);
+    }
+
+    // getAnalyticsSummary reads the team's analytics for a range, for the whole team or one unit
+    // and the units below it (specs/026-admin-analytics/contracts/api.md).
+    getAnalyticsSummary(teamID: string, range: AnalyticsRange, unitID = ''): Promise<AnalyticsSummary> {
+        const dates = 'days' in range ? `&days=${range.days}` : `&from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`;
+        const unit = unitID ? `&org_unit_id=${encodeURIComponent(unitID)}` : '';
+        return this.doJSON('get', `${this.url}/analytics/summary?team_id=${encodeURIComponent(teamID)}${dates}${unit}`);
     }
 
     // getMutualPairs lists the people who often sent each other points, a page at a time

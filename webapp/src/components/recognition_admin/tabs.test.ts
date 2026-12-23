@@ -43,3 +43,13 @@ describe('admin tabs', () => {
         expect(readTab('?tab=awards')).toBe('awards');
     });
 });
+
+// The analytics tab comes last, for team admins (specs/026-admin-analytics/contracts/ui.md §1).
+describe('analytics tab in the list', () => {
+    test('is there only for people who can see analytics', () => {
+        expect(adminTabs(true, true, true, true, true, true)).toEqual(['settings', 'values', 'celebrations', 'awards', 'rewards', 'redemptions', 'settlement', 'points', 'analytics']);
+        expect(adminTabs(false, false, false, false, false, true)).toEqual(['settings', 'values', 'analytics']);
+        expect(adminTabs(true, true, true, true, true)).not.toContain('analytics');
+        expect(readTab('?tab=analytics')).toBe('analytics');
+    });
+});

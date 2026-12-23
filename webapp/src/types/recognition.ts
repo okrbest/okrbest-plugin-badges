@@ -915,3 +915,38 @@ export type FeedbackGiveInput = FeedbackAnswerInput & {
     receiver_id: string;
     topic: string;
 };
+
+// Admin analytics (specs/026-admin-analytics/contracts/api.md). The answer names no person.
+export type AnalyticsRelations = {up: number; down: number; peer: number; unknown: number};
+export type AnalyticsPairUnits = {same: number; cross: number; unknown: number};
+
+export type AnalyticsCounts = {
+    recognitions: number;
+    participants: number;
+    recipients: number;
+    relations?: AnalyticsRelations;
+    units?: AnalyticsPairUnits;
+};
+
+export type AnalyticsUnit = {id: string; name: string; parent_id: string};
+export type AnalyticsFlowUnit = {kind: 'unit' | 'small' | 'gone'; name: string};
+export type AnalyticsFlow = {from: AnalyticsFlowUnit; to: AnalyticsFlowUnit; count: number};
+
+export type AnalyticsSummary = {
+    range: {from: string; to: string; days: number; previous_from: string; previous_to: string};
+    org_available: boolean;
+    units: AnalyticsUnit[];
+    unit: {id: string; name: string} | null;
+    members: number;
+    too_few: boolean;
+    current?: AnalyticsCounts;
+    previous?: AnalyticsCounts;
+    values?: Array<{id: string; name: string; count: number}>;
+    no_value?: number;
+    flows?: AnalyticsFlow[];
+    idle_units?: Array<{name: string; members: number}>;
+    weeks?: Array<{start: string; count: number}>;
+};
+
+// AnalyticsRange is what a request asks for: the last days ending today, or two dates.
+export type AnalyticsRange = {days: 7 | 30 | 90} | {from: string; to: string};

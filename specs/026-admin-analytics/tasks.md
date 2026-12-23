@@ -59,10 +59,10 @@ description: "026 관리자 분석 실행 태스크"
 
 ## Phase 9: 화면
 
-- [ ] T012 `webapp/src/client/api.ts`·`types/recognition.ts`에 분석 응답과 호출을 더하고, `components/recognition_admin/analytics_format.ts`에 비율·변화·날짜·부서 이름 글을 만든다(TDD)
-- [ ] T013 [US1] `tabs.ts`·`index.tsx`에 "분석" 탭을 더하고 `analytics_tab.tsx`에 읽기·기간 고르기·타일(칭찬 수, 참여율, 도달률)·상태(읽는 중, 실패, 구성원 적음)를 만든다([contracts/ui.md](contracts/ui.md), TDD)
-- [ ] T014 [US2] [US5] `analytics_parts.tsx`에 가치 분포 막대 목록과 주별 막대(낭독용 표 포함)를 만든다(TDD)
-- [ ] T015 [US3] [US4] 수평·부서 간 타일, 관계 목록, 흐름, 미참여 부서, 부서 고르기, 조직 정보 없음 안내를 만든다(TDD)
+- [X] T012 `webapp/src/client/api.ts`·`types/recognition.ts`에 분석 응답과 호출을 더하고, `components/recognition_admin/analytics_format.ts`에 비율·변화·날짜·부서 이름 글을 만든다(TDD)
+- [X] T013 [US1] `tabs.ts`·`index.tsx`에 "분석" 탭을 더하고 `analytics_tab.tsx`에 읽기·기간 고르기·타일(칭찬 수, 참여율, 도달률)·상태(읽는 중, 실패, 구성원 적음)를 만든다([contracts/ui.md](contracts/ui.md), TDD)
+- [X] T014 [US2] [US5] `analytics_parts.tsx`에 가치 분포 막대 목록과 주별 막대(낭독용 표 포함)를 만든다(TDD)
+- [X] T015 [US3] [US4] 수평·부서 간 타일, 관계 목록, 흐름, 미참여 부서, 부서 고르기, 조직 정보 없음 안내를 만든다(TDD)
 
 ## Phase 10: Polish
 

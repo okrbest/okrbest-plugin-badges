@@ -1388,3 +1388,259 @@
         align-self: flex-start;
     }
 }
+
+// Analytics tab (specs/026-admin-analytics/contracts/ui.md §2). One accent colour for every bar:
+// there is one series, so no categorical colours. Numbers and names wear the text colour.
+.AnalyticsTab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--okr-space-6, 24px);
+    min-width: 0;
+
+    &__filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--okr-space-3, 12px) var(--okr-space-6, 24px);
+    }
+
+    &__periods {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__period {
+        display: inline-flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 var(--okr-space-3, 12px);
+        border: 0;
+        border-radius: 14px; // pill: height 28
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+        transition: background-color var(--okr-anim-fast, 80ms) linear;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+
+        &[aria-pressed='true'] {
+            background: rgba(var(--button-bg-rgb), 0.08);
+            color: var(--center-channel-color);
+        }
+    }
+
+    &__unit {
+        display: flex;
+        align-items: center;
+        gap: var(--okr-space-2, 8px);
+
+        select {
+            width: auto;
+            max-width: 240px;
+        }
+    }
+
+    &__dates {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__dateRow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--okr-space-3, 12px);
+    }
+
+    &__date {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-1, 4px);
+
+        input {
+            width: auto;
+        }
+    }
+
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-8, 32px);
+        min-width: 0;
+
+        &[aria-busy='true'] {
+            opacity: 0.5;
+        }
+    }
+
+    &__tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: var(--okr-space-3, 12px);
+        margin: 0;
+    }
+
+    &__columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: var(--okr-space-8, 32px);
+    }
+
+    &__section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-3, 12px);
+        min-width: 0;
+    }
+
+    &__heading {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 22px;
+    }
+
+    &__idle {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 15px;
+        line-height: 22px;
+        overflow-wrap: anywhere;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__period {
+            transition: none;
+        }
+    }
+}
+
+.AnalyticsTile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--okr-space-1, 4px);
+    min-width: 0;
+    padding: var(--okr-space-4, 16px);
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    border-radius: 8px;
+
+    dt {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+    }
+
+    dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 30px;
+    }
+
+    &__detail {
+        font-size: 13px;
+        line-height: 18px;
+    }
+
+    &__change {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 13px;
+        line-height: 18px;
+    }
+}
+
+.AnalyticsBars {
+    display: flex;
+    flex-direction: column;
+    gap: var(--okr-space-2, 8px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+        font-size: 15px;
+        line-height: 22px;
+    }
+
+    &__name {
+        overflow-wrap: anywhere;
+    }
+
+    &__track {
+        height: 8px;
+        border-radius: 4px;
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &__fill {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        background: var(--button-bg);
+    }
+
+    &__count {
+        min-width: 32px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        text-align: right;
+    }
+}
+
+.AnalyticsWeeks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--okr-space-1, 4px);
+    max-width: 640px;
+
+    &__plot {
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 96px;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+    }
+
+    &__column {
+        display: flex;
+        flex: 1 1 0;
+        align-items: flex-end;
+        max-width: 32px;
+        height: 100%;
+    }
+
+    &__bar {
+        display: block;
+        width: 100%;
+        min-height: 1px;
+        border-radius: 4px 4px 0 0;
+        background: var(--button-bg);
+    }
+
+    &__axis {
+        display: flex;
+        justify-content: space-between;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: 12px;
+        line-height: 16px;
+    }
+}
