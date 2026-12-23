@@ -76,6 +76,9 @@ type recognitionSettingsResponse struct {
 	// SettlementManagers, for team admins only, are the named settlement managers.
 	CanViewSettlement  bool                 `json:"can_view_settlement"`
 	SettlementManagers *[]rewardManagerBody `json:"settlement_managers,omitempty"`
+	// CanViewAnalytics says whether the requester sees the analytics tab: team admins, and
+	// leaders for their own scope (specs/027-leader-analytics/contracts/api.md).
+	CanViewAnalytics bool `json:"can_view_analytics"`
 }
 
 type pointsBody struct {
@@ -403,6 +406,9 @@ func (p *Plugin) getRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	if err == nil {
 		body, err = p.withSettlementManagers(body, userID, access.admin)
 	}
+	if err == nil {
+		body.CanViewAnalytics, err = p.canViewAnalytics(body.TeamID, userID, access.admin)
+	}
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return
@@ -538,6 +544,7 @@ func (p *Plugin) putRecognitionSettings(w http.ResponseWriter, r *http.Request, 
 	if err == nil {
 		body, err = p.withSettlementManagers(body, userID, true)
 	}
+	body.CanViewAnalytics = true
 	if err != nil {
 		p.writeRecognitionInternalError(w, userID, err)
 		return

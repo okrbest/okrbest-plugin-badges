@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"net/url"
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
@@ -101,7 +102,9 @@ type analyticsWeekBody struct {
 // analyticsSummaryBody is the answer. It names no person (FR-017). The lists are missing when
 // the scope has too few members, and the org ones when there is no org data.
 type analyticsSummaryBody struct {
-	Range        analyticsRangeBody       `json:"range"`
+	Range analyticsRangeBody `json:"range"`
+	// Viewer says whose view this is: a team admin's, or a leader's of their own scope (027).
+	Viewer       string                   `json:"viewer"`
 	OrgAvailable bool                     `json:"org_available"`
 	Units        []analyticsUnitBody      `json:"units"`
 	Unit         *analyticsPickedUnitBody `json:"unit"`
@@ -125,37 +128,48 @@ func analyticsCountsOf(c *sqlstore.AnalyticsCounts, withOrg bool) *analyticsCoun
 	return body
 }
 
-// getAnalyticsSummary answers a team admin with the team's numbers for a range and the range
-// before it, for the whole team or one unit and the units below it (contracts/api.md).
+// Viewers of analytics (specs/027-leader-analytics/contracts/api.md).
+const (
+	analyticsViewerAdmin  = "admin"
+	analyticsViewerLeader = "leader"
+)
+
+var (
+	analyticsForbidden    = &recognitionError{id: rrErrForbidden, status: http.StatusForbidden}
+	analyticsBadRequest   = &recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest}
+	analyticsRangeInvalid = &recognitionError{id: rrErrAnalyticsRange, status: http.StatusBadRequest}
+	analyticsUnitInvalid  = &recognitionError{id: rrErrAnalyticsUnit, status: http.StatusBadRequest}
+)
+
+// getAnalyticsSummary answers a team admin or a leader with the numbers for a range and the
+// range before it (contracts/api.md of 026 and 027).
 func (p *Plugin) getAnalyticsSummary(w http.ResponseWriter, r *http.Request, userID string) {
-	q := r.URL.Query()
+	body, refused, err := p.analyticsSummary(userID, r.URL.Query())
+	switch {
+	case err != nil:
+		p.writeRecognitionInternalError(w, userID, err)
+	case refused != nil:
+		p.writeRecognitionError(w, userID, *refused)
+	default:
+		writeRecognitionJSON(w, http.StatusOK, body)
+	}
+}
+
+// analyticsSummary works out what the person may see and counts it. A team admin sees the whole
+// team or a unit they choose; a leader sees their own scope and cannot choose (027 research R1,
+// R2). The screen and the CSV file both come from here, so their numbers are the same.
+func (p *Plugin) analyticsSummary(userID string, q url.Values) (*analyticsSummaryBody, *recognitionError, error) {
 	teamID := q.Get("team_id")
 	if !model.IsValidId(teamID) {
-		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
-		return
+		return nil, analyticsBadRequest, nil
 	}
-	if !p.adminAccess(w, userID, teamID) {
-		return
-	}
-	settings, err := p.store.GetTeamRecognitionSettings(teamID)
-	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
-	}
-	loc, err := settingsLocation(settings)
-	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
-	}
-	rng, ok := analyticsRangeOf(q, notificationNow(), loc)
-	if !ok {
-		p.writeRecognitionError(w, userID, recognitionError{id: rrErrAnalyticsRange, status: http.StatusBadRequest})
-		return
+	access := p.recognitionAccessFor(userID, teamID)
+	if !access.member {
+		return nil, analyticsForbidden, nil
 	}
 	people, err := p.store.NudgeMembers(teamID)
 	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
+		return nil, nil, err
 	}
 	members := make([]string, 0, len(people))
 	for _, m := range people {
@@ -163,35 +177,52 @@ func (p *Plugin) getAnalyticsSummary(w http.ResponseWriter, r *http.Request, use
 	}
 	org, err := p.readOrgSnapshot(teamID, members)
 	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
+		return nil, nil, err
 	}
-	body := analyticsSummaryBody{
-		Range: analyticsRangeBody{
-			From: rng.fromDate(), To: rng.toDate(), Days: rng.Days, PreviousFrom: rng.previousFromDate(), PreviousTo: rng.previousToDate(),
-		},
-		OrgAvailable: org != nil,
-		Units:        []analyticsUnitBody{},
-	}
+	body := &analyticsSummaryBody{Viewer: analyticsViewerAdmin, OrgAvailable: org != nil, Units: []analyticsUnitBody{}}
 	var units *analyticsUnits
 	if org != nil {
 		units = newAnalyticsUnits(org, members)
-		body.Units = units.list()
 	}
 	var scope map[string]bool
-	if q.Has("org_unit_id") {
-		unitID := q.Get("org_unit_id")
-		if units == nil || unitID == "" {
-			p.writeRecognitionError(w, userID, recognitionError{id: rrErrAnalyticsUnit, status: http.StatusBadRequest})
-			return
+	if access.admin {
+		if units != nil {
+			body.Units = units.list()
 		}
-		unit, found := org.units[unitID]
-		if !found {
-			p.writeRecognitionError(w, userID, recognitionError{id: rrErrAnalyticsUnit, status: http.StatusBadRequest})
-			return
+		if q.Has("org_unit_id") {
+			unit, found := org.unitNamed(q.Get("org_unit_id"))
+			if !found {
+				return nil, analyticsUnitInvalid, nil
+			}
+			body.Unit = &analyticsPickedUnitBody{ID: unit.ID, Name: unit.Name}
+			scope = units.below(unit.ID)
 		}
+	} else {
+		leaderScope, ok := analyticsLeaderScope(org, members, userID)
+		if !ok || q.Has("org_unit_id") {
+			return nil, analyticsForbidden, nil
+		}
+		unit := org.units[org.unitOf(userID)]
+		body.Viewer = analyticsViewerLeader
 		body.Unit = &analyticsPickedUnitBody{ID: unit.ID, Name: unit.Name}
-		scope = units.below(unitID)
+		scope = leaderScope
+	}
+	settings, err := p.store.GetTeamRecognitionSettings(teamID)
+	if err != nil {
+		return nil, nil, err
+	}
+	loc, err := settingsLocation(settings)
+	if err != nil {
+		return nil, nil, err
+	}
+	rng, ok := analyticsRangeOf(q, notificationNow(), loc)
+	if !ok {
+		return nil, analyticsRangeInvalid, nil
+	}
+	body.Range = analyticsRangeBody{
+		From: rng.fromDate(), To: rng.toDate(), Days: rng.Days, PreviousFrom: rng.previousFromDate(), PreviousTo: rng.previousToDate(),
+	}
+	if scope != nil {
 		inScope := make([]string, 0, len(members))
 		for _, id := range members {
 			if scope[org.unitOf(id)] {
@@ -203,8 +234,7 @@ func (p *Plugin) getAnalyticsSummary(w http.ResponseWriter, r *http.Request, use
 	body.Members = len(members)
 	body.TooFew = len(members) < analyticsMinMembers
 	if body.TooFew {
-		writeRecognitionJSON(w, http.StatusOK, body)
-		return
+		return body, nil, nil
 	}
 	weekStarts := analyticsWeekStarts(rng)
 	query := sqlstore.AnalyticsQuery{TeamID: teamID, From: rng.From.UnixMilli(), To: rng.To.UnixMilli(), Members: members, Scoped: scope != nil}
@@ -213,15 +243,13 @@ func (p *Plugin) getAnalyticsSummary(w http.ResponseWriter, r *http.Request, use
 	}
 	current, err := p.store.AnalyticsCounts(query)
 	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
+		return nil, nil, err
 	}
 	previous, err := p.store.AnalyticsCounts(sqlstore.AnalyticsQuery{
 		TeamID: teamID, From: rng.PreviousFrom.UnixMilli(), To: rng.From.UnixMilli(), Members: members, Scoped: scope != nil,
 	})
 	if err != nil {
-		p.writeRecognitionInternalError(w, userID, err)
-		return
+		return nil, nil, err
 	}
 	body.Current, body.Previous = analyticsCountsOf(current, org != nil), analyticsCountsOf(previous, org != nil)
 	values := make([]analyticsValueBody, 0, len(current.Values))
@@ -242,5 +270,5 @@ func (p *Plugin) getAnalyticsSummary(w http.ResponseWriter, r *http.Request, use
 		flows, idle := units.flows(current.Flows), units.idle(scope, current.ParticipantIDs)
 		body.Flows, body.IdleUnits = &flows, &idle
 	}
-	writeRecognitionJSON(w, http.StatusOK, body)
+	return body, nil, nil
 }

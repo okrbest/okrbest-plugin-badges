@@ -19,13 +19,13 @@ description: "027 리더 분석과 CSV 내보내기 실행 태스크"
 
 ## Phase 1: Setup
 
-- [ ] T001 worktree와 테스트 DB 컨테이너를 준비하고 기준선을 `specs/027-leader-analytics/verification.md`에 적는다
+- [X] T001 worktree와 테스트 DB 컨테이너를 준비하고 기준선을 `specs/027-leader-analytics/verification.md`에 적는다
 
 ## Phase 2: User Story 1 - 리더 보기 (P1)
 
-- [ ] T002 [US1] `server/analytics_api.go`의 요약 계산을 `analyticsSummary`로 빼고 응답에 `viewer`를 더한다. 관리자 동작이 그대로인지 026 시험으로 본다(research R4, TDD)
-- [ ] T003 [US1] `server/analytics.go`에 보는 사람 판정을 만들고 리더의 요청을 자기 범위로 처리한다: 범위 구성원, `Scoped`, `unit`, 빈 `units`, `org_unit_id` 거부, 리더 아님·직책 빠짐·부서 없음·조직 없음 거부, 3명 미만(research R1·R2, TDD)
-- [ ] T004 [US1] `GET /settings` 응답에 `can_view_analytics`를 더한다(research R3, TDD)
+- [X] T002 [US1] `server/analytics_api.go`의 요약 계산을 `analyticsSummary`로 빼고 응답에 `viewer`를 더한다. 관리자 동작이 그대로인지 026 시험으로 본다(research R4, TDD)
+- [X] T003 [US1] `server/analytics.go`에 보는 사람 판정을 만들고 리더의 요청을 자기 범위로 처리한다: 범위 구성원, `Scoped`, `unit`, 빈 `units`, `org_unit_id` 거부, 리더 아님·직책 빠짐·부서 없음·조직 없음 거부, 3명 미만(research R1·R2, TDD)
+- [X] T004 [US1] `GET /settings` 응답에 `can_view_analytics`를 더한다(research R3, TDD)
 
 ## Phase 3: User Story 2 - CSV 내보내기 (P2)
 

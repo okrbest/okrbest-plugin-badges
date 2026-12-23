@@ -248,3 +248,57 @@ func (u *analyticsUnits) list() []analyticsUnitBody {
 	})
 	return out
 }
+
+// unitNamed finds an active unit of the team. It finds none without org data or for an empty ID.
+func (o *orgSnapshot) unitNamed(unitID string) (sqlstore.OrgUnit, bool) {
+	if o == nil || unitID == "" {
+		return sqlstore.OrgUnit{}, false
+	}
+	unit, ok := o.units[unitID]
+	return unit, ok
+}
+
+// analyticsLeaderScope returns the units a leader sees: the scope of their own unit, as in the
+// department tab (specs/012-org-adapter). A leader is an active member who holds a duty the team
+// counts as a leader's and has an active unit (specs/027-leader-analytics research R1).
+func analyticsLeaderScope(org *orgSnapshot, members []string, userID string) (map[string]bool, bool) {
+	if org == nil || !org.leaderDuties[org.profiles[userID].DutyID] || org.unitOf(userID) == "" {
+		return nil, false
+	}
+	active := false
+	for _, id := range members {
+		if id == userID {
+			active = true
+			break
+		}
+	}
+	if !active {
+		return nil, false
+	}
+	scope := map[string]bool{}
+	for _, unitID := range org.scope(userID) {
+		scope[unitID] = true
+	}
+	return scope, true
+}
+
+// canViewAnalytics says whether the person sees analytics at all: a team admin, or a leader.
+func (p *Plugin) canViewAnalytics(teamID, userID string, admin bool) (bool, error) {
+	if admin {
+		return true, nil
+	}
+	org, err := p.readOrgSnapshot(teamID, []string{userID})
+	if err != nil || org == nil {
+		return false, err
+	}
+	people, err := p.store.NudgeMembers(teamID)
+	if err != nil {
+		return false, err
+	}
+	members := make([]string, 0, len(people))
+	for _, m := range people {
+		members = append(members, m.UserID)
+	}
+	_, ok := analyticsLeaderScope(org, members, userID)
+	return ok, nil
+}

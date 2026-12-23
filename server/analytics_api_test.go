@@ -362,3 +362,134 @@ func TestAnalyticsSummaryKeepsUnitsOfTheSameNameApart(t *testing.T) {
 		map[string]any{"name": "영업본부 / 1팀", "members": float64(3)},
 	}, body["idle_units"])
 }
+
+// Leaders see the analytics of their own scope and nothing else (specs/027-leader-analytics).
+
+// makeLeader puts rrMember in a unit with a duty the team counts as a leader's.
+func (e *analyticsEnv) makeLeader(unitID string) {
+	e.mem.org.positions = append(e.mem.org.positions, sqlstore.OrgPosition{ID: "lead", Name: "팀장", Kind: sqlstore.OrgKindDuty})
+	e.mem.org.leaderDuties = map[string][]string{rrTeam: {"lead"}}
+	e.mem.analytics.members = append(e.mem.analytics.members, sqlstore.NudgeMember{UserID: rrMember, Username: "member"})
+	e.mem.org.profiles = append(e.mem.org.profiles, sqlstore.OrgProfile{UserID: rrMember, UnitID: unitID, DutyID: "lead"})
+}
+
+func (e *analyticsEnv) leaderOK(t *testing.T, query string) map[string]any {
+	t.Helper()
+	rec := e.summary(rrMember, query)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	return decodeJSON(t, rec)
+}
+
+func TestAnalyticsSummarySaysWhoIsLooking(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	body, _ := env.ok(t, "")
+	require.Equal(t, "admin", body["viewer"])
+}
+
+func TestLeaderSeesTheNumbersOfTheirUnit(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	env.makeLeader("dev")
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{Recognitions: 9, ParticipantIDs: []string{"uaaa", rrMember}, RecipientIDs: []string{"uaaa"}}
+
+	body := env.leaderOK(t, "")
+	require.Equal(t, "leader", body["viewer"])
+	require.Equal(t, map[string]any{"id": "dev", "name": "개발팀"}, body["unit"])
+	require.Equal(t, []any{}, body["units"], "a leader is given no other unit to choose")
+	require.Equal(t, float64(5), body["members"], "the unit's members, the leader among them")
+	require.Equal(t, float64(2), body["current"].(map[string]any)["participants"])
+	q := env.mem.analytics.queries[0]
+	require.True(t, q.Scoped)
+	require.ElementsMatch(t, []string{"uaaa", "ubbb", "uccc", "uddd", rrMember}, q.Members)
+}
+
+func TestLeaderOfADivisionSeesTheUnitsBelowIt(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	env.makeLeader("hq")
+
+	body := env.leaderOK(t, "&days=7")
+	require.Equal(t, map[string]any{"id": "hq", "name": "본부"}, body["unit"])
+	require.Equal(t, float64(7), body["members"], "hq, dev and design; not sales")
+	require.ElementsMatch(t, append([]string{rrMember}, analyticsSix...), env.mem.analytics.queries[0].Members)
+}
+
+func TestLeaderCannotChooseAnotherScope(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	env.makeLeader("hq")
+
+	for _, unit := range []string{"sales", "dev", "hq", "nope", ""} {
+		requireRecognitionError(t, env.summary(rrMember, "&org_unit_id="+unit), http.StatusForbidden, "rr.forbidden", "")
+	}
+	require.Empty(t, env.mem.analytics.queries)
+}
+
+func TestOnlyLeadersAndAdminsSeeAnalytics(t *testing.T) {
+	refused := func(t *testing.T, env *analyticsEnv) {
+		t.Helper()
+		requireRecognitionError(t, env.summary(rrMember, ""), http.StatusForbidden, "rr.forbidden", "")
+		require.Empty(t, env.mem.analytics.queries)
+	}
+	t.Run("a member without a leader duty", func(t *testing.T) {
+		env := newAnalyticsEnv(t, analyticsSix...)
+		env.withOrg()
+		env.makeLeader("dev")
+		env.mem.org.profiles[len(env.mem.org.profiles)-1].DutyID = ""
+		refused(t, env)
+	})
+	t.Run("a duty the team no longer counts as a leader's", func(t *testing.T) {
+		env := newAnalyticsEnv(t, analyticsSix...)
+		env.withOrg()
+		env.makeLeader("dev")
+		env.mem.org.leaderDuties = map[string][]string{rrTeam: {"other"}}
+		refused(t, env)
+	})
+	t.Run("a leader without a unit", func(t *testing.T) {
+		env := newAnalyticsEnv(t, analyticsSix...)
+		env.withOrg()
+		env.makeLeader("")
+		refused(t, env)
+	})
+	t.Run("no org data", func(t *testing.T) {
+		env := newAnalyticsEnv(t, analyticsSix...)
+		env.makeLeader("dev")
+		refused(t, env)
+	})
+	t.Run("a leader who is not among the active members", func(t *testing.T) {
+		env := newAnalyticsEnv(t, analyticsSix...)
+		env.withOrg()
+		env.makeLeader("dev")
+		env.mem.analytics.members = env.mem.analytics.members[:len(env.mem.analytics.members)-1]
+		refused(t, env)
+	})
+}
+
+func TestLeaderOfAFewGetsNoNumbers(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	env.makeLeader("design") // ueee and the leader
+	body := env.leaderOK(t, "")
+	require.Equal(t, true, body["too_few"])
+	require.Equal(t, "leader", body["viewer"])
+	require.Equal(t, float64(2), body["members"])
+	require.NotContains(t, body, "current")
+}
+
+func TestSettingsSayWhoCanViewAnalytics(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	can := func(userID string) any {
+		rec := env.do(http.MethodGet, "/settings?team_id="+rrTeam, userID, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decodeJSON(t, rec)["can_view_analytics"]
+	}
+
+	require.Equal(t, true, can(rrAdmin))
+	require.Equal(t, false, can(rrMember), "a member without a leader duty")
+	env.makeLeader("dev")
+	require.Equal(t, true, can(rrMember), "a leader")
+	env.mem.org.available = false
+	require.Equal(t, false, can(rrMember), "no org data, no leaders")
+	require.Equal(t, true, can(rrAdmin))
+}
