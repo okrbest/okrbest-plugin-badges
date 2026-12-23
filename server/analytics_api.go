@@ -254,6 +254,8 @@ func (p *Plugin) analyticsSummary(userID string, q url.Values) (*analyticsSummar
 	}
 	previous, err := p.store.AnalyticsCounts(sqlstore.AnalyticsQuery{
 		TeamID: teamID, From: rng.PreviousFrom.UnixMilli(), To: rng.From.UnixMilli(), Members: members, Scoped: scope != nil,
+		// Only its totals are shown, next to the range on screen.
+		TotalsOnly: true,
 	})
 	if err != nil {
 		return nil, nil, err

@@ -1,6 +1,9 @@
 package sqlstore
 
 import (
+	"fmt"
+	"math"
+	"math/rand"
 	"testing"
 	"time"
 
@@ -180,4 +183,94 @@ func TestAnalyticsCountsWeeks(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []int{2, 1, 0, 2}, got.Weeks, "a week starts at its boundary; an empty week is 0")
 	require.Equal(t, 5, got.Recognitions)
+}
+
+// The range before the one on screen: the same totals, without the details (specs/029-performance).
+func TestAnalyticsTotalsOnlyKeepsTheTotals(t *testing.T) {
+	s := newTestStore(t)
+	v := addValue(t, s, "team1", "Ownership")
+	first := putRecognition(t, s, "team1", "a", RecognitionPublic, 1000, []string{"b", "c"}, []string{v.ID}, "m")
+	putRecognition(t, s, "team1", "b", RecognitionPrivate, 1500, []string{"a"}, nil, "m")
+	putRecognition(t, s, "team1", "x", RecognitionPublic, 1700, []string{"y"}, nil, "others")
+	cosign(t, s, first, "d", 1600)
+	_, err := s.db.Exec(`UPDATE rr_recognition_recipients SET relation = 'peer', same_unit = true, sender_unit_id = 'u1', recipient_unit_id = 'u1'
+		WHERE recognition_id = $1`, first)
+	require.NoError(t, err)
+
+	for _, scoped := range []bool{false, true} {
+		q := analyticsQuery("a", "b", "c", "d")
+		q.Scoped, q.WeekStarts = scoped, []int64{1000}
+		full, err := s.AnalyticsCounts(q)
+		require.NoError(t, err)
+		q.TotalsOnly = true
+		got, err := s.AnalyticsCounts(q)
+		require.NoError(t, err)
+
+		require.Equal(t, 3-map[bool]int{false: 0, true: 1}[scoped], full.Recognitions, "scoped=%v", scoped)
+		require.Equal(t, 2, full.Relations.Peer)
+		require.NotEmpty(t, full.Values)
+		require.NotEmpty(t, full.Flows)
+		want := *full
+		want.Flows, want.Values, want.NoValue, want.Weeks = nil, nil, 0, nil
+		require.Equal(t, &want, got, "scoped=%v", scoped)
+	}
+}
+
+// A long range is read in pieces and put together; the result is what one read gives
+// (specs/029-performance).
+func TestAnalyticsReadInPiecesMatchesOneRead(t *testing.T) {
+	s := newTestStore(t)
+	rng := rand.New(rand.NewSource(29)) //nolint:gosec // test data
+	people := make([]string, 14)
+	for i := range people {
+		people[i] = fmt.Sprintf("p%02d", i)
+	}
+	values := []string{}
+	for _, name := range []string{"Aa", "Bb", "Cc"} {
+		values = append(values, addValue(t, s, "team1", name).ID)
+	}
+	units := []string{"dev", "design", "sales"}
+	relations := []string{RelationUp, RelationDown, RelationPeer, RelationUnknown}
+	for i := 0; i < 160; i++ {
+		at := int64(900 + rng.Intn(1300))
+		org := map[string]RecipientOrg{}
+		for n := 1 + rng.Intn(2); len(org) < n; {
+			sender, recipient := units[rng.Intn(len(units))], units[rng.Intn(len(units))]
+			same := sender == recipient
+			org[people[rng.Intn(len(people))]] = RecipientOrg{
+				Relation: relations[rng.Intn(len(relations))], SameUnit: &same, SenderUnitID: &sender, RecipientUnitID: &recipient,
+			}
+		}
+		id := putRecognitionWithOrg(t, s, people[rng.Intn(len(people))], at, org)
+		for n := rng.Intn(3); n > 0; n-- {
+			_, err := s.db.Exec(`INSERT INTO rr_recognition_values (recognition_id, value_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+				id, values[rng.Intn(len(values))])
+			require.NoError(t, err)
+		}
+		// A cosign comes later than its recognition, often in another piece or after the range.
+		for n := rng.Intn(3); n > 0; n-- {
+			_, err := s.AddCosign(id, people[rng.Intn(len(people))], at+int64(rng.Intn(600)))
+			require.NoError(t, err)
+		}
+		if rng.Intn(12) == 0 {
+			_, err := s.db.Exec(`UPDATE rr_recognitions SET post_missing_at = 1 WHERE id = $1`, id)
+			require.NoError(t, err)
+		}
+	}
+
+	for _, q := range []AnalyticsQuery{
+		{TeamID: "team1", From: 1000, To: 2000, Members: people, WeekStarts: []int64{1000, 1300, 1600, 1900}},
+		{TeamID: "team1", From: 1000, To: 2000, Members: people[:4], Scoped: true, WeekStarts: []int64{1000, 1500}},
+		{TeamID: "team1", From: 1000, To: 2000, Members: people[:9], Scoped: true, TotalsOnly: true},
+		{TeamID: "team1", From: 950, To: 2150, Members: people[3:]},
+	} {
+		whole, err := s.analyticsCounts(q, math.MaxInt64)
+		require.NoError(t, err)
+		require.Greater(t, whole.Recognitions, 20, "the data exercises the counts")
+		for _, piece := range []int64{1000, 250, 97, 13} {
+			got, err := s.analyticsCounts(q, piece)
+			require.NoError(t, err)
+			require.Equal(t, whole, got, "pieces of %d, scoped=%v", piece, q.Scoped)
+		}
+	}
 }

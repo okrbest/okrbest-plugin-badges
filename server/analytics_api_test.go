@@ -536,3 +536,14 @@ func TestLeaderOfAUnitDoesNotSeeTheUnitsBelowIt(t *testing.T) {
 	require.Equal(t, float64(4), body["members"], "the department's own members; the part below is not in a department leader's scope")
 	require.ElementsMatch(t, []string{"uda", "udb", "udc", rrMember}, env.mem.analytics.queries[0].Members)
 }
+
+// The range before the one on screen is compared by its totals only (specs/029-performance).
+func TestAnalyticsSummaryAsksOnlyTotalsOfThePreviousRange(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+
+	env.ok(t, "")
+
+	require.Len(t, env.mem.analytics.queries, 2)
+	require.False(t, env.mem.analytics.queries[0].TotalsOnly, "the range on screen")
+	require.True(t, env.mem.analytics.queries[1].TotalsOnly, "the range before it")
+}

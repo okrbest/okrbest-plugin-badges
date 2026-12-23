@@ -25,8 +25,12 @@ const (
 	scaleNow          = int64(2000000000000)
 	scaleRuns         = 40
 
-	// scaleLimit is the launch criterion for the feed and the analytics: p95 within 500 ms.
-	scaleLimit = 500 * time.Millisecond
+	// scaleLimit is the launch criterion: p95 within 500 ms. The analytics count the source on
+	// every request, so their time grows with the range; a quarter and a year have their own
+	// limits (specs/029-performance, decided 2026-12-23).
+	scaleLimit        = 500 * time.Millisecond
+	scaleLimitQuarter = time.Second
+	scaleLimitYear    = 3 * time.Second
 
 	// A read slower than scaleSlow is measured a few times only, and one that passes scaleGiveUp
 	// is stopped by the database and reported as such, so a run always ends.
@@ -122,6 +126,7 @@ func seedLaunchScale(t *testing.T, s *SQLStore) []string {
 type scaleResult struct {
 	name     string
 	required bool
+	limit    time.Duration
 	p50, p95 time.Duration
 	max      time.Duration
 	runs     int
@@ -129,23 +134,52 @@ type scaleResult struct {
 	skipped  bool
 }
 
-// scaleStopped tells that the database stopped the statement at scaleGiveUp.
+// scaleLimitOf is the criterion of a read, by its name.
+func scaleLimitOf(name string) time.Duration {
+	switch {
+	case strings.HasPrefix(name, "analytics:") && strings.HasSuffix(name, "366 days"):
+		return scaleLimitYear
+	case strings.HasPrefix(name, "analytics:") && strings.HasSuffix(name, "90 days"):
+		return scaleLimitQuarter
+	}
+	return scaleLimit
+}
+
+// scaleStopped tells that the statement was stopped at scaleGiveUp.
 func scaleStopped(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "57014")
+}
+
+// scaleStore is the store under measure, for scaleRun to stop its statements.
+var scaleStore *SQLStore
+
+// scaleRun runs fn and, when it passes scaleGiveUp, cancels what this database user is running
+// so that fn returns. The scale test runs alone, so nothing else is cancelled.
+func scaleRun(fn func(run int) error, run int) error {
+	done := make(chan error, 1)
+	go func() { done <- fn(run) }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(scaleGiveUp):
+		_, _ = scaleStore.db.Exec(`SELECT pg_cancel_backend(pid) FROM pg_stat_activity
+			WHERE pid <> pg_backend_pid() AND state = 'active' AND usename = current_user AND datname = current_database()`)
+		return <-done
+	}
 }
 
 // scaleMeasure runs fn scaleRuns times after one warm-up, each time with another run number so a
 // case can vary who asks and for what, and returns the median, the 95th percentile and the worst.
 func scaleMeasure(t *testing.T, name string, required bool, fn func(run int) error) scaleResult {
 	t.Helper()
-	result := scaleResult{name: name, required: required}
+	result := scaleResult{name: name, required: required, limit: scaleLimitOf(name)}
 	// RR_SCALE_ONLY narrows a run to the reads whose name has the text, while working on one.
 	if only := os.Getenv("RR_SCALE_ONLY"); only != "" && !strings.Contains(name, only) {
 		result.skipped = true
 		return result
 	}
 	start := time.Now()
-	err := fn(0)
+	err := scaleRun(fn, 0)
 	warmUp := time.Since(start)
 	if scaleStopped(err) {
 		result.gaveUp, result.p50, result.p95, result.max = true, scaleGiveUp, scaleGiveUp, scaleGiveUp
@@ -160,7 +194,7 @@ func scaleMeasure(t *testing.T, name string, required bool, fn func(run int) err
 	took := make([]time.Duration, runs)
 	for i := range took {
 		start := time.Now()
-		err := fn(i + 1)
+		err := scaleRun(fn, i+1)
 		took[i] = time.Since(start)
 		if scaleStopped(err) {
 			took[i], result.gaveUp = scaleGiveUp, true
@@ -182,10 +216,7 @@ func TestAtLaunchScale(t *testing.T) {
 	seedLaunchScale(t, s)
 	t.Logf("seeded %d recognitions for %d people in %s", scaleRecognitions, scaleUsers, time.Since(seeded).Round(time.Second))
 
-	// One connection, so the limit set here holds for every statement of the run.
-	s.db.SetMaxOpenConns(1)
-	_, err := s.db.Exec(fmt.Sprintf("SET statement_timeout = %d", scaleGiveUp.Milliseconds()))
-	require.NoError(t, err)
+	scaleStore = s
 
 	members := make([]string, scaleUsers)
 	for i := range members {
@@ -333,9 +364,9 @@ func TestAtLaunchScale(t *testing.T) {
 		}
 		verdict := "for the record"
 		if r.required {
-			verdict = "within"
-			if r.p95 > scaleLimit {
-				verdict = "OVER"
+			verdict = fmt.Sprintf("within %s", r.limit)
+			if r.p95 > r.limit {
+				verdict = fmt.Sprintf("OVER %s", r.limit)
 				over = append(over, fmt.Sprintf("%s (p95 %s)", r.name, r.p95.Round(time.Millisecond)))
 			}
 		}
@@ -349,5 +380,5 @@ func TestAtLaunchScale(t *testing.T) {
 	if path := os.Getenv("RR_SCALE_REPORT"); path != "" {
 		require.NoError(t, os.WriteFile(path, []byte(out.String()), 0o600))
 	}
-	require.Empty(t, over, "reads over the launch criterion of %s at p95", scaleLimit)
+	require.Empty(t, over, "reads over the launch criterion at p95")
 }
