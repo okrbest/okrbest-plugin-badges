@@ -21,6 +21,7 @@ const analyticsMinMembers = 3
 
 func (p *Plugin) initializeAnalyticsAPI(apiRouter *mux.Router) {
 	apiRouter.HandleFunc("/analytics/summary", p.extractUserMiddleWare(p.getAnalyticsSummary, ResponseTypeJSON)).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/analytics/export.csv", p.extractUserMiddleWare(p.getAnalyticsCSV, ResponseTypeJSON)).Methods(http.MethodGet)
 }
 
 type analyticsRangeBody struct {

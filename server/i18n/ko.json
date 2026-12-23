@@ -1642,5 +1642,153 @@
     {
         "id": "badges.server.rr.analytics.error.unit_invalid",
         "translation": "그 부서를 찾을 수 없어요."
+    },
+    {
+        "id": "badges.server.rr.analytics.error.too_few",
+        "translation": "구성원이 3명보다 적어 내보낼 수치가 없어요."
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_section",
+        "translation": "구분"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_item",
+        "translation": "항목"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_value",
+        "translation": "값"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_previous",
+        "translation": "직전 기간"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_period",
+        "translation": "기간"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_from",
+        "translation": "시작일"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_to",
+        "translation": "끝일"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_scope",
+        "translation": "범위"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_unit",
+        "translation": "부서"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_everyone",
+        "translation": "전체"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_members",
+        "translation": "구성원 수"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_summary",
+        "translation": "요약"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_recognitions",
+        "translation": "칭찬 수"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_participants",
+        "translation": "참여자 수"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_participation",
+        "translation": "참여율(%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_recipients",
+        "translation": "받은 사람 수"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_reach",
+        "translation": "인정 도달률(%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_horizontal",
+        "translation": "수평 칭찬 비율(%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_unknown_relation",
+        "translation": "관계 모름 비율(%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_cross",
+        "translation": "부서 간 비율(%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_relations",
+        "translation": "관계"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_peer",
+        "translation": "동료"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_up",
+        "translation": "상향"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_down",
+        "translation": "하향"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_unknown",
+        "translation": "모름"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_units",
+        "translation": "부서"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_same_unit",
+        "translation": "같은 부서"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_cross_unit",
+        "translation": "다른 부서"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_values",
+        "translation": "가치"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_no_value",
+        "translation": "가치 없음"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_flows",
+        "translation": "부서 간 흐름"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_flow",
+        "translation": "%s → %s"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_small_units",
+        "translation": "소규모 부서"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_gone_units",
+        "translation": "없어진 부서"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_idle",
+        "translation": "미참여 부서"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_weeks",
+        "translation": "주별 칭찬 수"
     }
 ]

@@ -29,8 +29,8 @@ description: "027 리더 분석과 CSV 내보내기 실행 태스크"
 
 ## Phase 3: User Story 2 - CSV 내보내기 (P2)
 
-- [ ] T005 [US2] `server/analytics_csv.go`에 CSV 쓰기를 만든다: 네 열, 줄 순서, 비율 소수 한 자리와 빈칸, 수식 막기, ko·en 이름([contracts/api.md](contracts/api.md), TDD)
-- [ ] T006 [US2] `GET /analytics/export.csv`를 만든다: 요약과 같은 권한·범위, 파일 이름, `rr.analytics.too_few`, JSON과 같은 수(TDD)
+- [X] T005 [US2] `server/analytics_csv.go`에 CSV 쓰기를 만든다: 네 열, 줄 순서, 비율 소수 한 자리와 빈칸, 수식 막기, ko·en 이름([contracts/api.md](contracts/api.md), TDD)
+- [X] T006 [US2] `GET /analytics/export.csv`를 만든다: 요약과 같은 권한·범위, 파일 이름, `rr.analytics.too_few`, JSON과 같은 수(TDD)
 
 ## Phase 4: 화면
 

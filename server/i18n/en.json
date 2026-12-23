@@ -1642,5 +1642,153 @@
     {
         "id": "badges.server.rr.analytics.error.unit_invalid",
         "translation": "That department was not found."
+    },
+    {
+        "id": "badges.server.rr.analytics.error.too_few",
+        "translation": "There are no numbers to export for fewer than 3 members."
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_section",
+        "translation": "Section"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_item",
+        "translation": "Item"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_value",
+        "translation": "Value"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_col_previous",
+        "translation": "Previous period"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_period",
+        "translation": "Period"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_from",
+        "translation": "From"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_to",
+        "translation": "To"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_scope",
+        "translation": "Scope"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_unit",
+        "translation": "Department"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_everyone",
+        "translation": "Everyone"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_members",
+        "translation": "Members"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_summary",
+        "translation": "Summary"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_recognitions",
+        "translation": "Recognitions"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_participants",
+        "translation": "Participants"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_participation",
+        "translation": "Participation (%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_recipients",
+        "translation": "Recipients"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_reach",
+        "translation": "Recognition reach (%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_horizontal",
+        "translation": "Peer and upward share (%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_unknown_relation",
+        "translation": "Relation unknown (%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_cross",
+        "translation": "Cross-department share (%)"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_relations",
+        "translation": "Relations"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_peer",
+        "translation": "Peer"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_up",
+        "translation": "Upward"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_down",
+        "translation": "Downward"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_unknown",
+        "translation": "Unknown"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_units",
+        "translation": "Departments"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_same_unit",
+        "translation": "Same department"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_cross_unit",
+        "translation": "Different department"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_values",
+        "translation": "Values"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_no_value",
+        "translation": "No value"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_flows",
+        "translation": "Between departments"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_flow",
+        "translation": "%s → %s"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_small_units",
+        "translation": "Small departments"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_gone_units",
+        "translation": "Former departments"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_idle",
+        "translation": "Departments with no activity"
+    },
+    {
+        "id": "badges.server.rr.analytics_csv_weeks",
+        "translation": "Recognitions by week"
     }
 ]

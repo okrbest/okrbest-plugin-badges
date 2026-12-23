@@ -184,6 +184,7 @@ var recognitionErrorKeys = map[string]string{
 	rrErrFeedbackPublishFailed:  "badges.server.rr.feedback.error.publish_failed",
 	rrErrAnalyticsRange:         "badges.server.rr.analytics.error.range_invalid",
 	rrErrAnalyticsUnit:          "badges.server.rr.analytics.error.unit_invalid",
+	rrErrAnalyticsTooFew:        "badges.server.rr.analytics.error.too_few",
 }
 
 // recognitionError is an expected failure of a recognition API request.
