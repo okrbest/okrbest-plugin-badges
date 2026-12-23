@@ -1634,5 +1634,13 @@
     {
         "id": "badges.server.rr.feedback.error.publish_failed",
         "translation": "Couldn't post the recognition. Try again."
+    },
+    {
+        "id": "badges.server.rr.analytics.error.range_invalid",
+        "translation": "Check the dates. The end can be today at the latest, and the range at most 366 days."
+    },
+    {
+        "id": "badges.server.rr.analytics.error.unit_invalid",
+        "translation": "That department was not found."
     }
 ]

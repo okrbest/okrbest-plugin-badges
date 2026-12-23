@@ -15,3 +15,5 @@
 | T001 | 해당 없음(준비) | 기준선 Go 1,417·jest 725 |
 | T002 | AnalyticsQuery·AnalyticsCounts 없음으로 빌드 실패 | 칭찬 수·참여자·받은 사람, 수상 카드·지워진 카드·기간 경계·다른 팀·함께 칭찬·떠난 사람·부서 좁힘 시험 3개 통과 |
 | T003 | 해당 없음(인터페이스) | AnalyticsStore를 RecognitionStore에 끼움, 가짜 저장소에 NudgeMembers·AnalyticsCounts 추가, go vet 통과 |
+| T004 | analyticsRangeOf 없음으로 빌드 실패 | 기간 시험 3개 통과(일수, 날짜, 366일·미래·순서 거부, DST) |
+| T005 | 경로 없음 404로 시험 4개 실패 | GET /analytics/summary: 권한, 구성원, 현재·직전 수, too_few, 기간 오류. 오류 키 109→111 |

@@ -1634,5 +1634,13 @@
     {
         "id": "badges.server.rr.feedback.error.publish_failed",
         "translation": "공개 칭찬을 올리지 못했어요. 다시 시도해 주세요."
+    },
+    {
+        "id": "badges.server.rr.analytics.error.range_invalid",
+        "translation": "기간을 확인해 주세요. 끝일은 오늘까지, 기간은 366일까지예요."
+    },
+    {
+        "id": "badges.server.rr.analytics.error.unit_invalid",
+        "translation": "그 부서를 찾을 수 없어요."
     }
 ]

@@ -33,8 +33,8 @@ description: "026 관리자 분석 실행 태스크"
 
 ## Phase 3: User Story 1 - 참여와 도달 (P1)
 
-- [ ] T004 [US1] `server/analytics.go`에 기간 계산(`days`, `from`·`to`, 팀 시간대, 직전 기간, 366일·미래·순서 검사)을 만든다(research R6, TDD)
-- [ ] T005 [US1] `server/analytics_api.go`에 `GET /analytics/summary`를 만든다: 권한, 구성원 집합, 현재·직전 기간의 칭찬 수·참여자·받은 사람, `too_few`([contracts/api.md](contracts/api.md), research R2·R9). 오류 문구 `rr.analytics.range_invalid`(TDD)
+- [X] T004 [US1] `server/analytics.go`에 기간 계산(`days`, `from`·`to`, 팀 시간대, 직전 기간, 366일·미래·순서 검사)을 만든다(research R6, TDD)
+- [X] T005 [US1] `server/analytics_api.go`에 `GET /analytics/summary`를 만든다: 권한, 구성원 집합, 현재·직전 기간의 칭찬 수·참여자·받은 사람, `too_few`([contracts/api.md](contracts/api.md), research R2·R9). 오류 문구 `rr.analytics.range_invalid`(TDD)
 
 ## Phase 4: User Story 2 - 가치 분포 (P2)
 
