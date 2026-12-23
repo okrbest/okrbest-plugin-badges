@@ -1673,6 +1673,8 @@
     &__axis {
         display: flex;
         justify-content: space-between;
+        gap: var(--okr-space-2, 8px);
+        white-space: nowrap;
         color: rgba(var(--center-channel-color-rgb), 0.72);
         font-size: 12px;
         line-height: 16px;

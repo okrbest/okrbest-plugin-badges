@@ -84,6 +84,9 @@ const WEEK_LABELS_MAX = 14;
 // with the first and last bar.
 const WEEK_COLUMN_MAX = 42;
 
+// WEEK_CHART_MIN keeps room for the two dates under a chart of one or two columns.
+const WEEK_CHART_MIN = 200;
+
 // Weeks draws one column a week, with its count over the bar while the columns are few; more
 // columns get the tallest count as a scale. The same numbers are in a table for screen readers.
 export const Weeks = ({weeks, format, maxLabel, caption, dateHeader, countHeader}: WeeksProps) => {
@@ -94,7 +97,7 @@ export const Weeks = ({weeks, format, maxLabel, caption, dateHeader, countHeader
             <div
                 className='AnalyticsWeeks'
                 aria-hidden='true'
-                style={{maxWidth: `${weeks.length * WEEK_COLUMN_MAX}px`}}
+                style={{maxWidth: `${Math.max(weeks.length * WEEK_COLUMN_MAX, WEEK_CHART_MIN)}px`}}
             >
                 {!labelled && <span className='AnalyticsWeeks__max'>{maxLabel}</span>}
                 <div className='AnalyticsWeeks__plot'>
