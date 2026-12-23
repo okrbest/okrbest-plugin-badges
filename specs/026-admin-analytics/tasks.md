@@ -29,7 +29,7 @@ description: "026 관리자 분석 실행 태스크"
 ## Phase 2: Foundational
 
 - [X] T002 `server/sqlstore/analytics_store.go`에 `AnalyticsQuery`·`AnalyticsCounts`와 `AnalyticsCounts` 집계의 칭찬 수·참여자·받은 사람을 만든다([data-model.md](data-model.md), research R3·R4). 수상 카드·지워진 카드·기간 경계·다른 팀·함께 칭찬·떠난 사람·부서로 좁힘 시험(TDD)
-- [ ] T003 `server/analytics_store.go`에 `AnalyticsStore` 인터페이스와 어댑터를 두고 `RecognitionStore`에 끼운다. 서버 시험용 가짜 저장소 메서드를 더한다
+- [X] T003 `server/analytics_store.go`에 `AnalyticsStore` 인터페이스와 어댑터를 두고 `RecognitionStore`에 끼운다. 서버 시험용 가짜 저장소 메서드를 더한다
 
 ## Phase 3: User Story 1 - 참여와 도달 (P1)
 

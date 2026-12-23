@@ -25,7 +25,9 @@ type memRecognitionStore struct {
 	settings map[string]sqlstore.TeamRecognitionSettings
 	values   []*sqlstore.CompanyValue
 	org      memOrg
-	managers map[string][]string
+	// analytics are the members and counts of 026.
+	analytics memAnalytics
+	managers  map[string][]string
 	// rewardManagers are the reward managers of 018, keyed by team.
 	rewardManagers map[string][]string
 	// settlementManagers are the settlement managers of 020, keyed by team.
