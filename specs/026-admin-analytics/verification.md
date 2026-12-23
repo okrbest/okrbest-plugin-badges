@@ -41,7 +41,7 @@
   - 고른 부서가 없어지면 화면이 실패에 갇힘: 전체로 돌아가 다시 읽는다.
   - 주별 막대의 수를 볼 수 없음: 14개까지 막대 위에 수, 더 많으면 "최대 N건".
   - 날짜 입력 `autoComplete="off"`(web-design-guidelines).
-- 고치지 않고 사용자 결정으로 넘긴 것(Important): 상위 부서 수치에서 하위 부서들 수치를 빼면 상위 부서 직속 1~2명의 참여 여부를 추정할 수 있다(차분). spec Edge Cases에 알려진 한계로 적었다.
+- 고치지 않은 것(Important): 상위 부서 수치에서 하위 부서들 수치를 빼면 상위 부서 직속 1~2명의 참여 여부를 추정할 수 있다(차분). 사용자에게 물었고 "지금은 두기"로 정했다(2026-12-23). 027 리더 보기 설계 때 다시 본다. spec Edge Cases에 알려진 한계로 적었다.
 - Minor(보류): 자정에 시계가 바뀌는 시간대의 경계, 직전 기간의 쓰지 않는 집계, 한 스냅숏이 아닌 질의들, 쓰지 않는 조직 읽기 실패 때 500, 날짜에 연도 없음, 0건일 때 관계 묶음, 날짜 칸 `max`, 기간·부서가 주소에 남지 않음.
 - 판정: 없어진 부서 묶음은 인원 검사 없음, 수상 카드 함께 칭찬은 참여로 셈(spec 시나리오 1.4 문장 수정), 리뷰어가 판단을 미룬 항목은 spec대로. 근거와 비용은 PR 본문의 판정 목록에 적는다.
 - web-design-guidelines(프로젝트 사본 `references/command.md`) 검토 범위: `webapp/src/components/recognition_admin/analytics_tab.tsx`, `analytics_parts.tsx`, `analytics_format.ts`, `recognition_admin.scss`의 Analytics 블록, `tabs.ts`, `admin_view.tsx`, `index.tsx`. 통과: label·htmlFor, `<button>`·`aria-pressed`, 칸 아래 오류(role=alert)와 첫 칸 포커스, `role=status`, 진행 글 "…", Intl 숫자·날짜, tabular-nums, 긴 이름 줄바꿈, 빈 상태, 호버 상태, 움직임 줄이기, 장식 막대 aria-hidden과 낭독용 표. 포커스 링과 테마 대비는 T020에서 본다(아직 미검증).
