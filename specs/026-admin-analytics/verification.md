@@ -1,0 +1,15 @@
+# 검증 기록: 관리자 분석
+
+## 작업 격리와 기준선(T001)
+
+- 분류: 전체 결합 흐름. 사용자가 5단계를 026 → 027 → 028로 나누는 제안에 "차례대로 진행해줘"라고 했다. 설계 판단은 맡은 것으로 보고 spec Clarifications에 적었다. brainstorming은 범위 확인으로 끝내고 clarify·analyze는 건너뛰었다(수렴 확인에서 다시 본다).
+- worktree `.worktrees/026-admin-analytics`, 브랜치 `026-admin-analytics`, 시작 `master` `d19bc1d`
+- 기준선(2026-12-23): Go 1,417 통과·실패 0·건너뜀 0(PostgreSQL 15 컨테이너 `badges-test-pg-026`, `-race`), jest 64 suites·725 통과, 타입·lint 통과
+- UI 스킬: `node .specify/scripts/check-ui-skills.mjs` "nothing missing". frontend-design과 dataviz는 plan 단계에서 읽었다. ui-ux-pro-max는 기존 공식을 쓰므로 검색하지 않았다. web-design-guidelines는 T019에서 돌린다.
+- 실행 방식: executing-plans(순차, TDD). 서브에이전트는 마지막 독립 리뷰에만 쓴다
+
+## 태스크 기록
+
+| 태스크 | RED | GREEN |
+|---|---|---|
+| T001 | 해당 없음(준비) | 기준선 Go 1,417·jest 725 |
