@@ -498,6 +498,9 @@ type flowSetup struct {
 	ephemeral *[]*model.Post
 	deleted   *[]string
 
+	// culture lists the teams told that their public recognitions changed (028).
+	culture *[]string
+
 	// trace lists, in order, locks taken ("lock <key>") and released ("unlock <key>"), posts
 	// made ("post <channel>") and change events ("event channel:<id>" or "event user:<id>").
 	trace *[]string
@@ -509,6 +512,7 @@ func (e *sendEnv) setupFlow(t *testing.T) *flowSetup {
 	cards := newMemCardStore(store)
 	e.p.store = cards
 	f := &flowSetup{store: store, cards: cards, posts: &[]*model.Post{}, deleted: &[]string{}, trace: &[]string{}}
+	f.culture = watchCultureEvents(e.api)
 	e.api.On("CreatePost", mock.Anything).Return(func(post *model.Post) *model.Post {
 		e.mu.Lock()
 		defer e.mu.Unlock()

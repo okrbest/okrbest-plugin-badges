@@ -27,7 +27,9 @@ type memRecognitionStore struct {
 	org      memOrg
 	// analytics are the members and counts of 026.
 	analytics memAnalytics
-	managers  map[string][]string
+	// culture are the stats of 028.
+	culture  memCulture
+	managers map[string][]string
 	// rewardManagers are the reward managers of 018, keyed by team.
 	rewardManagers map[string][]string
 	// settlementManagers are the settlement managers of 020, keyed by team.

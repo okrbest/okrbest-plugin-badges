@@ -41,6 +41,7 @@ func (p *Plugin) initializeCelebrationAPI(apiRouter *mux.Router) {
 	p.initializeAwardAPI(apiRouter)
 	p.initializeFeedbackAPI(apiRouter)
 	p.initializeAnalyticsAPI(apiRouter)
+	p.initializeCultureAPI(apiRouter)
 }
 
 type birthdayBody struct {

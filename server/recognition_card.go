@@ -369,6 +369,9 @@ func (p *Plugin) publishRecognitionChanged(r *sqlstore.Recognition) {
 		if r.ChannelID != nil && *r.ChannelID != "" {
 			p.API.PublishWebSocketEvent(recognitionChangedEvent, data, &model.WebsocketBroadcast{ChannelId: *r.ChannelID})
 		}
+		// The team's dashboards count public recognitions; a thank-you message tells them nothing
+		// (specs/028-culture-signals).
+		p.publishCultureChanged(r.TeamID)
 		return
 	}
 	for _, userID := range append([]string{r.SenderID}, r.RecipientIDs...) {

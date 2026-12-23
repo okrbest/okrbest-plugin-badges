@@ -140,6 +140,7 @@ func TestPublishRecognitionChanged(t *testing.T) {
 	env.api.On("PublishWebSocketEvent", recognitionChangedEvent, mock.Anything, mock.Anything).Run(func(a mock.Arguments) {
 		events = append(events, sent{a.Get(1).(map[string]any), a.Get(2).(*model.WebsocketBroadcast)})
 	}).Return()
+	watchCultureEvents(env.api)
 
 	env.p.publishRecognitionChanged(publicRecognition())
 	require.Len(t, events, 1)
@@ -166,6 +167,9 @@ type cardActions struct {
 
 	// scopes holds where each event went: a channel ID, or "user:" and a user ID.
 	scopes []string
+
+	// culture lists the teams told that their public recognitions changed (028).
+	culture *[]string
 }
 
 func (e *cardEnv) watchActions() *cardActions {
@@ -177,6 +181,7 @@ func (e *cardEnv) watchActions() *cardActions {
 			a.locks = append(a.locks, args.String(0))
 		}
 	}).Return(true, nil).Maybe()
+	a.culture = watchCultureEvents(e.api)
 	e.api.On("PublishWebSocketEvent", recognitionChangedEvent, mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
 		a.events = append(a.events, args.Get(1).(map[string]any))
 		b := args.Get(2).(*model.WebsocketBroadcast)
