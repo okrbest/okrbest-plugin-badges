@@ -278,7 +278,7 @@ describe('analytics tab', () => {
         const file = deferred<{blob: Blob; filename: string}>();
         client.getAnalyticsFile.mockReturnValueOnce(file.promise);
         await click('CSV 내보내기');
-        expect(client.getAnalyticsFile).toHaveBeenCalledWith('t1', {days: 30}, '');
+        expect(client.getAnalyticsFile).toHaveBeenCalledWith('t1', {from: '2026-11-24', to: '2026-12-23'}, '');
         expect(ui.buttonNamed('내보내는 중…')?.getAttribute('aria-disabled')).toBe('true');
         await click('내보내는 중…');
         expect(client.getAnalyticsFile).toHaveBeenCalledTimes(1);
@@ -288,11 +288,45 @@ describe('analytics tab', () => {
         expect(saveFile).toHaveBeenCalledWith(blob, 'a.csv');
         expect(ui.buttonNamed('CSV 내보내기')?.getAttribute('aria-disabled')).toBeNull();
 
+        client.getAnalyticsSummary.mockResolvedValue(withOrg({range: {from: '2026-12-17', to: '2026-12-23', days: 7, previous_from: '2026-12-10', previous_to: '2026-12-16'}, unit: {id: 'dev', name: '개발팀'}}));
         await type(ui.container.querySelector('select') as HTMLSelectElement, 'dev');
         await flush();
         await click('최근 7일');
         await click('CSV 내보내기');
-        expect(client.getAnalyticsFile).toHaveBeenLastCalledWith('t1', {days: 7}, 'dev');
+        expect(client.getAnalyticsFile).toHaveBeenLastCalledWith('t1', {from: '2026-12-17', to: '2026-12-23'}, 'dev');
+    });
+
+    test('exports the numbers on screen, not a range the server refused', async () => {
+        const client = fakeClient(withOrg());
+        await mount(client);
+        await click('직접 정하기');
+        client.getAnalyticsSummary.mockRejectedValueOnce(new RecognitionApiError({id: 'rr.analytics.range_invalid', message: '기간 오류', status_code: 400}));
+        const [from, to] = Array.from(ui.container.querySelectorAll('input[type="date"]')) as HTMLInputElement[];
+        await type(from, '2026-12-01');
+        await type(to, '2026-12-31');
+        await click('보기');
+        expect(tile('칭찬 수')?.[0]).toBe('120건');
+
+        await click('CSV 내보내기');
+        expect(client.getAnalyticsFile).toHaveBeenLastCalledWith('t1', {from: '2026-11-24', to: '2026-12-23'}, '');
+
+        await type(ui.container.querySelector('select') as HTMLSelectElement, 'dev');
+        await flush();
+        expect(client.getAnalyticsSummary).toHaveBeenLastCalledWith('t1', {days: 30}, 'dev');
+    });
+
+    test('a leader exports their own scope without naming a unit', async () => {
+        const client = fakeClient(withOrg({viewer: 'leader', units: [], unit: {id: 'dev', name: '개발팀'}}));
+        await mount(client);
+        await click('CSV 내보내기');
+        expect(client.getAnalyticsFile).toHaveBeenLastCalledWith('t1', {from: '2026-11-24', to: '2026-12-23'}, '');
+    });
+
+    test('tells a leader that the numbers need three people besides them', async () => {
+        await mount(fakeClient({...withOrg({viewer: 'leader', units: [], unit: {id: 'dev', name: '개발팀'}}), members: 3, too_few: true, current: undefined, previous: undefined, values: undefined, no_value: undefined, weeks: undefined, flows: undefined, idle_units: undefined}));
+        expect(ui.container.textContent).toContain('나를 뺀 구성원이 3명보다 적어 수치를 보이지 않아요.');
+        expect(ui.container.textContent).not.toContain('구성원이 3명보다 적어 수치를 보이지 않아요.구성원');
+        expect(ui.buttonNamed('CSV 내보내기')).toBeUndefined();
     });
 
     test('says so when the export fails, and lets it be tried again', async () => {

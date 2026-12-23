@@ -948,5 +948,6 @@
     "rr.analytics.leader_note": "These are the numbers of your department.",
     "rr.analytics.export": "Export CSV",
     "rr.analytics.exporting": "Exporting…",
-    "rr.analytics.export_failed": "Couldn't export. Try again."
+    "rr.analytics.export_failed": "Couldn't export. Try again.",
+    "rr.analytics.too_few_leader": "Numbers aren't shown for fewer than 3 members besides you."
 }

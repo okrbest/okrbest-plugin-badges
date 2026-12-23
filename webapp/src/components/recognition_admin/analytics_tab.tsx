@@ -40,7 +40,11 @@ const AnalyticsTab = ({client, teamID}: Props) => {
     const [dateError, setDateError] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [exportFailed, setExportFailed] = useState(false);
+
+    // asked is the request being made, for trying it again; shown is the one whose answer is on
+    // screen, which a change of unit and the export go by.
     const asked = useRef<{range: AnalyticsRange; unitID: string}>({range: {days: 30}, unitID: ''});
+    const shown = useRef<{range: AnalyticsRange; unitID: string}>({range: {days: 30}, unitID: ''});
     const latest = useRef(0);
     const fromInput = useRef<HTMLInputElement>(null);
 
@@ -57,6 +61,7 @@ const AnalyticsTab = ({client, teamID}: Props) => {
                 // eslint-disable-next-line no-await-in-loop
                 const next = await client.getAnalyticsSummary(teamID, range, unit);
                 if (n === latest.current) {
+                    shown.current = {range, unitID: unit};
                     setData(next);
                     setState('ready');
                 }
@@ -121,13 +126,15 @@ const AnalyticsTab = ({client, teamID}: Props) => {
 
     // exportFile saves the numbers on screen: the range and the unit last asked for.
     const exportFile = async () => {
-        if (exporting || state !== 'ready') {
+        if (exporting || state !== 'ready' || !data) {
             return;
         }
         setExporting(true);
         setExportFailed(false);
         try {
-            const file = await client.getAnalyticsFile(teamID, asked.current.range, asked.current.unitID);
+            // The file is of the days on screen, whatever was asked since: a range the server
+            // refused, or "the last 30 days" after midnight, would give other numbers.
+            const file = await client.getAnalyticsFile(teamID, {from: data.range.from, to: data.range.to}, data.viewer === 'leader' ? '' : shown.current.unitID);
             saveFile(file.blob, file.filename);
         } catch {
             setExportFailed(true);
@@ -137,7 +144,7 @@ const AnalyticsTab = ({client, teamID}: Props) => {
 
     const chooseUnit = (next: string) => {
         setUnitID(next);
-        load(asked.current.range, next);
+        load(shown.current.range, next);
     };
 
     // changed describes a change for the tile: what is shown and what is read out.
@@ -381,10 +388,17 @@ const AnalyticsTab = ({client, teamID}: Props) => {
     } else if (data?.too_few) {
         body = (
             <p className='RecognitionAdmin__note'>
-                <FormattedMessage
-                    id='rr.analytics.too_few'
-                    defaultMessage="Numbers aren't shown for fewer than 3 members."
-                />
+                {data.viewer === 'leader' ? (
+                    <FormattedMessage
+                        id='rr.analytics.too_few_leader'
+                        defaultMessage="Numbers aren't shown for fewer than 3 members besides you."
+                    />
+                ) : (
+                    <FormattedMessage
+                        id='rr.analytics.too_few'
+                        defaultMessage="Numbers aren't shown for fewer than 3 members."
+                    />
+                )}
             </p>
         );
     } else if (data?.current) {

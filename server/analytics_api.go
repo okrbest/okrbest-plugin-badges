@@ -233,7 +233,13 @@ func (p *Plugin) analyticsSummary(userID string, q url.Values) (*analyticsSummar
 		members = inScope
 	}
 	body.Members = len(members)
-	body.TooFew = len(members) < analyticsMinMembers
+	// A leader is one of the members and knows their own part, so their numbers need enough
+	// people besides them (user decision of 2026-12-23).
+	needed := analyticsMinMembers
+	if body.Viewer == analyticsViewerLeader {
+		needed++
+	}
+	body.TooFew = len(members) < needed
 	if body.TooFew {
 		return body, nil, nil
 	}

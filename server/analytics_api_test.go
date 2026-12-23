@@ -493,3 +493,46 @@ func TestSettingsSayWhoCanViewAnalytics(t *testing.T) {
 	require.Equal(t, false, can(rrMember), "no org data, no leaders")
 	require.Equal(t, true, can(rrAdmin))
 }
+
+// A leader knows their own part, so their numbers need three people besides them (user decision
+// of 2026-12-23).
+func TestLeaderNeedsThreeMembersBesidesThemselves(t *testing.T) {
+	env := newAnalyticsEnv(t)
+	env.mem.org.available = true
+	env.addUnit("small", "셋팀", "", "usa", "usb")
+	env.makeLeader("small")
+
+	body := env.leaderOK(t, "")
+	require.Equal(t, true, body["too_few"], "two others and the leader")
+	require.Equal(t, float64(3), body["members"])
+	require.NotContains(t, body, "current")
+	requireRecognitionError(t, env.export(rrMember, ""), http.StatusConflict, "rr.analytics.too_few", "")
+	require.Empty(t, env.mem.analytics.queries)
+
+	env.addUnit("extra", "임시", "")
+	env.mem.analytics.members = append(env.mem.analytics.members, sqlstore.NudgeMember{UserID: "usc", Username: "usc"})
+	env.mem.org.profiles = append(env.mem.org.profiles, sqlstore.OrgProfile{UserID: "usc", UnitID: "small"})
+	body = env.leaderOK(t, "")
+	require.Equal(t, false, body["too_few"], "three others")
+	require.Equal(t, float64(4), body["members"])
+
+	body, _ = env.ok(t, "&org_unit_id=small")
+	require.Equal(t, false, body["too_few"])
+	env.mem.org.profiles = env.mem.org.profiles[:len(env.mem.org.profiles)-1]
+	env.mem.analytics.members = env.mem.analytics.members[:len(env.mem.analytics.members)-1]
+	body, _ = env.ok(t, "&org_unit_id=small")
+	require.Equal(t, false, body["too_few"], "an admin still sees a unit of three")
+}
+
+// A unit that is not a division covers only itself, even with units below it.
+func TestLeaderOfAUnitDoesNotSeeTheUnitsBelowIt(t *testing.T) {
+	env := newAnalyticsEnv(t)
+	env.mem.org.available = true
+	env.addUnit("dept", "개발부", "", "uda", "udb", "udc")
+	env.addUnit("part", "개발1파트", "dept", "upa", "upb", "upc")
+	env.makeLeader("dept")
+
+	body := env.leaderOK(t, "")
+	require.Equal(t, float64(4), body["members"], "the department's own members; the part below is not in a department leader's scope")
+	require.ElementsMatch(t, []string{"uda", "udb", "udc", rrMember}, env.mem.analytics.queries[0].Members)
+}

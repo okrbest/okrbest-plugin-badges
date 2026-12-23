@@ -948,5 +948,6 @@
     "rr.analytics.leader_note": "내 부서 범위의 수치예요.",
     "rr.analytics.export": "CSV 내보내기",
     "rr.analytics.exporting": "내보내는 중…",
-    "rr.analytics.export_failed": "내보내지 못했어요. 다시 시도해 주세요."
+    "rr.analytics.export_failed": "내보내지 못했어요. 다시 시도해 주세요.",
+    "rr.analytics.too_few_leader": "나를 뺀 구성원이 3명보다 적어 수치를 보이지 않아요."
 }
