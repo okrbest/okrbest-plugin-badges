@@ -1606,11 +1606,12 @@
     }
 }
 
+// The chart is as wide as its columns, so the dates under it line up with the first and last bar.
 .AnalyticsWeeks {
     display: flex;
     flex-direction: column;
     gap: var(--okr-space-1, 4px);
-    max-width: 640px;
+    width: 100%; // capped inline at 42px a column
 
     &__plot {
         display: flex;
@@ -1624,7 +1625,6 @@
         flex: 1 1 0;
         flex-direction: column;
         gap: var(--okr-space-1, 4px);
-        max-width: 40px;
         min-width: 0;
     }
 

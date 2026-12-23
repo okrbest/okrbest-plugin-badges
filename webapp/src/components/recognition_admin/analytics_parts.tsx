@@ -80,6 +80,10 @@ type WeeksProps = {
 // WEEK_LABELS_MAX is how many columns still have room for a count over each bar.
 const WEEK_LABELS_MAX = 14;
 
+// WEEK_COLUMN_MAX is the widest a column gets, gap included, so the dates under the chart line up
+// with the first and last bar.
+const WEEK_COLUMN_MAX = 42;
+
 // Weeks draws one column a week, with its count over the bar while the columns are few; more
 // columns get the tallest count as a scale. The same numbers are in a table for screen readers.
 export const Weeks = ({weeks, format, maxLabel, caption, dateHeader, countHeader}: WeeksProps) => {
@@ -90,6 +94,7 @@ export const Weeks = ({weeks, format, maxLabel, caption, dateHeader, countHeader
             <div
                 className='AnalyticsWeeks'
                 aria-hidden='true'
+                style={{maxWidth: `${weeks.length * WEEK_COLUMN_MAX}px`}}
             >
                 {!labelled && <span className='AnalyticsWeeks__max'>{maxLabel}</span>}
                 <div className='AnalyticsWeeks__plot'>
