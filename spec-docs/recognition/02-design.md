@@ -53,7 +53,7 @@ OKR.BEST 안에서 노력·태도·기여에 대한 감사와 칭찬을 자연�
 | 플러그인 배포 | 코어에 번들되지 않는다. 포크한 플러그인은 spec 034에 따라 별도로 배포한다 | 개시 준비 단계에 배포 경로가 포함된다 |
 | 테넌시와 운영자 | 고객사 하나가 팀 하나를 쓰고, 인사 담당자인 팀 관리자가 기능을 운영한다 **[결정]** | 모든 데이터와 설정을 팀 단위로 둔다. 칭찬 관리자 권한은 팀 관리자에게 준다(6절) |
 | 플러그인 ID | 운영 중인 설치가 없으므로 `com.okrbest.badges`로 바꾼다 **[결정]** | 이전할 데이터가 없다. KV→SQL 이전 코드는 테스트로만 검증한다 |
-| dashboard 연동 | okrbest-plugin-dashboard 설계가 `com.okrbest.badges`의 `grants`, `stats`, `custom_badges_granted` 이벤트를 가정한다. 경로 표기(`/papi/`와 `/api/v1/`)가 문서 안에서 엇갈린다. Culture Signals는 "점수화 제외"로 설계되었다 | 연동 계약은 badges 쪽이 정하고 dashboard 문서를 맞춘다(8.2절). 대시보드에는 포인트를 노출하지 않는다 |
+| dashboard 연동 | okrbest-plugin-dashboard 설계가 `com.okrbest.badges`의 `grants`, `stats`, `custom_badges_granted` 이벤트를 가정한다. 경로 표기(`/papi/`와 `/api/v1/`)가 문서 안에서 엇갈린다. Culture Signals는 "점수화 제외"로 설계되었다 | 연동 계약은 badges 쪽이 정하고 dashboard 문서를 맞춘다(8.2절). 대시보드에는 포인트를 노출하지 않는다. **028에서 확정:** `specs/028-culture-signals/contracts/api.md`, dashboard 문서 A5절을 맞춤 |
 | 디자인 | OKR.BEST 디자인 시스템(okrbest/okrbest의 `DESIGN.md`)이 설계 정본이다 | 호스트 테마 CSS 변수와 토큰을 쓴다. 한국어 규칙(대문자 변환·자간 제거)을 지킨다 |
 | 언어 | 한국어 우선, 영어 병행 | 모든 문자열을 `webapp/i18n/`과 서버 i18n의 메시지 키로 관리한다 |
 | 모바일 | Mattermost 모바일 앱은 플러그인 웹앱 컴포넌트(사용자 정의 게시물, 메시지 메뉴, RHS)를 렌더링하지 않는다 | 게시물에 텍스트 대체 표시와 메시지 첨부를 넣고, 슬래시 명령으로 핵심 흐름을 지원한다 |
@@ -385,12 +385,13 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 
 ### 8.2 다른 플러그인용 API
 
-dashboard 설계(A5)의 데이터 항목에 맞추되, 계약은 badges 쪽이 정한다. 다른 플러그인은 플러그인 간 HTTP(`PluginHTTP`)로 `/papi/v1` 경로를 호출한다. 확정한 계약으로 dashboard 문서를 고친다.
+028에서 확정했다. 정본은 `specs/028-culture-signals/contracts/api.md`이고 dashboard 문서(A5절)를 여기에 맞췄다.
 
-- `GET /papi/v1/grants?since=&limit=`: 최근 공개 칭찬과 배지 부여 이벤트. 감사 메시지(비공개)는 뺀다.
-- `GET /papi/v1/stats?period=week|month`: 총 건수, 보낸 사람·받은 사람 수, 상위 가치·배지, 추세.
-- 포인트 정보는 제공하지 않는다. dashboard의 "점수화 제외" 원칙을 지키기 위해서다.
-- 웹소켓 이벤트: `recognition_created`, `badge_granted`(dashboard 설계의 `custom_badges_granted`와 이름을 맞춘다).
+- dashboard는 웹앱이 브라우저에서 읽으므로 사용자 세션의 REST(`/api/v1`)로 준다. 처음 가정한 플러그인 간 HTTP(`/papi/v1`)의 `grants`·`stats`는 만들지 않았다.
+- `GET /api/v1/culture/summary?team_id=&period=week|month`: 공개 칭찬 수, 보낸·받은·참여 사람 수, 많이 불린 가치 3개, 직전 기간 수와 변화. 팀의 활성 구성원이 읽는다.
+- 최근 칭찬은 기존 `GET /api/v1/recognitions?team_id=&tab=all`을 쓴다. 비공개 감사는 없다.
+- 요약과 이벤트에 포인트, 사람, 칭찬 내용은 없다. dashboard의 "점수화 제외" 원칙을 지키기 위해서다. 목록에 포인트가 와도 dashboard는 쓰지 않는다.
+- 웹소켓 이벤트: `rr_culture_changed`(팀 ID만). 공개 칭찬 카드가 바뀔 때 그 팀에 보낸다. `badge_granted`는 만들지 않았다(쓰는 곳이 없다).
 
 ### 8.3 서버 구성
 

@@ -20,9 +20,9 @@ description: "028 대시보드 연동(Culture Signals) 실행 태스크"
 - [X] T004 [US2] `rr_culture_changed` 이벤트를 공개 칭찬 보내기 성공·취소·카드 삭제에서 팀에 보낸다. 비공개 감사와 실패한 보내기에는 보내지 않는다(TDD)
 - [X] T005 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
 - [X] T006 독립 코드 리뷰를 받는다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
-- [ ] T007 dashboard 저장소의 Culture Signals 기능이 준비되면 두 플러그인을 로컬 서버에 올려 [quickstart.md](quickstart.md) 2절을 실행한다(배포와 SQL은 사용자 승인 뒤)
-- [ ] T008 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
-- [ ] T009 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`, `03-roadmap.md`, `02-design.md` 3절 표·8.2절
+- [X] T007 dashboard 저장소의 Culture Signals 기능이 준비되면 두 플러그인을 로컬 서버에 올려 [quickstart.md](quickstart.md) 2절을 실행한다(배포와 SQL은 사용자 승인 뒤)
+- [X] T008 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
+- [X] T009 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`, `03-roadmap.md`, `02-design.md` 3절 표·8.2절
 - [ ] T010 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
