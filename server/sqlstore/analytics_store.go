@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/lib/pq"
@@ -71,7 +72,7 @@ type AnalyticsValue struct {
 	Count int    `db:"count"`
 }
 
-// A range is read in pieces of analyticsPiece, analyticsReaders of them at a time, and the pieces
+// A range is read in pieces of analyticsPiece, at most analyticsReaders of them at a time, and the pieces
 // are put together (specs/029-performance). The time to count grows with the recognitions in the
 // range; pieces keep each read small and let a year be read side by side. A recognition belongs
 // to the piece it was sent in and a cosign to the piece it was made in, so the sum is what one
@@ -167,34 +168,55 @@ func analyticsSpans(from, to, piece int64) []analyticsSpan {
 		return []analyticsSpan{{from, to}}
 	}
 	spans := []analyticsSpan{}
-	for at := from; at < to; at += piece {
+	for at := from; at < to; {
 		end := to
 		if to-at > piece {
 			end = at + piece
 		}
 		spans = append(spans, analyticsSpan{at, end})
+		at = end
 	}
 	return spans
+}
+
+// analyticsReading are the readers every analytics request shares: however many people open a
+// long range at once, no more than analyticsReaders pieces are read side by side, and the host's
+// database connections are left for everything else.
+var analyticsReading = make(chan struct{}, analyticsReaders)
+
+// readPieces runs read for the pieces 0..n-1, each holding one of the readers, and returns their
+// errors by piece. After a piece fails, the pieces not yet started are left alone.
+func readPieces(readers chan struct{}, n int, read func(i int) error) []error {
+	errs := make([]error, n)
+	var failed atomic.Bool
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		readers <- struct{}{}
+		if failed.Load() {
+			<-readers
+			break
+		}
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			if errs[i] = read(i); errs[i] != nil {
+				failed.Store(true)
+			}
+			<-readers
+		}(i)
+	}
+	wg.Wait()
+	return errs
 }
 
 // analyticsCounts reads the range in pieces of piece ms, a few at a time, and adds them up.
 func (s *SQLStore) analyticsCounts(q AnalyticsQuery, piece int64) (*AnalyticsCounts, error) {
 	spans := analyticsSpans(q.From, q.To, piece)
 	parts := make([]*analyticsPart, len(spans))
-	errs := make([]error, len(spans))
-	readers := make(chan struct{}, analyticsReaders)
-	var wg sync.WaitGroup
-	for i, span := range spans {
-		wg.Add(1)
-		readers <- struct{}{}
-		go func(i int, span analyticsSpan) {
-			defer wg.Done()
-			defer func() { <-readers }()
-			parts[i], errs[i] = s.analyticsPartOf(q, span)
-		}(i, span)
-	}
-	wg.Wait()
-	for _, err := range errs {
+	for _, err := range readPieces(analyticsReading, len(spans), func(i int) (err error) {
+		parts[i], err = s.analyticsPartOf(q, spans[i])
+		return err
+	}) {
 		if err != nil {
 			return nil, err
 		}

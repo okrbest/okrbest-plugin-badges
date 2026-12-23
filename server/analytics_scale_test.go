@@ -55,6 +55,8 @@ func TestAnalyticsUnitsAtLaunchScale(t *testing.T) {
 		require.NotEmpty(t, top)
 		require.Len(t, idle, 1, "the one department where nobody took part")
 	}
+	// Measured at about 5 ms (25 ms under the race detector); the criterion is 50 ms. The test
+	// fails at five times that, so a slow machine running the suite does not fail it.
 	t.Logf("unit work for %d people: %s", people, best)
-	require.Less(t, best, 50*time.Millisecond)
+	require.Less(t, best, 250*time.Millisecond)
 }

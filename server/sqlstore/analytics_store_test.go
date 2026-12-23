@@ -1,9 +1,12 @@
 package sqlstore
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/rand"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -273,4 +276,62 @@ func TestAnalyticsReadInPiecesMatchesOneRead(t *testing.T) {
 			require.Equal(t, whole, got, "pieces of %d, scoped=%v", piece, q.Scoped)
 		}
 	}
+}
+
+// Every request shares the same few readers, so many people opening a long range at once do
+// not take a connection each per piece (review of 029).
+func TestAnalyticsPiecesShareTheReaders(t *testing.T) {
+	readers := make(chan struct{}, 3)
+	var running, most, done int32
+	var wg sync.WaitGroup
+	for request := 0; request < 6; request++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs := readPieces(readers, 5, func(int) error {
+				now := atomic.AddInt32(&running, 1)
+				for {
+					seen := atomic.LoadInt32(&most)
+					if now <= seen || atomic.CompareAndSwapInt32(&most, seen, now) {
+						break
+					}
+				}
+				time.Sleep(2 * time.Millisecond)
+				atomic.AddInt32(&running, -1)
+				atomic.AddInt32(&done, 1)
+				return nil
+			})
+			for _, err := range errs {
+				require.NoError(t, err)
+			}
+		}()
+	}
+	wg.Wait()
+	require.Equal(t, int32(30), done, "every piece of every request is read")
+	require.LessOrEqual(t, most, int32(3), "never more at once than there are readers")
+	require.Equal(t, int32(3), most, "and they do read side by side")
+}
+
+// After a piece fails, the pieces not yet started are left alone.
+func TestAnalyticsPiecesStopAfterAFailure(t *testing.T) {
+	var started int32
+	errs := readPieces(make(chan struct{}, 1), 8, func(i int) error {
+		atomic.AddInt32(&started, 1)
+		if i == 1 {
+			return errors.New("boom")
+		}
+		return nil
+	})
+	require.Error(t, errs[1])
+	require.Equal(t, int32(2), started)
+}
+
+func TestAnalyticsSpansCoverTheRangeOnce(t *testing.T) {
+	require.Equal(t, []analyticsSpan{{10, 20}}, analyticsSpans(10, 20, 10))
+	require.Equal(t, []analyticsSpan{{10, 20}, {20, 21}}, analyticsSpans(10, 21, 10))
+	require.Equal(t, []analyticsSpan{{5, 5}}, analyticsSpans(5, 5, 10), "an empty range is one empty piece")
+	require.Equal(t, []analyticsSpan{{9, 5}}, analyticsSpans(9, 5, 10))
+	far := analyticsSpans(math.MaxInt64-25, math.MaxInt64, 10)
+	require.Equal(t, []analyticsSpan{{math.MaxInt64 - 25, math.MaxInt64 - 15}, {math.MaxInt64 - 15, math.MaxInt64 - 5}, {math.MaxInt64 - 5, math.MaxInt64}}, far,
+		"the end of time does not wrap around")
 }

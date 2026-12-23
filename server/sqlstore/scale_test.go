@@ -97,6 +97,15 @@ func seedLaunchScale(t *testing.T, s *SQLStore) []string {
 			SELECT 'r' || g, $1 FROM generate_series(1, %d) g WHERE g %% 60 = $2`, scaleRecognitions), v, i)
 		require.NoError(t, err)
 	}
+	// A few cards are gone and a few are award cards, so the reads pay for leaving them out.
+	cycle := openAwardCycle(t, s, createAwardProgram(t, s, "team1", "Award"), time.Hour)
+	_, err := s.db.Exec(fmt.Sprintf(`UPDATE rr_recognitions SET post_missing_at = created_at + 1
+		WHERE id IN (SELECT 'r' || g FROM generate_series(1, %d, 400) g)`, scaleRecognitions))
+	require.NoError(t, err)
+	_, err = s.db.Exec(fmt.Sprintf(`INSERT INTO rr_award_winners (cycle_id, user_id, recognition_id)
+		SELECT $1, 'u' || g, 'r' || (g * 500 + 3) FROM generate_series(1, %d) g`, scaleRecognitions/500-1), cycle.ID)
+	require.NoError(t, err)
+
 	// The host's tables the summary reads: the team's members and where each one works.
 	createCoreMemberTables(t, s)
 	createCoreOrgTables(t, s, true)
@@ -118,7 +127,7 @@ func seedLaunchScale(t *testing.T, s *SQLStore) []string {
 		_, err := s.db.Exec(stmt)
 		require.NoError(t, err, stmt[:60])
 	}
-	_, err := s.db.Exec(`ANALYZE`)
+	_, err = s.db.Exec(`ANALYZE`)
 	require.NoError(t, err)
 	return values
 }
@@ -261,23 +270,39 @@ func TestAtLaunchScale(t *testing.T) {
 				start := (run * 250) % (scaleUsers - 250)
 				q.Members, q.Scoped = members[start:start+250], true
 			}
-			if _, err = s.AnalyticsCounts(q); err != nil {
+			now, err := s.AnalyticsCounts(q)
+			if err != nil {
 				return err
 			}
 			q.From, q.To, q.WeekStarts, q.TotalsOnly = from-days*scaleDay, from, nil, true
-			_, err = s.AnalyticsCounts(q)
-			return err
+			before, err := s.AnalyticsCounts(q)
+			if err != nil {
+				return err
+			}
+			// A read that counts nothing is fast and proves nothing.
+			if now.Recognitions == 0 || before.Recognitions == 0 || len(now.ParticipantIDs) == 0 || len(now.RecipientIDs) == 0 ||
+				len(now.Values) == 0 || len(now.Flows) == 0 || now.Relations.Peer == 0 {
+				return fmt.Errorf("the analytics counted nothing: %d and %d recognitions", now.Recognitions, before.Recognitions)
+			}
+			return nil
 		}
 	}
 	// What one request for the dashboard summary reads: the range and the one before it.
 	culture := func(days int64) func(int) error {
 		return func(int) error {
 			from := scaleNow - days*scaleDay
-			if _, err := s.CultureStats("team1", from, scaleNow+1); err != nil {
+			stats, err := s.CultureStats("team1", from, scaleNow+1)
+			if err != nil {
 				return err
 			}
-			_, err := s.CultureRecognitions("team1", from-days*scaleDay, from)
-			return err
+			before, err := s.CultureRecognitions("team1", from-days*scaleDay, from)
+			if err != nil {
+				return err
+			}
+			if stats.Recognitions == 0 || stats.Participants == 0 || len(stats.TopValues) == 0 || before == 0 {
+				return fmt.Errorf("the culture summary counted nothing: %d and %d recognitions", stats.Recognitions, before)
+			}
+			return nil
 		}
 	}
 	page := func(tab string, deep bool) func(int) error {
@@ -381,4 +406,34 @@ func TestAtLaunchScale(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte(out.String()), 0o600)) //nolint:gosec // the person running the test names the file
 	}
 	require.Empty(t, over, "reads over the launch criterion at p95")
+}
+
+// How long migration 000019 takes on a database that already holds the launch-scale data: the
+// tables under a recognition are locked while it runs, so this is the upgrade window.
+func TestRangeReadsMigrationAtLaunchScale(t *testing.T) {
+	s := newTestStore(t)
+	seedLaunchScale(t, s)
+	down, err := Assets.ReadFile("migrations/000019_range_reads.down.sql")
+	require.NoError(t, err)
+	up, err := Assets.ReadFile("migrations/000019_range_reads.up.sql")
+	require.NoError(t, err)
+	_, err = s.db.Exec(string(down))
+	require.NoError(t, err)
+
+	start := time.Now()
+	tx, err := s.db.Begin()
+	require.NoError(t, err)
+	_, err = tx.Exec(string(up))
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+	took := time.Since(start)
+
+	var rows, empty int
+	require.NoError(t, s.db.Get(&rows, `SELECT (SELECT COUNT(*) FROM rr_recognition_recipients) + (SELECT COUNT(*) FROM rr_recognition_values)
+		+ (SELECT COUNT(*) FROM rr_recognition_cosigns)`))
+	require.NoError(t, s.db.Get(&empty, `SELECT (SELECT COUNT(*) FROM rr_recognition_recipients WHERE team_id IS NULL OR recognized_at IS NULL)
+		+ (SELECT COUNT(*) FROM rr_recognition_values WHERE team_id IS NULL OR recognized_at IS NULL)
+		+ (SELECT COUNT(*) FROM rr_recognition_cosigns WHERE team_id IS NULL OR visibility IS NULL)`))
+	t.Logf("migration 000019 filled %d rows under %d recognitions in %s", rows, scaleRecognitions, took.Round(time.Second))
+	require.Zero(t, empty, "every row carries its recognition's team and time")
 }

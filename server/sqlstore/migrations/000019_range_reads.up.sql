@@ -55,3 +55,8 @@ CREATE INDEX IF NOT EXISTS idx_rr_recognition_cosigns_range
 -- The few recognitions whose card is gone, to leave their cosigns out without a lookup each.
 CREATE INDEX IF NOT EXISTS idx_rr_recognitions_post_missing
     ON rr_recognitions (id) WHERE post_missing_at IS NOT NULL;
+
+-- The planner needs the new columns' statistics to read a range from the indexes right away.
+ANALYZE rr_recognition_recipients;
+ANALYZE rr_recognition_values;
+ANALYZE rr_recognition_cosigns;
