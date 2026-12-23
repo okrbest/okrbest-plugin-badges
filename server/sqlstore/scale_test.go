@@ -154,7 +154,7 @@ func scaleStopped(err error) bool {
 var scaleStore *SQLStore
 
 // scaleRun runs fn and, when it passes scaleGiveUp, cancels what this database user is running
-// so that fn returns. The scale test runs alone, so nothing else is cancelled.
+// so that fn returns. The scale test runs alone, so nothing else is stopped.
 func scaleRun(fn func(run int) error, run int) error {
 	done := make(chan error, 1)
 	go func() { done <- fn(run) }()
@@ -378,7 +378,7 @@ func TestAtLaunchScale(t *testing.T) {
 	}
 	t.Log("\n" + out.String())
 	if path := os.Getenv("RR_SCALE_REPORT"); path != "" {
-		require.NoError(t, os.WriteFile(path, []byte(out.String()), 0o600))
+		require.NoError(t, os.WriteFile(path, []byte(out.String()), 0o600)) //nolint:gosec // the person running the test names the file
 	}
 	require.Empty(t, over, "reads over the launch criterion at p95")
 }

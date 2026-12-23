@@ -5,8 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 	"github.com/stretchr/testify/require"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // What the summary works out in memory for a team at launch scale: 5,000 people in 100

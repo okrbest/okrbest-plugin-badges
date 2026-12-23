@@ -49,6 +49,12 @@
 |---|---|---|
 | T001 | 해당 없음(준비) | 기준선 Go 1,474·jest 67 suites/760(028 마지막 게이트와 같은 트리 `565a9fc`) |
 | T002 | 규모 시험이 기준을 넘음(아래 표): 분석 전 경우와 dashboard 요약 월 | 해당 없음(재는 시험. 통과는 T007) |
+| T003 | 열이 없어 시험 셋 실패(42703, 마이그레이션 파일 없음) | 000019: 보조 열·트리거·채우기·인덱스. 저장소 경로와 SQL 직접 넣기 모두 값이 들어감, 내린 뒤 넣은 줄을 올릴 때 채움, 두 번 올려도 같음. 서버 시험 전체 통과 |
+| T004 | 규모 시험에서 분석 전 경우 기준 초과(기준선 표), 직전 기간이 총계만 묻는다는 시험 실패, 나눠 읽기 시험은 함수 없음으로 빌드 실패(합치기를 망가뜨려 실패하는 것도 확인) | 보조 열로 한 번에 읽고 31일 조각을 4개씩 동시에 읽어 합침. 재계산 시험·나눠 읽기=한 번 읽기·총계만 시험 통과. 규모: 팀 7/30/90/366일 p95 0.12/0.38/0.51/1.39초, 부서 0.07/0.25/0.30/0.93초 |
+| T005 | 직전 기간을 수만 센다는 API 시험 실패, 저장소 시험은 메서드 없음으로 빌드 실패 | CultureStats를 보조 열로 한 질의에, 직전 기간은 CultureRecognitions. 028 저장소·API 시험 그대로 통과 |
+| T006 | 해당 없음(재는 시험. 처음 기대값을 잘못 적어 한 번 실패: below는 사람이 아니라 부서 집합) | 5,000명·부서 100개·흐름 1만 쌍의 부서 계산 5.4ms(기준 50ms) |
+| T007 | 기준선 표(분석 전 경우와 dashboard 요약 월 초과) | 규모 시험 통과: 모든 읽기가 기준 안(위 표). 20초에 멈추는 읽기 0건 |
+| T008 | 해당 없음(게이트). goimports 1건을 고침 | 보호 파일 diff 0줄. make check-style 0, make test 0(Go 1,483 통과·실패 0·건너뜀 0, jest 67 suites/760), make dist 0. 규모 빌드 태그 포함 lint 0 |
 
 ## 요청 단위 기준선(T002, 고치기 전)
 
@@ -88,3 +94,47 @@
 - 함께 칭찬은 만든 때 인덱스만으로는 부족했다: 칭찬을 하나씩 찾는 데 30일에 390ms. 함께 칭찬 줄에 팀과 공개 여부를 적고, 카드가 지워진 칭찬만 따로 대조하게 한다.
 - 366일을 31일 조각 12개로 나눠 4개씩 동시에 읽으면 팀 약 1.1~1.5초, 부서 약 1초(프로세스 시작 시간 포함해 1.6초·1.0초로 잼).
 - 사용자 결정(2026-12-23): "정확히 세기 유지, 긴 기간은 기준 완화". 기준은 30일 이하 500ms, 90일 1초, 366일 3초.
+
+## 고친 뒤 표(T007)
+
+`go test -tags scale -run TestAtLaunchScale ./sqlstore` 통과. 같은 자료(5,000명·100만 건), 요청 하나의 읽기, 실행 40번.
+
+| read | p50 | p95 | max | runs | criterion |
+|---|---|---|---|---|---|
+| feed: all, first page | 1.5ms | 1.9ms | 2ms | 40 | within 500ms |
+| feed: all, deep page | 1.6ms | 2ms | 2.1ms | 40 | within 500ms |
+| feed: received, first page | 4.8ms | 7.6ms | 7.8ms | 40 | within 500ms |
+| feed: received, deep page | 4.3ms | 5.9ms | 6.9ms | 40 | within 500ms |
+| feed: sent, first page | 1.8ms | 2.2ms | 2.3ms | 40 | within 500ms |
+| feed: sent, deep page | 1.8ms | 2.1ms | 2.2ms | 40 | within 500ms |
+| feed: department, first page | 4.6ms | 5.5ms | 5.8ms | 40 | within 500ms |
+| feed: department, deep page | 4.6ms | 5.8ms | 6.3ms | 40 | within 500ms |
+| card: recognition, cosigns, posts | 2ms | 2.4ms | 2.6ms | 40 | within 500ms |
+| analytics: team, 7 days | 103ms | 118.3ms | 133.8ms | 40 | within 500ms |
+| analytics: team, 30 days | 349.9ms | 390.7ms | 444.5ms | 40 | within 500ms |
+| analytics: team, 90 days | 428.9ms | 461.1ms | 481.6ms | 40 | within 1s |
+| analytics: team, 366 days | 1.3161s | 1.3905s | 1.4717s | 40 | within 3s |
+| analytics: unit of 250, 7 days | 63.3ms | 67.9ms | 70.4ms | 40 | within 500ms |
+| analytics: unit of 250, 30 days | 214.2ms | 242.1ms | 295.2ms | 40 | within 500ms |
+| analytics: unit of 250, 90 days | 285.5ms | 307.3ms | 312.6ms | 40 | within 1s |
+| analytics: unit of 250, 366 days | 847.8ms | 905.2ms | 919.2ms | 40 | within 3s |
+| culture summary: week | 33.2ms | 38.1ms | 43.6ms | 40 | within 500ms |
+| culture summary: month | 128.8ms | 144.1ms | 168.3ms | 40 | within 500ms |
+| weekly summary: one person | 5.4ms | 9.5ms | 9.6ms | 40 | for the record |
+| weekly summary: who received | 23.2ms | 25.9ms | 28.7ms | 40 | for the record |
+| points: summary | 800µs | 900µs | 1ms | 40 | for the record |
+| points: history, first page | 600µs | 1ms | 1.1ms | 40 | for the record |
+| mutual review: pairs, 90 days | 92.2ms | 103.9ms | 107.1ms | 40 | for the record |
+
+| 경우 | 고치기 전 p95 | 고친 뒤 p95 | 기준 |
+|---|---|---|---|
+| 분석 팀 7일 / 30일 | 0.89초 / 1.10초 | 0.12초 / 0.39초 | 500ms |
+| 분석 팀 90일 | 1.54초 | 0.46초 | 1초 |
+| 분석 팀 366일 | 3.20초 | 1.39초 | 3초 |
+| 분석 부서 7일 / 30일 | 0.85초 / 1.36초 | 0.07초 / 0.24초 | 500ms |
+| 분석 부서 90일 | 1.95초 | 0.31초 | 1초 |
+| 분석 부서 366일 | 20초에 멈춤 | 0.91초 | 3초 |
+| dashboard 요약 주 / 월 | 0.19초 / 0.64초 | 0.04초 / 0.14초 | 500ms |
+
+개발 기기(16코어)의 PostgreSQL 15 컨테이너(기본 설정: `work_mem` 4MB, `shared_buffers` 128MB)에서 잰 값이다. 운영 환경의 값은 아니다.
+
