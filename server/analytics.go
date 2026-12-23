@@ -2,8 +2,11 @@ package main
 
 import (
 	"net/url"
+	"sort"
 	"strconv"
 	"time"
+
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // Admin analytics (specs/026-admin-analytics): team admins see how recognition is going as
@@ -85,4 +88,133 @@ func calendarDays(from, to time.Time) int {
 	a := time.Date(fy, fm, fd, 0, 0, 0, 0, time.UTC)
 	b := time.Date(ty, tm, td, 0, 0, 0, 0, time.UTC)
 	return int(b.Sub(a) / (24 * time.Hour))
+}
+
+// analyticsWeekStarts lists the starts of the weeks in the range: the first day, then every
+// Monday after it (research R6).
+func analyticsWeekStarts(r analyticsRange) []time.Time {
+	starts := []time.Time{r.From}
+	next := r.From.AddDate(0, 0, 7-isoDayIndex(r.From.Weekday()))
+	for ; next.Before(r.To); next = next.AddDate(0, 0, 7) {
+		starts = append(starts, next)
+	}
+	return starts
+}
+
+// Kinds of a unit in a flow (contracts/api.md).
+const (
+	analyticsUnitNamed = "unit"
+	analyticsUnitSmall = "small"
+	analyticsUnitGone  = "gone"
+)
+
+// analyticsFlowsMax is how many flows an answer lists.
+const analyticsFlowsMax = 10
+
+// analyticsUnits is the team's org data as analytics use it: the active units and how many
+// members each has directly.
+type analyticsUnits struct {
+	org    *orgSnapshot
+	direct map[string]int
+}
+
+func newAnalyticsUnits(org *orgSnapshot, members []string) *analyticsUnits {
+	u := &analyticsUnits{org: org, direct: map[string]int{}}
+	for _, id := range members {
+		if unitID := org.unitOf(id); unitID != "" {
+			u.direct[unitID]++
+		}
+	}
+	return u
+}
+
+// below returns the unit and every unit under it.
+func (u *analyticsUnits) below(unitID string) map[string]bool {
+	in := map[string]bool{unitID: true}
+	for queue := []string{unitID}; len(queue) > 0; queue = queue[1:] {
+		for _, child := range u.org.children[queue[0]] {
+			if !in[child] {
+				in[child] = true
+				queue = append(queue, child)
+			}
+		}
+	}
+	return in
+}
+
+// label names a unit in a flow. A unit of one or two members would give those people's numbers
+// away, so it is only called small; a unit that is no longer there is called gone (research R5).
+func (u *analyticsUnits) label(unitID string) analyticsFlowUnitBody {
+	unit, ok := u.org.units[unitID]
+	switch {
+	case !ok:
+		return analyticsFlowUnitBody{Kind: analyticsUnitGone}
+	case u.direct[unitID] < analyticsMinMembers:
+		return analyticsFlowUnitBody{Kind: analyticsUnitSmall}
+	default:
+		return analyticsFlowUnitBody{Kind: analyticsUnitNamed, Name: unit.Name}
+	}
+}
+
+// flows puts the unit pairs under their labels and keeps the largest.
+func (u *analyticsUnits) flows(counted []sqlstore.AnalyticsFlow) []analyticsFlowBody {
+	type key struct{ from, to analyticsFlowUnitBody }
+	sums := map[key]int{}
+	for _, f := range counted {
+		sums[key{u.label(f.SenderUnitID), u.label(f.RecipientUnitID)}] += f.Count
+	}
+	out := make([]analyticsFlowBody, 0, len(sums))
+	for k, n := range sums {
+		out = append(out, analyticsFlowBody{From: k.from, To: k.to, Count: n})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if a.Count != b.Count {
+			return a.Count > b.Count
+		}
+		if a.From != b.From {
+			return a.From.less(b.From)
+		}
+		return a.To.less(b.To)
+	})
+	if len(out) > analyticsFlowsMax {
+		out = out[:analyticsFlowsMax]
+	}
+	return out
+}
+
+// idle lists the units in scope (all when nil) with enough members of whom no one took part.
+func (u *analyticsUnits) idle(scope map[string]bool, participants []string) []analyticsIdleUnitBody {
+	active := map[string]bool{}
+	for _, id := range participants {
+		active[u.org.unitOf(id)] = true
+	}
+	out := []analyticsIdleUnitBody{}
+	for unitID, n := range u.direct {
+		if n >= analyticsMinMembers && !active[unitID] && (scope == nil || scope[unitID]) {
+			out = append(out, analyticsIdleUnitBody{Name: u.org.units[unitID].Name, Members: n})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Members != out[j].Members {
+			return out[i].Members > out[j].Members
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
+}
+
+// list is the units for the picker, by name.
+func (u *analyticsUnits) list() []analyticsUnitBody {
+	out := make([]analyticsUnitBody, 0, len(u.org.units))
+	for _, unit := range u.org.units {
+		out = append(out, analyticsUnitBody{ID: unit.ID, Name: unit.Name, ParentID: unit.ParentID})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out
 }

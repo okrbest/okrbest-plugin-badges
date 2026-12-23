@@ -17,3 +17,8 @@
 | T003 | 해당 없음(인터페이스) | AnalyticsStore를 RecognitionStore에 끼움, 가짜 저장소에 NudgeMembers·AnalyticsCounts 추가, go vet 통과 |
 | T004 | analyticsRangeOf 없음으로 빌드 실패 | 기간 시험 3개 통과(일수, 날짜, 366일·미래·순서 거부, DST) |
 | T005 | 경로 없음 404로 시험 4개 실패 | GET /analytics/summary: 권한, 구성원, 현재·직전 수, too_few, 기간 오류. 오류 키 109→111 |
+| T006 | AnalyticsValue·Values 없음으로 빌드 실패, 서버 values 시험 실패 | 가치별 건수(쓰지 않는 가치 포함)·가치 없음, 응답 values·no_value 통과 |
+| T007 | AnalyticsRelations·Flows 없음으로 빌드 실패 | 관계별·부서별 짝 수, 부서 짝 흐름, 좁힘 때 구성원이 낀 짝만 통과 |
+| T008 | 서버 시험 3개 실패(relations·flows·idle_units 없음) | 조직 정보 읽기, 소규모·없어진 부서 묶기, 상위 10개, 미참여 부서, 조직 정보 없음 통과 |
+| T009 | org_unit_id 무시로 시험 실패 | 부서와 아래 조직으로 좁힘, units·unit, too_few, unit_invalid 통과 |
+| T010 | Weeks 없음으로 빌드 실패, 서버 weeks 시험 실패 | 월요일 주 경계, 주별 건수(빈 주 0) 통과. Go 1,437 통과 0 실패, lint 0 |

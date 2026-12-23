@@ -128,3 +128,175 @@ func TestAnalyticsSummaryHidesNumbersOfFewMembers(t *testing.T) {
 	}
 	require.Empty(t, env.mem.analytics.queries)
 }
+
+func TestAnalyticsSummaryListsValues(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{
+		Recognitions: 12, ParticipantIDs: []string{}, RecipientIDs: []string{},
+		Values:  []sqlstore.AnalyticsValue{{ID: "v1", Name: "협업", Count: 7}, {ID: "v2", Name: "도전", Count: 2}},
+		NoValue: 3,
+	}
+
+	body, _ := env.ok(t, "")
+	require.Equal(t, []any{
+		map[string]any{"id": "v1", "name": "협업", "count": float64(7)},
+		map[string]any{"id": "v2", "name": "도전", "count": float64(2)},
+	}, body["values"])
+	require.Equal(t, float64(3), body["no_value"])
+
+	env.mem.analytics.counts = map[int64]*sqlstore.AnalyticsCounts{}
+	body, _ = env.ok(t, "")
+	require.Equal(t, []any{}, body["values"], "an empty list, not a missing one")
+	require.Equal(t, float64(0), body["no_value"])
+}
+
+// withOrg puts the members in units: dev (4: uaaa~uddd) under hq, design (1: ueee), and ufff in
+// hq itself. sales has three other members nobody heard from.
+func (e *analyticsEnv) withOrg() {
+	e.mem.org.available = true
+	e.mem.org.units = []sqlstore.OrgUnit{
+		{ID: "hq", Name: "본부", Type: "division"},
+		{ID: "dev", Name: "개발팀", Type: "team", ParentID: "hq"},
+		{ID: "design", Name: "디자인팀", Type: "team", ParentID: "hq"},
+		{ID: "sales", Name: "영업팀", Type: "team"},
+	}
+	unit := map[string]string{"uaaa": "dev", "ubbb": "dev", "uccc": "dev", "uddd": "dev", "ueee": "design", "ufff": "hq", "uggg": "sales", "uhhh": "sales", "uiii": "sales"}
+	for _, id := range []string{"uggg", "uhhh", "uiii"} {
+		e.mem.analytics.members = append(e.mem.analytics.members, sqlstore.NudgeMember{UserID: id, Username: id})
+	}
+	for id, u := range unit {
+		e.mem.org.profiles = append(e.mem.org.profiles, sqlstore.OrgProfile{UserID: id, UnitID: u})
+	}
+}
+
+func TestAnalyticsSummaryShowsRelationsFlowsAndIdleUnits(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{
+		Recognitions: 20, ParticipantIDs: []string{"uaaa", "ueee"}, RecipientIDs: []string{"ueee"},
+		Relations: sqlstore.AnalyticsRelations{Up: 2, Down: 2, Peer: 6, Unknown: 5},
+		SameUnit:  6, CrossUnit: 2, UnknownUnit: 2,
+		Flows: []sqlstore.AnalyticsFlow{
+			{SenderUnitID: "dev", RecipientUnitID: "design", Count: 12},
+			{SenderUnitID: "dev", RecipientUnitID: "dev", Count: 8},
+			{SenderUnitID: "dev", RecipientUnitID: "hq", Count: 3},
+			{SenderUnitID: "closed", RecipientUnitID: "dev", Count: 2},
+			{SenderUnitID: "sales", RecipientUnitID: "old", Count: 1},
+		},
+	}
+	env.mem.analytics.counts[env.day(10, 25)] = &sqlstore.AnalyticsCounts{
+		ParticipantIDs: []string{}, RecipientIDs: []string{}, Relations: sqlstore.AnalyticsRelations{Peer: 1}, SameUnit: 1,
+	}
+
+	body, raw := env.ok(t, "")
+	require.Equal(t, true, body["org_available"])
+	current := body["current"].(map[string]any)
+	require.Equal(t, map[string]any{"up": float64(2), "down": float64(2), "peer": float64(6), "unknown": float64(5)}, current["relations"])
+	require.Equal(t, map[string]any{"same": float64(6), "cross": float64(2), "unknown": float64(2)}, current["units"])
+	previous := body["previous"].(map[string]any)
+	require.Equal(t, map[string]any{"up": float64(0), "down": float64(0), "peer": float64(1), "unknown": float64(0)}, previous["relations"])
+
+	small := map[string]any{"kind": "small", "name": ""}
+	gone := map[string]any{"kind": "gone", "name": ""}
+	dev := map[string]any{"kind": "unit", "name": "개발팀"}
+	require.Equal(t, []any{
+		map[string]any{"from": dev, "to": small, "count": float64(15)},
+		map[string]any{"from": dev, "to": dev, "count": float64(8)},
+		map[string]any{"from": gone, "to": dev, "count": float64(2)},
+		map[string]any{"from": map[string]any{"kind": "unit", "name": "영업팀"}, "to": gone, "count": float64(1)},
+	}, body["flows"], "units of one or two members are put together, and so are units that no longer exist")
+	require.Equal(t, []any{map[string]any{"name": "영업팀", "members": float64(3)}}, body["idle_units"],
+		"three or more members and no one took part; small units are not named")
+	require.NotContains(t, raw, "디자인팀\",\"members", "a small unit is not listed as idle")
+
+	units := body["units"].([]any)
+	require.Len(t, units, 4)
+	require.Equal(t, map[string]any{"id": "dev", "name": "개발팀", "parent_id": "hq"}, units[0], "by name")
+	require.Nil(t, body["unit"])
+}
+
+func TestAnalyticsSummaryKeepsTheTenLargestFlows(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	flows := []sqlstore.AnalyticsFlow{}
+	for i := 0; i < 12; i++ {
+		env.mem.org.units = append(env.mem.org.units, sqlstore.OrgUnit{ID: "x" + string(rune('a'+i)), Name: "부서" + string(rune('A'+i)), Type: "team"})
+		for j := 0; j < 3; j++ {
+			id := "m" + string(rune('a'+i)) + string(rune('a'+j))
+			env.mem.analytics.members = append(env.mem.analytics.members, sqlstore.NudgeMember{UserID: id, Username: id})
+			env.mem.org.profiles = append(env.mem.org.profiles, sqlstore.OrgProfile{UserID: id, UnitID: "x" + string(rune('a'+i))})
+		}
+		flows = append(flows, sqlstore.AnalyticsFlow{SenderUnitID: "dev", RecipientUnitID: "x" + string(rune('a'+i)), Count: 20 - i})
+	}
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{ParticipantIDs: []string{}, RecipientIDs: []string{}, Flows: flows}
+
+	body, _ := env.ok(t, "")
+	got := body["flows"].([]any)
+	require.Len(t, got, 10)
+	require.Equal(t, float64(20), got[0].(map[string]any)["count"])
+	require.Equal(t, float64(11), got[9].(map[string]any)["count"])
+}
+
+func TestAnalyticsSummaryWithoutOrgData(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{
+		Recognitions: 4, ParticipantIDs: []string{"uaaa"}, RecipientIDs: []string{}, Relations: sqlstore.AnalyticsRelations{Unknown: 4}, UnknownUnit: 4,
+	}
+
+	body, _ := env.ok(t, "")
+	require.Equal(t, false, body["org_available"])
+	require.Equal(t, []any{}, body["units"])
+	require.Nil(t, body["unit"])
+	current := body["current"].(map[string]any)
+	require.Equal(t, float64(4), current["recognitions"])
+	require.NotContains(t, current, "relations")
+	require.NotContains(t, current, "units")
+	require.NotContains(t, body, "flows")
+	require.NotContains(t, body, "idle_units")
+	requireRecognitionError(t, env.summary(rrAdmin, "&org_unit_id=dev"), http.StatusBadRequest, "rr.analytics.unit_invalid", "")
+}
+
+func TestAnalyticsSummaryNarrowsToAUnitAndBelow(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	env.withOrg()
+	env.mem.analytics.counts[env.day(11, 24)] = &sqlstore.AnalyticsCounts{Recognitions: 9, ParticipantIDs: []string{"uaaa", "ufff"}, RecipientIDs: []string{"ufff"}}
+
+	body, _ := env.ok(t, "&org_unit_id=hq")
+	require.Equal(t, map[string]any{"id": "hq", "name": "본부"}, body["unit"])
+	require.Equal(t, float64(6), body["members"], "the unit, the units below it and no one else")
+	require.Equal(t, float64(2), body["current"].(map[string]any)["participants"])
+	require.Equal(t, []any{}, body["idle_units"], "only units in the scope are looked at: sales is outside")
+	q := env.mem.analytics.queries[0]
+	require.True(t, q.Scoped)
+	require.ElementsMatch(t, analyticsSix, q.Members)
+	require.True(t, env.mem.analytics.queries[1].Scoped)
+
+	body, _ = env.ok(t, "&org_unit_id=dev")
+	require.Equal(t, float64(4), body["members"])
+	body, _ = env.ok(t, "&org_unit_id=design")
+	require.Equal(t, true, body["too_few"], "one member")
+	require.Equal(t, map[string]any{"id": "design", "name": "디자인팀"}, body["unit"])
+	require.NotContains(t, body, "current")
+
+	for _, bad := range []string{"&org_unit_id=nope", "&org_unit_id="} {
+		requireRecognitionError(t, env.summary(rrAdmin, bad), http.StatusBadRequest, "rr.analytics.unit_invalid", "")
+	}
+}
+
+func TestAnalyticsSummaryCountsWeeksFromMonday(t *testing.T) {
+	env := newAnalyticsEnv(t, analyticsSix...)
+	// 2026-12-10 (Thursday) to 2026-12-23 (Wednesday): the weeks start on the 10th, 14th and 21st.
+	env.mem.analytics.counts[env.day(12, 10)] = &sqlstore.AnalyticsCounts{ParticipantIDs: []string{}, RecipientIDs: []string{}, Weeks: []int{4, 0, 7}}
+
+	body, _ := env.ok(t, "&from=2026-12-10&to=2026-12-23")
+	require.Equal(t, []any{
+		map[string]any{"start": "2026-12-10", "count": float64(4)},
+		map[string]any{"start": "2026-12-14", "count": float64(0)},
+		map[string]any{"start": "2026-12-21", "count": float64(7)},
+	}, body["weeks"])
+	require.Equal(t, []int64{env.day(12, 10), env.day(12, 14), env.day(12, 21)}, env.mem.analytics.queries[0].WeekStarts)
+	require.Empty(t, env.mem.analytics.queries[1].WeekStarts, "weeks are not counted for the range before")
+
+	body, _ = env.ok(t, "&from=2026-12-21&to=2026-12-21")
+	require.Len(t, body["weeks"], 1, "a range that starts on a Monday")
+}

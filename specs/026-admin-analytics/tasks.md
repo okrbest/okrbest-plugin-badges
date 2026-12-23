@@ -38,20 +38,20 @@ description: "026 관리자 분석 실행 태스크"
 
 ## Phase 4: User Story 2 - 가치 분포 (P2)
 
-- [ ] T006 [US2] 저장소 집계에 가치별 칭찬 수와 가치 없는 칭찬 수를 더하고 응답 `values`·`no_value`로 낸다(TDD)
+- [X] T006 [US2] 저장소 집계에 가치별 칭찬 수와 가치 없는 칭찬 수를 더하고 응답 `values`·`no_value`로 낸다(TDD)
 
 ## Phase 5: User Story 3 - 수평 문화와 부서 흐름 (P2)
 
-- [ ] T007 [US3] 저장소 집계에 관계별 짝 수, 같은·다른·모르는 부서 짝 수, 부서 짝별 건수를 더한다(TDD)
-- [ ] T008 [US3] `server/analytics.go`에 조직 정보 읽기, 부서 묶기(이름·소규모·없어진 부서), 흐름 상위 10개, 미참여 부서를 만들고 응답 `org_available`·`relations`·`units`(짝)·`flows`·`idle_units`로 낸다(research R5, TDD)
+- [X] T007 [US3] 저장소 집계에 관계별 짝 수, 같은·다른·모르는 부서 짝 수, 부서 짝별 건수를 더한다(TDD)
+- [X] T008 [US3] `server/analytics.go`에 조직 정보 읽기, 부서 묶기(이름·소규모·없어진 부서), 흐름 상위 10개, 미참여 부서를 만들고 응답 `org_available`·`relations`·`units`(짝)·`flows`·`idle_units`로 낸다(research R5, TDD)
 
 ## Phase 6: User Story 4 - 부서로 좁히기 (P3)
 
-- [ ] T009 [US4] `org_unit_id`로 구성원 집합과 세는 칭찬을 좁히고, 부서 목록 `units`와 고른 부서 `unit`을 응답에 넣는다. 오류 `rr.analytics.unit_invalid`(TDD)
+- [X] T009 [US4] `org_unit_id`로 구성원 집합과 세는 칭찬을 좁히고, 부서 목록 `units`와 고른 부서 `unit`을 응답에 넣는다. 오류 `rr.analytics.unit_invalid`(TDD)
 
 ## Phase 7: User Story 5 - 주별 추이 (P3)
 
-- [ ] T010 [US5] 주 경계 계산과 저장소의 주별 칭찬 수를 만들고 응답 `weeks`로 낸다(research R6, TDD)
+- [X] T010 [US5] 주 경계 계산과 저장소의 주별 칭찬 수를 만들고 응답 `weeks`로 낸다(research R6, TDD)
 
 ## Phase 8: 대조와 성능
 

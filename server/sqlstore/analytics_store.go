@@ -26,6 +26,41 @@ type AnalyticsCounts struct {
 	Recognitions   int
 	ParticipantIDs []string
 	RecipientIDs   []string
+	// Relations, SameUnit, CrossUnit and UnknownUnit count pairs of a recognition and one of its
+	// recipients, by the org record saved when it was sent (specs/012-org-adapter).
+	Relations   AnalyticsRelations
+	SameUnit    int
+	CrossUnit   int
+	UnknownUnit int
+	// Flows are the pairs whose two units are both known, by unit pair, most first.
+	Flows []AnalyticsFlow
+	// Values are the recognitions each value was named in, most first. NoValue named none.
+	Values  []AnalyticsValue
+	NoValue int
+	// Weeks are the recognitions of each week of WeekStarts.
+	Weeks []int
+}
+
+// AnalyticsRelations counts pairs by the sender's relation to the recipient.
+type AnalyticsRelations struct {
+	Up      int `db:"up"`
+	Down    int `db:"down"`
+	Peer    int `db:"peer"`
+	Unknown int `db:"unknown"`
+}
+
+// AnalyticsFlow counts the pairs sent from one unit to another, or within one.
+type AnalyticsFlow struct {
+	SenderUnitID    string `db:"sender_unit_id"`
+	RecipientUnitID string `db:"recipient_unit_id"`
+	Count           int    `db:"count"`
+}
+
+// AnalyticsValue counts the recognitions a company value was named in.
+type AnalyticsValue struct {
+	ID    string `db:"id"`
+	Name  string `db:"name"`
+	Count int    `db:"count"`
 }
 
 // countedRecognition picks the recognitions analytics count. Its arguments are $1 team, $2 from,
@@ -65,5 +100,85 @@ func (s *SQLStore) AnalyticsCounts(q AnalyticsQuery) (*AnalyticsCounts, error) {
 		 ) p WHERE p.user_id = ANY($4) ORDER BY 1`, args...); err != nil {
 		return nil, errors.Wrap(err, "failed to list participants for analytics")
 	}
+	if err := s.analyticsPairs(counts, args); err != nil {
+		return nil, err
+	}
+	if err := s.analyticsValues(counts, args); err != nil {
+		return nil, err
+	}
+	if err := s.analyticsWeeks(counts, q.WeekStarts, args); err != nil {
+		return nil, err
+	}
 	return counts, nil
+}
+
+// countedPair picks the pairs of counted recognitions: when scoped, the ones a member is in.
+const countedPair = `FROM rr_recognition_recipients rr
+	JOIN rr_recognitions r ON r.id = rr.recognition_id
+	WHERE ` + countedRecognition + ` AND (NOT $5 OR r.sender_id = ANY($4) OR rr.user_id = ANY($4))`
+
+func (s *SQLStore) analyticsPairs(counts *AnalyticsCounts, args []any) error {
+	var row struct {
+		AnalyticsRelations
+		Same        int `db:"same_unit"`
+		Cross       int `db:"cross_unit"`
+		UnknownUnit int `db:"unknown_unit"`
+	}
+	if err := s.db.Get(&row,
+		`SELECT COUNT(*) FILTER (WHERE rr.relation = 'up') AS up,
+		        COUNT(*) FILTER (WHERE rr.relation = 'down') AS down,
+		        COUNT(*) FILTER (WHERE rr.relation = 'peer') AS peer,
+		        COUNT(*) FILTER (WHERE rr.relation = 'unknown') AS unknown,
+		        COUNT(*) FILTER (WHERE rr.same_unit) AS same_unit,
+		        COUNT(*) FILTER (WHERE NOT rr.same_unit) AS cross_unit,
+		        COUNT(*) FILTER (WHERE rr.same_unit IS NULL) AS unknown_unit `+countedPair, args...); err != nil {
+		return errors.Wrap(err, "failed to count relations for analytics")
+	}
+	counts.Relations, counts.SameUnit, counts.CrossUnit, counts.UnknownUnit = row.AnalyticsRelations, row.Same, row.Cross, row.UnknownUnit
+	counts.Flows = []AnalyticsFlow{}
+	err := s.db.Select(&counts.Flows,
+		`SELECT rr.sender_unit_id, rr.recipient_unit_id, COUNT(*) AS count `+countedPair+`
+		   AND rr.sender_unit_id IS NOT NULL AND rr.recipient_unit_id IS NOT NULL
+		 GROUP BY rr.sender_unit_id, rr.recipient_unit_id
+		 ORDER BY count DESC, rr.sender_unit_id, rr.recipient_unit_id`, args...)
+	return errors.Wrap(err, "failed to count unit flows for analytics")
+}
+
+func (s *SQLStore) analyticsValues(counts *AnalyticsCounts, args []any) error {
+	counts.Values = []AnalyticsValue{}
+	if err := s.db.Select(&counts.Values,
+		`SELECT v.id, v.name, counted.n AS count FROM rr_values v
+		 JOIN (SELECT rv.value_id, COUNT(*) AS n FROM rr_recognition_values rv
+		       JOIN rr_recognitions r ON r.id = rv.recognition_id
+		       WHERE `+countedRecognition+`
+		       GROUP BY rv.value_id) counted ON counted.value_id = v.id
+		 ORDER BY counted.n DESC, v.sort_order, v.name, v.id`, args...); err != nil {
+		return errors.Wrap(err, "failed to count values for analytics")
+	}
+	err := s.db.Get(&counts.NoValue,
+		`SELECT COUNT(*) FROM rr_recognitions r WHERE `+countedRecognition+`
+		   AND NOT EXISTS (SELECT 1 FROM rr_recognition_values rv WHERE rv.recognition_id = r.id)`, args...)
+	return errors.Wrap(err, "failed to count recognitions without a value for analytics")
+}
+
+func (s *SQLStore) analyticsWeeks(counts *AnalyticsCounts, starts []int64, args []any) error {
+	counts.Weeks = make([]int, len(starts))
+	if len(starts) == 0 {
+		return nil
+	}
+	rows := []struct {
+		Week  int `db:"week"`
+		Count int `db:"count"`
+	}{}
+	if err := s.db.Select(&rows,
+		`SELECT width_bucket(r.created_at, $6::bigint[]) AS week, COUNT(*) AS count
+		 FROM rr_recognitions r WHERE `+countedRecognition+` GROUP BY 1`, append(append([]any{}, args...), pq.Array(starts))...); err != nil {
+		return errors.Wrap(err, "failed to count weeks for analytics")
+	}
+	for _, row := range rows {
+		if row.Week >= 1 && row.Week <= len(starts) {
+			counts.Weeks[row.Week-1] = row.Count
+		}
+	}
+	return nil
 }
