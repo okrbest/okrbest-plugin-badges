@@ -85,7 +85,9 @@ func (p *Plugin) getCultureSummary(w http.ResponseWriter, r *http.Request, userI
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrRequestInvalid, status: http.StatusBadRequest})
 		return
 	}
-	if !p.isActiveTeamMember(teamID, userID) {
+	// The numbers are the whole team's, so they are for the people who take part in it: a guest
+	// sees a channel or two, not the team (specs/028-culture-signals FR-001).
+	if u, appErr := p.API.GetUser(userID); appErr != nil || !p.canTakePart(teamID, u) {
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
 		return
 	}

@@ -8,7 +8,7 @@ dashboard가 브라우저에서 읽을 팀 칭찬 요약 API 하나와 새로 �
 
 - **저장소:** `CultureStats(teamID, from, to)` 한 질의 묶음. 014 주간 칭찬 시간의 상수(`livePublicRecognition`, `sentByAPerson`)를 쓴다.
 - **API:** `GET /culture/summary`. 기간은 026의 `analyticsRangeEnding`으로 만든다. 직전 기간은 칭찬 수만 센다.
-- **이벤트:** `publishCultureChanged(teamID)`를 공개 칭찬 보내기 성공, 취소, 카드 삭제(훅 두 곳)에서 부른다.
+- **이벤트:** `publishRecognitionChanged`의 공개 분기 한 곳에서 `publishCultureChanged(teamID)`를 부른다. 생성·취소·카드 삭제·수정·함께 칭찬·수상 카드를 모두 덮고, 비공개 분기에서는 부르지 않는다.
 - **웹앱 변경 없음.** 화면은 dashboard 저장소에서 만든다.
 
 ## Technical Context
@@ -33,7 +33,7 @@ server/
 ├── sqlstore/culture_store.go, culture_store_test.go   # CultureStats
 ├── culture_store.go                                   # CultureStore 인터페이스·어댑터(RecognitionStore에 끼움)
 ├── culture_api.go                                     # GET /culture/summary, publishCultureChanged
-├── recognition_send.go, recognition_card_api.go, recognition_card_hooks.go   # 이벤트 호출 한 줄씩
+├── recognition_card.go                                # publishRecognitionChanged의 공개 분기에 이벤트 한 줄
 ```
 
 ## 프로젝트 검토

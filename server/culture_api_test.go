@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -138,4 +139,59 @@ func TestCancelingAPublicRecognitionTellsTheTeamsDashboards(t *testing.T) {
 	rec := env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil)
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 	require.Equal(t, []string{rrTeam}, *acts.culture)
+}
+
+// A guest sits in a channel or two; the team's numbers are not theirs to read (028 review).
+func TestCultureSummaryIsNotForGuestsBotsOrPeopleWhoLeft(t *testing.T) {
+	env := newFeedbackEnv(t)
+	for _, who := range []string{sdGuest, sdBot, sdInactive} {
+		rec := env.do(http.MethodGet, "/culture/summary?team_id="+rrTeam, who, nil)
+		requireRecognitionError(t, rec, http.StatusForbidden, "rr.forbidden", "")
+	}
+	rec := env.do(http.MethodGet, "/culture/summary?team_id="+rrTeam, sdJunho, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
+func TestCardDeletedLaterTellsTheTeamsDashboards(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := publicRecognition()
+	r.CreatedAt = model.GetMillis() - recognitionEditWindow
+	env.storeRecognition(r)
+	env.recordPosts(t, r)
+
+	env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+	require.NotNil(t, r.PostMissingAt)
+	require.Equal(t, []string{rrTeam}, *acts.culture, "the count drops, so the team hears")
+}
+
+func TestCardDeletedEarlyTellsTheTeamsDashboardsOnce(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := env.freshRecognition()
+	env.recordPosts(t, r)
+
+	env.p.MessageHasBeenDeleted(nil, cardPost("x"))
+	require.Empty(t, env.store.recognitions)
+	require.Equal(t, []string{rrTeam}, *acts.culture)
+}
+
+func TestCancelingAThankYouMessageTellsNoDashboard(t *testing.T) {
+	env := newCardEnv(t)
+	acts := env.watchActions()
+	r := privateRecognition()
+	r.CreatedAt = model.GetMillis() - 60_000
+	env.storeRecognition(r)
+
+	require.Equal(t, http.StatusNoContent, env.do(http.MethodDelete, "/recognitions/"+r.ID, rrMember, nil).Code)
+	require.NotEmpty(t, acts.scopes, "those involved hear")
+	require.Empty(t, *acts.culture, "the team does not")
+}
+
+func TestSendThatCouldNotBeLinkedTellsNoDashboard(t *testing.T) {
+	env, f, req := publicSendEnv(t)
+	f.store.failSetPost = fmt.Errorf("db down")
+	require.NotNil(t, env.p.sendRecognition(req))
+	require.Empty(t, f.store.recognitions, "undone")
+	require.Empty(t, *f.culture)
 }
