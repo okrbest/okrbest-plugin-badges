@@ -87,5 +87,5 @@ speckit-converge(읽기 전용 평가): FR-001~FR-024를 구현과 증거(태스
 
 ## 마무리(T023)
 
-finishing-a-development-branch: 마지막 게이트(T021) 뒤로는 문서만 바뀌었다. 브랜치는 `origin/master`(`d19bc1d`) 위에 있어 선형 반영이 된다. 사용자가 "push·PR 뒤 CI 통과하면 병합까지"를 골랐다. `026-admin-analytics`를 push하고 PR을 만든 뒤, CI 통과를 확인하고 `master`를 fast-forward한다. PR 번호와 반영 결과는 HANDOFF에 적는다.
+finishing-a-development-branch: 마지막 게이트(T021) 뒤로는 문서만 바뀌었다. 브랜치는 `origin/master`(`d19bc1d`) 위에 있어 선형 반영이 된다. 사용자가 "push·PR 뒤 CI 통과하면 병합까지"를 골랐다. `026-admin-analytics`를 push하고 PR을 만든 뒤, CI 통과를 확인하고 `master`를 fast-forward한다. PR #30(https://github.com/okrbest/okrbest-plugin-badges/pull/30)의 CI(`checks`, `Workflow wiring`)가 통과했다.
 
