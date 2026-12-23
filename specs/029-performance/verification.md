@@ -47,3 +47,44 @@
 
 | 태스크 | RED | GREEN |
 |---|---|---|
+| T001 | 해당 없음(준비) | 기준선 Go 1,474·jest 67 suites/760(028 마지막 게이트와 같은 트리 `565a9fc`) |
+| T002 | 규모 시험이 기준을 넘음(아래 표): 분석 전 경우와 dashboard 요약 월 | 해당 없음(재는 시험. 통과는 T007) |
+
+## 요청 단위 기준선(T002, 고치기 전)
+
+분석은 구성원·조직 읽기와 이번·직전 기간 집계, dashboard 요약은 두 기간을 합친 시간이다. 20초를 넘으면 DB가 멈춘다.
+
+| read | p50 | p95 | max | runs | criterion |
+|---|---|---|---|---|---|
+| feed: all, first page | 1.4ms | 1.6ms | 2ms | 40 | within |
+| feed: all, deep page | 1.6ms | 1.7ms | 1.9ms | 40 | within |
+| feed: received, first page | 4.7ms | 7.9ms | 8.7ms | 40 | within |
+| feed: received, deep page | 3.9ms | 5.5ms | 6.4ms | 40 | within |
+| feed: sent, first page | 1.7ms | 1.9ms | 2.1ms | 40 | within |
+| feed: sent, deep page | 1.7ms | 2.2ms | 2.2ms | 40 | within |
+| feed: department, first page | 4.2ms | 4.9ms | 5.6ms | 40 | within |
+| feed: department, deep page | 4.3ms | 8.4ms | 9.7ms | 40 | within |
+| card: recognition, cosigns, posts | 1.9ms | 2ms | 2.1ms | 40 | within |
+| analytics: team, 7 days | 794.9ms | 891.9ms | 910.7ms | 40 | OVER |
+| analytics: team, 30 days | 1.0747s | 1.1016s | 1.1266s | 40 | OVER |
+| analytics: team, 90 days | 1.492s | 1.5411s | 1.5701s | 40 | OVER |
+| analytics: team, 366 days | 3.1797s | 3.202s | 3.202s | 5 | OVER |
+| analytics: unit of 250, 7 days | 795.8ms | 846.4ms | 888ms | 40 | OVER |
+| analytics: unit of 250, 30 days | 1.244s | 1.355s | 1.4603s | 40 | OVER |
+| analytics: unit of 250, 90 days | 1.812s | 1.9515s | 2.2604s | 40 | OVER |
+| analytics: unit of 250, 366 days | 20s | 20s | 20s | 0 | OVER (stopped at 20s) |
+| culture summary: week | 184.4ms | 191.3ms | 195.3ms | 40 | within |
+| culture summary: month | 609.2ms | 636.5ms | 645.8ms | 40 | OVER |
+| weekly summary: one person | 4ms | 6.3ms | 7.4ms | 40 | for the record |
+| weekly summary: who received | 20.7ms | 25ms | 26.7ms | 40 | for the record |
+| points: summary | 600µs | 700µs | 800µs | 40 | for the record |
+| points: history, first page | 500µs | 800µs | 900µs | 40 | for the record |
+| mutual review: pairs, 90 days | 69ms | 76.3ms | 79.7ms | 40 | for the record |
+
+## 원인과 시제품(T002 뒤 조사, 테스트 DB의 시험 스키마에서만)
+
+- 질의 여덟 개를 하나로 합친 첫 판은 더 느렸다(팀 30일 1.1초, 부서 90일 멈춤). 실행 계획: 기간의 칭찬 4만 건에 받는 사람을 붙이려고 받는 사람 표 130만 줄을 모두 읽고(390ms), 가치 표 70만 줄을 두 번 읽었다(370ms).
+- 하위 표에 칭찬의 팀·날짜 열과 인덱스를 더한 시제품: 기간 하나에 팀 30일 0.26초, 90일 0.77초, 366일 4.4초, 부서 30일 0.13초, 90일 0.42초. 기존 줄 채우기는 130만 줄 48초, 70만 줄 8초.
+- 함께 칭찬은 만든 때 인덱스만으로는 부족했다: 칭찬을 하나씩 찾는 데 30일에 390ms. 함께 칭찬 줄에 팀과 공개 여부를 적고, 카드가 지워진 칭찬만 따로 대조하게 한다.
+- 366일을 31일 조각 12개로 나눠 4개씩 동시에 읽으면 팀 약 1.1~1.5초, 부서 약 1초(프로세스 시작 시간 포함해 1.6초·1.0초로 잼).
+- 사용자 결정(2026-12-23): "정확히 세기 유지, 긴 기간은 기준 완화". 기준은 30일 이하 500ms, 90일 1초, 366일 3초.
