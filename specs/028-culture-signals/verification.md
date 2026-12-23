@@ -59,3 +59,7 @@
 
 speckit-converge: 요구 FR·SC와 계획 결정을 코드와 대조했고 남은 일이 없다(`tasks.md`에 더한 태스크 없음).
 
+## 마무리(T010)
+
+- 사용자 결정(2026-12-23): push·PR 뒤 CI가 통과하면 `master`에 선형으로 반영한다.
+- PR #32(`028-culture-signals` → `master`). 반영 뒤 worktree와 브랜치를 정리하고 `.superpowers/sdd/tasks/`를 지우고 테스트 DB 컨테이너를 멈춘다.
