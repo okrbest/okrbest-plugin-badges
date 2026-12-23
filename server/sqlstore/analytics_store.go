@@ -63,12 +63,22 @@ type AnalyticsValue struct {
 	Count int    `db:"count"`
 }
 
-// countedRecognition picks the recognitions analytics count. Its arguments are $1 team, $2 from,
-// $3 to, $4 members and $5 scoped.
+// analyticsScope opens every analytics query. When scoped, scope_ids are the recognitions in the
+// range a member sent or received, found from the members so that a small unit of a large team
+// is counted fast. The arguments are $1 team, $2 from, $3 to, $4 members and $5 scoped.
+const analyticsScope = `WITH scope_ids AS MATERIALIZED (
+	    SELECT r.id FROM rr_recognitions r
+	    WHERE $5 AND r.team_id = $1 AND r.created_at >= $2 AND r.created_at < $3 AND r.sender_id = ANY($4)
+	    UNION
+	    SELECT r.id FROM rr_recognition_recipients x
+	    JOIN rr_recognitions r ON r.id = x.recognition_id
+	    WHERE $5 AND x.user_id = ANY($4) AND r.team_id = $1 AND r.created_at >= $2 AND r.created_at < $3
+	) `
+
+// countedRecognition picks the recognitions analytics count, in a query that starts with analyticsScope.
 const countedRecognition = `r.team_id = $1 AND r.created_at >= $2 AND r.created_at < $3 AND ` +
 	visibleRecognition + ` AND ` + sentByAPerson + `
-	AND (NOT $5 OR r.sender_id = ANY($4) OR EXISTS (
-	    SELECT 1 FROM rr_recognition_recipients x WHERE x.recognition_id = r.id AND x.user_id = ANY($4)))`
+	AND (NOT $5 OR r.id IN (SELECT id FROM scope_ids))`
 
 // AnalyticsCounts counts the team's recognitions in the range.
 func (s *SQLStore) AnalyticsCounts(q AnalyticsQuery) (*AnalyticsCounts, error) {
@@ -78,19 +88,19 @@ func (s *SQLStore) AnalyticsCounts(q AnalyticsQuery) (*AnalyticsCounts, error) {
 	}
 	args := []any{q.TeamID, q.From, q.To, pq.Array(members), q.Scoped}
 	counts := &AnalyticsCounts{ParticipantIDs: []string{}, RecipientIDs: []string{}}
-	if err := s.db.Get(&counts.Recognitions, `SELECT COUNT(*) FROM rr_recognitions r WHERE `+countedRecognition, args...); err != nil {
+	if err := s.db.Get(&counts.Recognitions, analyticsScope+`SELECT COUNT(*) FROM rr_recognitions r WHERE `+countedRecognition, args...); err != nil {
 		return nil, errors.Wrap(err, "failed to count recognitions for analytics")
 	}
 	received := `SELECT rr.user_id FROM rr_recognition_recipients rr
 		 JOIN rr_recognitions r ON r.id = rr.recognition_id WHERE ` + countedRecognition
 	if err := s.db.Select(&counts.RecipientIDs,
-		`SELECT DISTINCT p.user_id FROM (`+received+`) p WHERE p.user_id = ANY($4) ORDER BY 1`, args...); err != nil {
+		analyticsScope+`SELECT DISTINCT p.user_id FROM (`+received+`) p WHERE p.user_id = ANY($4) ORDER BY 1`, args...); err != nil {
 		return nil, errors.Wrap(err, "failed to list recipients for analytics")
 	}
 	// A cosign counts when it was made in the range on a card still in place, as in the weekly
 	// thanks time (specs/014-weekly-thanks).
 	if err := s.db.Select(&counts.ParticipantIDs,
-		`SELECT DISTINCT p.user_id FROM (
+		analyticsScope+`SELECT DISTINCT p.user_id FROM (
 		     SELECT r.sender_id AS user_id FROM rr_recognitions r WHERE `+countedRecognition+`
 		     UNION ALL `+received+`
 		     UNION ALL
@@ -125,7 +135,7 @@ func (s *SQLStore) analyticsPairs(counts *AnalyticsCounts, args []any) error {
 		UnknownUnit int `db:"unknown_unit"`
 	}
 	if err := s.db.Get(&row,
-		`SELECT COUNT(*) FILTER (WHERE rr.relation = 'up') AS up,
+		analyticsScope+`SELECT COUNT(*) FILTER (WHERE rr.relation = 'up') AS up,
 		        COUNT(*) FILTER (WHERE rr.relation = 'down') AS down,
 		        COUNT(*) FILTER (WHERE rr.relation = 'peer') AS peer,
 		        COUNT(*) FILTER (WHERE rr.relation = 'unknown') AS unknown,
@@ -137,7 +147,7 @@ func (s *SQLStore) analyticsPairs(counts *AnalyticsCounts, args []any) error {
 	counts.Relations, counts.SameUnit, counts.CrossUnit, counts.UnknownUnit = row.AnalyticsRelations, row.Same, row.Cross, row.UnknownUnit
 	counts.Flows = []AnalyticsFlow{}
 	err := s.db.Select(&counts.Flows,
-		`SELECT rr.sender_unit_id, rr.recipient_unit_id, COUNT(*) AS count `+countedPair+`
+		analyticsScope+`SELECT rr.sender_unit_id, rr.recipient_unit_id, COUNT(*) AS count `+countedPair+`
 		   AND rr.sender_unit_id IS NOT NULL AND rr.recipient_unit_id IS NOT NULL
 		 GROUP BY rr.sender_unit_id, rr.recipient_unit_id
 		 ORDER BY count DESC, rr.sender_unit_id, rr.recipient_unit_id`, args...)
@@ -147,7 +157,7 @@ func (s *SQLStore) analyticsPairs(counts *AnalyticsCounts, args []any) error {
 func (s *SQLStore) analyticsValues(counts *AnalyticsCounts, args []any) error {
 	counts.Values = []AnalyticsValue{}
 	if err := s.db.Select(&counts.Values,
-		`SELECT v.id, v.name, counted.n AS count FROM rr_values v
+		analyticsScope+`SELECT v.id, v.name, counted.n AS count FROM rr_values v
 		 JOIN (SELECT rv.value_id, COUNT(*) AS n FROM rr_recognition_values rv
 		       JOIN rr_recognitions r ON r.id = rv.recognition_id
 		       WHERE `+countedRecognition+`
@@ -156,7 +166,7 @@ func (s *SQLStore) analyticsValues(counts *AnalyticsCounts, args []any) error {
 		return errors.Wrap(err, "failed to count values for analytics")
 	}
 	err := s.db.Get(&counts.NoValue,
-		`SELECT COUNT(*) FROM rr_recognitions r WHERE `+countedRecognition+`
+		analyticsScope+`SELECT COUNT(*) FROM rr_recognitions r WHERE `+countedRecognition+`
 		   AND NOT EXISTS (SELECT 1 FROM rr_recognition_values rv WHERE rv.recognition_id = r.id)`, args...)
 	return errors.Wrap(err, "failed to count recognitions without a value for analytics")
 }
@@ -171,7 +181,7 @@ func (s *SQLStore) analyticsWeeks(counts *AnalyticsCounts, starts []int64, args 
 		Count int `db:"count"`
 	}{}
 	if err := s.db.Select(&rows,
-		`SELECT width_bucket(r.created_at, $6::bigint[]) AS week, COUNT(*) AS count
+		analyticsScope+`SELECT width_bucket(r.created_at, $6::bigint[]) AS week, COUNT(*) AS count
 		 FROM rr_recognitions r WHERE `+countedRecognition+` GROUP BY 1`, append(append([]any{}, args...), pq.Array(starts))...); err != nil {
 		return errors.Wrap(err, "failed to count weeks for analytics")
 	}
