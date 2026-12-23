@@ -379,7 +379,7 @@ develop의 morph 마이그레이션에 이어서 `000002` 이후 번호로 추�
 | 시상 | `GET·POST /awards`, `POST /awards/{id}/cycles`, `POST /cycles/{id}/nominations`, `POST /cycles/{id}/votes`, `POST /cycles/{id}/finalize` |
 | 피드백 | `GET·POST /feedback`, `POST /feedback/requests`, `GET /feedback/requests/{id}`, `POST /feedback/requests/{id}/answer`, `GET /feedback/{id}`, `POST /feedback/{id}/publish_request`, `POST /feedback/{id}/publish` |
 | 축하 | `GET·PUT /celebrations/me`, `POST /celebrations/import`(CSV, 관리자) |
-| 분석 | `GET /analytics/summary·values·flows·participation?from=&to=&org_unit_id=`, `GET /analytics/export.csv` |
+| 분석 | `GET /analytics/summary?team_id=&days=7\|30\|90` 또는 `&from=&to=`, 선택 `&org_unit_id=`(026, 한 경로가 모든 묶음을 준다). `GET /analytics/export.csv`는 027 |
 
 목록 API는 커서 기반 페이지네이션을 쓴다. 기존 배지 API는 그대로 둔다.
 
