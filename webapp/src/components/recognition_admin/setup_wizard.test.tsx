@@ -115,7 +115,7 @@ describe('SetupWizard', () => {
         expect(heading()).toBe('이대로 저장할까요?');
         expect(step()).toBe('5 / 5확인');
         const rows = Array.from(ui.container.querySelectorAll('.RecognitionAdmin__setupRow')).map((r) => r.textContent);
-        expect(rows).toEqual(['칭찬 채널~칭찬에 올리기', '회사 가치1개 더하기: 고객 중심', '포인트쓰기', '배지기본 배지 2개 더하기']);
+        expect(rows).toEqual(['칭찬 채널칭찬에 올리기', '회사 가치1개 더하기: 고객 중심', '포인트쓰기', '배지기본 배지 2개 더하기']);
 
         press('설정 마치기');
         expect(onFinish).toHaveBeenCalledWith({
@@ -200,6 +200,52 @@ describe('SetupWizard', () => {
         expect(ui.container.querySelector('[role="alert"]')?.textContent).toBe('저장하지 못한 것이 있어요. 된 것은 그대로 있어요.');
         press('안 된 것 다시 시도');
         expect(onFinish).toHaveBeenCalledTimes(1);
+    });
+
+    test('after a failure, says why and lets the admin go back and change it', () => {
+        const onEdit = jest.fn();
+        toConfirm({onEdit});
+        ui.show(element({onEdit, progress: {settings: 'failed', values: 'done', badges: 'done'}, problems: {settings: '이 채널에는 올릴 수 없어요.'}}));
+        const rows = Array.from(ui.container.querySelectorAll('.RecognitionAdmin__setupRow')).map((r) => r.textContent);
+        expect(rows[0]).toContain('이 채널에는 올릴 수 없어요.');
+        expect(rows[1]).not.toContain('이 채널에는');
+
+        press('이전');
+        expect(onEdit).toHaveBeenCalledTimes(1);
+        ui.show(element({onEdit, progress: null}));
+        expect(heading()).toBe('기본 배지를 더할까요?');
+    });
+
+    test('says what the Next button waits for', () => {
+        ui = mountUI(element());
+        const hint = '채널을 고르면 다음으로 갈 수 있어요.';
+        expect(ui.container.textContent).toContain(hint);
+        pickChannel('칭찬');
+        expect(ui.container.textContent).not.toContain(hint);
+    });
+
+    test('marks a badge that is already there in words', () => {
+        ui = mountUI(element({starter: {state: 'ready', badges: [{...badges[0], exists: true}, badges[1]]}}));
+        for (let i = 0; i < 3; i++) {
+            press('건너뛰기');
+        }
+        const items = Array.from(ui.container.querySelectorAll('.RecognitionAdmin__setupBadge')).map((b) => b.textContent);
+        expect(items[0]).toContain('이미 있어요');
+        expect(items[1]).not.toContain('이미 있어요');
+    });
+
+    test('says so when the example values are all there', () => {
+        toConfirm({examples: examples.map((e) => ({...e, exists: true}))});
+        const rows = Array.from(ui.container.querySelectorAll('.RecognitionAdmin__setupRow')).map((r) => r.textContent);
+        expect(rows[1]).toBe('회사 가치예시 가치가 이미 모두 있어요.');
+    });
+
+    test('announces each line as it is saved', () => {
+        toConfirm({});
+        const states = Array.from(ui.container.querySelectorAll('.RecognitionAdmin__setupState'));
+        expect(states).toHaveLength(4);
+        expect(states.every((s) => s.getAttribute('aria-live') === 'polite')).toBe(true);
+        expect(ui.container.querySelector('.RecognitionAdmin__setupActions')?.hasAttribute('aria-live')).toBe(false);
     });
 
     test('ends with what to do next', () => {

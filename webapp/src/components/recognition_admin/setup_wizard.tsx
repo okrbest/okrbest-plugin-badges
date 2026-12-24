@@ -7,7 +7,7 @@ import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
 import {rowState, setupFailed, setupFinished} from './setup_plan';
-import type {SetupChoices, SetupProgress, SetupRow, SetupValue, TaskState} from './setup_plan';
+import type {SetupChoices, SetupProblems, SetupProgress, SetupRow, SetupTask, SetupValue, TaskState} from './setup_plan';
 import type {AdminTab} from './tabs';
 
 // The setup screen: five steps a team admin walks the first time, in place of the tabs
@@ -43,6 +43,12 @@ type Props = {
 
     // progress is null until the admin finishes; then it follows the saving.
     progress: SetupProgress | null;
+
+    // problems says why a task failed, when the server gave a reason.
+    problems?: SetupProblems;
+
+    // onEdit goes back to the choices after a failure.
+    onEdit?: () => void;
 
     // onFinish saves the choices, or tries again what failed.
     onFinish: (choices: SetupChoices) => void;
@@ -83,11 +89,15 @@ const STATES: Partial<Record<TaskState, {id: string; defaultMessage: string}>> =
     failed: {id: 'rr.setup.state.failed', defaultMessage: "Couldn't save"},
 };
 
+// ROW_TASK is the task that saves a summary line.
+const ROW_TASK: Record<SetupRow, SetupTask> = {channel: 'settings', values: 'values', points: 'settings', badges: 'badges'};
+
 const CHANNEL_ID = 'rr-setup-channel';
 const TITLE_ID = 'rr-setup-title';
 const HELP_ID = 'rr-setup-help';
+const HINT_ID = 'rr-setup-hint';
 
-const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starter, renderEmoji, progress, onFinish, onLater, onOpenTab}: Props) => {
+const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starter, renderEmoji, progress, problems, onEdit, onFinish, onLater, onOpenTab}: Props) => {
     const intl = useIntl();
     const [step, setStep] = useState(0);
     const [skipped, setSkipped] = useState<Set<SetupRow>>(() => new Set());
@@ -206,7 +216,10 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                         defaultMessage='Send the first recognition: type {command} in a channel.'
                         values={{
                             command: (
-                                <code translate='no'>
+                                <code
+                                    key='command'
+                                    translate='no'
+                                >
                                     {intl.locale.startsWith('ko') ? '/칭찬 @이름 내용' : '/kudos @name message'}
                                 </code>
                             ),
@@ -274,6 +287,17 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                     emptyText={intl.formatMessage({id: 'rr.setup.channel.empty', defaultMessage: 'No public channel matches.'})}
                     describedBy={HELP_ID}
                 />
+                {channel === null && (
+                    <p
+                        id={HINT_ID}
+                        className='RecognitionAdmin__setupHint'
+                    >
+                        <FormattedMessage
+                            id='rr.setup.channel.pick'
+                            defaultMessage='Pick a channel to go on. To decide later, press Skip.'
+                        />
+                    </p>
+                )}
             </div>
         );
     } else if (current === 'values') {
@@ -429,7 +453,14 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                                 >{renderEmoji(b.emoji)}</span>
                                 <span className='RecognitionAdmin__setupChoiceText'>
                                     <span className='RecognitionAdmin__setupChoiceName'>{b.name}</span>
-                                    <span className='RecognitionAdmin__setupChoiceDetail'>{b.description}</span>
+                                    <span className='RecognitionAdmin__setupChoiceDetail'>
+                                        {b.exists ? (
+                                            <FormattedMessage
+                                                id='rr.setup.values.exists'
+                                                defaultMessage='Already there'
+                                            />
+                                        ) : b.description}
+                                    </span>
                                 </span>
                             </li>
                         ))}
@@ -478,27 +509,38 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                 />
             );
         }
+        let valuesText: React.ReactNode = later;
+        if (choices.values.length > 0) {
+            valuesText = (
+                <FormattedMessage
+                    id='rr.setup.confirm.values'
+                    defaultMessage='Add {count, number}: {names}'
+                    values={{count: choices.values.length, names: choices.values.map((v) => v.name).join(', ')}}
+                />
+            );
+        } else if (examples.length > 0 && examples.every((e) => e.exists)) {
+            valuesText = (
+                <FormattedMessage
+                    id='rr.setup.values.all_exist'
+                    defaultMessage='The example values are already there.'
+                />
+            );
+        }
+
+        // A reason is shown once, on the first line its task saves.
+        const told = new Set<SetupTask>();
         const rows: Array<{row: SetupRow; text: React.ReactNode}> = [
             {
                 row: 'channel',
                 text: choices.channel ? (
                     <FormattedMessage
                         id='rr.setup.confirm.channel'
-                        defaultMessage='Post in ~{name}'
+                        defaultMessage='Post in {name}'
                         values={{name: choices.channel.label}}
                     />
                 ) : later,
             },
-            {
-                row: 'values',
-                text: choices.values.length > 0 ? (
-                    <FormattedMessage
-                        id='rr.setup.confirm.values'
-                        defaultMessage='Add {count, number}: {names}'
-                        values={{count: choices.values.length, names: choices.values.map((v) => v.name).join(', ')}}
-                    />
-                ) : later,
-            },
+            {row: 'values', text: valuesText},
             {row: 'points', text: pointsText},
             {row: 'badges', text: badgesText},
         ];
@@ -507,6 +549,11 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                 {rows.map(({row, text}) => {
                     const state = progress ? rowState(row, choices, progress) : 'idle';
                     const label = STATES[state];
+                    const task = ROW_TASK[row];
+                    const why = state === 'failed' && !told.has(task) ? problems?.[task] : undefined;
+                    if (why) {
+                        told.add(task);
+                    }
                     return (
                         <li
                             key={row}
@@ -516,13 +563,15 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                                 <FormattedMessage {...NAMES[row]}/>
                             </span>
                             <span className='RecognitionAdmin__setupRowValue'>{text}</span>
-                            {label && (
-                                <span className={`RecognitionAdmin__setupState is-${state}`}>
-                                    {state === 'done' && <Icon name='check'/>}
-                                    {state === 'failed' && <Icon name='alert'/>}
-                                    <FormattedMessage {...label}/>
-                                </span>
-                            )}
+                            <span
+                                className={`RecognitionAdmin__setupState is-${state}`}
+                                aria-live='polite'
+                            >
+                                {state === 'done' && <Icon name='check'/>}
+                                {state === 'failed' && <Icon name='alert'/>}
+                                {label && <span><FormattedMessage {...label}/></span>}
+                            </span>
+                            {why && <span className='RecognitionAdmin__setupWhy'>{why}</span>}
                         </li>
                     );
                 })}
@@ -563,11 +612,16 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                 >
                     {finishLabel}
                 </button>
-                {progress === null && (
+                {!saving && (progress === null || failed) && (
                     <button
                         type='button'
                         className='btn btn-tertiary'
-                        onClick={() => setStep((s) => s - 1)}
+                        onClick={() => {
+                            if (progress !== null) {
+                                onEdit?.();
+                            }
+                            setStep((s) => s - 1);
+                        }}
                     >
                         <FormattedMessage
                             id='rr.setup.back'
@@ -584,6 +638,7 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                     type='button'
                     className='btn btn-primary'
                     disabled={!canGoOn[current]}
+                    aria-describedby={current === 'channel' && channel === null ? HINT_ID : undefined}
                     onClick={() => go(current, false)}
                 >
                     <FormattedMessage
@@ -672,10 +727,7 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
                     />
                 </p>
             )}
-            <div
-                className='RecognitionAdmin__setupActions'
-                aria-live='polite'
-            >
+            <div className='RecognitionAdmin__setupActions'>
                 {actions}
             </div>
         </section>

@@ -1887,7 +1887,7 @@
 
     &__setupRowName {
         flex: none;
-        width: 96px;
+        width: 144px;
         font-weight: 600;
     }
 
@@ -1906,13 +1906,28 @@
         line-height: 18px;
         color: rgba(var(--center-channel-color-rgb), 0.72);
 
-        &.is-done {
+        // The words keep the text color; the mark carries the state.
+        &.is-done svg {
             color: var(--online-indicator);
         }
 
         &.is-failed {
             color: var(--error-text);
         }
+    }
+
+    &__setupWhy {
+        flex-basis: 100%;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--error-text);
+    }
+
+    &__setupHint {
+        margin: var(--okr-space-2, 8px) 0 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
     }
 
     &__setupFailed {

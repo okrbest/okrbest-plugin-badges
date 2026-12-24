@@ -1,6 +1,6 @@
 import type {TeamRecognitionSettings} from 'types/recognition';
 
-import {initialProgress, rowState, runSetup, settingsRequest} from './setup_plan';
+import {initialProgress, nextGate, rowState, runSetup, settingsRequest} from './setup_plan';
 import type {SetupChoices, SetupIO} from './setup_plan';
 
 const settings = {
@@ -131,5 +131,59 @@ describe('runSetup', () => {
 
         expect(calls).toEqual(['settings {"recognition_channel_id":null,"timezone":"Asia/Seoul"}']);
         expect(end).toEqual({settings: 'done', values: 'skipped', badges: 'skipped'});
+    });
+});
+
+describe('runSetup when something is in the way', () => {
+    test('a value the team already has counts as added', async () => {
+        const {io} = fakeIO({도전: true});
+        const picked = choices();
+        const added = new Set<string>();
+        const end = await runSetup({...io, alreadyThere: () => true}, settings, picked, initialProgress(picked), added, () => undefined);
+
+        expect(end).toEqual({settings: 'done', values: 'done', badges: 'done'});
+        expect(added.has('도전')).toBe(true);
+    });
+
+    test('says why a step failed, and no longer once it went through', async () => {
+        const first = fakeIO({settings: true, 도전: true});
+        const picked = choices();
+        const added = new Set<string>();
+        const seen: Array<Record<string, string | undefined>> = [];
+        const reason = (err: unknown) => `이유: ${(err as Error).message}`;
+        const failed = await runSetup({...first.io, reason}, settings, picked, initialProgress(picked), added, (_p, problems) => seen.push({...problems}));
+        expect(seen[seen.length - 1]).toEqual({settings: '이유: no', values: '이유: no'});
+
+        const second = fakeIO();
+        await runSetup({...second.io, reason}, settings, picked, failed, added, (_p, problems) => seen.push({...problems}));
+        expect(seen[seen.length - 1]).toEqual({});
+    });
+});
+
+// When the first-time steps take the place of the tabs (FR-001, FR-009, FR-010).
+describe('nextGate', () => {
+    const fresh = settings;
+    const saved = {...settings, updated_at: 5} as TeamRecognitionSettings;
+    const member = {...settings, can_manage: false} as TeamRecognitionSettings;
+
+    test('opens for an admin of a team that was never set up, and for no one else', () => {
+        expect(nextGate('unknown', {type: 'settings', settings: fresh})).toBe('open');
+        expect(nextGate('unknown', {type: 'settings', settings: saved})).toBe('closed');
+        expect(nextGate('unknown', {type: 'settings', settings: member})).toBe('closed');
+    });
+
+    test('stays open when the steps save the settings, so they can say what is next', () => {
+        expect(nextGate('open', {type: 'settings', settings: saved})).toBe('open');
+    });
+
+    test('stays closed once closed, until it is opened again', () => {
+        expect(nextGate('open', {type: 'close'})).toBe('closed');
+        expect(nextGate('closed', {type: 'settings', settings: fresh})).toBe('closed');
+        expect(nextGate('closed', {type: 'reopen'})).toBe('open');
+    });
+
+    test('another team starts over', () => {
+        expect(nextGate('open', {type: 'team'})).toBe('unknown');
+        expect(nextGate('closed', {type: 'team'})).toBe('unknown');
     });
 });

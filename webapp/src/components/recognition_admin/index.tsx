@@ -1,5 +1,5 @@
 import Client, {RecognitionApiError} from 'client/api';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useReducer, useRef, useState} from 'react';
 import {useSelector} from 'react-redux';
 import {replaceSearch} from 'utils/history';
 
@@ -26,7 +26,7 @@ import RedemptionsTab from './redemptions_tab';
 import RewardsTab from './rewards_tab';
 import SettingsTab from './settings_tab';
 import SettlementTab from './settlement_tab';
-import {needsSetup} from './setup_plan';
+import {needsSetup, nextGate} from './setup_plan';
 import SetupScreen from './setup_screen';
 import {SetupReopen} from './setup_wizard';
 import {adminTabs, canViewAnalytics, readTab, shownTab, writeTab} from './tabs';
@@ -61,10 +61,8 @@ const RecognitionAdminScreen = () => {
     const [status, setStatus] = useState<AdminStatus>('loading');
     const [settings, setSettings] = useState<TeamRecognitionSettings | null>(null);
 
-    // setup says whether the first-time steps are in place of the tabs. It is decided when the
-    // settings first arrive, so finishing the steps (which saves the settings) does not close
-    // them before they say what to do next.
-    const [setup, setSetup] = useState<'unknown' | 'open' | 'closed'>('unknown');
+    // setup says whether the first-time steps are in place of the tabs (see nextGate).
+    const [setup, gate] = useReducer(nextGate, 'unknown');
     const emojiMap = useSelector(getEmojiMap);
     const users = useSelector(getUsers);
     const nameDisplay = useSelector(getTeammateNameDisplaySetting);
@@ -89,12 +87,7 @@ const RecognitionAdminScreen = () => {
             const next = await client.getTeamRecognitionSettings(teamID);
             if (n === latest.current) {
                 setSettings(next);
-                setSetup((now) => {
-                    if (now !== 'unknown') {
-                        return now;
-                    }
-                    return needsSetup(next) ? 'open' : 'closed';
-                });
+                gate({type: 'settings', settings: next});
                 setStatus('ready');
             }
         } catch (err) {
@@ -106,7 +99,7 @@ const RecognitionAdminScreen = () => {
 
     useEffect(() => {
         // Another team starts over: whether it needs the first-time steps is not known yet.
-        setSetup('unknown');
+        gate({type: 'team'});
         load();
     }, [load]);
 
@@ -134,16 +127,16 @@ const RecognitionAdminScreen = () => {
                     searchChannels={searchChannels}
                     renderEmoji={renderRewardEmoji}
                     onSaved={setSettings}
-                    onLater={() => setSetup('closed')}
+                    onLater={() => gate({type: 'close'})}
                     onOpenTab={(next) => {
-                        setSetup('closed');
+                        gate({type: 'close'});
                         onTabChange(next);
                     }}
                 />
             )}
             settingsPanel={settings && (
                 <>
-                    {needsSetup(settings) && <SetupReopen onOpen={() => setSetup('open')}/>}
+                    {needsSetup(settings) && <SetupReopen onOpen={() => gate({type: 'reopen'})}/>}
                     <SettingsTab
                         key={settings.team_id}
                         client={client}

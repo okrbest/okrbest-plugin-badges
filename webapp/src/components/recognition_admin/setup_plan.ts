@@ -39,7 +39,16 @@ export type SetupIO = {
     saveSettings: (body: SaveTeamRecognitionSettings) => Promise<unknown>;
     addValue: (value: SetupValue) => Promise<unknown>;
     addStarterBadges: () => Promise<unknown>;
+
+    // alreadyThere says a value could not be added because the team has one of that name.
+    alreadyThere?: (err: unknown) => boolean;
+
+    // reason is what to tell the admin about a failure; empty when there is nothing to add.
+    reason?: (err: unknown) => string;
 };
+
+// SetupProblems says, for the tasks that failed, why.
+export type SetupProblems = Partial<Record<SetupTask, string>>;
 
 // settingsRequest changes only the channel and whether points are on. The settings are saved
 // even when both were skipped: that is what marks the team as set up.
@@ -90,12 +99,18 @@ export async function runSetup(
     choices: SetupChoices,
     from: SetupProgress,
     added: Set<string>,
-    onChange: (progress: SetupProgress) => void,
+    onChange: (progress: SetupProgress, problems: SetupProblems) => void,
 ): Promise<SetupProgress> {
     let progress = {...from};
-    const set = (task: SetupTask, state: TaskState) => {
+    const problems: SetupProblems = {};
+    const set = (task: SetupTask, state: TaskState, err?: unknown) => {
         progress = {...progress, [task]: state};
-        onChange(progress);
+        delete problems[task];
+        const why = state === 'failed' && err !== undefined && io.reason ? io.reason(err) : '';
+        if (why) {
+            problems[task] = why;
+        }
+        onChange(progress, {...problems});
     };
     const todo = (task: SetupTask) => progress[task] === 'idle' || progress[task] === 'failed';
 
@@ -104,13 +119,14 @@ export async function runSetup(
         try {
             await io.saveSettings(settingsRequest(settings, choices));
             set('settings', 'done');
-        } catch {
-            set('settings', 'failed');
+        } catch (err) {
+            set('settings', 'failed', err);
         }
     }
     if (todo('values')) {
         set('values', 'saving');
         let failed = false;
+        let why: unknown;
         for (const value of choices.values) {
             if (added.has(value.name)) {
                 continue;
@@ -120,19 +136,25 @@ export async function runSetup(
                 // eslint-disable-next-line no-await-in-loop
                 await io.addValue(value);
                 added.add(value.name);
-            } catch {
-                failed = true;
+            } catch (err) {
+                if (io.alreadyThere?.(err)) {
+                    // Someone added it in the meantime: it is there, which is what was asked.
+                    added.add(value.name);
+                } else {
+                    failed = true;
+                    why = why ?? err;
+                }
             }
         }
-        set('values', failed ? 'failed' : 'done');
+        set('values', failed ? 'failed' : 'done', why);
     }
     if (todo('badges')) {
         set('badges', 'saving');
         try {
             await io.addStarterBadges();
             set('badges', 'done');
-        } catch {
-            set('badges', 'failed');
+        } catch (err) {
+            set('badges', 'failed', err);
         }
     }
     return progress;
@@ -142,4 +164,31 @@ export async function runSetup(
 // saved.
 export function needsSetup(settings: TeamRecognitionSettings): boolean {
     return settings.can_manage && settings.updated_at === 0;
+}
+
+// SetupGate says whether the setup screen is in place of the tabs. It is decided when a team's
+// settings first arrive, so finishing the steps (which saves the settings) does not close them
+// before they say what to do next.
+export type SetupGate = 'unknown' | 'open' | 'closed';
+
+export type SetupGateEvent =
+    | {type: 'team'}
+    | {type: 'settings'; settings: TeamRecognitionSettings}
+    | {type: 'close'}
+    | {type: 'reopen'};
+
+export function nextGate(now: SetupGate, event: SetupGateEvent): SetupGate {
+    switch (event.type) {
+    case 'team':
+        return 'unknown';
+    case 'settings':
+        if (now !== 'unknown') {
+            return now;
+        }
+        return needsSetup(event.settings) ? 'open' : 'closed';
+    case 'close':
+        return 'closed';
+    default:
+        return 'open';
+    }
 }

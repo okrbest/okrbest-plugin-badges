@@ -1,3 +1,4 @@
+import {RecognitionApiError} from 'client/api';
 import React, {act} from 'react';
 
 import type {TeamRecognitionSettings} from 'types/recognition';
@@ -165,6 +166,55 @@ describe('SetupScreen', () => {
         });
         await press('안 된 것 다시 시도');
         expect(fake.calls.slice(before)).toEqual(['value 도전', 'badges']);
+        expect(ui.container.querySelector('h3')?.textContent).toBe('설정을 마쳤어요');
+    });
+
+    test('a value someone added in the meantime counts as done', async () => {
+        const fake = fakeClient();
+        fake.raw.addCompanyValue.mockImplementation(async (v: {name: string}) => {
+            fake.calls.push(`value ${v.name}`);
+            if (v.name === '도전') {
+                throw new RecognitionApiError({id: 'rr.values.name_taken', message: '같은 이름의 가치가 이미 있어요.', status_code: 409} as never);
+            }
+            return {};
+        });
+        await mount({client: fake.client});
+        for (let i = 0; i < 4; i++) {
+            // eslint-disable-next-line no-await-in-loop
+            await press(i === 0 ? '건너뛰기' : '다음');
+        }
+        await press('설정 마치기');
+        expect(ui.container.querySelector('h3')?.textContent).toBe('설정을 마쳤어요');
+    });
+
+    test('after a failure the admin goes back, chooses again and saves without repeating the values', async () => {
+        const fake = fakeClient();
+        fake.raw.saveTeamRecognitionSettings.mockImplementationOnce(async () => {
+            fake.calls.push('settings refused');
+            throw new RecognitionApiError({id: 'rr.settings.channel_invalid', message: '이 채널에는 올릴 수 없어요.', status_code: 400} as never);
+        });
+        await mount({client: fake.client});
+        for (let i = 0; i < 4; i++) {
+            // eslint-disable-next-line no-await-in-loop
+            await press(i === 0 ? '건너뛰기' : '다음');
+        }
+        await press('설정 마치기');
+        expect(ui.container.querySelector('.RecognitionAdmin__setupRow')?.textContent).not.toContain('이 채널에는');
+        expect(ui.container.textContent).toContain('이 채널에는 올릴 수 없어요.');
+        const before = fake.calls.length;
+
+        await press('이전');
+        expect(ui.container.querySelector('h3')?.textContent).toBe('기본 배지를 더할까요?');
+        await press('이전');
+        await press('이전');
+        expect(ui.container.querySelector('h3')?.textContent).toBe('어떤 가치를 칭찬에 붙일까요?');
+        expect((Array.from(ui.container.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[]).every((b) => b.disabled)).toBe(true);
+        for (let i = 0; i < 3; i++) {
+            // eslint-disable-next-line no-await-in-loop
+            await press('다음');
+        }
+        await press('설정 마치기');
+        expect(fake.calls.slice(before).map((c) => c.split(' ')[0])).toEqual(['settings', 'badges']);
         expect(ui.container.querySelector('h3')?.textContent).toBe('설정을 마쳤어요');
     });
 

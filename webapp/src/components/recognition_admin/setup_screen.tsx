@@ -1,3 +1,4 @@
+import {RecognitionApiError} from 'client/api';
 import type Client from 'client/api';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
@@ -8,7 +9,7 @@ import type {ComboboxOption} from './combobox';
 import {VALUE_EXAMPLES, sameValueName} from './examples';
 import {filterChannels} from './settings_tab';
 import {initialProgress, runSetup} from './setup_plan';
-import type {SetupChoices, SetupProgress} from './setup_plan';
+import type {SetupChoices, SetupProblems, SetupProgress} from './setup_plan';
 import SetupWizard from './setup_wizard';
 import type {StarterState} from './setup_wizard';
 import type {AdminTab} from './tabs';
@@ -38,6 +39,7 @@ const SetupScreen = ({client, settings, searchChannels, renderEmoji, onSaved, on
     const [valueNames, setValueNames] = useState<string[]>([]);
     const [starter, setStarter] = useState<StarterState>({state: 'loading', badges: []});
     const [progress, setProgress] = useState<SetupProgress | null>(null);
+    const [problems, setProblems] = useState<SetupProblems>({});
     const allChannels = useRef<Channel[]>([]);
     const query = useRef(0);
 
@@ -92,12 +94,31 @@ const SetupScreen = ({client, settings, searchChannels, renderEmoji, onSaved, on
     const onFinish = async (choices: SetupChoices) => {
         const io = {
             saveSettings: async (body: Parameters<Client['saveTeamRecognitionSettings']>[1]) => {
-                onSaved(await client.saveTeamRecognitionSettings(teamID, body));
+                const saved = await client.saveTeamRecognitionSettings(teamID, body);
+
+                // A later try starts from what is saved now.
+                base.current = saved;
+                onSaved(saved);
             },
             addValue: (value: SetupChoices['values'][number]) => client.addCompanyValue({team_id: teamID, name: value.name, description: value.description, emoji: value.emoji}),
             addStarterBadges: () => client.addStarterBadges(teamID),
+            alreadyThere: (err: unknown) => err instanceof RecognitionApiError && err.body.id === 'rr.values.name_taken',
+
+            // The server's own words, when it gave a reason the admin can act on.
+            reason: (err: unknown) => (err instanceof RecognitionApiError && err.body.id !== 'rr.internal' ? err.body.message : ''),
         };
-        await runSetup(io, base.current, choices, progress ?? initialProgress(choices), added.current, setProgress);
+        await runSetup(io, base.current, choices, progress ?? initialProgress(choices), added.current, (next, why) => {
+            setProgress(next);
+            setProblems(why);
+        });
+    };
+
+    // Going back after a failure: the choices can be changed and saved again. The values that
+    // were made are there now, so they are not offered a second time.
+    const onEdit = () => {
+        setProgress(null);
+        setProblems({});
+        setValueNames((names) => [...names, ...added.current]);
     };
 
     return (
@@ -109,6 +130,8 @@ const SetupScreen = ({client, settings, searchChannels, renderEmoji, onSaved, on
             starter={starter}
             renderEmoji={renderEmoji}
             progress={progress}
+            problems={problems}
+            onEdit={onEdit}
             onFinish={onFinish}
             onLater={onLater}
             onOpenTab={onOpenTab}
