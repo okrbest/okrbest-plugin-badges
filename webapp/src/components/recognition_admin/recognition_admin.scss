@@ -1151,6 +1151,10 @@
         touch-action: manipulation;
         transition: background-color 80ms linear;
 
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+
         &:hover {
             background: rgba(var(--center-channel-color-rgb), 0.08);
         }
