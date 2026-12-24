@@ -157,6 +157,7 @@ export function VoteDialog({client, cycle, onClose, onDone}: Props) {
                                 <p
                                     id={ids.error}
                                     className='RecognitionAdmin__fieldError'
+                                    role='alert'
                                 >{fieldError}</p>
                             )}
                         </fieldset>

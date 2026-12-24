@@ -161,7 +161,7 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
     } else if (history.state === 'error' || !history.points) {
         body = (
             <div className='RecognitionAdmin__notice'>
-                <p>
+                <p role='alert'>
                     <FormattedMessage
                         id='rr.points_admin.load_failed'
                         defaultMessage="Couldn't load the point history."
@@ -457,7 +457,7 @@ const AuditSection = ({client, teamID, nameOf, loadNames, reload}: AuditProps) =
     } else if (audit.state === 'error' || !audit.page) {
         body = (
             <div className='RecognitionAdmin__notice'>
-                <p>
+                <p role='alert'>
                     <FormattedMessage
                         id='rr.audit.load_failed'
                         defaultMessage="Couldn't load the audit log."

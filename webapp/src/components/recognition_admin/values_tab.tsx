@@ -385,7 +385,7 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
         if (loadState === 'error') {
             return (
                 <div className='RecognitionAdmin__notice'>
-                    <p>
+                    <p role='alert'>
                         <FormattedMessage
                             id='rr.admin.load_error'
                             defaultMessage="Couldn't load the recognition settings."

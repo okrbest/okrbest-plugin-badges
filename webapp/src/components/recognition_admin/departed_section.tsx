@@ -142,7 +142,7 @@ const DepartedSection = ({client, teamID, nameOf, loadNames, onSettled}: Props) 
     } else if (list.state === 'error' || !list.page) {
         body = (
             <div className='RecognitionAdmin__notice'>
-                <p>
+                <p role='alert'>
                     <FormattedMessage
                         id='rr.departed.load_failed'
                         defaultMessage="Couldn't load the list."

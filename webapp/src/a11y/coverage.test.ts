@@ -11,6 +11,8 @@ const SRC = path.join(__dirname, '..');
 // NOT_DRAWN are the files no drawing test reaches, each with the reason that is acceptable.
 const NOT_DRAWN: Record<string, string> = {
     'components/channel_header_button/index.tsx': 'an icon only; the host draws the button and names it from the registration',
+    'components/feedback/register.tsx': 'registers the feedback cards with the host; the cards are drawn',
+    'components/recognition_card/register.tsx': 'registers the card with the host; its own test mounts it off the page, CardView is drawn',
     'components/recognition_admin/index.tsx': 'connects the store to AdminView and the tabs, which are drawn',
     'components/recognition_panel/register.tsx': 'registers the panel with the host; draws through Panel',
     'components/recognition_send/register.tsx': 'registers menu entries the host draws',
@@ -55,7 +57,9 @@ describe('accessibility sweep coverage', () => {
     const screens = all.filter((f) => f.endsWith('.tsx') && !f.includes('.test.') && !isHelper(f) && !UPSTREAM.some((u) => f.startsWith(u)));
     const drawing = walk('.').filter((f) => f.endsWith('.test.tsx')).filter((f) => {
         const text = fs.readFileSync(path.join(SRC, f), 'utf8');
-        return text.includes('test_mount\'') || text.includes('test_utils\'');
+
+        // A test draws when it calls a helper that hands the page to the sweep.
+        return (/\bmountUI\(/).test(text) || (/[^.\w]render\(/).test(text);
     });
 
     const reached = new Set<string>();

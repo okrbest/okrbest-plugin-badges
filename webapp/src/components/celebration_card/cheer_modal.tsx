@@ -134,6 +134,7 @@ const CheerModal = ({show, name, onSend, onClose, onExited}: Props) => {
                             <p
                                 id={ids.error}
                                 className='CheerModal__error'
+                                role='alert'
                             >
                                 {intl.formatMessage({id: 'rr.celebrate.cheer.empty', defaultMessage: 'Write a note first.'})}
                             </p>

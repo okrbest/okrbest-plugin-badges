@@ -485,7 +485,7 @@ const CelebrationsTab = ({client, teamID}: TabProps) => {
         if (loadState === 'error') {
             return (
                 <div className='RecognitionAdmin__notice'>
-                    <p>
+                    <p role='alert'>
                         <FormattedMessage
                             id='rr.celebrations.load_error'
                             defaultMessage="Couldn't load the celebration dates."

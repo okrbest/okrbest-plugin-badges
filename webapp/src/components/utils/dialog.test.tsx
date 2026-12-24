@@ -16,7 +16,7 @@ jest.mock('react-bootstrap', () => {
             data-modal='true'
         >{children}</div>
     ) : null);
-    M.Header = pass;
+    M.Header = ({children, closeLabel}: {children?: React.ReactNode; closeLabel?: string}) => <div data-close-label={closeLabel}>{children}</div>;
     M.Title = pass;
     M.Body = pass;
     M.Footer = pass;
@@ -40,6 +40,9 @@ const page = (show: boolean, inner?: React.ReactNode) => (
             show={show}
             onHide={jest.fn()}
         >
+            <Modal.Header closeButton={true}>
+                <Modal.Title>{'제목'}</Modal.Title>
+            </Modal.Header>
             <Modal.Body>
                 <input
                     id='first'
@@ -139,6 +142,54 @@ describe('dialog focus', () => {
         focus(document.getElementById('last'));
         press();
         expect(active()).toBe('yes');
+    });
+
+    test('leaves a host dialog opened over it alone', () => {
+        ui = mountUI(
+            <>
+                {page(true)}
+                <div
+                    className='modal'
+                    role='dialog'
+                    aria-label='호스트'
+                    tabIndex={-1}
+                    id='host'
+                >
+                    <button id='host-first'>{'하나'}</button>
+                    <button id='host-last'>{'둘'}</button>
+                </div>
+            </>,
+        );
+        focus(document.getElementById('host-last'));
+        expect(press()).toBe(false);
+        expect(active()).toBe('host-last');
+        focus(document.getElementById('host'));
+        expect(press(true)).toBe(false);
+        expect(active()).toBe('host');
+    });
+
+    test('goes round even when the focused last control was just turned off', () => {
+        ui = mountUI(page(true));
+        const last = document.getElementById('last') as HTMLButtonElement;
+        focus(last);
+        act(() => {
+            last.disabled = true;
+        });
+
+        // jsdom drops the focus of a disabled control; put it back as a browser keeps it.
+        Object.defineProperty(document, 'activeElement', {configurable: true, get: () => last});
+        try {
+            const forward = new KeyboardEvent('keydown', {key: 'Tab', cancelable: true});
+            keepTabInside(document.querySelector('.RecognitionDialog') as HTMLElement, forward);
+            expect(forward.defaultPrevented).toBe(true);
+        } finally {
+            delete (document as unknown as {activeElement?: Element}).activeElement;
+        }
+    });
+
+    test('names the close button in the reader\'s language', () => {
+        ui = mountUI(page(true));
+        expect(document.querySelector('[data-close-label]')?.getAttribute('data-close-label')).toBe('닫기');
     });
 
     test('a radio group is one stop: the chosen one', () => {

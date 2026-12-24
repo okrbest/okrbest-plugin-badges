@@ -49,6 +49,9 @@ export function NominateDialog({client, teamID, currentUserID, cycle, onClose, o
     const [sending, setSending] = useState(false);
     const [stale, setStale] = useState(false);
     const [withdrawing, setWithdrawing] = useState(false);
+
+    // cameBack says the withdraw question was turned down: the focus returns to its button.
+    const [cameBack, setCameBack] = useState(false);
     const search = usePeopleSearch(teamID);
     const options = managerOptions(search.found, [currentUserID]);
 
@@ -102,13 +105,16 @@ export function NominateDialog({client, teamID, currentUserID, cycle, onClose, o
         <p
             id={id}
             className='RecognitionAdmin__fieldError'
+            role='alert'
         >{message}</p>
     );
 
     let footer: React.ReactNode;
     if (withdrawing) {
+        // The keys keep React from turning one step's buttons into the other's, which would
+        // leave the focus on a button that is gone.
         footer = (
-            <>
+            <React.Fragment key='ask'>
                 <p
                     className='AwardDialog__ask'
                     role='status'
@@ -120,7 +126,10 @@ export function NominateDialog({client, teamID, currentUserID, cycle, onClose, o
                     className='btn btn-tertiary'
                     disabled={sending}
                     autoFocus={true}
-                    onClick={() => setWithdrawing(false)}
+                    onClick={() => {
+                        setCameBack(true);
+                        setWithdrawing(false);
+                    }}
                 >
                     {intl.formatMessage({id: 'rr.awards.back', defaultMessage: 'Go back'})}
                 </button>
@@ -132,7 +141,7 @@ export function NominateDialog({client, teamID, currentUserID, cycle, onClose, o
                 >
                     {sending ? intl.formatMessage({id: 'rr.awards.nominate.withdraw_sending', defaultMessage: 'Withdrawing…'}) : intl.formatMessage({id: 'rr.awards.nominate.withdraw_yes', defaultMessage: 'Withdraw'})}
                 </button>
-            </>
+            </React.Fragment>
         );
     } else {
         let action = intl.formatMessage({id: 'rr.awards.nominate.submit', defaultMessage: 'Nominate'});
@@ -142,11 +151,12 @@ export function NominateDialog({client, teamID, currentUserID, cycle, onClose, o
             action = intl.formatMessage({id: 'rr.awards.nominate.change', defaultMessage: 'Change nomination'});
         }
         footer = (
-            <>
+            <React.Fragment key='form'>
                 {mine && (
                     <button
                         type='button'
                         className='btn btn-tertiary AwardDialog__withdraw'
+                        autoFocus={cameBack}
                         disabled={sending || stale}
                         onClick={() => setWithdrawing(true)}
                     >
@@ -166,7 +176,7 @@ export function NominateDialog({client, teamID, currentUserID, cycle, onClose, o
                     className='btn btn-primary'
                     disabled={sending || stale}
                 >{action}</button>
-            </>
+            </React.Fragment>
         );
     }
 

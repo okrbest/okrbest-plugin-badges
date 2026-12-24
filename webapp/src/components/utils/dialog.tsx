@@ -1,5 +1,6 @@
 import React, {useEffect, useRef} from 'react';
 import {Modal as HostModal} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's GenericModal is not exported to plugins
+import {useIntl} from 'react-intl';
 
 // The plugin's dialogs. They are the host's modal, which moves the focus in when it opens and
 // back to the opener when it closes, but lets Tab walk out to the page behind it. This one
@@ -28,7 +29,9 @@ function stops(box: HTMLElement): HTMLElement[] {
 
 type TabKey = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'preventDefault'>;
 
-// keepTabInside turns a Tab that would leave the box into one that goes round inside it.
+// keepTabInside turns a Tab that would leave the box into one that goes round inside it. It
+// goes by where the focus is in the page, so a control that was turned off while it held the
+// focus (a Save button while saving) still counts as the place Tab leaves from.
 export function keepTabInside(box: HTMLElement, e: TabKey) {
     if (e.key !== 'Tab') {
         return;
@@ -41,21 +44,44 @@ export function keepTabInside(box: HTMLElement, e: TabKey) {
     const first = list[0];
     const last = list[list.length - 1];
     const active = document.activeElement;
-    const inside = active !== null && box.contains(active);
 
-    if (e.shiftKey && (!inside || active === first)) {
+    // The focus is in the dialog, or on the dialog element that holds the box.
+    const here = active !== null && active !== document.body && (box.contains(active) || active.contains(box));
+    if (!here) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+    }
+    const after = list.some((stop) => stop !== active && (active.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+    const before = list.some((stop) => stop !== active && (active.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_PRECEDING) !== 0);
+    if (e.shiftKey && !before) {
         e.preventDefault();
         last.focus();
-    } else if (!e.shiftKey && ((!inside && !isAround(box, active)) || active === last)) {
+    } else if (!e.shiftKey && !after) {
         e.preventDefault();
         first.focus();
     }
 }
 
-// isAround says the focus is on the dialog element itself, which holds the box: Tab from there
-// goes to the first control on its own.
-function isAround(box: HTMLElement, active: Element | null): boolean {
-    return active !== null && active !== document.body && active.contains(box);
+const DIALOGS = '.modal, [role="dialog"]';
+
+// isCovered says another dialog is over this one: a later one of the plugin's, or one of the
+// host's. That one looks after its own focus.
+function isCovered(box: HTMLElement): boolean {
+    const boxes = document.getElementsByClassName(BOX);
+    if (boxes[boxes.length - 1] !== box) {
+        return true;
+    }
+    const laidOut = box.getClientRects().length > 0 || Array.from(box.querySelectorAll('*')).some((el) => el.getClientRects().length > 0);
+    return Array.from(document.querySelectorAll<HTMLElement>(DIALOGS)).some((other) => {
+        if (other.contains(box) || box.contains(other)) {
+            return false;
+        }
+
+        // Only a dialog that is drawn counts. Without layout (tests) every one does.
+        const drawn = !laidOut || other.getClientRects().length > 0;
+        return drawn && (box.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    });
 }
 
 type Props = React.ComponentProps<typeof HostModal>;
@@ -74,9 +100,7 @@ const Dialog = ({children, ...rest}: Props) => {
                 return;
             }
 
-            // A dialog opened over this one is later in the page: it alone keeps the focus.
-            const open = document.getElementsByClassName(BOX);
-            if (open[open.length - 1] === el) {
+            if (!isCovered(el)) {
                 keepTabInside(el, e);
             }
         };
@@ -97,8 +121,19 @@ const Dialog = ({children, ...rest}: Props) => {
     );
 };
 
+// The close button of the header says "Close" unless it is told otherwise.
+const Header = (props: React.ComponentProps<typeof HostModal.Header>) => {
+    const intl = useIntl();
+    return (
+        <HostModal.Header
+            closeLabel={intl.formatMessage({id: 'rr.dialog.close', defaultMessage: 'Close'})}
+            {...props}
+        />
+    );
+};
+
 export const Modal = Object.assign(Dialog, {
-    Header: HostModal.Header,
+    Header,
     Title: HostModal.Title,
     Body: HostModal.Body,
     Footer: HostModal.Footer,

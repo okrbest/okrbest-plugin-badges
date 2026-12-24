@@ -56,6 +56,17 @@ const RedemptionsTab = ({client, teamID, nameOf, loadNames}: Props) => {
     const viewRefs = useRef<Record<RedemptionView, HTMLButtonElement | null>>({open: null, approved: null, closed: null});
     const heading = useRef<HTMLHeadingElement>(null);
 
+    // toHeading asks for the focus to go to the heading once the dialog is gone. Moving it
+    // while the dialog is still there loses it: the host puts the focus back on the button
+    // that opened the dialog, and the reload takes that button away.
+    const toHeading = useRef(false);
+    useEffect(() => {
+        if (!dialog && toHeading.current) {
+            toHeading.current = false;
+            heading.current?.focus();
+        }
+    }, [dialog]);
+
     const loadView = useCallback(async (v: RedemptionView) => {
         setPages((p) => ({...p, [v]: {...p[v], state: p[v].state === 'ready' ? 'ready' : 'loading'}}));
         try {
@@ -151,7 +162,7 @@ const RedemptionsTab = ({client, teamID, nameOf, loadNames}: Props) => {
         setNotice('');
         setAnnouncement(intl.formatMessage(results[d.action], names(d.item)));
         reload(view);
-        heading.current?.focus();
+        toHeading.current = true;
     };
 
     // A request someone else handled first: close the dialog, say so and show the list as it is.
@@ -159,7 +170,7 @@ const RedemptionsTab = ({client, teamID, nameOf, loadNames}: Props) => {
         setDialog(null);
         setNotice(message);
         reload(view);
-        heading.current?.focus();
+        toHeading.current = true;
     };
 
     const time = (at: number | null) => at !== null && (
@@ -247,7 +258,7 @@ const RedemptionsTab = ({client, teamID, nameOf, loadNames}: Props) => {
     if (page.state === 'error') {
         body = (
             <div className='RecognitionAdmin__notice'>
-                <p>
+                <p role='alert'>
                     <FormattedMessage
                         id='rr.redemptions.load_failed'
                         defaultMessage="Couldn't load the reward requests."

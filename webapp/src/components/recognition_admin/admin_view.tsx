@@ -102,7 +102,7 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
         } else if (status === 'error') {
             panel = (
                 <div className='RecognitionAdmin__notice'>
-                    <p>
+                    <p role='alert'>
                         <FormattedMessage
                             id='rr.admin.load_error'
                             defaultMessage="Couldn't load the recognition settings."

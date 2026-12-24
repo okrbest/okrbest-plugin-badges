@@ -312,7 +312,7 @@ const AwardsTab = ({client, teamID}: {client: AwardsClient; teamID: string}) => 
     if (!list) {
         return failed ? (
             <div className='RecognitionAdmin__notice'>
-                <p>
+                <p role='alert'>
                     <FormattedMessage
                         id='rr.awards.load_error'
                         defaultMessage="Couldn't load the awards."

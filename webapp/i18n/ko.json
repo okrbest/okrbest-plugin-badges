@@ -214,6 +214,7 @@
     "rr.feedback.card.requested": "{name} 님이 피드백을 요청했어요",
     "rr.feedback.post_menu": "피드백 요청",
     "rr.feedback.cancel": "취소",
+    "rr.dialog.close": "닫기",
     "rr.feedback.close": "닫기",
     "rr.feedback.form.strengths": "좋았던 점",
     "rr.feedback.form.strengths_short": "좋았던 점을 {min}자 이상 적어 주세요.",

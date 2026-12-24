@@ -132,7 +132,7 @@ const MutualReviewSection = ({client, teamID, nameOf, loadNames, onReviewed}: Pr
     } else if (list.state === 'error' || !list.page) {
         body = (
             <div className='RecognitionAdmin__notice'>
-                <p>
+                <p role='alert'>
                     <FormattedMessage
                         id='rr.reviews.load_failed'
                         defaultMessage="Couldn't load the list."

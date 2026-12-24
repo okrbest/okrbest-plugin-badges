@@ -402,7 +402,10 @@ const SetupWizard = ({settings, channelOptions, onChannelQuery, examples, starte
             );
         } else if (starter.state === 'failed') {
             state = (
-                <p className='RecognitionAdmin__setupHelp'>
+                <p
+                    className='RecognitionAdmin__setupHelp'
+                    role='alert'
+                >
                     <FormattedMessage
                         id='rr.setup.badges.load_failed'
                         defaultMessage="Couldn't load the badges. Skip this step and try again later."

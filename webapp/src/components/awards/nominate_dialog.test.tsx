@@ -102,6 +102,19 @@ describe('nominate dialog', () => {
         expect(client.nominate).toHaveBeenCalledWith('c1', 'u2', REASON);
     });
 
+    // The two sets of buttons must not be turned into one another: the focus would stay on a
+    // button that is gone (specs/032-accessibility research C6).
+    test('asking to withdraw puts the focus on "go back", and going back keeps it in the dialog', () => {
+        mount(mine);
+        ui.buttonNamed('추천 거두기')!.focus();
+        click(ui.buttonNamed('추천 거두기'));
+        expect(document.activeElement?.textContent).toBe('돌아가기');
+
+        click(ui.buttonNamed('돌아가기'));
+        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement?.textContent).toBe('추천 거두기');
+    });
+
     test('withdrawing asks first', async () => {
         const gone = awardCycle();
         client.withdrawNomination.mockResolvedValue(gone);

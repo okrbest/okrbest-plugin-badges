@@ -214,6 +214,7 @@
     "rr.feedback.card.requested": "{name} asked for your feedback",
     "rr.feedback.post_menu": "Ask for feedback",
     "rr.feedback.cancel": "Cancel",
+    "rr.dialog.close": "Close",
     "rr.feedback.close": "Close",
     "rr.feedback.form.strengths": "What went well",
     "rr.feedback.form.strengths_short": "Write what went well in at least {min} characters.",

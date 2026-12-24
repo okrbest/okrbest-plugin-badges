@@ -15,7 +15,9 @@ export function render(node: React.ReactElement, locale = 'ko'): string {
     const html = renderMarkup(node, locale);
 
     // What a test draws goes to the accessibility sweep.
-    recordState(html);
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    recordState(holder);
     return html;
 }
 

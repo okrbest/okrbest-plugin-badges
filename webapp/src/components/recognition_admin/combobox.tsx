@@ -77,7 +77,11 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
             break;
         case 'Escape':
             if (open) {
+                // Close the list only. In a dialog the host's modal also listens for Escape, on
+                // the page, and would close the dialog with what was typed in it.
                 e.preventDefault();
+                e.stopPropagation();
+                e.nativeEvent.stopImmediatePropagation();
                 setOpen(false);
             }
             break;
