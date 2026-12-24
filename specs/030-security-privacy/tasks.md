@@ -24,7 +24,7 @@ description: "030 보안·개인정보 점검 실행 태스크"
 - [X] T008 [US2] `server/private_visibility_test.go`: 표시가 든 비공개 감사를 두고 모든 경로·호출자의 응답, 봇이 보낸 글, 로그를 훑는다. DM 실패 로그에서 사람을 뺀다(`server/recognition_send.go`)
 - [X] T009 [US3] 문구 여섯 곳을 한국어·영어로 고친다(`server/i18n`, `webapp/i18n`)
 - [X] T010 [US4] `spec-docs/recognition/privacy.md`를 쓰고 `spec-docs/recognition/HANDOFF.md` 7절에 남은 결정을 올린다
-- [ ] T011 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
+- [X] T011 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
 - [ ] T012 독립 코드 리뷰를 받는다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
 - [ ] T013 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
 - [ ] T014 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`
