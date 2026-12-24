@@ -33,7 +33,7 @@ export const votingCycle = (patch: Partial<AwardCycle> = {}): AwardCycle => awar
     ...patch,
 });
 
-// mockBootstrap draws a dialog in place; Escape asks it to close. Like the real one, it keeps the
+// mockBootstrap draws a dialog in place; Escape asks it to close. The plugin's dialog keeps Tab inside
 // focus inside while it is there.
 export function mockBootstrap() {
     const {useEffect, useRef} = jest.requireActual('react');
