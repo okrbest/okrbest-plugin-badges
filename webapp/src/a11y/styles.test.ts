@@ -9,8 +9,8 @@ const SRC = path.join(__dirname, '..');
 const UPSTREAM = ['components/rhs/', 'components/user_popover/'];
 
 // NO_OUTLINE are the only places that take the focus outline away: places the program moves
-// the focus to so that reading goes on from there. None of them can be pressed, and Tab
-// never stops on them (tabindex -1).
+// the focus to so that reading goes on from there. None of them can be pressed. The tab panel
+// is also a Tab stop, and shows its :focus-visible outline then; the others have tabindex -1.
 const NO_OUTLINE: Record<string, string> = {
     '.RecognitionAdmin__panel:focus': 'the tab panel, focused after a tab is chosen',
     '.RedemptionsTab h2:focus': 'the heading of the request list, focused after it is filtered',
@@ -68,7 +68,8 @@ describe('plugin stylesheets', () => {
     });
 
     // DESIGN.md 9.1: a pointer target is at least 24px. These two links stand alone (not in a
-    // sentence) and measured 18px and 16px tall in the browser (research.md B1, B2).
+    // sentence) and measured 18px and 16px tall in the browser (research.md B1, B2). This
+    // keeps those two fixed; a new small target shows only when measured in a browser.
     test('give the standalone links a 24px target', () => {
         for (const selector of ['.RecognitionAdmin__back', 'a.RecognitionPanel__where']) {
             const own = rules.filter((r) => r.selector === selector && r.media === '');

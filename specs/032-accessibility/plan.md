@@ -6,8 +6,8 @@
 
 자체 화면을 세 겹으로 점검하고 하한에 못 미치는 곳을 고친다.
 
-1. **훑기 시험**(`webapp/src/a11y/`): 화면 상태를 jsdom에 그려 axe-core를 돌린다. 화면 파일 목록과 견주는 지킴이를 둔다.
-2. **소스 검사**(`webapp/src/styles/`의 기존 검사에 더함): 포커스 테두리를 지운 선택자, 움직임 줄이기 없는 전환.
+1. **훑기 시험**(`webapp/src/a11y/`): 기존 화면 시험이 그리는 상태를 모아 axe-core를 돌린다. 화면 파일이 그리는 시험에 닿는지 보는 지킴이를 둔다.
+2. **소스 검사**(`webapp/src/a11y/`): 컴파일한 스타일에서 포커스 테두리를 지운 선택자, 움직임 줄이기 없는 전환.
 3. **브라우저 측정**(로컬 서버, Playwright와 axe-core): 대비(밝은·어두운 테마), 대상 크기, 키보드 흐름, 다이얼로그의 포커스.
 
 ## Technical Context
@@ -27,10 +27,14 @@
 
 ```text
 webapp/src/a11y/
-  axe.ts                 # axe-core 실행과 끈 규칙(이유 포함)
-  screens.test.tsx       # 화면 상태별 훑기
-  coverage.test.ts       # 화면 파일이 훑기에 드는지
-webapp/src/styles/design_scan.test.ts   # 포커스·움직임 규칙 추가
+  sweep.ts               # 시험이 그린 상태를 모아 axe-core로 훑음. 끈 규칙과 자체 검사
+  sweep.test.ts          # 훑기가 잡아야 할 것을 잡는지
+  coverage.test.ts       # 화면 파일이 그리는 시험에 닿는지
+  style_rules.ts, styles.test.ts  # 움직임, 포커스 테두리, 두 링크의 크기
+  dialogs.test.ts        # 다이얼로그는 공용 Modal만
+  announce.test.ts       # 불러오기 실패 문구는 alert
+webapp/tests/setup.tsx   # 시험 파일 끝의 훑기, 누르기 전 상태 모으기
+webapp/src/components/utils/dialog.tsx  # Tab을 가두는 공용 Modal
 spec-docs/recognition/accessibility.md  # 기준, 방법, 잰 값, 미검증
 ```
 
