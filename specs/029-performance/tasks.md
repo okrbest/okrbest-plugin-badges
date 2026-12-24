@@ -22,9 +22,9 @@ description: "029 개시 규모 성능 실행 태스크"
 - [X] T006 [US1] `server/analytics_scale_test.go`: 5,000명·부서 100개의 부서 계산이 50ms 이하인지 본다
 - [X] T007 규모 시험을 다시 돌려 표를 적는다. 기준: 분석 30일 이하 500ms, 90일 1초, 366일 3초, 그 밖은 500ms
 - [X] T008 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
-- [ ] T009 독립 코드 리뷰를 받는다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
-- [ ] T010 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
-- [ ] T011 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`
+- [X] T009 독립 코드 리뷰를 받는다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
+- [X] T010 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
+- [X] T011 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`
 - [ ] T012 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
