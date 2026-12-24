@@ -995,7 +995,7 @@
     "rr.setup.state.failed": "저장하지 못했어요",
     "rr.setup.failed": "저장하지 못한 것이 있어요. 된 것은 그대로 있어요.",
     "rr.setup.done.title": "설정을 마쳤어요",
-    "rr.setup.done.send": "채널에서 {command}라고 써서 첫 칭찬을 보내 보세요.",
+    "rr.setup.done.send": "채널에서 {command} 형식으로 첫 칭찬을 보내 보세요.",
     "rr.setup.done.more": "더 정할 수 있어요.",
     "rr.setup.done.settings": "알림과 담당자 정하기",
     "rr.setup.done.celebrations": "생일과 입사기념일 축하",

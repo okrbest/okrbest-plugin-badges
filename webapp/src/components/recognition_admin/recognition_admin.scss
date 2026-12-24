@@ -1679,7 +1679,9 @@
         font-size: 12px;
         line-height: 16px;
     }
+}
 
+.RecognitionAdmin {
     // First-time setup (specs/031-onboarding plan.md "화면 설계"): one column in place of the
     // tabs. Step line 13/600, question 22/30/700, help 15/22, choices as the value rows.
     &__setup {
