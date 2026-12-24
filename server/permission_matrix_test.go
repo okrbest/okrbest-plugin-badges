@@ -423,6 +423,16 @@ func matrixRoutes() []matrixRoute {
 			},
 		},
 
+		// The starter badge set: admins look at it and add it (specs/031-onboarding).
+		{
+			name: "read the starter badges", method: "GET", template: "/api/v1/badges/starter", allow: onlyAdmins,
+			prepare: func(e *matrixEnv) (string, any) { e.badgeShelf(); return "/badges/starter" + q, nil },
+		},
+		{
+			name: "add the starter badges", method: "POST", template: "/api/v1/badges/starter", allow: onlyAdmins,
+			prepare: func(e *matrixEnv) (string, any) { e.badgeShelf(); return "/badges/starter" + q, nil },
+		},
+
 		// Celebrations: the dates are for the HR managers; anyone taking part may cheer a card.
 		celebration(matrixRoute{
 			name: "import celebration dates", method: "POST", path: v1("/celebrations/import" + q), template: "/api/v1/celebrations/import",
@@ -734,6 +744,22 @@ func (e *matrixEnv) publicCard() *sqlstore.Recognition {
 		e.fb.readAccess(chPublic, u, true)
 	}
 	return e.fb.freshRecognition()
+}
+
+// badgeShelf lets the fake badge store take in types and badges.
+func (e *matrixEnv) badgeShelf() {
+	shelf := &badgeShelf{}
+	e.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) { return shelf.types, nil }
+	e.store.getRawBadges = func() ([]*badgesmodel.Badge, error) { return shelf.badges, nil }
+	e.store.addType = func(bt *badgesmodel.BadgeTypeDefinition) (*badgesmodel.BadgeTypeDefinition, error) {
+		bt.ID = "startertype"
+		shelf.types = append(shelf.types, bt)
+		return bt, nil
+	}
+	e.store.addBadge = func(b *badgesmodel.Badge) (*badgesmodel.Badge, error) {
+		shelf.badges = append(shelf.badges, b)
+		return b, nil
+	}
 }
 
 // privateMarker is the text of the thank-you messages of these tests, to follow around.

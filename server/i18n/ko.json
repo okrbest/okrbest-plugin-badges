@@ -1790,5 +1790,65 @@
     {
         "id": "badges.server.rr.analytics_csv_weeks",
         "translation": "주별 칭찬 수"
+    },
+    {
+        "id": "badges.server.rr.starter.type_name",
+        "translation": "칭찬 배지"
+    },
+    {
+        "id": "badges.server.rr.starter.helper.name",
+        "translation": "든든한 동료"
+    },
+    {
+        "id": "badges.server.rr.starter.helper.description",
+        "translation": "막힐 때 먼저 손을 내밀어 줬어요"
+    },
+    {
+        "id": "badges.server.rr.starter.solver.name",
+        "translation": "해결사"
+    },
+    {
+        "id": "badges.server.rr.starter.solver.description",
+        "translation": "어려운 문제를 끝까지 풀어냈어요"
+    },
+    {
+        "id": "badges.server.rr.starter.detail.name",
+        "translation": "꼼꼼한 눈"
+    },
+    {
+        "id": "badges.server.rr.starter.detail.description",
+        "translation": "놓치기 쉬운 것을 챙겼어요"
+    },
+    {
+        "id": "badges.server.rr.starter.idea.name",
+        "translation": "아이디어 뱅크"
+    },
+    {
+        "id": "badges.server.rr.starter.idea.description",
+        "translation": "새로운 생각으로 길을 열었어요"
+    },
+    {
+        "id": "badges.server.rr.starter.doer.name",
+        "translation": "빠른 실행"
+    },
+    {
+        "id": "badges.server.rr.starter.doer.description",
+        "translation": "말보다 먼저 움직였어요"
+    },
+    {
+        "id": "badges.server.rr.starter.cheer.name",
+        "translation": "분위기 메이커"
+    },
+    {
+        "id": "badges.server.rr.starter.cheer.description",
+        "translation": "팀에 힘을 불어넣었어요"
+    },
+    {
+        "id": "badges.server.rr.starter.growth.name",
+        "translation": "성장의 아이콘"
+    },
+    {
+        "id": "badges.server.rr.starter.growth.description",
+        "translation": "배운 것을 나누며 함께 자랐어요"
     }
 ]

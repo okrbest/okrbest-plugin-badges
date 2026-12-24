@@ -1790,5 +1790,65 @@
     {
         "id": "badges.server.rr.analytics_csv_weeks",
         "translation": "Recognitions by week"
+    },
+    {
+        "id": "badges.server.rr.starter.type_name",
+        "translation": "Recognition badges"
+    },
+    {
+        "id": "badges.server.rr.starter.helper.name",
+        "translation": "Reliable teammate"
+    },
+    {
+        "id": "badges.server.rr.starter.helper.description",
+        "translation": "Reached out first when someone was stuck"
+    },
+    {
+        "id": "badges.server.rr.starter.solver.name",
+        "translation": "Problem solver"
+    },
+    {
+        "id": "badges.server.rr.starter.solver.description",
+        "translation": "Saw a hard problem through to the end"
+    },
+    {
+        "id": "badges.server.rr.starter.detail.name",
+        "translation": "Sharp eye"
+    },
+    {
+        "id": "badges.server.rr.starter.detail.description",
+        "translation": "Caught what was easy to miss"
+    },
+    {
+        "id": "badges.server.rr.starter.idea.name",
+        "translation": "Idea maker"
+    },
+    {
+        "id": "badges.server.rr.starter.idea.description",
+        "translation": "Opened a way with a new idea"
+    },
+    {
+        "id": "badges.server.rr.starter.doer.name",
+        "translation": "Fast mover"
+    },
+    {
+        "id": "badges.server.rr.starter.doer.description",
+        "translation": "Moved before being asked"
+    },
+    {
+        "id": "badges.server.rr.starter.cheer.name",
+        "translation": "Team spirit"
+    },
+    {
+        "id": "badges.server.rr.starter.cheer.description",
+        "translation": "Lifted the mood of the team"
+    },
+    {
+        "id": "badges.server.rr.starter.growth.name",
+        "translation": "Always growing"
+    },
+    {
+        "id": "badges.server.rr.starter.growth.description",
+        "translation": "Shared what they learned and grew with others"
     }
 ]
