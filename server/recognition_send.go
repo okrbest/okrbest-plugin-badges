@@ -54,8 +54,14 @@ func renderSendIssues(tr i18n.Func, issues []sendIssue) (fields map[string]strin
 	return fields, general
 }
 
-// isActiveTeamMember reports whether the user belongs to the team and has not left it.
+// isActiveTeamMember reports whether the user belongs to the team, has not left it, and their
+// account is not deactivated.
 func (p *Plugin) isActiveTeamMember(teamID, userID string) bool {
+	return p.accountInUse(userID) && p.hasTeamRow(teamID, userID)
+}
+
+// hasTeamRow reports whether the user belongs to the team and has not left it.
+func (p *Plugin) hasTeamRow(teamID, userID string) bool {
 	if teamID == "" {
 		return false
 	}
@@ -66,7 +72,7 @@ func (p *Plugin) isActiveTeamMember(teamID, userID string) bool {
 // canTakePart reports whether the user may send or receive recognitions in the team
 // (research R9). Guests are checked by the caller, which reports them differently.
 func (p *Plugin) canTakePart(teamID string, u *model.User) bool {
-	return u != nil && u.DeleteAt == 0 && !u.IsBot && !u.IsGuest() && p.isActiveTeamMember(teamID, u.Id)
+	return u != nil && u.DeleteAt == 0 && !u.IsBot && !u.IsGuest() && p.hasTeamRow(teamID, u.Id)
 }
 
 // checkSender loads the sender and checks that they may send recognitions in the team (FR-006, FR-017).

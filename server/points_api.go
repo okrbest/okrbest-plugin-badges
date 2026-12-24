@@ -74,7 +74,8 @@ func (p *Plugin) getMyPoints(w http.ResponseWriter, r *http.Request, userID stri
 		return
 	}
 	reader, err := p.mm.User.Get(userID)
-	if err != nil || reader.IsGuest() || !p.isActiveTeamMember(teamID, userID) {
+	// One's own points are for the people who take part: not guests, bots or deactivated accounts.
+	if err != nil || !p.canTakePart(teamID, reader) {
 		p.writeRecognitionError(w, userID, recognitionError{id: rrErrForbidden, status: http.StatusForbidden})
 		return
 	}

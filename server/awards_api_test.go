@@ -108,8 +108,9 @@ func TestNominateChecksTheCaller(t *testing.T) {
 			requireRecognitionError(t, env.nominate(c.ID, tc.who, sdSora, awReason), tc.status, tc.id, "")
 			requireRecognitionError(t, env.do(http.MethodDelete, cyclePath(c.ID)+"/nomination", tc.who, nil), tc.status, tc.id, "")
 			rec := env.do(http.MethodGet, cyclePath(c.ID), tc.who, nil)
-			if tc.status == http.StatusNotFound {
-				requireRecognitionError(t, rec, tc.status, tc.id, "")
+			if tc.status == http.StatusNotFound || tc.who == sdGuest {
+				// A guest is not shown the cycle by its id either, as in the list (030).
+				requireRecognitionError(t, rec, http.StatusNotFound, "rr.awards.not_found", "")
 				return
 			}
 			require.Equal(t, false, decodeJSON(t, rec)["can_nominate"])
@@ -166,9 +167,11 @@ func TestNominationsStayInTheUnit(t *testing.T) {
 func TestCommitteeMemberIsTold(t *testing.T) {
 	env := newAwardEnv(t)
 	c := env.openCycle(func(p *sqlstore.AwardProgram) { p.CommitteeIDs = []string{sdJunho, sdGuest} })
-	for who, want := range map[string]bool{sdJunho: true, sdGuest: false, rrMember: false, rrAdmin: false} {
+	for who, want := range map[string]bool{sdJunho: true, rrMember: false, rrAdmin: false} {
 		require.Equal(t, want, decodeJSON(t, env.do(http.MethodGet, cyclePath(c.ID), who, nil))["is_committee"], who)
 	}
+	// A guest named on the committee is not on it, and is not shown the cycle (030).
+	requireRecognitionError(t, env.do(http.MethodGet, cyclePath(c.ID), sdGuest, nil), http.StatusNotFound, "rr.awards.not_found", "")
 }
 
 func TestUnitAncestry(t *testing.T) {

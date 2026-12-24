@@ -126,13 +126,30 @@ func (p *Plugin) writeAwardCycle(w http.ResponseWriter, v *awardVisit) {
 	writeRecognitionJSON(w, http.StatusOK, body)
 }
 
+// getAwardCycle shows one cycle to whoever the list would show it to (specs/030-security-privacy):
+// an admin or a person who takes part, and a cycle that ended without an award only to admins
+// and the committee. To anyone else it is not found.
 func (p *Plugin) getAwardCycle(w http.ResponseWriter, r *http.Request, userID string) {
 	v, err := p.visitAward(r, userID)
+	if err == nil && !v.listed() {
+		err = sqlstore.ErrAwardNotFound
+	}
 	if err != nil {
 		p.writeAwardError(w, userID, err)
 		return
 	}
 	p.writeAwardCycle(w, v)
+}
+
+// listed reports whether the award list shows the cycle to the visitor.
+func (v *awardVisit) listed() bool {
+	if v.admin {
+		return true
+	}
+	if !v.member.active {
+		return false
+	}
+	return v.cycle.Status != sqlstore.AwardNoAward || v.member.onCommittee(v.program)
 }
 
 // awardResultsShown is how many finished cycles the list has (FR-016).

@@ -19,6 +19,10 @@ func (p *Plugin) recognitionAccessFor(userID, teamID string) recognitionAccess {
 	if userID == "" || teamID == "" {
 		return recognitionAccess{}
 	}
+	// A deactivated account has no access, whatever roles it still holds (specs/030-security-privacy).
+	if !p.accountInUse(userID) {
+		return recognitionAccess{}
+	}
 	if p.API.HasPermissionToTeam(userID, teamID, model.PermissionManageTeam) {
 		return recognitionAccess{member: true, admin: true}
 	}
@@ -27,6 +31,13 @@ func (p *Plugin) recognitionAccessFor(userID, teamID string) recognitionAccess {
 		return recognitionAccess{}
 	}
 	return recognitionAccess{member: true}
+}
+
+// accountInUse reports whether the account exists and is not deactivated. When the host cannot
+// say, the answer is no.
+func (p *Plugin) accountInUse(userID string) bool {
+	u, appErr := p.API.GetUser(userID)
+	return appErr == nil && u != nil && u.DeleteAt == 0
 }
 
 // Error IDs of the recognition API (specs/007-recognition-foundation/contracts/api.md).
