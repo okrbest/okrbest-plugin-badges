@@ -33,8 +33,9 @@ export const votingCycle = (patch: Partial<AwardCycle> = {}): AwardCycle => awar
     ...patch,
 });
 
-// mockBootstrap draws a dialog in place; Escape asks it to close. The plugin's dialog keeps Tab inside
-// focus inside while it is there.
+// mockBootstrap draws a dialog in place; Escape asks it to close. It pulls the focus back when
+// it lands outside. The host's modal does not; the plugin's Modal keeps Tab inside instead
+// (components/utils/dialog.tsx).
 export function mockBootstrap() {
     const {useEffect, useRef} = jest.requireActual('react');
     const pass = ({children}: {children?: React.ReactNode}) => children;
