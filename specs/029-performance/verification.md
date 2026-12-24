@@ -201,3 +201,8 @@
 
 FR-008(부서 계산 5ms), FR-009(다른 읽기 기록: 주간 요약 9.5ms·26ms, 포인트 1ms, 상호 칭찬 검토 104ms), FR-010(만든 자료만) 충족.
 speckit-converge: 요구 FR·SC와 계획 결정을 코드와 대조했고 남은 일이 없다(`tasks.md`에 더한 태스크 없음).
+
+## 마무리(T012)
+
+- 사용자 결정(2026-12-24): push·PR 뒤 CI가 통과하면 `master`에 선형으로 반영한다.
+- PR #33(`029-performance` → `master`). 반영 뒤 worktree와 브랜치를 정리하고 `.superpowers/sdd/tasks/`를 지우고 테스트 DB 컨테이너를 멈춘다.

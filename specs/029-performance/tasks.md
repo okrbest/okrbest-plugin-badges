@@ -25,7 +25,7 @@ description: "029 개시 규모 성능 실행 태스크"
 - [X] T009 독립 코드 리뷰를 받는다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
 - [X] T010 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
 - [X] T011 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`
-- [ ] T012 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
+- [X] T012 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
 
