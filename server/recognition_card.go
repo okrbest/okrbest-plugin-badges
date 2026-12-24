@@ -338,6 +338,11 @@ func (p *Plugin) recognitionStateWith(r *sqlstore.Recognition, v cardViewer, now
 	}
 	points := p.lookupCardPoints(l, r)
 	for _, id := range r.RecipientIDs {
+		// Who else got a thank-you message is the sender's to know: a recipient is shown as its
+		// only recipient (specs/008-recognition-send/contracts/messages.md, 030).
+		if r.Visibility == sqlstore.RecognitionPrivate && (v.user == nil || (v.user.Id != r.SenderID && v.user.Id != id)) {
+			continue
+		}
 		state.Recipients = append(state.Recipients, recognitionStateRecipient{recognitionStateUser: p.lookupUser(l, id), Points: points})
 	}
 	if r.SourcePostID != nil && *r.SourcePostID != "" {

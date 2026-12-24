@@ -542,7 +542,9 @@ func (p *Plugin) sendPrivateRecognition(req *sendRequest) *sendIssue {
 	for _, u := range req.recipients {
 		dm := thankYouCard(r.ID, privateRecipientDM(p.tForUser(u), senderName, req.message, req.values, sourceLink, inDM))
 		if err := p.mm.Post.DM(p.BotUserID, u.Id, dm); err != nil {
-			p.mm.Log.Error("Failed to deliver thank-you message", "recognition_id", r.ID, "user_id", u.Id, "error", err.Error())
+			// No person in a log line about a thank-you message: with the line for the sender's
+			// copy it would say who thanked whom (030).
+			p.mm.Log.Error("Failed to deliver thank-you message", "recognition_id", r.ID, "error", err.Error())
 			partial = true
 			continue
 		}
@@ -573,7 +575,7 @@ func (p *Plugin) sendSenderCopy(r *sqlstore.Recognition, sender *model.User, rec
 	_, inDM := p.pointsShown(r.TeamID, r.Points)
 	copyPost := thankYouCard(r.ID, privateSenderCopy(tr, names, r.Message, values, sourceLink, inDM))
 	if err := p.mm.Post.DM(p.BotUserID, sender.Id, copyPost); err != nil {
-		p.mm.Log.Error("Failed to send the sender's copy of a thank-you message", "recognition_id", r.ID, "user_id", sender.Id, "error", err.Error())
+		p.mm.Log.Error("Failed to send the sender's copy of a thank-you message", "recognition_id", r.ID, "error", err.Error())
 		return
 	}
 	p.recordRecognitionPost(r.ID, copyPost.Id, sqlstore.RecognitionPostSenderCopy, sender.Id)
