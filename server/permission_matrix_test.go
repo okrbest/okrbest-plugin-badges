@@ -297,6 +297,9 @@ func matrixRoutes() []matrixRoute {
 
 		// The panel and the caller's own unit.
 		get("/recognitions"+q+"&tab=all", "/recognitions", teamRows),
+		get("/recognitions"+q+"&tab=received", "/recognitions", teamRows),
+		get("/recognitions"+q+"&tab=sent", "/recognitions", teamRows),
+		get("/recognitions"+q+"&tab=department", "/recognitions", teamRows),
 		get("/org/me"+q, "/org/me", teamRows),
 
 		// Celebrations.
@@ -313,6 +316,8 @@ func matrixRoutes() []matrixRoute {
 		// Analytics and the dashboard summary.
 		get("/analytics/summary"+q, "/analytics/summary", with(onlyAdmins, asLeader)),
 		get("/analytics/export.csv"+q, "/analytics/export.csv", with(onlyAdmins, asLeader)),
+		// A leader sees their own scope and may not name a unit, their own included.
+		get("/analytics/summary"+q+"&org_unit_id=dev", "/analytics/summary", onlyAdmins),
 		get("/culture/summary"+q, "/culture/summary", onlyActive),
 
 		// Rewards and redemptions.
@@ -383,6 +388,39 @@ func matrixRoutes() []matrixRoute {
 			name: "cosign a private thank-you", method: "POST", template: "/api/v1/recognitions/{id}/cosign",
 			allow: []string{}, refused: 404, refusedFor: map[string]int{asMember: 403, asLeader: 403},
 			prepare: func(e *matrixEnv) (string, any) { return "/recognitions/" + e.privateThanks().ID + "/cosign", nil },
+		},
+
+		// A thank-you the deactivated account sent, and one it received: the account reads neither.
+		{
+			name: "read a thank-you sent by the deactivated account", method: "GET", template: "/api/v1/recognitions/{id}",
+			allow: []string{asLeader}, refused: 404,
+			prepare: func(e *matrixEnv) (string, any) {
+				return "/recognitions/" + e.thanksBetween(sdInactive, pmLeader).ID, nil
+			},
+		},
+		{
+			name: "cancel a thank-you sent by the deactivated account", method: "DELETE", template: "/api/v1/recognitions/{id}",
+			allow: []string{}, refused: 404, refusedFor: map[string]int{asLeader: 403},
+			prepare: func(e *matrixEnv) (string, any) {
+				return "/recognitions/" + e.thanksBetween(sdInactive, pmLeader).ID, nil
+			},
+		},
+		{
+			name: "read a thank-you received by the deactivated account", method: "GET", template: "/api/v1/recognitions/{id}",
+			allow: []string{asMember}, refused: 404,
+			prepare: func(e *matrixEnv) (string, any) {
+				return "/recognitions/" + e.thanksBetween(rrMember, sdInactive).ID, nil
+			},
+		},
+		{
+			name: "edit from the dialog (the deactivated account's thank-you)", method: "POST", template: DialogPath + dialogPathRecognitionEdit,
+			allow: []string{}, noUser: 403,
+			prepare: func(e *matrixEnv) (string, any) {
+				return DialogPath + dialogPathRecognitionEdit, model.SubmitDialogRequest{
+					CallbackId: recognitionEditCallbackID, State: editState(e.thanksBetween(sdInactive, pmLeader).ID),
+					Submission: map[string]any{sendFieldMessage: "고쳐 쓴 감사 인사입니다 고마워요"},
+				}
+			},
 		},
 
 		// Celebrations: the dates are for the HR managers; anyone taking part may cheer a card.
@@ -566,6 +604,23 @@ func matrixRoutes() []matrixRoute {
 			},
 		},
 		{
+			name: "reject a request (the member asked)", method: "POST", template: "/api/v1/redemptions/{id}/{action:approve|reject|fulfill}",
+			allow: with(onlyAdmins, asRewardMgr),
+			prepare: func(e *matrixEnv) (string, any) {
+				return "/redemptions/" + e.memberAsked() + "/reject" + q, map[string]any{"reason": "재고가 없어 반려합니다"}
+			},
+		},
+		{
+			name: "fulfill a request (the member asked, a manager approved)", method: "POST", template: "/api/v1/redemptions/{id}/{action:approve|reject|fulfill}",
+			allow: with(onlyAdmins, asRewardMgr),
+			prepare: func(e *matrixEnv) (string, any) {
+				id := e.memberAsked()
+				rec := e.do("POST", "/redemptions/"+id+"/approve"+q, rrAdmin, map[string]any{})
+				require.Equal(e.t, 200, rec.Code, rec.Body.String())
+				return "/redemptions/" + id + "/fulfill" + q, map[string]any{}
+			},
+		},
+		{
 			name: "cancel a request (the member asked)", method: "POST", template: "/api/v1/redemptions/{id}/cancel", allow: []string{asMember},
 			prepare: func(e *matrixEnv) (string, any) { return "/redemptions/" + e.memberAsked() + "/cancel" + q, nil },
 		},
@@ -681,11 +736,22 @@ func (e *matrixEnv) publicCard() *sqlstore.Recognition {
 	return e.fb.freshRecognition()
 }
 
+// privateMarker is the text of the thank-you messages of these tests, to follow around.
+const privateMarker = "ZQX-조용히-전하는-감사-ZQX"
+
 // privateThanks is a thank-you the member sent to the leader and junho a minute ago.
 func (e *matrixEnv) privateThanks() *sqlstore.Recognition {
+	r := e.thanksBetween(rrMember, pmLeader, sdJunho)
+	return r
+}
+
+// thanksBetween is a thank-you from the sender to the recipients, sent a minute ago.
+func (e *matrixEnv) thanksBetween(sender string, recipients ...string) *sqlstore.Recognition {
 	r := privateRecognition()
+	r.ID = model.NewId()
+	r.SenderID, r.RecipientIDs = sender, recipients
+	r.Message = privateMarker
 	r.CreatedAt = model.GetMillis() - 60_000
-	r.RecipientIDs = []string{pmLeader, sdJunho}
 	return e.fb.storeRecognition(r)
 }
 
@@ -708,9 +774,6 @@ func TestPermissionMatrix(t *testing.T) {
 				env.fallBack()
 			}
 			code, body := env.call(r, caller)
-			if strings.HasPrefix(r.path, "/dialog") && strings.TrimSpace(body) == "" {
-				body = "{}" // a dialog that went through answers with nothing
-			}
 			mark := ""
 			switch want := r.want(caller); {
 			case code == http.StatusOK && strings.TrimSpace(body) == "" && want != http.StatusOK:
@@ -748,14 +811,29 @@ func TestPermissionMatrixCoversEveryRoute(t *testing.T) {
 	for _, r := range matrixRoutes() {
 		covered[r.method+" "+r.template] = true
 	}
+	require.Empty(t, unlistedRoutes(t, env.p.router, covered), "routes the permission matrix does not ask")
+}
+
+// routeGroups are the sub-routers and the catch-all of server/api.go: paths that hold routes
+// and answer nothing themselves.
+var routeGroups = map[string]bool{"/api/v1": true, badgesmodel.PluginAPIPath: true, AutocompletePath: true, DialogPath: true, "/": true}
+
+// unlistedRoutes walks the router and gives every route that is neither covered nor upstream's.
+// A route registered without methods answers every method, so it is listed as "ANY".
+func unlistedRoutes(t *testing.T, router *mux.Router, covered map[string]bool) []string {
+	t.Helper()
 	missing := []string{}
-	require.NoError(t, env.p.router.Walk(func(route *mux.Route, _ *mux.Router, _ []*mux.Route) error {
+	require.NoError(t, router.Walk(func(route *mux.Route, _ *mux.Router, _ []*mux.Route) error {
 		template, err := route.GetPathTemplate()
 		if err != nil {
+			missing = append(missing, "a route without a path")
 			return nil
 		}
 		methods, err := route.GetMethods()
-		if err != nil {
+		if err != nil || len(methods) == 0 {
+			if !routeGroups[template] {
+				missing = append(missing, "ANY "+template)
+			}
 			return nil
 		}
 		for _, method := range methods {
@@ -767,7 +845,22 @@ func TestPermissionMatrixCoversEveryRoute(t *testing.T) {
 		return nil
 	}))
 	sort.Strings(missing)
-	require.Empty(t, missing, "routes the permission matrix does not ask")
+	return missing
+}
+
+// The guard itself: a route with a method, one without, and one by prefix are all found.
+func TestUnlistedRoutesAreFound(t *testing.T) {
+	router := mux.NewRouter()
+	api := router.PathPrefix("/api/v1").Subrouter()
+	handler := func(http.ResponseWriter, *http.Request) {}
+	api.HandleFunc("/listed", handler).Methods(http.MethodGet)
+	api.HandleFunc("/with-method", handler).Methods(http.MethodPost)
+	api.HandleFunc("/no-methods", handler)
+	router.PathPrefix("/prefix").HandlerFunc(handler)
+	router.PathPrefix("/").HandlerFunc(handler)
+
+	require.Equal(t, []string{"ANY /api/v1/no-methods", "ANY /prefix", "POST /api/v1/with-method"},
+		unlistedRoutes(t, router, map[string]bool{"GET /api/v1/listed": true}))
 }
 
 // upstreamRoutes are the original badge plugin's routes (server/api.go). Their checks are the

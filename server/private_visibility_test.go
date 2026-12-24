@@ -14,19 +14,6 @@ import (
 // A private thank-you is known to its sender and its recipients only
 // (specs/030-security-privacy US2).
 
-// privateMarker is the text of the thank-you these tests follow around.
-const privateMarker = "ZQX-조용히-전하는-감사-ZQX"
-
-// markedThanks is a thank-you the member sent to the leader and junho a minute ago.
-func (e *matrixEnv) markedThanks() *sqlstore.Recognition {
-	r := privateRecognition()
-	r.ID = "privaaaaaaaaaaaaaaaaaaaaaa"
-	r.Message = privateMarker
-	r.CreatedAt = model.GetMillis() - 60_000
-	r.RecipientIDs = []string{pmLeader, sdJunho}
-	return e.fb.storeRecognition(r)
-}
-
 func recipientIDs(t *testing.T, state map[string]any) []string {
 	t.Helper()
 	ids := []string{}
@@ -40,7 +27,7 @@ func recipientIDs(t *testing.T, state map[string]any) []string {
 // got it is the sender's to know (specs/008-recognition-send/contracts/messages.md).
 func TestPrivateThanksShowsARecipientOnlyThemselves(t *testing.T) {
 	env := newMatrixEnv(t, false)
-	r := env.markedThanks()
+	r := env.privateThanks()
 	env.fallBack()
 
 	state := decodeJSON(t, env.do(http.MethodGet, "/recognitions/"+r.ID, pmLeader, nil))
@@ -54,6 +41,7 @@ func TestPrivateThanksShowsARecipientOnlyThemselves(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), privateMarker, "it is in the leader's received list")
 	require.NotContains(t, rec.Body.String(), sdJunho, "without the other recipient")
+	require.NotContains(t, rec.Body.String(), "junho")
 	for _, item := range decodeJSON(t, rec)["items"].([]any) {
 		require.Equal(t, []string{pmLeader}, recipientIDs(t, item.(map[string]any)))
 	}
@@ -69,11 +57,14 @@ func TestPublicRecognitionShowsAllItsRecipients(t *testing.T) {
 	require.Equal(t, []string{sdJunho, sdSora}, recipientIDs(t, state))
 }
 
-// Every route, asked by every caller, with the thank-you in the team: its text reaches no one
-// but the member who sent it and the two who received it. This covers what the handlers add to
-// an answer; what the queries leave out is the store tests' to show.
+// The thank-you's text in the answers of every route to every caller: it is there for the member
+// who sent it and the leader who received it, where the route reads a thank-you, and never for
+// anyone else. This follows what a handler puts in an answer from the recognition it loaded.
+// The lists behind the admin routes (point lines, reviews, the audit log, analytics) are fakes
+// here; that their queries leave thank-you texts out is the store tests' to show.
 func TestPrivateThanksTextStaysWithItsPeople(t *testing.T) {
 	inIt := map[string]bool{asMember: true, asLeader: true}
+	shown := map[string]int{}
 	for _, r := range matrixRoutes() {
 		if r.celebrations {
 			continue // the celebration team has no recognitions to read
@@ -88,11 +79,12 @@ func TestPrivateThanksTextStaysWithItsPeople(t *testing.T) {
 				}
 				route.path, route.body = path, body
 			}
-			env.markedThanks()
+			env.privateThanks()
 			env.fallBack()
 			_, body := env.call(route, caller)
-			if !inIt[caller] {
-				require.NotContains(t, body, privateMarker, "%s %s %s as %s", r.method, r.template, r.name, caller)
+			if strings.Contains(body, privateMarker) {
+				require.True(t, inIt[caller], "%s %s %s as %s", r.method, r.template, r.name, caller)
+				shown[caller]++
 			}
 			env.mu.Lock()
 			logs := strings.Join(append(append([]string{}, env.errorLog...), env.warnLog...), "\n")
@@ -100,6 +92,9 @@ func TestPrivateThanksTextStaysWithItsPeople(t *testing.T) {
 			require.NotContains(t, logs, privateMarker, "%s %s %s as %s: logs", r.method, r.template, r.name, caller)
 		}
 	}
+	// The sweep does read the thank-you: its people get the text from the card and their lists.
+	require.GreaterOrEqual(t, shown[asMember], 2, "the sender: the card and the sent list")
+	require.GreaterOrEqual(t, shown[asLeader], 2, "a recipient: the card and the received list")
 }
 
 // A thank-you sent from the dialog: the bot tells each recipient apart, without naming the other,

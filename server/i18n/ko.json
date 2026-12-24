@@ -753,7 +753,7 @@
     },
     {
         "id": "badges.server.rr.dialog.visibility_private_help",
-        "translation": "채널에 남지 않고 관리자 화면과 분석에도 내용은 보이지 않아요. 함께 보낸 포인트는 관리자가 볼 수 있어요."
+        "translation": "받는 사람에게만 보내면 채널·관리자 화면·분석에 내용이 안 보여요. 함께 보낸 포인트는 관리자가 봐요."
     },
     {
         "id": "badges.server.rr.dialog.visibility_public",

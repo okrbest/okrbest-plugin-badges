@@ -239,3 +239,15 @@ func TestCodeKeyProblemsDetectsBothDirections(t *testing.T) {
 	catalog := map[string]string{"badges.server.a": "A", "badges.server.unused": "U"}
 	assert.Equal(t, []string{"badges.server.missing", "badges.server.unused"}, codeKeyProblems(codeKeys, catalog))
 }
+
+// The host refuses a dialog whose help text is longer than 150 bytes, and Korean takes three
+// bytes a letter (specs/030-security-privacy).
+func TestDialogHelpFitsTheHost(t *testing.T) {
+	for _, name := range catalogNames {
+		for id, text := range loadCatalogFile(t, name) {
+			if strings.Contains(id, ".dialog.") && strings.HasSuffix(id, "_help") && !strings.Contains(text, "%") {
+				assert.LessOrEqual(t, len(text), 150, "%s in %s", id, name)
+			}
+		}
+	}
+}

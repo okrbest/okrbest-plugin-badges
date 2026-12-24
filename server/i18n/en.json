@@ -753,7 +753,7 @@
     },
     {
         "id": "badges.server.rr.dialog.visibility_private_help",
-        "translation": "Only the recipients get it. Its content isn't shown in channels, admin screens or analytics. With points, admins see the points and when."
+        "translation": "Sent only to the recipients, its content isn't shown in channels, admin screens or analytics. Admins can see points sent with it."
     },
     {
         "id": "badges.server.rr.dialog.visibility_public",

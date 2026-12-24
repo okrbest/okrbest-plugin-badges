@@ -57,9 +57,10 @@ type cardViewer struct {
 }
 
 // canSeeRecognition decides who may read a recognition: anyone who can read the channel of a
-// public one, and only the sender and recipients of a thank-you message (FR-005).
+// public one, and only the sender and recipients of a thank-you message (FR-005). A deactivated
+// account reads nothing, its own included (specs/030-security-privacy).
 func canSeeRecognition(r *sqlstore.Recognition, v cardViewer) bool {
-	if !recognitionVisible(r) || v.user == nil {
+	if !recognitionVisible(r) || v.user == nil || v.user.DeleteAt != 0 {
 		return false
 	}
 	if r.Visibility == sqlstore.RecognitionPrivate {

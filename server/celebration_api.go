@@ -498,6 +498,8 @@ func (p *Plugin) lockCelebrationCard(cardID string) (unlock func(), err error) {
 // is public, they are not a member yet, and they may join the team's public channels. The reply
 // is posted by the plugin, which the host does not check, so the right to post is checked here,
 // after joining too: a channel can keep its members from posting.
+// A person who joined and then may not post stays in the channel: it is a public channel they
+// were allowed to join.
 func (p *Plugin) canCheerIn(ch *model.Channel, userID string) bool {
 	if ch.DeleteAt != 0 {
 		return false

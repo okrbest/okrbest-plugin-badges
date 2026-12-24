@@ -25,9 +25,9 @@ description: "030 보안·개인정보 점검 실행 태스크"
 - [X] T009 [US3] 문구 여섯 곳을 한국어·영어로 고친다(`server/i18n`, `webapp/i18n`)
 - [X] T010 [US4] `spec-docs/recognition/privacy.md`를 쓰고 `spec-docs/recognition/HANDOFF.md` 7절에 남은 결정을 올린다
 - [X] T011 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
-- [ ] T012 독립 코드 리뷰를 받는다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
-- [ ] T013 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
-- [ ] T014 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`
+- [X] T012 독립 코드 리뷰를 받는다. Critical·Important는 회귀 시험으로 고치고 Minor는 판정을 verification.md에 적는다
+- [X] T013 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
+- [X] T014 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`
 - [ ] T015 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
