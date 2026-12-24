@@ -29,6 +29,9 @@ type Props = {
     settlementPanel?: React.ReactNode;
     pointsPanel?: React.ReactNode;
     analyticsPanel?: React.ReactNode;
+
+    // setupPanel, when given, takes the place of the tabs: the first-time setup steps (031).
+    setupPanel?: React.ReactNode;
 };
 
 const TAB_LABELS: Record<AdminTab, {id: string; defaultMessage: string}> = {
@@ -48,7 +51,7 @@ const PANEL_ID = 'rr-admin-panel';
 
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
-const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, awardsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel, analyticsPanel}: Props) => {
+const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, awardsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel, analyticsPanel, setupPanel}: Props) => {
     const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, awards: null, rewards: null, redemptions: null, settlement: null, points: null, analytics: null});
 
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -81,6 +84,8 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
                 />
             </p>
         );
+    } else if (setupPanel && status === 'ready') {
+        body = setupPanel;
     } else {
         let panel: React.ReactNode;
         if (status === 'loading') {

@@ -957,3 +957,11 @@ export type AnalyticsSummary = {
 
 // AnalyticsRange is what a request asks for: the last days ending today, or two dates.
 export type AnalyticsRange = {days: 7 | 30 | 90} | {from: string; to: string};
+
+// StarterBadges is the starter badge set and which of its badges exist
+// (specs/031-onboarding/contracts/api.md).
+export type StarterBadges = {
+    badges: Array<{key: string; emoji: string; name: string; description: string; exists: boolean}>;
+    existing: number;
+    created?: number;
+};

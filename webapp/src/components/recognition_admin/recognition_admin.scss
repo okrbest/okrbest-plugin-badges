@@ -1679,4 +1679,277 @@
         font-size: 12px;
         line-height: 16px;
     }
+
+    // First-time setup (specs/031-onboarding plan.md "화면 설계"): one column in place of the
+    // tabs. Step line 13/600, question 22/30/700, help 15/22, choices as the value rows.
+    &__setup {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-3, 12px);
+        max-width: 640px;
+        margin-top: var(--okr-space-6, 24px);
+    }
+
+    &__setupHeader {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--okr-space-4, 16px);
+        flex-wrap: wrap;
+        margin-bottom: var(--okr-space-2, 8px);
+    }
+
+    &__setupTitle {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 24px;
+    }
+
+    &__setupIntro {
+        margin: var(--okr-space-1, 4px) 0 0;
+        font-size: 13px;
+        line-height: 20px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__setupStep {
+        display: flex;
+        gap: var(--okr-space-2, 8px);
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+
+        span:first-child {
+            font-variant-numeric: tabular-nums;
+            color: var(--center-channel-color);
+        }
+    }
+
+    // The bar only repeats the step line for the eye: five cells, the passed ones filled.
+    &__setupBar {
+        display: flex;
+        gap: var(--okr-space-1, 4px);
+
+        span {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(var(--center-channel-color-rgb), 0.12);
+            transition: background-color var(--okr-anim-base, 160ms) ease-out;
+        }
+
+        span.is-done {
+            background: var(--button-bg);
+        }
+    }
+
+    &__setupQuestion {
+        margin: var(--okr-space-3, 12px) 0 0;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 30px;
+
+        // Focus lands here when the step changes; the ring would only say so twice.
+        &:focus {
+            outline: none;
+        }
+    }
+
+    &__setupHelp {
+        margin: 0;
+        font-size: 15px;
+        line-height: 22px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+
+        code {
+            padding: 0 var(--okr-space-1, 4px);
+            border-radius: 4px;
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            color: var(--center-channel-color);
+            font-size: 13px;
+        }
+    }
+
+    &__setupBody {
+        margin-top: var(--okr-space-2, 8px);
+    }
+
+    &__setupField {
+        display: flex;
+        flex-direction: column;
+        gap: var(--okr-space-2, 8px);
+    }
+
+    &__setupChoices,
+    &__setupBadges,
+    &__setupRows,
+    &__setupNext {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__setupChoices,
+    &__setupBadges,
+    &__setupRows {
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+        border-radius: 8px;
+    }
+
+    &__setupChoices > * + *,
+    &__setupBadges > * + *,
+    &__setupRows > * + * {
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &__setupChoice,
+    &__setupBadge {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--okr-space-3, 12px);
+        margin: 0;
+        padding: var(--okr-space-3, 12px) var(--okr-space-4, 16px);
+        font-weight: 400;
+    }
+
+    &__setupChoice {
+        cursor: pointer;
+
+        input {
+            flex: none;
+            margin: var(--okr-space-1, 4px) 0 0;
+        }
+
+        &.is-there {
+            cursor: default;
+        }
+    }
+
+    // A lone choice under the badge preview stands on its own line, without a frame.
+    &__setupBody > &__setupChoice {
+        padding: var(--okr-space-3, 12px) 0 0;
+    }
+
+    &__setupChoice.is-there &__setupEmoji,
+    &__setupBadge.is-there &__setupEmoji {
+        opacity: 0.5;
+    }
+
+    &__setupChoice.is-there &__setupChoiceName,
+    &__setupBadge.is-there &__setupChoiceName {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__setupEmoji {
+        display: inline-flex;
+        flex: none;
+        width: 20px;
+        height: 22px;
+        align-items: center;
+    }
+
+    &__setupChoiceText {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__setupChoiceName {
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 22px;
+        overflow-wrap: anywhere;
+    }
+
+    &__setupChoiceDetail {
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+    }
+
+    &__setupRow {
+        display: flex;
+        align-items: baseline;
+        gap: var(--okr-space-3, 12px);
+        flex-wrap: wrap;
+        padding: var(--okr-space-3, 12px) var(--okr-space-4, 16px);
+        font-size: 15px;
+        line-height: 22px;
+    }
+
+    &__setupRowName {
+        flex: none;
+        width: 96px;
+        font-weight: 600;
+    }
+
+    &__setupRowValue {
+        flex: 1;
+        min-width: 160px;
+        overflow-wrap: anywhere;
+    }
+
+    &__setupState {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: var(--okr-space-1, 4px);
+        font-size: 13px;
+        line-height: 18px;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+
+        &.is-done {
+            color: var(--online-indicator);
+        }
+
+        &.is-failed {
+            color: var(--error-text);
+        }
+    }
+
+    &__setupFailed {
+        margin: var(--okr-space-2, 8px) 0 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--error-text);
+    }
+
+    &__setupActions {
+        display: flex;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+        flex-wrap: wrap;
+        margin-top: var(--okr-space-4, 16px);
+    }
+
+    &__setupNext {
+        flex-direction: row;
+        gap: var(--okr-space-2, 8px);
+        flex-wrap: wrap;
+    }
+
+    &__setupReopen {
+        display: flex;
+        align-items: center;
+        gap: var(--okr-space-3, 12px);
+        flex-wrap: wrap;
+        margin-bottom: var(--okr-space-4, 16px);
+        padding: var(--okr-space-3, 12px) var(--okr-space-4, 16px);
+        border-radius: 8px;
+        background: rgba(var(--button-bg-rgb), 0.08);
+        font-size: 13px;
+        line-height: 18px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__setupBar span {
+            transition: none;
+        }
+    }
 }

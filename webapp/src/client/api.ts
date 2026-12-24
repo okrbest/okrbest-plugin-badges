@@ -47,6 +47,7 @@ import type {
     MutualReviewRequest,
     MyPoints,
     NewCompanyValue,
+    StarterBadges,
     OrgMe,
     PayoutPage,
     PersonPoints,
@@ -287,6 +288,15 @@ export default class Client {
 
     getCompanyValues(teamID: string, includeInactive: boolean): Promise<CompanyValueList> {
         return this.doJSON('get', `${this.url}/values?team_id=${encodeURIComponent(teamID)}&include_inactive=${includeInactive}`);
+    }
+
+    // The starter badge set (specs/031-onboarding/contracts/api.md).
+    getStarterBadges(teamID: string): Promise<StarterBadges> {
+        return this.doJSON('get', `${this.url}/badges/starter?team_id=${encodeURIComponent(teamID)}`);
+    }
+
+    addStarterBadges(teamID: string): Promise<StarterBadges> {
+        return this.doJSON('post', `${this.url}/badges/starter?team_id=${encodeURIComponent(teamID)}`);
     }
 
     addCompanyValue(value: NewCompanyValue): Promise<CompanyValue> {

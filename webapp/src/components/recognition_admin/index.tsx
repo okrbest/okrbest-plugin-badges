@@ -3,6 +3,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useSelector} from 'react-redux';
 import {replaceSearch} from 'utils/history';
 
+import {Client4} from 'mattermost-redux/client';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
@@ -25,6 +26,9 @@ import RedemptionsTab from './redemptions_tab';
 import RewardsTab from './rewards_tab';
 import SettingsTab from './settings_tab';
 import SettlementTab from './settlement_tab';
+import {needsSetup} from './setup_plan';
+import SetupScreen from './setup_screen';
+import {SetupReopen} from './setup_wizard';
 import {adminTabs, canViewAnalytics, readTab, shownTab, writeTab} from './tabs';
 import type {AdminTab} from './tabs';
 import ValuesTab from './values_tab';
@@ -35,6 +39,9 @@ import {useFetchedUsers} from '../use_fetched_users';
 import './recognition_admin.scss';
 
 const client = new Client();
+
+// searchChannels asks the host; kept outside the component so its identity does not change.
+const searchChannels = (teamID: string, text: string) => Client4.autocompleteChannels(teamID, text);
 
 const renderRewardEmoji = (name: string) => (
     <RenderEmoji
@@ -53,6 +60,11 @@ const RecognitionAdminScreen = () => {
     const [tab, setTab] = useState<AdminTab>(() => readTab(window.location.search));
     const [status, setStatus] = useState<AdminStatus>('loading');
     const [settings, setSettings] = useState<TeamRecognitionSettings | null>(null);
+
+    // setup says whether the first-time steps are in place of the tabs. It is decided when the
+    // settings first arrive, so finishing the steps (which saves the settings) does not close
+    // them before they say what to do next.
+    const [setup, setSetup] = useState<'unknown' | 'open' | 'closed'>('unknown');
     const emojiMap = useSelector(getEmojiMap);
     const users = useSelector(getUsers);
     const nameDisplay = useSelector(getTeammateNameDisplaySetting);
@@ -77,6 +89,12 @@ const RecognitionAdminScreen = () => {
             const next = await client.getTeamRecognitionSettings(teamID);
             if (n === latest.current) {
                 setSettings(next);
+                setSetup((now) => {
+                    if (now !== 'unknown') {
+                        return now;
+                    }
+                    return needsSetup(next) ? 'open' : 'closed';
+                });
                 setStatus('ready');
             }
         } catch (err) {
@@ -87,6 +105,8 @@ const RecognitionAdminScreen = () => {
     }, [teamID]);
 
     useEffect(() => {
+        // Another team starts over: whether it needs the first-time steps is not known yet.
+        setSetup('unknown');
         load();
     }, [load]);
 
@@ -106,14 +126,32 @@ const RecognitionAdminScreen = () => {
             tabs={tabs}
             onTabChange={onTabChange}
             onRetry={load}
-            settingsPanel={settings && (
-                <SettingsTab
+            setupPanel={settings && setup === 'open' && (
+                <SetupScreen
                     key={settings.team_id}
                     client={client}
                     settings={settings}
-                    orgEnabled={orgEnabled}
+                    searchChannels={searchChannels}
+                    renderEmoji={renderRewardEmoji}
                     onSaved={setSettings}
+                    onLater={() => setSetup('closed')}
+                    onOpenTab={(next) => {
+                        setSetup('closed');
+                        onTabChange(next);
+                    }}
                 />
+            )}
+            settingsPanel={settings && (
+                <>
+                    {needsSetup(settings) && <SetupReopen onOpen={() => setSetup('open')}/>}
+                    <SettingsTab
+                        key={settings.team_id}
+                        client={client}
+                        settings={settings}
+                        orgEnabled={orgEnabled}
+                        onSaved={setSettings}
+                    />
+                </>
             )}
             valuesPanel={settings && (
                 <ValuesTab
