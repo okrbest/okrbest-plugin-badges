@@ -753,7 +753,7 @@
     },
     {
         "id": "badges.server.rr.dialog.visibility_private_help",
-        "translation": "받는 사람에게만 보내면 채널에 남지 않고, 관리자 화면과 분석에도 내용이 보이지 않아요."
+        "translation": "채널에 남지 않고 관리자 화면과 분석에도 내용은 보이지 않아요. 함께 보낸 포인트는 관리자가 볼 수 있어요."
     },
     {
         "id": "badges.server.rr.dialog.visibility_public",
@@ -761,7 +761,7 @@
     },
     {
         "id": "badges.server.rr.dm.private",
-        "translation": "%s 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)"
+        "translation": "%s 님이 감사 메시지를 보냈어요(채널에는 올라가지 않아요)"
     },
     {
         "id": "badges.server.rr.dm.public",
@@ -1089,7 +1089,7 @@
     },
     {
         "id": "badges.server.rr.dm.private_copy",
-        "translation": "%s에게 감사 메시지를 보냈어요(받는 사람에게만 보여요)"
+        "translation": "%s에게 감사 메시지를 보냈어요(채널에는 올라가지 않아요)"
     },
     {
         "id": "badges.server.rr.dm.points",

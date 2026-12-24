@@ -62,7 +62,7 @@ describe('nominate dialog', () => {
     test('sends the chosen person and the reason', async () => {
         client.nominate.mockResolvedValue(mine);
         mount();
-        expect(text()).toContain('이 동료가 수상하면 추천 사유가 내 이름과 함께 칭찬 채널에 공개돼요. 그 전에는 위원만 봐요.');
+        expect(text()).toContain('이 동료가 수상하면 추천 사유가 내 이름과 함께 칭찬 채널에 공개돼요. 수상하지 않은 추천은 위원만 볼 수 있어요.');
         expect(ui.buttonNamed('추천 거두기')).toBeUndefined();
         await pick('민지');
         typeInto($('#rr-nominate-reason'), `  ${REASON} `);

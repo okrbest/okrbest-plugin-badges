@@ -163,7 +163,7 @@ export function VoteDialog({client, cycle, onClose, onDone}: Props) {
                             id={ids.notice}
                             className='RecognitionAdmin__help'
                         >
-                            {intl.formatMessage({id: 'rr.awards.vote.secret', defaultMessage: 'No one can see who voted for whom.'})}
+                            {intl.formatMessage({id: 'rr.awards.vote.secret', defaultMessage: 'Who voted for whom is not shown on any screen, not even to the committee or the admins.'})}
                         </p>
                         {formError && (
                             <p

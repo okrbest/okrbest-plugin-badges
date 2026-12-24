@@ -753,7 +753,7 @@
     },
     {
         "id": "badges.server.rr.dialog.visibility_private_help",
-        "translation": "Messages only for the recipients aren't posted in any channel, and their content isn't shown in admin screens or analytics."
+        "translation": "Only the recipients get it. Its content isn't shown in channels, admin screens or analytics. With points, admins see the points and when."
     },
     {
         "id": "badges.server.rr.dialog.visibility_public",
@@ -761,7 +761,7 @@
     },
     {
         "id": "badges.server.rr.dm.private",
-        "translation": "%s sent you a thank-you message (only its recipients can see it)"
+        "translation": "%s sent you a thank-you message (it isn't posted in any channel)"
     },
     {
         "id": "badges.server.rr.dm.public",
@@ -1089,7 +1089,7 @@
     },
     {
         "id": "badges.server.rr.dm.private_copy",
-        "translation": "You sent %s a thank-you message (only its recipients can see it)"
+        "translation": "You sent %s a thank-you message (it isn't posted in any channel)"
     },
     {
         "id": "badges.server.rr.dm.points",

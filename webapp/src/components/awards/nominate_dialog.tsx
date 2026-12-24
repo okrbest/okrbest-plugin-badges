@@ -247,7 +247,7 @@ export function NominateDialog({client, teamID, currentUserID, cycle, onClose, o
                             >
                                 {cycle.selection === 'vote' ?
                                     intl.formatMessage({id: 'rr.awards.nominate.notice_vote', defaultMessage: "The colleague's name is shown as a candidate in the vote. Your reason is shown with your name if they win."}) :
-                                    intl.formatMessage({id: 'rr.awards.nominate.notice', defaultMessage: 'If this colleague wins, your reason is shown in the recognition channel with your name. Until then only the committee sees it.'})}
+                                    intl.formatMessage({id: 'rr.awards.nominate.notice', defaultMessage: 'If this colleague wins, your reason is shown in the recognition channel with your name. Otherwise only the committee can see it.'})}
                             </p>
                             {fieldError(ids.reasonError, errors.reason)}
                         </div>

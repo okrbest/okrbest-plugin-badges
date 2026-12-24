@@ -44,7 +44,7 @@ export const CELEBRATION_CHOICES: SettingChoice[] = [
     {
         name: 'celebrate_anniversary',
         title: {id: 'rr.notify.celebrate.anniversary.title', defaultMessage: 'My work anniversary card'},
-        helpText: {id: 'rr.notify.celebrate.anniversary.help', defaultMessage: 'Celebrate my work anniversary in the recognition channel.'},
+        helpText: {id: 'rr.notify.celebrate.anniversary.help', defaultMessage: 'Celebrate my work anniversary in the recognition channel, with my years here.'},
         default: 'on',
     },
 ];

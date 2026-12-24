@@ -75,13 +75,13 @@ func TestPrivateRecipientDM(t *testing.T) {
 	ko, en := testTranslatorsKoEn(t)
 
 	got := privateRecipientDM(ko, "지훈", "배포 장애를 밤새 막아 줘서 고마워요", testValues, "https://chat/t/pl/src", 0)
-	require.Equal(t, "지훈 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n"+
+	require.Equal(t, "지훈 님이 감사 메시지를 보냈어요(채널에는 올라가지 않아요)\n"+
 		"> 배포 장애를 밤새 막아 줘서 고마워요\n"+
 		":fire: 주도성 · 협업\n"+
 		"↪ 원본 메시지: https://chat/t/pl/src", got)
 
 	got = privateRecipientDM(en, "Jihoon", "Thanks for the late night", nil, "", 0)
-	require.Equal(t, "Jihoon sent you a thank-you message (only its recipients can see it)\n> Thanks for the late night", got)
+	require.Equal(t, "Jihoon sent you a thank-you message (it isn't posted in any channel)\n> Thanks for the late night", got)
 }
 
 func TestPrivateConfirmation(t *testing.T) {
@@ -105,10 +105,10 @@ func TestMessagesWithPoints(t *testing.T) {
 		"그 채널에 들어가야 게시물을 볼 수 있어요.",
 		publicRecipientDM(ko, "지훈", "https://chat/t/pl/p1", "고마워요 정말로요", true, 10))
 
-	require.Equal(t, "Jihoon sent you a thank-you message (only its recipients can see it)\n> Thanks a lot\n"+
+	require.Equal(t, "Jihoon sent you a thank-you message (it isn't posted in any channel)\n> Thanks a lot\n"+
 		"You received 10P.\n:fire: 주도성 · 협업",
 		privateRecipientDM(en, "Jihoon", "Thanks a lot", testValues, "", 10))
 
-	require.Equal(t, "You sent Minji a thank-you message (only its recipients can see it)\n> Thanks a lot\n:fire: 주도성 · 협업\n10P each",
+	require.Equal(t, "You sent Minji a thank-you message (it isn't posted in any channel)\n> Thanks a lot\n:fire: 주도성 · 협업\n10P each",
 		privateSenderCopy(en, []string{"Minji"}, "Thanks a lot", testValues, "", 10))
 }

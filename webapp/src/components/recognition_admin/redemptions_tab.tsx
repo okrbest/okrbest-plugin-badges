@@ -487,7 +487,7 @@ const ActionDialog = ({client, teamID, dialog, onCancel, onDone, onDecided}: Dia
                         id={hintID}
                         className='RecognitionAdmin__help'
                     >
-                        {reject ? intl.formatMessage({id: 'rr.redemptions.reason_hint', defaultMessage: 'The requester gets it in a DM, and their points come back.'}) : intl.formatMessage({id: 'rr.redemptions.note_hint', defaultMessage: 'The requester gets it in a DM.'})}
+                        {reject ? intl.formatMessage({id: 'rr.redemptions.reason_hint', defaultMessage: 'The requester gets it in a DM, and their points come back. It is also kept in the audit log.'}) : intl.formatMessage({id: 'rr.redemptions.note_hint', defaultMessage: 'The requester gets it in a DM. It is also kept in the audit log, so leave out addresses and contact details.'})}
                     </p>
                     {error && (
                         <p

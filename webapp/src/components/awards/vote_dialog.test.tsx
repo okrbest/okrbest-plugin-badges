@@ -50,7 +50,7 @@ describe('vote dialog', () => {
         expect($('#rr-vote-title').textContent).toBe('이달의 동료 투표');
         expect($('fieldset legend').textContent).toBe('1월 13일까지 · 한 명에게 투표해요');
         expect(ui.container.querySelectorAll('input[type="radio"]')).toHaveLength(3);
-        expect(text()).toContain('누가 누구에게 투표했는지는 아무도 볼 수 없어요.');
+        expect(text()).toContain('누가 누구에게 투표했는지는 위원과 관리자의 화면에도 보이지 않아요.');
         expect(ui.buttonNamed('투표 거두기')).toBeUndefined();
         expect($('button[type="submit"]').disabled).toBe(true);
         click(radio('u3'));

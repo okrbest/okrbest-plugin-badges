@@ -212,9 +212,9 @@ func TestEditThankYouMessage(t *testing.T) {
 	require.Empty(t, resp.Errors)
 
 	require.ElementsMatch(t, []string{"junhocard", "soracard", "sendercopy"}, *acts.edited)
-	require.Equal(t, "member 님이 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 롤백까지 마무리해 줘서 고마워요", cards[sdJunho].Message, "junho reads Korean")
-	require.Equal(t, "member sent you a thank-you message (only its recipients can see it)\n> 롤백까지 마무리해 줘서 고마워요", cards[sdSora].Message, "sora reads English")
-	require.Equal(t, "junho님, sora님에게 감사 메시지를 보냈어요(받는 사람에게만 보여요)\n> 롤백까지 마무리해 줘서 고마워요", cards[rrMember].Message)
+	require.Equal(t, "member 님이 감사 메시지를 보냈어요(채널에는 올라가지 않아요)\n> 롤백까지 마무리해 줘서 고마워요", cards[sdJunho].Message, "junho reads Korean")
+	require.Equal(t, "member sent you a thank-you message (it isn't posted in any channel)\n> 롤백까지 마무리해 줘서 고마워요", cards[sdSora].Message, "sora reads English")
+	require.Equal(t, "junho님, sora님에게 감사 메시지를 보냈어요(채널에는 올라가지 않아요)\n> 롤백까지 마무리해 줘서 고마워요", cards[rrMember].Message)
 
 	require.Len(t, acts.events, 3, "one per person: the sender and each recipient (TestPublishRecognitionChanged)")
 }
