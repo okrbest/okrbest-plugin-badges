@@ -122,7 +122,11 @@
     white-space: nowrap;
 }
 
+// A link that stands alone is a 24px target (DESIGN.md 9.1). The taller line keeps the
+// ellipsis, which a flex box would lose.
 a.RecognitionPanel__where {
+    min-height: var(--okr-target-s, 24px);
+    line-height: 24px;
     color: var(--link-color);
 }
 

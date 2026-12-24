@@ -1,7 +1,8 @@
 import {RecognitionApiError} from 'client/api';
 import React, {useRef, useState} from 'react';
-import {Modal} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's GenericModal is not exported to plugins
 import {defineMessages, useIntl} from 'react-intl';
+
+import {Modal} from 'components/utils/dialog';
 
 // The longest message, in characters; the server counts the same way (research R4).
 export const CHEER_MAX = 200;

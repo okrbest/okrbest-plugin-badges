@@ -1,7 +1,8 @@
 import {RecognitionApiError, newRequestKey} from 'client/api';
 import React, {useRef, useState} from 'react';
-import {Modal} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's GenericModal is not exported to plugins
 import {useIntl} from 'react-intl';
+
+import {Modal} from 'components/utils/dialog';
 
 import type {RedemptionRequest, RedemptionResult, Reward} from 'types/recognition';
 

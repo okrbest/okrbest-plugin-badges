@@ -1,6 +1,7 @@
 import React from 'react';
-import {Modal} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's GenericModal is not exported to plugins
 import {FormattedMessage, useIntl} from 'react-intl';
+
+import {Modal} from 'components/utils/dialog';
 
 import type {CelebrationDates} from 'types/recognition';
 

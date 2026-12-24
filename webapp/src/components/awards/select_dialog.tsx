@@ -1,8 +1,9 @@
 import type Client from 'client/api';
 import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Modal} from 'react-bootstrap'; // eslint-disable-line no-restricted-imports -- the host's GenericModal is not exported to plugins
 import {useIntl} from 'react-intl';
+
+import {Modal} from 'components/utils/dialog';
 
 import type {AwardCycle, AwardDecision, AwardNominee} from 'types/recognition';
 

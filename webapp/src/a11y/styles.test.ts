@@ -66,4 +66,13 @@ describe('plugin stylesheets', () => {
         expect(hidden.filter((s) => !NO_OUTLINE[s])).toEqual([]);
         expect(Object.keys(NO_OUTLINE).filter((s) => !hidden.includes(s))).toEqual([]);
     });
+
+    // DESIGN.md 9.1: a pointer target is at least 24px. These two links stand alone (not in a
+    // sentence) and measured 18px and 16px tall in the browser (research.md B1, B2).
+    test('give the standalone links a 24px target', () => {
+        for (const selector of ['.RecognitionAdmin__back', 'a.RecognitionPanel__where']) {
+            const own = rules.filter((r) => r.selector === selector && r.media === '');
+            expect([selector, own.some((r) => r.declarations['min-height'] === 'var(--okr-target-s, 24px)')]).toEqual([selector, true]);
+        }
+    });
 });

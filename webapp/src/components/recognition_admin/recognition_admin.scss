@@ -25,6 +25,7 @@
         display: inline-flex;
         align-items: center;
         gap: var(--okr-space-1, 4px);
+        min-height: var(--okr-target-s, 24px);
         margin-bottom: var(--okr-space-3, 12px);
         font-size: 13px;
         font-weight: 600;
