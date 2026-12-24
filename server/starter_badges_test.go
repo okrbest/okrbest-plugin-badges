@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
@@ -23,6 +24,7 @@ func newStarterEnv(t *testing.T) (*recognitionEnv, *badgeShelf) {
 	t.Helper()
 	env := newRecognitionEnv(t)
 	shelf := &badgeShelf{}
+	env.api.On("KVSetWithOptions", mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Maybe()
 	env.store.getRawTypes = func() (badgesmodel.BadgeTypeList, error) { return shelf.types, nil }
 	env.store.getRawBadges = func() ([]*badgesmodel.Badge, error) { return shelf.badges, nil }
 	env.store.addType = func(bt *badgesmodel.BadgeTypeDefinition) (*badgesmodel.BadgeTypeDefinition, error) {
@@ -156,4 +158,40 @@ func TestStarterBadgesAreForAdmins(t *testing.T) {
 	}
 	require.Empty(t, shelf.types)
 	require.Empty(t, shelf.badges)
+}
+
+// A starter badge someone renamed is still that badge: adding the set again makes no eighth
+// (contracts/api.md: an existing badge is left alone even when its name was changed).
+func TestARenamedStarterBadgeIsNotMadeAgain(t *testing.T) {
+	env, shelf := newStarterEnv(t)
+	require.Equal(t, http.StatusOK, env.do(http.MethodPost, starterPath, rrAdmin, nil).Code)
+	shelf.badges[0].Name = "우리 팀의 기둥"
+	shelf.badges[3].Name, shelf.badges[3].Image = "번뜩이는 생각", "star2" // renamed, and another picture
+
+	rec := env.do(http.MethodGet, starterPath, rrAdmin, nil)
+	for _, b := range starterBadgesOf(t, rec) {
+		require.Equal(t, true, b["exists"], b["key"])
+	}
+	require.EqualValues(t, 7, decodeJSON(t, rec)["existing"])
+
+	body := decodeJSON(t, env.do(http.MethodPost, starterPath, rrAdmin, nil))
+	require.EqualValues(t, 0, body["created"])
+	require.Len(t, shelf.badges, 7)
+}
+
+// Renamed and deleted together: the set is filled back to seven and never past it.
+func TestTheStarterSetIsNeverMoreThanSeven(t *testing.T) {
+	env, shelf := newStarterEnv(t)
+	require.Equal(t, http.StatusOK, env.do(http.MethodPost, starterPath, rrAdmin, nil).Code)
+	shelf.badges[1].Name, shelf.badges[1].Image = "다른 이름", "star2"
+	shelf.badges = append(shelf.badges[:5], shelf.badges[6:]...) // the sixth is deleted
+
+	body := decodeJSON(t, env.do(http.MethodPost, starterPath, rrAdmin, nil))
+	require.EqualValues(t, 1, body["created"])
+	require.EqualValues(t, 7, body["existing"])
+	require.Len(t, shelf.badges, 7)
+
+	body = decodeJSON(t, env.do(http.MethodPost, starterPath, rrSysadmin, nil))
+	require.EqualValues(t, 0, body["created"])
+	require.Len(t, shelf.badges, 7)
 }

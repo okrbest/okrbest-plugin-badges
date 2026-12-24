@@ -1,12 +1,13 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"strings"
-	"sync"
 
 	"github.com/gorilla/mux"
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/pluginapi/cluster"
 
 	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
 )
@@ -70,6 +71,10 @@ func sameBadgeName(a, b string) bool {
 
 // readStarterShelf finds the plugin's own badge type and the badges of the set under it.
 // Another plugin's type, or an admin's badge with the same name, is not part of the set.
+//
+// A badge under the type stands for one badge of the set: by its name in either language, else
+// by its picture, else (renamed and given another picture) for whichever is still unclaimed.
+// So a badge an admin edited is not made again, and the type never gets an eighth from here.
 func (p *Plugin) readStarterShelf() (*starterShelf, error) {
 	shelf := &starterShelf{exists: map[string]bool{}}
 	types, err := p.store.GetRawTypes()
@@ -85,23 +90,46 @@ func (p *Plugin) readStarterShelf() (*starterShelf, error) {
 	if shelf.kind == nil {
 		return shelf, nil
 	}
-	badges, err := p.store.GetRawBadges()
+	all, err := p.store.GetRawBadges()
 	if err != nil {
 		return nil, err
 	}
-	for _, sb := range starterBadges {
-		for _, b := range badges {
-			if b.Type != shelf.kind.ID {
+	var unclaimed []*badgesmodel.Badge
+	for _, b := range all {
+		if b.Type == shelf.kind.ID {
+			unclaimed = append(unclaimed, b)
+		}
+	}
+	claim := func(matches func(sb starterBadge, b *badgesmodel.Badge) bool) {
+		for _, sb := range starterBadges {
+			if shelf.exists[sb.key] {
 				continue
 			}
-			for _, locale := range starterLocales {
-				if sameBadgeName(b.Name, p.i18n.For(locale)(sb.nameKey)) {
+			for i, b := range unclaimed {
+				if matches(sb, b) {
 					shelf.exists[sb.key] = true
+					unclaimed = append(unclaimed[:i], unclaimed[i+1:]...)
+					break
 				}
 			}
 		}
 	}
+	claim(p.hasStarterName)
+	claim(func(sb starterBadge, b *badgesmodel.Badge) bool {
+		return b.ImageType == badgesmodel.ImageTypeEmoji && b.Image == sb.emoji
+	})
+	claim(func(starterBadge, *badgesmodel.Badge) bool { return true })
 	return shelf, nil
+}
+
+// hasStarterName reports whether the badge carries the set's name for it in either language.
+func (p *Plugin) hasStarterName(sb starterBadge, b *badgesmodel.Badge) bool {
+	for _, locale := range starterLocales {
+		if sameBadgeName(b.Name, p.i18n.For(locale)(sb.nameKey)) {
+			return true
+		}
+	}
+	return false
 }
 
 // starterBody describes the set in the reader's language.
@@ -153,8 +181,19 @@ func (p *Plugin) getStarterBadges(w http.ResponseWriter, r *http.Request, userID
 	writeRecognitionJSON(w, http.StatusOK, p.starterBody(shelf, reader))
 }
 
-// starterAdding keeps two requests on this server from making the set at the same time.
-var starterAdding sync.Mutex
+// lockStarterBadges keeps two requests, on any node, from making the set at the same time.
+func (p *Plugin) lockStarterBadges() (unlock func(), err error) {
+	mutex, err := cluster.NewMutex(p.API, "rr_starter_badges")
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), recognitionLockWait)
+	defer cancel()
+	if err := mutex.LockWithContext(ctx); err != nil {
+		return nil, err
+	}
+	return mutex.Unlock, nil
+}
 
 // addStarterBadges makes the badges of the set that are missing, in the caller's language.
 func (p *Plugin) addStarterBadges(w http.ResponseWriter, r *http.Request, userID string) {
@@ -162,8 +201,12 @@ func (p *Plugin) addStarterBadges(w http.ResponseWriter, r *http.Request, userID
 	if !ok {
 		return
 	}
-	starterAdding.Lock()
-	defer starterAdding.Unlock()
+	unlock, err := p.lockStarterBadges()
+	if err != nil {
+		p.writeRecognitionInternalError(w, userID, err)
+		return
+	}
+	defer unlock()
 
 	shelf, err := p.readStarterShelf()
 	if err != nil {
