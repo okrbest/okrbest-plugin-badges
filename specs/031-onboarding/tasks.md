@@ -22,10 +22,10 @@ description: "031 온보딩 실행 태스크"
 - [X] T006 [US1] 문구(`webapp/i18n`)와 스타일(`recognition_admin.scss`). `npx jest src/styles`
 - [X] T007 [US3] `spec-docs/recognition/guide-admin.md`, `guide-user.md`를 쓰고 `README.md`에 잇는다
 - [X] T008 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
-- [ ] T009 독립 코드 리뷰와 web-design-guidelines 화면 검토를 받는다. Critical·Important는 회귀 시험으로 고친다
-- [ ] T010 로컬 서버에서 시작하기 화면을 확인한다(배포와 SQL은 사용자 승인 뒤): 다섯 걸음, 건너뛰기, 저장 결과, 배지가 칭찬 보내기에 나오는지, 어두운 테마·좁은 화면·영어·키보드
+- [X] T009 독립 코드 리뷰와 web-design-guidelines 화면 검토를 받는다. Critical·Important는 회귀 시험으로 고친다
+- [X] T010 로컬 서버에서 시작하기 화면을 확인한다(배포와 SQL은 사용자 승인 뒤): 다섯 걸음, 건너뛰기, 저장 결과, 배지가 칭찬 보내기에 나오는지, 어두운 테마·좁은 화면·영어·키보드
 - [ ] T011 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
-- [ ] T012 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`, `02-design.md`(5.4절)
+- [X] T012 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`, `02-design.md`(5.4절)
 - [ ] T013 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
