@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import {recordState} from 'a11y/sweep';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {IntlProvider} from 'react-intl';
@@ -11,6 +12,14 @@ export function messages(locale: string): Record<string, string> {
 }
 
 export function render(node: React.ReactElement, locale = 'ko'): string {
+    const html = renderMarkup(node, locale);
+
+    // What a test draws goes to the accessibility sweep.
+    recordState(html);
+    return html;
+}
+
+function renderMarkup(node: React.ReactElement, locale: string): string {
     return renderToStaticMarkup(
         <IntlProvider
             locale={locale}

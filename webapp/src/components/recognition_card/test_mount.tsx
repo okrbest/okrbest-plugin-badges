@@ -1,3 +1,4 @@
+import {recordState} from 'a11y/sweep';
 import React, {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {IntlProvider} from 'react-intl';
@@ -21,12 +22,20 @@ export function mountUI(node: React.ReactElement) {
         );
     });
     show(node);
+
+    // Every state a test leaves on the page goes to the accessibility sweep: the whole body,
+    // since dialogs are drawn outside the container.
+    const keep = () => recordState(document.body.innerHTML);
     const buttonNamed = (text: string) => Array.from(container.querySelectorAll('button')).find((b) => b.textContent === text);
     return {
         container,
-        show,
+        show: (next: React.ReactElement) => {
+            keep();
+            show(next);
+        },
         buttonNamed,
         unmount: () => {
+            keep();
             act(() => root.unmount());
             container.remove();
         },

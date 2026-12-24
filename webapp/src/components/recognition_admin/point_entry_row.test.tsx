@@ -22,10 +22,12 @@ const bonus: AdminPointEntry = {
 describe('point entry row', () => {
     test('an award bonus names the award and no one', () => {
         const html = render(
-            <PointEntryRow
-                entry={bonus}
-                nameFor={(id) => (id ? '하준' : '알 수 없는 사용자')}
-            />,
+            <ul>
+                <PointEntryRow
+                    entry={bonus}
+                    nameFor={(id) => (id ? '하준' : '알 수 없는 사용자')}
+                />
+            </ul>,
         );
         expect(html).toContain('<span>시상 보너스 · 이달의 동료</span>');
         expect(html).toContain('+50P');

@@ -173,8 +173,8 @@ const CelebrationImport = ({show, client, teamID, onApplied, onCancel, onExited}
                                     id='rr.celebrations.import.header_help'
                                     defaultMessage='First line: {english} (or {korean})'
                                     values={{
-                                        english: <code>{'username,birthday,hire_date'}</code>,
-                                        korean: <code>{'사용자명,생일,입사일'}</code>,
+                                        english: <code key='english'>{'username,birthday,hire_date'}</code>,
+                                        korean: <code key='korean'>{'사용자명,생일,입사일'}</code>,
                                     }}
                                 />
                             </p>

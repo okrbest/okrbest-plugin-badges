@@ -118,6 +118,7 @@ export const CelebrationsValue = ({value}: {value: CelebrationsSetting}) => (
                     defaultMessage='On ({years})'
                     values={{years: value.anniversary_years === 'every' ? (
                         <FormattedMessage
+                            key='years'
                             id='rr.settings.celebrations.years_every_lower'
                             defaultMessage='every year'
                         />

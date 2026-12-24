@@ -2,20 +2,26 @@ import React, {act} from 'react';
 
 import type {PanelTab} from 'types/general';
 
-import {PanelTabs} from './panel_tabs';
+import {PanelTabs, tabPanelId} from './panel_tabs';
 
 import {mountUI} from '../recognition_card/test_mount';
 
 function mountTabs(tab: PanelTab = 'all', showDepartment = false, showPoints = false, showRewards = false) {
     const onSelect = jest.fn();
     const ui = mountUI(
-        <PanelTabs
-            tab={tab}
-            showDepartment={showDepartment}
-            showPoints={showPoints}
-            showRewards={showRewards}
-            onSelect={onSelect}
-        />,
+        <>
+            <PanelTabs
+                tab={tab}
+                showDepartment={showDepartment}
+                showPoints={showPoints}
+                showRewards={showRewards}
+                onSelect={onSelect}
+            />
+            <div
+                role='tabpanel'
+                id={tabPanelId}
+            />
+        </>,
     );
     const tabs = () => Array.from(ui.container.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     return {...ui, onSelect, tabs};
@@ -114,13 +120,19 @@ describe('recognition panel tabs', () => {
     // specs/023-award-programs/contracts/ui.md §5
     test('show the awards before the points and rewards', () => {
         const ui = mountUI(
-            <PanelTabs
-                tab='awards'
-                showPoints={true}
-                showRewards={true}
-                showAwards={true}
-                onSelect={jest.fn()}
-            />,
+            <>
+                <PanelTabs
+                    tab='awards'
+                    showPoints={true}
+                    showRewards={true}
+                    showAwards={true}
+                    onSelect={jest.fn()}
+                />
+                <div
+                    role='tabpanel'
+                    id={tabPanelId}
+                />
+            </>,
         );
         const tabs = Array.from(ui.container.querySelectorAll('[role="tab"]'));
         expect(tabs.map((t) => t.textContent)).toEqual(['전체', '받은 칭찬', '보낸 칭찬', '피드백', '시상', '포인트', '리워드', '배지']);
