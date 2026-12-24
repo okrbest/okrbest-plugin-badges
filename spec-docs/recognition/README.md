@@ -8,6 +8,8 @@ OKR.BEST 메신저에서 감사와 칭찬을 주고받는 기능의 벤치마킹
 | [01-benchmark.md](01-benchmark.md) | Matter·Teamflect·Recognize 기능 비교와 차별화 기회 |
 | [02-design.md](02-design.md) | 목적, 목표·비목표, 제약, 접근 방식, 기능·권한·데이터·인터페이스 설계, 성공 지표 |
 | [03-roadmap.md](03-roadmap.md) | 0~6단계 구현 순서와 단계별 완료 기준, 개시 기준, 개시 이후 확장 후보 |
+| [guide-admin.md](guide-admin.md) | 관리자 안내: 처음 설정, 역할, 탭별 운영, 구성원에게 알릴 것 |
+| [guide-user.md](guide-user.md) | 구성원 안내: 칭찬·포인트·피드백·시상 쓰는 법, 누가 무엇을 볼 수 있는지 |
 | [privacy.md](privacy.md) | 개인 자료 처리 방침: 저장하는 값, 누가 쓰고 읽는지, 지우는 방법, 요청 처리, 남은 결정 |
 | [HANDOFF.md](HANDOFF.md) | 다음 작업자를 위한 시작 안내 |
 
