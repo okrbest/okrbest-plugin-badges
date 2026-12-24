@@ -20,6 +20,8 @@ func newCheerEnv(t *testing.T) *celebrationEnv {
 	env := newCelebrationTabEnv(t)
 	env.cheerCard(cheerCard, chPublic, celebrationPostType)
 	env.channelAccess(chPublic, rrMember, true, true)
+	// Members may join the team's public channels, as on a host with the default permissions (030).
+	env.api.On("HasPermissionToTeam", rrMember, rrTeam, model.PermissionJoinPublicChannels).Return(true).Maybe()
 	return env
 }
 
@@ -108,7 +110,8 @@ func TestCheerKeepsTheReplyWhenTheCountCannotBeSaved(t *testing.T) {
 
 func TestCheerAddsANonMemberToAPublicChannel(t *testing.T) {
 	env := newCheerEnv(t)
-	env.channelAccess(chPublic, rrMember, false, false)
+	// Not a member yet; once in, a member of this channel may post (the right is checked after joining, 030).
+	env.channelAccess(chPublic, rrMember, false, true)
 	env.api.On("AddChannelMember", chPublic, rrMember).Return(&model.ChannelMember{ChannelId: chPublic, UserId: rrMember}, nil).Once()
 
 	rec := env.cheer(rrMember, cheerCard, "축하해요")
@@ -199,4 +202,27 @@ func TestCheerRequestShape(t *testing.T) {
 
 func cheeredBy(card *model.Post) []string {
 	return celebrationCheeredBy(card)
+}
+
+// Cheering does not get a person into a channel they may not join, or a post into a channel
+// they may not post in (specs/030-security-privacy).
+func TestCheerFollowsTheChannelsRules(t *testing.T) {
+	t.Run("public channel the person may not join", func(t *testing.T) {
+		env := newCheerEnv(t)
+		env.channelAccess(chPublic, rrMember, false, true)
+		env.api.ExpectedCalls = removeCallsWith(env.api.ExpectedCalls, "HasPermissionToTeam", rrMember, rrTeam, model.PermissionJoinPublicChannels)
+		env.api.On("HasPermissionToTeam", rrMember, rrTeam, model.PermissionJoinPublicChannels).Return(false).Maybe()
+
+		requireRecognitionError(t, env.cheer(rrMember, cheerCard, "축하해요"), http.StatusForbidden, "rr.celebrations.cannot_post", "")
+		env.api.AssertNotCalled(t, "AddChannelMember", chPublic, rrMember)
+		require.Empty(t, env.replies())
+	})
+	t.Run("joined, but members may not post there", func(t *testing.T) {
+		env := newCheerEnv(t)
+		env.channelAccess(chPublic, rrMember, false, false)
+		env.api.On("AddChannelMember", chPublic, rrMember).Return(&model.ChannelMember{ChannelId: chPublic, UserId: rrMember}, nil).Once()
+
+		requireRecognitionError(t, env.cheer(rrMember, cheerCard, "축하해요"), http.StatusForbidden, "rr.celebrations.cannot_post", "")
+		require.Empty(t, env.replies())
+	})
 }

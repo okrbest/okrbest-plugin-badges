@@ -495,23 +495,24 @@ func (p *Plugin) lockCelebrationCard(cardID string) (unlock func(), err error) {
 }
 
 // canCheerIn reports whether userID may reply in the card's channel, adding them to it when it
-// is public and they are not a member yet.
+// is public, they are not a member yet, and they may join the team's public channels. The reply
+// is posted by the plugin, which the host does not check, so the right to post is checked here,
+// after joining too: a channel can keep its members from posting.
 func (p *Plugin) canCheerIn(ch *model.Channel, userID string) bool {
 	if ch.DeleteAt != 0 {
 		return false
 	}
-	if p.isChannelMember(ch.Id, userID) {
-		return p.API.HasPermissionToChannel(userID, ch.Id, model.PermissionCreatePost)
+	if !p.isChannelMember(ch.Id, userID) {
+		if ch.Type != model.ChannelTypeOpen || !p.API.HasPermissionToTeam(userID, ch.TeamId, model.PermissionJoinPublicChannels) {
+			return false
+		}
+		if _, appErr := p.API.AddChannelMember(ch.Id, userID); appErr != nil {
+			p.mm.Log.Warn("Failed to add a member to the channel of a celebration card",
+				"channel_id", ch.Id, "user_id", userID, "error", appErr.Error())
+			return false
+		}
 	}
-	if ch.Type != model.ChannelTypeOpen {
-		return false
-	}
-	if _, appErr := p.API.AddChannelMember(ch.Id, userID); appErr != nil {
-		p.mm.Log.Warn("Failed to add a member to the channel of a celebration card",
-			"channel_id", ch.Id, "user_id", userID, "error", appErr.Error())
-		return false
-	}
-	return true
+	return p.API.HasPermissionToChannel(userID, ch.Id, model.PermissionCreatePost)
 }
 
 type ownCelebrationBody struct {
