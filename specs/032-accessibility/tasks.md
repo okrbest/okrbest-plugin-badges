@@ -23,9 +23,9 @@ description: "032 접근성 점검 실행 태스크"
 - [X] T008 `spec-docs/recognition/accessibility.md`를 쓴다
 - [X] T009 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
 - [X] T010 독립 코드 리뷰와 web-design-guidelines 검토를 받는다. Critical·Important는 회귀 시험으로 고친다
-- [ ] T011 고친 판을 로컬 서버에서 다시 재고 시험 데이터를 정리한다
-- [ ] T012 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
-- [ ] T013 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`, `spec-docs/design.md`
+- [X] T011 고친 판을 로컬 서버에서 다시 재고 시험 데이터를 정리한다
+- [X] T012 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
+- [X] T013 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`, `spec-docs/design.md`
 - [ ] T014 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
