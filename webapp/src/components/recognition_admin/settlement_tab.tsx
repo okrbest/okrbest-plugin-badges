@@ -4,6 +4,8 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {saveFile} from 'utils/download';
 
+import {Held} from 'components/utils/announcer';
+
 import type {Payout, Settlement, SettlementCount} from 'types/recognition';
 
 import Skeleton from './skeleton';
@@ -303,7 +305,7 @@ const SettlementTab = ({client, teamID}: Props) => {
                 className='sr-only'
                 role='status'
                 aria-live='polite'
-            >{announcement}</p>
+            ><Held text={announcement}/></p>
             <section
                 className='SettlementTab__section'
                 aria-labelledby='rr-settlement-owed-heading'

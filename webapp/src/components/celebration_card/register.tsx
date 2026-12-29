@@ -44,6 +44,7 @@ function ConnectedCelebrationCard({post}: {post: Post}) {
     const me = useSelector(getCurrentUser);
     const viewer = me ? {id: me.id, guest: (me.roles ?? '').split(' ').includes('system_guest')} : undefined;
     const [cheering, setCheering] = useState({show: false, key: 0});
+    const [justSent, setJustSent] = useState(false);
     const opener = useRef<HTMLElement | null>(null);
     return (
         <IntlProviderWrapper>
@@ -51,8 +52,10 @@ function ConnectedCelebrationCard({post}: {post: Post}) {
                 post={post}
                 username={username}
                 viewer={viewer}
+                justSent={justSent}
                 onCheer={() => {
                     opener.current = document.activeElement as HTMLElement | null;
+                    setJustSent(false);
                     setCheering((c) => ({show: true, key: c.key + 1}));
                 }}
             />
@@ -63,6 +66,7 @@ function ConnectedCelebrationCard({post}: {post: Post}) {
                     name={`@${username ?? ''}`}
                     onSend={async (message) => {
                         await client.cheerCelebration(post.id, message);
+                        setJustSent(true);
                     }}
                     onClose={() => setCheering((c) => ({...c, show: false}))}
                     onExited={() => opener.current?.focus()}

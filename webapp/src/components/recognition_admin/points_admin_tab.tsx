@@ -2,6 +2,8 @@ import type Client from 'client/api';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {Held} from 'components/utils/announcer';
+
 import type {AdjustmentResult, AuditCategory, AuditFilter, AuditLine, AuditPage, PersonPoints} from 'types/recognition';
 
 import {AdjustDialog} from './adjust_dialog';
@@ -262,7 +264,7 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
                 className='sr-only'
                 role='status'
                 aria-live='polite'
-            >{announcement}</p>
+            ><Held text={announcement}/></p>
             <section
                 className='PointsAdminTab__section'
                 aria-labelledby='rr-points-person-heading'

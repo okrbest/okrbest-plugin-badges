@@ -3,6 +3,7 @@ import {defineMessages, useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
 
+import {Held} from 'components/utils/announcer';
 import {useKeepFocus} from 'components/utils/keep_focus';
 
 import './celebration_card.scss';
@@ -17,6 +18,10 @@ type Props = {
     // viewer is the person looking at the card, once known.
     viewer?: {id: string; guest: boolean};
     onCheer: () => void;
+
+    // justSent says the viewer has just sent a note; the card says so to those who do not see
+    // the thread.
+    justSent?: boolean;
 };
 
 type Celebration = {
@@ -69,7 +74,7 @@ const cardText = {
     }),
 };
 
-export function CelebrationCard({post, username, viewer, onCheer}: Props) {
+export function CelebrationCard({post, username, viewer, onCheer, justSent = false}: Props) {
     const root = useRef<HTMLElement>(null);
     useKeepFocus(root);
     const intl = useIntl();
@@ -127,6 +132,14 @@ export function CelebrationCard({post, username, viewer, onCheer}: Props) {
                         </span>
                     )}
                 </div>
+            )}
+            {cheer && (
+                <span
+                    className='sr-only'
+                    role='status'
+                >
+                    <Held text={justSent ? intl.formatMessage({id: 'rr.celebrate.cheer.sent', defaultMessage: 'Your note was sent.'}) : ''}/>
+                </span>
             )}
         </article>
     );

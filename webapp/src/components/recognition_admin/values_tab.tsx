@@ -6,6 +6,7 @@ import {useSelector} from 'react-redux';
 
 import {getEmojiMap} from 'selectors';
 
+import {Held, Notice} from 'components/utils/announcer';
 import RenderEmoji from 'components/utils/emoji';
 
 import type {CompanyValue, CompanyValueList} from 'types/recognition';
@@ -293,17 +294,15 @@ export const ValuesList = (props: ListProps) => {
                     />
                 </p>
             )}
-            {props.notice && (
-                <p
-                    className='RecognitionAdmin__help RecognitionAdmin__valuesNotice'
-                    role='status'
-                >{props.notice}</p>
-            )}
+            <Notice
+                text={props.notice ?? ''}
+                className='RecognitionAdmin__help RecognitionAdmin__valuesNotice'
+            />
             {body}
             <p
                 className='sr-only'
                 aria-live='polite'
-            >{props.announcement}</p>
+            ><Held text={props.announcement}/></p>
         </section>
     );
 };

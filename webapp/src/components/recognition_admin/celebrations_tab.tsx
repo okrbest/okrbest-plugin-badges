@@ -6,6 +6,8 @@ import type {IntlShape} from 'react-intl';
 
 import {Client4} from 'mattermost-redux/client';
 
+import {Held, Notice} from 'components/utils/announcer';
+
 import type {Birthday, CelebrationMember, CelebrationUpcoming, CelebrationsTab as TabData} from 'types/recognition';
 
 import CelebrationImport from './celebration_import';
@@ -378,16 +380,14 @@ export const CelebrationsView = (props: ViewProps) => {
                 </details>
             )}
 
-            {props.notice && (
-                <p
-                    className='RecognitionAdmin__help'
-                    role='status'
-                >{props.notice}</p>
-            )}
+            <Notice
+                text={props.notice ?? ''}
+                className='RecognitionAdmin__help'
+            />
             <p
                 className='sr-only'
                 aria-live='polite'
-            >{props.announcement}</p>
+            ><Held text={props.announcement}/></p>
         </section>
     );
 };

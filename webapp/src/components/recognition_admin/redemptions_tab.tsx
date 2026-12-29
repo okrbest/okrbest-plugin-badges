@@ -3,6 +3,7 @@ import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {Held} from 'components/utils/announcer';
 import {Modal} from 'components/utils/dialog';
 
 import type {HandlerRedemption, HandlerRedemptionList, RedemptionAction, RedemptionView} from 'types/recognition';
@@ -345,7 +346,7 @@ const RedemptionsTab = ({client, teamID, nameOf, loadNames}: Props) => {
                 className='sr-only'
                 role='status'
                 aria-live='polite'
-            >{announcement}</p>
+            ><Held text={announcement}/></p>
             {notice && (
                 <p
                     className='RecognitionAdmin__saveError'

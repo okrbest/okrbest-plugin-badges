@@ -1,6 +1,6 @@
 import React, {act} from 'react';
 
-import {AnnouncerProvider, useAnnounce, useAnnouncer} from './announcer';
+import {Announce, AnnouncerProvider, Notice, useAfterDialogs, useAnnounce, useAnnouncer} from './announcer';
 import {focusInside} from './focus';
 import {Loading} from './loading';
 
@@ -91,6 +91,116 @@ describe('announcer', () => {
         expect(ui.container.querySelector('.RecognitionLoading')?.textContent).toBe('불러오는 중…');
         expect(ui.container.querySelector('.RecognitionLoading')?.className).toContain('sr-only');
         expect(region().textContent).toBe('불러오는 중…');
+    });
+});
+
+// A notice that comes and goes is shown as it was, and said through a region that is always
+// there (specs/034-a11y-followup FR-003).
+describe('Notice', () => {
+    let ui: ReturnType<typeof mountUI>;
+    afterEach(() => ui?.unmount());
+
+    test('keeps a status region from the start and shows the text only when there is one', () => {
+        ui = mountUI(
+            <Notice
+                text=''
+                className='Help'
+            />,
+        );
+        const region = () => ui.container.querySelector('[role="status"]') as HTMLElement;
+        expect(region().className).toBe('sr-only');
+        expect(region().textContent).toBe('');
+        expect(ui.container.querySelector('.Help')).toBeNull();
+
+        ui.show(
+            <Notice
+                text='지우지 못했어요'
+                className='Help'
+                as='span'
+            />,
+        );
+        expect(region().textContent).toBe('지우지 못했어요');
+        const shown = ui.container.querySelector('.Help') as HTMLElement;
+        expect(shown.tagName).toBe('SPAN');
+        expect(shown.textContent).toBe('지우지 못했어요');
+        expect(shown.hasAttribute('role')).toBe(false);
+    });
+});
+
+// While a dialog is up the page behind it is hidden from the reader, so what is said then is
+// lost. It is said once the dialog is gone (specs/034-a11y-followup FR-003).
+describe('announcing around a dialog', () => {
+    let ui: ReturnType<typeof mountUI>;
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => {
+        ui?.unmount();
+        document.querySelectorAll('.modal').forEach((m) => m.remove());
+        jest.useRealTimers();
+    });
+
+    const region = () => ui.container.querySelector('[role="status"]') as HTMLElement;
+    const dialog = () => {
+        const m = document.createElement('div');
+        m.className = 'modal';
+        document.body.appendChild(m);
+        return m;
+    };
+    const pass = (ms: number) => act(() => {
+        jest.advanceTimersByTime(ms);
+    });
+
+    test('waits for the dialog to go, then says it', () => {
+        const m = dialog();
+        ui = mountUI(
+            <AnnouncerProvider>
+                <Announce text='신청을 승인했어요'/>
+            </AnnouncerProvider>,
+        );
+        expect(region().textContent).toBe('');
+        pass(1000);
+        expect(region().textContent).toBe('');
+
+        m.remove();
+        pass(400);
+        expect(region().textContent).toBe('신청을 승인했어요');
+    });
+
+    test('says it at once when no dialog is up, and says nothing for no text', () => {
+        ui = mountUI(
+            <AnnouncerProvider>
+                <Announce text=''/>
+            </AnnouncerProvider>,
+        );
+        expect(region().textContent).toBe('');
+        ui.show(
+            <AnnouncerProvider>
+                <Announce text='가치를 더했어요'/>
+            </AnnouncerProvider>,
+        );
+        expect(region().textContent).toBe('가치를 더했어요');
+    });
+
+    test('gives up waiting after a while and says it anyway', () => {
+        dialog();
+        ui = mountUI(
+            <AnnouncerProvider>
+                <Announce text='저장했어요'/>
+            </AnnouncerProvider>,
+        );
+        pass(6000);
+        expect(region().textContent).toBe('저장했어요');
+    });
+
+    const Own = ({text}: {text: string}) => <p aria-live='polite'>{useAfterDialogs(text)}</p>;
+
+    test('a region a part keeps itself holds its text back the same way', () => {
+        const m = dialog();
+        ui = mountUI(<Own text='리워드를 신청했어요'/>);
+        const own = () => ui.container.querySelector('p')?.textContent;
+        expect(own()).toBe('');
+        m.remove();
+        pass(400);
+        expect(own()).toBe('리워드를 신청했어요');
     });
 });
 

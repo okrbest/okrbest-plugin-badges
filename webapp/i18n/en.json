@@ -369,6 +369,7 @@
     "rr.celebrations.import.done": "Applied {count, plural, one {# person} other {# people}}.",
     "rr.celebrate.card.cheer": "Celebrate",
     "rr.celebrate.card.own": "Say thanks in a reply",
+    "rr.celebrate.cheer.sent": "Your note was sent.",
     "rr.celebrate.cheer.title": "A note for {name}",
     "rr.celebrate.cheer.label": "Note",
     "rr.celebrate.cheer.placeholder": "Happy birthday! 🎉",

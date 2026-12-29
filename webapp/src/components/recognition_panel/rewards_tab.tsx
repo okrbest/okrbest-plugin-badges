@@ -2,6 +2,7 @@ import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
+import {Held} from 'components/utils/announcer';
 import {Loading} from 'components/utils/loading';
 
 import type {MyPoints, Redemption, RedemptionList, RedemptionStatus, Reward, RewardList} from 'types/recognition';
@@ -330,7 +331,7 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
                 className='RewardsTab__announce'
                 aria-live='polite'
             >
-                {announcement}
+                <Held text={announcement}/>
             </p>
             {state.status === 'loading' && <Loading label={intl.formatMessage({id: 'rr.panel.loading', defaultMessage: 'Loading…'})}/>}
             {state.status === 'loading' && (

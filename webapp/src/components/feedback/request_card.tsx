@@ -4,6 +4,7 @@ import {useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
 
+import {Notice} from 'components/utils/announcer';
 import {useKeepFocus} from 'components/utils/keep_focus';
 
 import type {FeedbackRequestView} from 'types/recognition';
@@ -76,12 +77,12 @@ export function FeedbackRequestCard({post, client, onAnswer}: Props) {
                 {intl.formatMessage({id: 'rr.feedback.answer.about', defaultMessage: '{topic} · by {day}'}, {topic: request.topic, day: feedbackDay(intl, request.due_on)})}
             </p>
             <div className='CelebrationCard__footer'>
-                {state ? (
-                    <span
-                        className='CelebrationCard__count'
-                        role='status'
-                    >{state}</span>
-                ) : (
+                <Notice
+                    text={state}
+                    className='CelebrationCard__count'
+                    as='span'
+                />
+                {!state && (
                     <button
                         type='button'
                         className='CelebrationCard__cheer'

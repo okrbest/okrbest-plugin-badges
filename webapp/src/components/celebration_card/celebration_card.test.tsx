@@ -131,3 +131,29 @@ describe('celebration card: cheering', () => {
         ui.unmount();
     });
 });
+
+// Sending a note closes the dialog and nothing else changes for someone who does not see the
+// thread: the card says that it was sent (specs/034-a11y-followup FR-004).
+describe('celebration card: a sent note is said', () => {
+    const viewer = {id: 'me', guest: false};
+    const show = (justSent: boolean) => (
+        <CelebrationCard
+            post={card()}
+            username='minji'
+            viewer={viewer}
+            justSent={justSent}
+            onCheer={jest.fn()}
+        />
+    );
+
+    test('the region is there from the start and gets the text once the note is sent', () => {
+        const ui = mountUI(show(false));
+        const region = () => ui.container.querySelector('[role="status"]') as HTMLElement;
+        expect(region().className).toBe('sr-only');
+        expect(region().textContent).toBe('');
+
+        ui.show(show(true));
+        expect(region().textContent).toBe('축하 메시지를 보냈어요.');
+        ui.unmount();
+    });
+});

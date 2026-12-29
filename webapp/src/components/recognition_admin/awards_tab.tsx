@@ -4,6 +4,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
+import {Held} from 'components/utils/announcer';
 import {Modal} from 'components/utils/dialog';
 
 import type {Badge} from 'types/badges';
@@ -423,7 +424,7 @@ const AwardsTab = ({client, teamID}: {client: AwardsClient; teamID: string}) => 
                 className='sr-only'
                 role='status'
                 aria-live='polite'
-            >{announcement}</p>
+            ><Held text={announcement}/></p>
             {list.programs.length === 0 && (
                 <p className='RecognitionAdmin__help'>
                     <FormattedMessage

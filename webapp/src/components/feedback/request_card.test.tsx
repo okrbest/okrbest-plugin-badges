@@ -44,6 +44,9 @@ describe('feedback request card', () => {
         expect(text()).toContain('출시 발표 어땠나요 · 1월 8일까지');
         click(ui.buttonNamed('응답하기'));
         expect(onAnswer).toHaveBeenCalledWith('q1', 't9');
+
+        // The region that will say how the request ended is there before it ends.
+        expect(ui.container.querySelector('[role="status"]')?.textContent).toBe('');
     });
 
     test('says when the request is answered or past its due instead of the button', async () => {

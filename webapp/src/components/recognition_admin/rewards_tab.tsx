@@ -3,6 +3,8 @@ import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {Held} from 'components/utils/announcer';
+
 import type {Reward, RewardList} from 'types/recognition';
 
 import Icon from './icons';
@@ -157,7 +159,7 @@ export const RewardsList = (props: ListProps) => {
                 className='sr-only'
                 role='status'
                 aria-live='polite'
-            >{props.announcement}</p>
+            ><Held text={props.announcement}/></p>
             {props.items.length === 0 ? (
                 <p className='RecognitionAdmin__help'>
                     <FormattedMessage

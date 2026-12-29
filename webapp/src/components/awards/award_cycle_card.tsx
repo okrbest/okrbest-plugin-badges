@@ -4,6 +4,7 @@ import {useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
 
+import {Notice} from 'components/utils/announcer';
 import {useKeepFocus} from 'components/utils/keep_focus';
 
 import type {AwardCycle} from 'types/recognition';
@@ -144,12 +145,11 @@ export function AwardCycleCard({post, teamID, currentUserID, client}: Props) {
                             {action}
                         </button>
                     )}
-                    {state && (
-                        <span
-                            className='CelebrationCard__count'
-                            role='status'
-                        >{state}</span>
-                    )}
+                    <Notice
+                        text={typeof state === 'string' ? state : ''}
+                        className='CelebrationCard__count'
+                        as='span'
+                    />
                 </div>
             )}
             {dialog === 'nominate' && (
