@@ -922,10 +922,11 @@
 }
 
 // The add and edit dialog renders outside .RecognitionAdmin, in the host modal layer.
-// What an off submit button waits for: in the row of the buttons, at its start.
+// What an off submit button waits for, on a line of its own above the buttons (the footer is a
+// wrapping row that packs its items at the end).
 .RecognitionAdmin__submitHint {
-    align-self: center;
-    margin: 0 auto 0 0;
+    flex: 0 0 100%;
+    margin: 0;
     text-align: left;
 }
 

@@ -61,4 +61,18 @@ describe('Clamped', () => {
         act(() => button().click());
         expect(text().className).toBe('Desc');
     });
+
+    test('the button says what it opens when it is told', () => {
+        heights = {scroll: 90, client: 36};
+        ui = mountUI(
+            <Clamped
+                text='아주 긴 설명'
+                className='Desc'
+                about='커피 쿠폰'
+            />,
+        );
+        const button = ui.container.querySelector('button') as HTMLButtonElement;
+        expect(button.getAttribute('aria-label')).toBe('더 보기: 커피 쿠폰');
+        expect(button.textContent).toBe('더 보기');
+    });
 });

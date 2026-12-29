@@ -9,6 +9,7 @@ import {Modal} from 'components/utils/dialog';
 import type {HandlerRedemption, HandlerRedemptionList, RedemptionAction, RedemptionView} from 'types/recognition';
 
 import Skeleton from './skeleton';
+import {SubmitHint, submitHintFor} from './submit_hint';
 
 // Requests tab of the recognition admin screen (specs/018-reward-redemption/contracts/ui.md §4).
 // It shows only who asked, from which department, for what, at what price and when, how often
@@ -482,6 +483,7 @@ const ActionDialog = ({client, teamID, dialog, onCancel, onDone, onDecided}: Dia
                     <textarea
                         id='rr-redemption-note'
                         name='note'
+                        aria-required={reject || undefined}
                         className='form-control'
                         rows={3}
                         maxLength={MAX_NOTE}
@@ -505,6 +507,10 @@ const ActionDialog = ({client, teamID, dialog, onCancel, onDone, onDecided}: Dia
                     )}
                 </Modal.Body>
                 <Modal.Footer>
+                    <SubmitHint
+                        form='redemption'
+                        show={reject && !sending && !text.trim()}
+                    />
                     <button
                         type='button'
                         className='btn btn-tertiary'
@@ -519,6 +525,7 @@ const ActionDialog = ({client, teamID, dialog, onCancel, onDone, onDecided}: Dia
                         type='submit'
                         className={reject ? 'btn btn-danger' : 'btn btn-primary'}
                         disabled={sending || (reject && !text.trim())}
+                        aria-describedby={submitHintFor('redemption', reject && !sending && !text.trim())}
                     >
                         {intl.formatMessage(ACTION_TEXT[action])}
                     </button>

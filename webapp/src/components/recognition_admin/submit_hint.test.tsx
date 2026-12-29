@@ -30,17 +30,21 @@ describe('SubmitHint', () => {
         )).toContain('Fill in the required fields and fix the errors shown to use this button.');
     });
 
-    test('every dialog that turns its submit button off for what is typed shows the hint and marks what is required', () => {
-        const dir = __dirname;
-        const offByInput = fs.readdirSync(dir).
-            filter((f) => f.endsWith('.tsx') && !f.includes('.test.')).
-            filter((f) => (/disabled=\{(invalid \|\||sending \|\| !amountOk)/).test(fs.readFileSync(path.join(dir, f), 'utf8')));
-        expect(offByInput.sort()).toEqual(['adjust_dialog.tsx', 'award_modal.tsx', 'reward_modal.tsx', 'value_modal.tsx']);
-        for (const f of offByInput) {
-            const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    // The dialogs whose submit button is off until something is typed or chosen. Two more
+    // (choosing winners, the CSV import) wait for something else and say so in their own
+    // words on the screen.
+    test('the dialogs that turn their submit button off for what is typed show the hint', () => {
+        const withHint = [
+            'recognition_admin/adjust_dialog.tsx', 'recognition_admin/award_modal.tsx', 'recognition_admin/reward_modal.tsx',
+            'recognition_admin/value_modal.tsx', 'recognition_admin/redemptions_tab.tsx', 'awards/vote_dialog.tsx',
+        ];
+        for (const f of withHint) {
+            const text = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
             expect([f, text.includes('<SubmitHint')]).toEqual([f, true]);
             expect([f, text.includes('aria-describedby={submitHintFor(')]).toEqual([f, true]);
-            expect([f, (/aria-required/).test(text)]).toEqual([f, true]);
+        }
+        for (const f of withHint.slice(0, 5)) {
+            expect([f, (/aria-required/).test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'))]).toEqual([f, true]);
         }
     });
 });

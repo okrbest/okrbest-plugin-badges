@@ -233,6 +233,7 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
                     {r.description && (
                         <Clamped
                             text={r.description}
+                            about={r.name}
                             className='RewardsTab__description'
                         />
                     )}

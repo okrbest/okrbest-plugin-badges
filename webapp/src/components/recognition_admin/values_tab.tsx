@@ -130,6 +130,7 @@ export const ValuesList = (props: ListProps) => {
                                     {v.description && (
                                         <Clamped
                                             text={v.description}
+                                            about={v.name}
                                             className='RecognitionAdmin__valueDescription'
                                         />
                                     )}
@@ -163,6 +164,7 @@ export const ValuesList = (props: ListProps) => {
                                 <span className='RecognitionAdmin__valueName'>{e.name}</span>
                                 <Clamped
                                     text={e.description}
+                                    about={e.name}
                                     className='RecognitionAdmin__valueDescription'
                                 />
                             </div>
@@ -227,6 +229,7 @@ export const ValuesList = (props: ListProps) => {
                                 {v.description && (
                                     <Clamped
                                         text={v.description}
+                                        about={v.name}
                                         className='RecognitionAdmin__valueDescription'
                                     />
                                 )}

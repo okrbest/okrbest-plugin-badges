@@ -9,6 +9,8 @@ import type {AwardCycle, AwardPerson} from 'types/recognition';
 
 import {awardDay} from './format';
 
+import {SubmitHint, submitHintFor} from '../recognition_admin/submit_hint';
+
 const ids = {
     title: 'rr-vote-title',
     notice: 'rr-vote-notice',
@@ -176,6 +178,10 @@ export function VoteDialog({client, cycle, onClose, onDone}: Props) {
                     </div>
                 </Modal.Body>
                 <Modal.Footer>
+                    <SubmitHint
+                        form='vote'
+                        show={!sending && !stale && !chosen}
+                    />
                     {mine && (
                         <button
                             type='button'
@@ -198,6 +204,7 @@ export function VoteDialog({client, cycle, onClose, onDone}: Props) {
                         type='submit'
                         className='btn btn-primary'
                         disabled={Boolean(sending) || stale || !chosen}
+                        aria-describedby={submitHintFor('vote', !sending && !stale && !chosen)}
                     >{action}</button>
                 </Modal.Footer>
             </form>
