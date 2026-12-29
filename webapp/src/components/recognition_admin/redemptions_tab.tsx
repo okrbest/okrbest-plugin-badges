@@ -7,6 +7,8 @@ import {Modal} from 'components/utils/dialog';
 
 import type {HandlerRedemption, HandlerRedemptionList, RedemptionAction, RedemptionView} from 'types/recognition';
 
+import Skeleton from './skeleton';
+
 // Requests tab of the recognition admin screen (specs/018-reward-redemption/contracts/ui.md §4).
 // It shows only who asked, from which department, for what, at what price and when, how often
 // they got the same item, and what happened to the request.
@@ -278,14 +280,7 @@ const RedemptionsTab = ({client, teamID, nameOf, loadNames}: Props) => {
         );
     } else if (page.state === 'loading') {
         body = (
-            <div
-                className='RecognitionAdmin__skeleton'
-                aria-hidden='true'
-            >
-                <span/>
-                <span/>
-                <span/>
-            </div>
+            <Skeleton/>
         );
     } else if (page.list.items.length === 0) {
         body = <p className='RecognitionAdmin__help'>{intl.formatMessage(EMPTY_TEXT[view])}</p>;

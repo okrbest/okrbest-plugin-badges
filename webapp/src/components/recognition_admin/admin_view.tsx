@@ -2,9 +2,11 @@ import React, {useRef} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {navigateTo} from 'utils/history';
 
+import {AnnouncerProvider} from 'components/utils/announcer';
 import {useKeepFocus} from 'components/utils/keep_focus';
 
 import Icon from './icons';
+import Skeleton from './skeleton';
 import {ADMIN_TABS} from './tabs';
 import type {AdminTab} from './tabs';
 
@@ -53,7 +55,7 @@ const PANEL_ID = 'rr-admin-panel';
 
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
-const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, awardsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel, analyticsPanel, setupPanel}: Props) => {
+const AdminScreen = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, awardsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel, analyticsPanel, setupPanel}: Props) => {
     const root = useRef<HTMLElement>(null);
     useKeepFocus(root);
     const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, awards: null, rewards: null, redemptions: null, settlement: null, points: null, analytics: null});
@@ -94,14 +96,7 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
         let panel: React.ReactNode;
         if (status === 'loading') {
             panel = (
-                <div
-                    className='RecognitionAdmin__skeleton'
-                    aria-hidden='true'
-                >
-                    <span/>
-                    <span/>
-                    <span/>
-                </div>
+                <Skeleton/>
             );
         } else if (status === 'error') {
             panel = (
@@ -206,5 +201,13 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
         </main>
     );
 };
+
+// AdminView is the screen with the one status region its parts speak through
+// (components/utils/announcer.tsx).
+const AdminView = (props: Props) => (
+    <AnnouncerProvider>
+        <AdminScreen {...props}/>
+    </AnnouncerProvider>
+);
 
 export default AdminView;

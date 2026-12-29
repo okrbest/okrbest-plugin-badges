@@ -46,3 +46,14 @@ export const AnnouncerProvider = ({children}: {children: React.ReactNode}) => {
 export function useAnnounce(): (text: string) => void {
     return useContext(AnnounceContext);
 }
+
+// AnnouncerScreen is the provider for a screen that places the region itself (inside its own
+// frame, say): it hands the region to draw.
+export const AnnouncerScreen = ({children}: {children: (region: React.ReactNode) => React.ReactNode}) => {
+    const [region, announce] = useAnnouncer();
+    return (
+        <AnnounceContext.Provider value={announce}>
+            {children(region)}
+        </AnnounceContext.Provider>
+    );
+};

@@ -1,6 +1,7 @@
 import React, {useRef} from 'react';
 import {useIntl} from 'react-intl';
 
+import {AnnouncerScreen} from 'components/utils/announcer';
 import {useKeepFocus} from 'components/utils/keep_focus';
 
 import type {PanelTab} from 'types/general';
@@ -24,7 +25,7 @@ type Props = {
 
 // Panel is the recognition panel: the tabs, the selected tab, and the compose button in a footer
 // below it, which leaves the header line to five tabs (specs/012-org-adapter/contracts/ui.md).
-export function Panel({tab, showDepartment = false, showPoints = false, showRewards = false, showAwards = false, onSelect, onCompose, children}: Props) {
+function PanelScreen({tab, showDepartment = false, showPoints = false, showRewards = false, showAwards = false, onSelect, onCompose, children, region}: Props & {region: React.ReactNode}) {
     const intl = useIntl();
     const root = useRef<HTMLDivElement>(null);
     useKeepFocus(root);
@@ -51,6 +52,7 @@ export function Panel({tab, showDepartment = false, showPoints = false, showRewa
             >
                 {children}
             </div>
+            {region}
             <div className='RecognitionPanel__footer'>
                 <button
                     type='button'
@@ -65,5 +67,20 @@ export function Panel({tab, showDepartment = false, showPoints = false, showRewa
                 </button>
             </div>
         </div>
+    );
+}
+
+// Panel is the screen with the one status region its parts speak through
+// (components/utils/announcer.tsx).
+export function Panel(props: Props) {
+    return (
+        <AnnouncerScreen>
+            {(region) => (
+                <PanelScreen
+                    {...props}
+                    region={region}
+                />
+            )}
+        </AnnouncerScreen>
     );
 }

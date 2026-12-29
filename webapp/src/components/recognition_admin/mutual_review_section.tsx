@@ -7,6 +7,7 @@ import type {MutualPair, MutualPairsPage, MutualRecognition, MutualRecognitionsP
 
 import CardLink from './card_link';
 import {MutualReviewDialog} from './mutual_review_dialog';
+import Skeleton from './skeleton';
 
 // The review list: two people who often sent each other points (specs/021-abuse-review/contracts/ui.md).
 // It is a prompt to look, not a verdict, so it has no warning color, score or badge.
@@ -30,17 +31,6 @@ type ListState = {
 };
 
 const pairKey = (p: MutualPair) => `${p.user_a}_${p.user_b}`;
-
-const Skeleton = () => (
-    <div
-        className='RecognitionAdmin__skeleton'
-        aria-hidden='true'
-    >
-        <span/>
-        <span/>
-        <span/>
-    </div>
-);
 
 const MutualReviewSection = ({client, teamID, nameOf, loadNames, onReviewed}: Props) => {
     const intl = useIntl();

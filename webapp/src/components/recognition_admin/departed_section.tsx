@@ -7,6 +7,7 @@ import type {DepartedPage, DepartedPerson, PersonPoints} from 'types/recognition
 
 import {DepartedDialog} from './departed_dialog';
 import PointEntryRow, {entryNames} from './point_entry_row';
+import Skeleton from './skeleton';
 
 // The people whose account is off or who left the team, with the points they still have
 // (specs/022-departed-points/contracts/ui.md).
@@ -28,17 +29,6 @@ type ListState = {
     page: DepartedPage | null;
     moreFailed: boolean;
 };
-
-const Skeleton = () => (
-    <div
-        className='RecognitionAdmin__skeleton'
-        aria-hidden='true'
-    >
-        <span/>
-        <span/>
-        <span/>
-    </div>
-);
 
 const DepartedSection = ({client, teamID, nameOf, loadNames, onSettled}: Props) => {
     const intl = useIntl();

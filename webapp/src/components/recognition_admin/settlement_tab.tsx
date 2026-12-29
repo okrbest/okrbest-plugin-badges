@@ -6,6 +6,8 @@ import {saveFile} from 'utils/download';
 
 import type {Payout, Settlement, SettlementCount} from 'types/recognition';
 
+import Skeleton from './skeleton';
+
 // Settlement tab of the recognition admin screen (specs/020-krw-settlement/contracts/ui.md §1):
 // what the team owes now, then what it paid in one month. The two are never on the same line.
 
@@ -132,14 +134,7 @@ const SettlementTab = ({client, teamID}: Props) => {
     };
 
     const skeleton = (
-        <div
-            className='RecognitionAdmin__skeleton'
-            aria-hidden='true'
-        >
-            <span/>
-            <span/>
-            <span/>
-        </div>
+        <Skeleton/>
     );
     const failed = (
         <div className='RecognitionAdmin__notice'>

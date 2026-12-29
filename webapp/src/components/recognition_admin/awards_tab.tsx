@@ -14,6 +14,7 @@ import type {AwardDraft, AwardFieldErrors} from './award_modal';
 import Icon from './icons';
 import {peopleField, usePeopleSearch} from './people_field';
 import {focusLater} from './settings_tab';
+import Skeleton from './skeleton';
 import {objectParticle} from './values_tab';
 
 import {awardDay, awardDays, awardScope} from '../awards/format';
@@ -330,14 +331,7 @@ const AwardsTab = ({client, teamID}: {client: AwardsClient; teamID: string}) => 
                 </button>
             </div>
         ) : (
-            <div
-                className='RecognitionAdmin__skeleton'
-                aria-hidden='true'
-            >
-                <span/>
-                <span/>
-                <span/>
-            </div>
+            <Skeleton/>
         );
     }
 

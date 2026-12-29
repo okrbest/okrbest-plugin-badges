@@ -13,6 +13,7 @@ import type {CompanyValue, CompanyValueList} from 'types/recognition';
 import {VALUE_EXAMPLES, planExampleAdds} from './examples';
 import Icon from './icons';
 import {focusLater} from './settings_tab';
+import Skeleton from './skeleton';
 import ValueModal from './value_modal';
 import type {ValueDraft, ValueFieldErrors} from './value_modal';
 import {moveValue} from './value_order';
@@ -405,15 +406,7 @@ const ValuesTab = ({client, teamID, canManage}: TabProps) => {
             );
         }
         return (
-            <div
-                className='RecognitionAdmin__skeleton'
-                aria-busy='true'
-                aria-hidden='true'
-            >
-                <span/>
-                <span/>
-                <span/>
-            </div>
+            <Skeleton/>
         );
     }
 

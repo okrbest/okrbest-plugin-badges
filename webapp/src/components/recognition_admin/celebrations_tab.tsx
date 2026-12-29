@@ -14,6 +14,7 @@ import type {DatesDraft, DatesErrors} from './celebration_modal';
 import Icon from './icons';
 import {displayName} from './people_field';
 import {focusLater} from './settings_tab';
+import Skeleton from './skeleton';
 
 export type Person = {name: string; username: string};
 
@@ -508,15 +509,7 @@ const CelebrationsTab = ({client, teamID}: TabProps) => {
             );
         }
         return (
-            <div
-                className='RecognitionAdmin__skeleton'
-                aria-busy='true'
-                aria-hidden='true'
-            >
-                <span/>
-                <span/>
-                <span/>
-            </div>
+            <Skeleton/>
         );
     }
 

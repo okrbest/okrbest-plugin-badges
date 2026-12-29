@@ -2,6 +2,8 @@ import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
+import {Loading} from 'components/utils/loading';
+
 import type {MyPoints, Redemption, RedemptionList, RedemptionStatus, Reward, RewardList} from 'types/recognition';
 
 import {RedeemDialog} from './redeem_dialog';
@@ -330,6 +332,7 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
             >
                 {announcement}
             </p>
+            {state.status === 'loading' && <Loading label={intl.formatMessage({id: 'rr.panel.loading', defaultMessage: 'Loading…'})}/>}
             {state.status === 'loading' && (
                 <div
                     className='RecognitionList__placeholder'

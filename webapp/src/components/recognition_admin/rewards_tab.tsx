@@ -9,6 +9,7 @@ import Icon from './icons';
 import RewardModal, {draftFromReward, rewardImageTooLarge, rewardInputFromDraft} from './reward_modal';
 import type {RewardDraft, RewardFieldErrors} from './reward_modal';
 import {focusLater} from './settings_tab';
+import Skeleton from './skeleton';
 import {objectParticle} from './values_tab';
 
 type ListProps = {
@@ -264,15 +265,7 @@ const RewardsTab = ({client, teamID, pointsEnabled, renderEmoji, emojiExists}: T
             );
         }
         return (
-            <div
-                className='RecognitionAdmin__skeleton'
-                aria-busy='true'
-                aria-hidden='true'
-            >
-                <span/>
-                <span/>
-                <span/>
-            </div>
+            <Skeleton/>
         );
     }
 

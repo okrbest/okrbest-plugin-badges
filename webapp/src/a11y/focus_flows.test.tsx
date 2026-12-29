@@ -91,4 +91,19 @@ describe('focus is not lost', () => {
             jest.useRealTimers();
         }
     });
+
+    // The screen has one status region, there from the start, and loading is said through it
+    // (FR-002, FR-003).
+    test('recognition settings: loading is said through the region of the screen', async () => {
+        ui = mountUI(admin('ready'));
+        const regions = () => Array.from(ui.container.querySelectorAll('[role="status"].sr-only'));
+        expect(regions()).toHaveLength(1);
+        expect(regions()[0].textContent).toBe('');
+
+        ui.show(admin('loading'));
+        await settle();
+        expect(regions()).toHaveLength(1);
+        expect(regions()[0].textContent).toBe('불러오는 중…');
+        expect(ui.container.querySelector('.RecognitionLoading')?.textContent).toBe('불러오는 중…');
+    });
 });

@@ -44,3 +44,18 @@ test('every message of a failed read is in an alert', () => {
     expect(seen).toBeGreaterThanOrEqual(19);
     expect(bare).toEqual([]);
 });
+
+// A part that is being read says so in words: the grey shapes are hidden from someone who
+// does not see them (specs/034-a11y-followup FR-002).
+test('every loading placeholder comes with the words', () => {
+    const bare = sources('components').filter((file) => {
+        const text = fs.readFileSync(path.join(SRC, file), 'utf8');
+        const draws = (/RecognitionAdmin__skeleton|RecognitionList__placeholder/).test(text);
+        return draws && !(/<Loading\b|<Skeleton\b/).test(text);
+    });
+    expect(bare).toEqual([]);
+
+    // The admin placeholder is drawn in one place, with the words.
+    const admin = sources('components').filter((file) => fs.readFileSync(path.join(SRC, file), 'utf8').includes("className='RecognitionAdmin__skeleton'"));
+    expect(admin).toEqual(['components/recognition_admin/skeleton.tsx']);
+});

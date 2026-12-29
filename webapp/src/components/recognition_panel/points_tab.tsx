@@ -1,6 +1,8 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
+import {Loading} from 'components/utils/loading';
+
 import type {MyPoints, PointEntry} from 'types/recognition';
 
 import {sitePath} from './panel_item';
@@ -181,6 +183,7 @@ export function PointsTab({client, teamId, siteURL, navigate, nameOf, loadNames}
             className='PointsTab'
             aria-busy={state.status === 'loading'}
         >
+            {state.status === 'loading' && <Loading label={intl.formatMessage({id: 'rr.panel.loading', defaultMessage: 'Loading…'})}/>}
             {state.status === 'loading' && (
                 <div
                     className='RecognitionList__placeholder'

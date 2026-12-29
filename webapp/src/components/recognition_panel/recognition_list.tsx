@@ -1,6 +1,8 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
+import {Loading} from 'components/utils/loading';
+
 import type {RecognitionPage, RecognitionPanelItem, RecognitionPanelTab} from 'types/recognition';
 
 export type ListClient = {
@@ -163,6 +165,7 @@ export function RecognitionList({client, teamId, tab, renderItem, onCompose}: Pr
             className='RecognitionList'
             aria-busy={loading}
         >
+            {loading && <Loading label={intl.formatMessage({id: 'rr.panel.loading', defaultMessage: 'Loading…'})}/>}
             {loading && [0, 1, 2].map((i) => (
                 <div
                     key={i}

@@ -12,6 +12,7 @@ import MutualReviewSection from './mutual_review_section';
 import {displayName, managerOptions, usePeopleSearch} from './people_field';
 import type {UserLike} from './people_field';
 import PointEntryRow, {entryNames} from './point_entry_row';
+import Skeleton from './skeleton';
 
 // Points tab of the recognition admin screen (specs/019-audit-adjustment/contracts/ui.md §1).
 // A team admin finds one member first; there is no ranking or summary of the whole team. Between
@@ -149,14 +150,7 @@ const PointsAdminTab = ({client, teamID, nameOf, loadNames}: Props) => {
         );
     } else if (history.state === 'loading') {
         body = (
-            <div
-                className='RecognitionAdmin__skeleton'
-                aria-hidden='true'
-            >
-                <span/>
-                <span/>
-                <span/>
-            </div>
+            <Skeleton/>
         );
     } else if (history.state === 'error' || !history.points) {
         body = (
@@ -445,14 +439,7 @@ const AuditSection = ({client, teamID, nameOf, loadNames, reload}: AuditProps) =
     let body: React.ReactNode;
     if (audit.state === 'loading') {
         body = (
-            <div
-                className='RecognitionAdmin__skeleton'
-                aria-hidden='true'
-            >
-                <span/>
-                <span/>
-                <span/>
-            </div>
+            <Skeleton/>
         );
     } else if (audit.state === 'error' || !audit.page) {
         body = (
