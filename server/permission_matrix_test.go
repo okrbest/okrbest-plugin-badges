@@ -432,6 +432,15 @@ func matrixRoutes() []matrixRoute {
 			name: "add the starter badges", method: "POST", template: "/api/v1/badges/starter", allow: onlyAdmins,
 			prepare: func(e *matrixEnv) (string, any) { e.badgeShelf(); return "/badges/starter" + q, nil },
 		},
+		{
+			// The release, the schema and the scheduled jobs: for whoever runs the server.
+			name: "read the operations status", method: "GET", template: "/api/v1/ops/status", allow: []string{asSysadmin},
+			prepare: func(e *matrixEnv) (string, any) {
+				e.store.schemaState = func() (sqlstore.SchemaState, error) { return sqlstore.SchemaState{}, nil }
+				e.store.runsByKind = func(int64) ([]sqlstore.JobRuns, error) { return nil, nil }
+				return "/ops/status", nil
+			},
+		},
 
 		// Celebrations: the dates are for the HR managers; anyone taking part may cheer a card.
 		celebration(matrixRoute{

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 	"github.com/larkox/mattermost-plugin-badges/server/i18n"
 )
 
@@ -31,6 +32,8 @@ type fakeStore struct {
 	addBadge             func(*badgesmodel.Badge) (*badgesmodel.Badge, error)
 	addType              func(*badgesmodel.BadgeTypeDefinition) (*badgesmodel.BadgeTypeDefinition, error)
 	grantBadge           func(badgesmodel.BadgeID, string, string, string) (bool, error)
+	schemaState          func() (sqlstore.SchemaState, error)
+	runsByKind           func(int64) ([]sqlstore.JobRuns, error)
 }
 
 func (s *fakeStore) GetBadge(id badgesmodel.BadgeID) (*badgesmodel.Badge, error) {

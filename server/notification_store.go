@@ -13,6 +13,10 @@ type NotificationStore interface {
 	NotificationRunFinished(kind, teamID, periodKey string) (bool, error)
 	FinishNotificationRun(kind, teamID, periodKey string, now int64) error
 	DeleteNotificationRecordsBefore(cutoff int64) error
+
+	// What an operator reads (033).
+	SchemaState() (sqlstore.SchemaState, error)
+	NotificationRunsByKind(since int64) ([]sqlstore.JobRuns, error)
 }
 
 func (s *sqlStoreAdapter) NotificationDecided(key sqlstore.NotificationKey) (bool, error) {
@@ -41,4 +45,12 @@ func (s *sqlStoreAdapter) FinishNotificationRun(kind, teamID, periodKey string, 
 
 func (s *sqlStoreAdapter) DeleteNotificationRecordsBefore(cutoff int64) error {
 	return s.sql.DeleteNotificationRecordsBefore(cutoff)
+}
+
+func (s *sqlStoreAdapter) SchemaState() (sqlstore.SchemaState, error) {
+	return s.sql.SchemaState()
+}
+
+func (s *sqlStoreAdapter) NotificationRunsByKind(since int64) ([]sqlstore.JobRuns, error) {
+	return s.sql.NotificationRunsByKind(since)
 }
