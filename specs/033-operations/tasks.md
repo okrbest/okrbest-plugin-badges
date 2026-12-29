@@ -26,7 +26,7 @@ description: "033 운영 문서 실행 태스크"
 - [X] T010 로컬 서버에서 문서의 "올린 뒤 확인"과 상태 조회를 따라 한다(배포는 사용자 승인 뒤)
 - [X] T011 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
 - [X] T012 문서를 갱신한다: `spec-docs/recognition/HANDOFF.md`(4-6절), `03-roadmap.md`, `README.md`
-- [ ] T013 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
+- [X] T013 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
 ## Dependencies
 
