@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/stretchr/testify/require"
 )
 
@@ -73,4 +74,20 @@ func TestNotificationCycleCountsAPanicAsAFailure(t *testing.T) {
 	infos := env.loggedInfos()
 	require.Len(t, infos, 1)
 	require.Contains(t, infos[0], "ran 0 failed 2")
+}
+
+// A cycle that could not even list the teams did not do its work: it counts as failed, so the
+// status an operator reads does not look healthy.
+func TestNotificationCycleCountsAnUnreadableTeamListAsAFailure(t *testing.T) {
+	env := newGateEnv(t)
+	env.api.On("GetTeams").Return(nil, model.NewAppError("GetTeams", "x", nil, "down", 500)).Maybe()
+	rec := &runRecorder{}
+
+	env.p.runNotificationCycle([]NotificationJob{recordingJob("k", rec, nil)}, time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC))
+	require.Empty(t, rec.list())
+	last := lastNotificationCycle()
+	require.Equal(t, 1, last.Failed)
+	infos := env.loggedInfos()
+	require.Len(t, infos, 1)
+	require.Contains(t, infos[0], "ran 0 failed 1")
 }

@@ -161,3 +161,64 @@ func TestOperationsDocShowsTheStatusAsTheCodeAnswers(t *testing.T) {
 	}
 	require.Contains(t, doc, "/plugins/"+manifest.Id+"/api/v1/ops/status")
 }
+
+// A reference like 6절 "되돌리기" must point at a heading that is in that section.
+func TestOperationsDocSectionReferencesPointAtTheirSections(t *testing.T) {
+	doc := readOpsDoc(t)
+	sections := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?m)^## (\d)\. (.+)$`).FindAllStringSubmatch(doc, -1) {
+		sections[m[1]] = section(t, doc, "## "+m[1]+". "+m[2])
+		sections[m[1]+" title"] = m[2]
+	}
+	refs := regexp.MustCompile(`(\d)절 "([^"]+)"`).FindAllStringSubmatch(doc, -1)
+	require.GreaterOrEqual(t, len(refs), 8)
+	for _, ref := range refs {
+		body, ok := sections[ref[1]]
+		require.True(t, ok, ref[0])
+		inSection := sections[ref[1]+" title"] == ref[2] || strings.Contains(body, "\n### "+ref[2]+"\n")
+		require.True(t, inSection, "%s is not a heading of section %s", ref[0], ref[1])
+	}
+	// No bare "N절" left to go stale without a title to check it by.
+	require.Empty(t, regexp.MustCompile(`\d절[^ "]`).FindAllString(doc, -1))
+}
+
+// The migration tool's lock table is shared with the host: the document never tells the
+// operator to delete it.
+func TestOperationsDocKeepsTheSharedLockTable(t *testing.T) {
+	doc := readOpsDoc(t)
+	for _, line := range strings.Split(doc, "\n") {
+		if strings.Contains(line, "db_lock") {
+			require.Regexp(t, `건드리지 않는다|지우지 않는다`, line)
+		}
+	}
+}
+
+// What a down does besides dropping tables is said in its row: the rows of the downs that
+// touch the point ledger or the audit log say so.
+func TestOperationsDocSaysWhenADownTouchesTheLedgerOrTheAudit(t *testing.T) {
+	text := section(t, readOpsDoc(t), "### 마이그레이션마다")
+	rows := map[string]string{}
+	for _, line := range strings.Split(text, "\n") {
+		if m := regexp.MustCompile("^\\| `([0-9]{6}_[a-z_]+)`").FindStringSubmatch(line); m != nil {
+			rows[m[1]] = line
+		}
+	}
+	files, err := filepath.Glob("sqlstore/migrations/*.down.sql")
+	require.NoError(t, err)
+	checked := 0
+	for _, f := range files {
+		name := strings.TrimSuffix(filepath.Base(f), ".down.sql")
+		b, err := os.ReadFile(filepath.Clean(f))
+		require.NoError(t, err)
+		sql := string(b)
+		if strings.Contains(sql, "DELETE FROM rr_point_ledger") {
+			require.Contains(t, rows[name], "장부", name)
+			checked++
+		}
+		if strings.Contains(sql, "DELETE FROM rr_audit_log") {
+			require.Contains(t, rows[name], "감사", name)
+			checked++
+		}
+	}
+	require.GreaterOrEqual(t, checked, 6)
+}

@@ -99,6 +99,8 @@ func (p *Plugin) runNotificationCycle(jobs []NotificationJob, now time.Time) {
 		teams, appErr := p.API.GetTeams()
 		if appErr != nil {
 			p.API.LogError("Failed to list teams for scheduled notifications", "error", appErr.Error())
+			// Nothing can run this cycle: that is a failure, not a quiet one.
+			cycle.Failed++
 		}
 		for _, job := range jobs {
 			for _, team := range teams {

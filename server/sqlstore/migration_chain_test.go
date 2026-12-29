@@ -57,6 +57,7 @@ func TestEveryRecognitionMigrationReverses(t *testing.T) {
 	s := newTestStore(t)
 	before := schemaShape(t, s)
 	require.NotEmpty(t, before)
+	seedForReversal(t, s)
 
 	names := upMigrations(t)
 	require.Equal(t, "000001_init", names[0])
@@ -88,6 +89,13 @@ func TestEveryRecognitionMigrationReverses(t *testing.T) {
 		require.NotContains(t, line, "rr_", "nothing of the recognition features is left")
 		require.NotContains(t, line, "recognition_id")
 		require.False(t, strings.HasPrefix(line, "trigger ") || strings.HasPrefix(line, "function "), line)
+	}
+
+	// The original badges are still there: the type, the badge and who was given it.
+	for table, want := range map[string]int{"badge_types": 1, "badges": 1, "badge_ownership": 1} {
+		var n int
+		require.NoError(t, s.db.Get(&n, "SELECT COUNT(*) FROM "+table))
+		require.Equal(t, want, n, table)
 	}
 
 	// Release 0.3.0, with its one migration, starts on what is left.
@@ -123,4 +131,37 @@ func TestAnOlderReleaseOpensANewerSchemaUpToTwiceItsMigrations(t *testing.T) {
 	var n int
 	require.NoError(t, s.db.Get(&n, `SELECT COUNT(*) FROM badges_schema_migrations`))
 	require.Equal(t, applied, n)
+}
+
+// seedForReversal puts rows where the downs do more than drop a table: every kind of ledger
+// line and every category of audit line (the downs put back narrower checks, which the rows
+// left must pass), and an original badge given through a recognition.
+func seedForReversal(t *testing.T, s *SQLStore) {
+	t.Helper()
+	exec := func(query string, args ...any) {
+		t.Helper()
+		_, err := s.db.Exec(query, args...)
+		require.NoError(t, err, query)
+	}
+	exec(`INSERT INTO badge_types (id, name, created_by) VALUES ('type1', 'kind', 'bot')`)
+	exec(`INSERT INTO badges (id, name, image, type_id, created_by) VALUES ('badge1', 'star', 'star', 'type1', 'bot')`)
+	exec(`INSERT INTO badge_ownership (id, user_id, badge_id, granted_by, granted_at, recognition_id) VALUES ('own1', 'user1', 'badge1', 'bot', 1, 'rec1')`)
+
+	total := 0
+	for i, kind := range []string{"recognition", "recognition_cancel", "redemption", "redemption_refund", "adjustment", "departed_settlement", "award_bonus"} {
+		delta := 10 + i
+		total += delta
+		exec(`INSERT INTO rr_point_ledger (id, team_id, user_id, kind, delta, idempotency_key, created_at) VALUES ($1, 'team1', 'user1', $2, $3, $4, 1)`,
+			fmt.Sprintf("ledger%d", i), kind, delta, "key-"+kind)
+	}
+	exec(`INSERT INTO rr_point_balances (team_id, user_id, balance, updated_at) VALUES ('team1', 'user1', $1, 1)`, total)
+
+	for i, line := range [][2]string{
+		{"adjustment", "points_adjusted"}, {"settings", "points_settings_changed"}, {"settings", "settlement_manager_added"},
+		{"reward", "reward_created"}, {"redemption", "redemption_requested"}, {"recognition", "recognition_hidden"},
+		{"review", "mutual_reviewed"}, {"departure", "departed_settled"}, {"award", "award_bonus_paid"},
+	} {
+		exec(`INSERT INTO rr_audit_log (id, team_id, category, action, entity_type, entity_id, created_at) VALUES ($1, 'team1', $2, $3, 'thing', 'thing1', 1)`,
+			fmt.Sprintf("audit%d", i), line[0], line[1])
+	}
 }
