@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -32,7 +33,7 @@ func section(t *testing.T, doc, heading string) string {
 	require.GreaterOrEqual(t, start, 0, heading)
 	rest := doc[start+len(heading)+2:]
 	level := strings.Repeat("#", strings.Index(heading, " "))
-	end := regexp.MustCompile(`(?m)^#{1,` + string(rune('0'+len(level))) + `} `).FindStringIndex(rest)
+	end := regexp.MustCompile(fmt.Sprintf(`(?m)^#{1,%d} `, len(level))).FindStringIndex(rest)
 	if end != nil {
 		rest = rest[:end[0]]
 	}
@@ -82,7 +83,9 @@ func TestOperationsDocListsEveryScheduledKind(t *testing.T) {
 	sort.Strings(want)
 
 	text := section(t, readOpsDoc(t), "## 4. 정기 작업")
-	got := firstCells(text[:strings.Index(text, "### 로그")])
+	kinds, _, found := strings.Cut(text, "### 로그")
+	require.True(t, found)
+	got := firstCells(kinds)
 	sort.Strings(got)
 	require.Equal(t, want, got)
 }
@@ -98,7 +101,7 @@ func serverLogMessages(t *testing.T) map[string]bool {
 		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
-		b, err := os.ReadFile(f)
+		b, err := os.ReadFile(filepath.Clean(f))
 		require.NoError(t, err)
 		for _, m := range re.FindAllStringSubmatch(string(b), -1) {
 			found[m[1]] = true

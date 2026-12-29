@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/larkox/mattermost-plugin-badges/badgesmodel"
-	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 	"github.com/larkox/mattermost-plugin-badges/server/i18n"
+	"github.com/larkox/mattermost-plugin-badges/server/sqlstore"
 )
 
 // fakeStore implements Store for flow tests. Methods a test does not set panic
