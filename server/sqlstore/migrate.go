@@ -3,6 +3,7 @@ package sqlstore
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/mattermost/morph"
 	"github.com/mattermost/morph/drivers/postgres"
@@ -15,6 +16,12 @@ import (
 const migrationTablePrefix = "badges"
 
 func (s *SQLStore) RunMigrations() error {
+	return s.runMigrations(func(string) bool { return true })
+}
+
+// runMigrations applies the migrations a release has: has says whether a migration, named
+// without its direction, is one of them. Tests use it to stand in for an older release.
+func (s *SQLStore) runMigrations(has func(name string) bool) error {
 	driver, err := postgres.WithInstance(s.db.DB)
 	if err != nil {
 		return errors.Wrap(err, "failed to create migration driver")
@@ -25,9 +32,12 @@ func (s *SQLStore) RunMigrations() error {
 		return errors.Wrap(err, "failed to read migration assets")
 	}
 
-	assetNames := make([]string, len(assetsList))
-	for i, entry := range assetsList {
-		assetNames[i] = entry.Name()
+	assetNames := make([]string, 0, len(assetsList))
+	for _, entry := range assetsList {
+		name := strings.TrimSuffix(strings.TrimSuffix(entry.Name(), ".up.sql"), ".down.sql")
+		if has(name) {
+			assetNames = append(assetNames, entry.Name())
+		}
 	}
 
 	src, err := embedded.WithInstance(&embedded.AssetSource{

@@ -14,9 +14,9 @@ description: "033 운영 문서 실행 태스크"
 - 사람 ID·이름, 칭찬 내용, 포인트를 로그와 오류 문자열에 쓰지 않는다
 - 로컬 서버 배포와 SQL 쓰기, push, PR, 반영은 각각 사용자 승인 뒤에 한다
 
-- [ ] T001 worktree, 테스트 DB, 기준선을 준비하고 조사 결과를 `specs/033-operations/research.md`에 적는다
-- [ ] T002 [US2] `server/sqlstore/migration_chain_test.go`: 모두 내렸다 다시 올리기, 마이그레이션이 적은 소스로 앞선 스키마 열기
-- [ ] T003 [US3] `server/notification_runner.go`: 한 일이 있는 주기의 요약 로그와 이 노드의 마지막 주기 기록
+- [X] T001 worktree, 테스트 DB, 기준선을 준비하고 조사 결과를 `specs/033-operations/research.md`에 적는다
+- [X] T002 [US2] `server/sqlstore/migration_chain_test.go`: 모두 내렸다 다시 올리기, 마이그레이션이 적은 소스로 앞선 스키마 열기
+- [X] T003 [US3] `server/notification_runner.go`: 한 일이 있는 주기의 요약 로그와 이 노드의 마지막 주기 기록
 - [ ] T004 [US1] `server/sqlstore/ops_store.go`: 스키마 상태와 종류별 마지막 실행
 - [ ] T005 [US1] `server/ops_status.go`: `GET /ops/status`(시스템 관리자). 권한 표에 넣는다
 - [ ] T006 [US1][US2][US3] `spec-docs/operations.md`를 쓰고 `spec-docs/deploy.md`를 고친다

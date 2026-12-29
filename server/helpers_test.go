@@ -79,6 +79,7 @@ type flowEnv struct {
 	mu       sync.Mutex
 	errorLog []string
 	warnLog  []string
+	infoLog  []string
 }
 
 func newFlowEnv(t *testing.T, serverLocale string) *flowEnv {
@@ -114,8 +115,8 @@ func (e *flowEnv) allowLogs() {
 				args[i] = mock.Anything
 			}
 			call := e.api.On(level, args...).Maybe()
-			if level == "LogError" || level == "LogWarn" {
-				warn := level == "LogWarn"
+			if level != "LogDebug" {
+				level := level
 				call.Run(func(a mock.Arguments) {
 					e.mu.Lock()
 					defer e.mu.Unlock()
@@ -123,15 +124,24 @@ func (e *flowEnv) allowLogs() {
 					for _, v := range a {
 						parts = append(parts, fmt.Sprint(v))
 					}
-					if warn {
+					switch level {
+					case "LogWarn":
 						e.warnLog = append(e.warnLog, strings.Join(parts, " "))
-					} else {
+					case "LogInfo":
+						e.infoLog = append(e.infoLog, strings.Join(parts, " "))
+					default:
 						e.errorLog = append(e.errorLog, strings.Join(parts, " "))
 					}
 				})
 			}
 		}
 	}
+}
+
+func (e *flowEnv) loggedInfos() []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return append([]string(nil), e.infoLog...)
 }
 
 func (e *flowEnv) loggedErrors() []string {

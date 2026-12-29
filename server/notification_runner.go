@@ -55,10 +55,46 @@ func (p *Plugin) stopNotificationRunner() {
 	}
 }
 
+// notificationCycle is what one cycle did, for the log line and for the status an operator
+// reads (specs/033-operations). It names no team and no person.
+type notificationCycle struct {
+	// At is when the cycle started, in ms.
+	At int64 `json:"last_cycle_at"`
+	// Millis is how long it took.
+	Millis int64 `json:"last_cycle_ms"`
+	// Ran counts the job runs that went through, Failed the ones that did not.
+	Ran    int `json:"last_ran"`
+	Failed int `json:"last_failed"`
+}
+
+// lastCycle is the last cycle this server ran. In a cluster each server has its own.
+var lastCycle struct {
+	sync.Mutex
+	cycle notificationCycle
+}
+
+func lastNotificationCycle() notificationCycle {
+	lastCycle.Lock()
+	defer lastCycle.Unlock()
+	return lastCycle.cycle
+}
+
+// jobOutcome is how a job's turn in a team ended.
+type jobOutcome int
+
+const (
+	jobNotDue jobOutcome = iota
+	jobRan
+	jobFailed
+)
+
 // runNotificationCycle runs every job in every team where its period is due and not yet finished,
 // then deletes old records (FR-009 to FR-013, research R4). An error or panic in one team or job
-// is logged and does not stop the others.
+// is logged and does not stop the others. A cycle that ran or failed something sums it up in one
+// line; one with nothing to do writes nothing, since it comes every five minutes.
 func (p *Plugin) runNotificationCycle(jobs []NotificationJob, now time.Time) {
+	started := time.Now()
+	cycle := notificationCycle{At: now.UnixMilli()}
 	if len(jobs) > 0 {
 		teams, appErr := p.API.GetTeams()
 		if appErr != nil {
@@ -69,7 +105,13 @@ func (p *Plugin) runNotificationCycle(jobs []NotificationJob, now time.Time) {
 				if team.DeleteAt != 0 {
 					continue
 				}
-				p.runNotificationJob(job, team.Id, now)
+				switch p.runNotificationJob(job, team.Id, now) {
+				case jobRan:
+					cycle.Ran++
+				case jobFailed:
+					cycle.Failed++
+				case jobNotDue:
+				}
 			}
 		}
 	}
@@ -78,42 +120,52 @@ func (p *Plugin) runNotificationCycle(jobs []NotificationJob, now time.Time) {
 		p.API.LogError("Failed to delete old scheduled notification records", "error", err.Error())
 	}
 	p.cleanCelebrationPosts(now)
+
+	cycle.Millis = time.Since(started).Milliseconds()
+	lastCycle.Lock()
+	lastCycle.cycle = cycle
+	lastCycle.Unlock()
+	if cycle.Ran > 0 || cycle.Failed > 0 {
+		p.API.LogInfo("Scheduled notification cycle finished", "ran", cycle.Ran, "failed", cycle.Failed, "ms", cycle.Millis)
+	}
 }
 
-func (p *Plugin) runNotificationJob(job NotificationJob, teamID string, now time.Time) {
+func (p *Plugin) runNotificationJob(job NotificationJob, teamID string, now time.Time) (outcome jobOutcome) {
 	defer func() {
 		if r := recover(); r != nil {
 			p.API.LogError("Scheduled notification job panicked", "kind", job.Kind, "team_id", teamID, "panic", fmt.Sprint(r))
+			outcome = jobFailed
 		}
 	}()
 
 	settings, err := p.store.GetTeamRecognitionSettings(teamID)
 	if err != nil {
 		p.API.LogError("Skipped scheduled notifications for a team", "kind", job.Kind, "team_id", teamID, "error", err.Error())
-		return
+		return jobFailed
 	}
 	loc, err := settingsLocation(settings)
 	if err != nil {
 		p.API.LogError("Skipped scheduled notifications for a team", "kind", job.Kind, "team_id", teamID, "error", err.Error())
-		return
+		return jobFailed
 	}
 	periodKey, due := job.Schedule.Due(settings, now.In(loc))
 	if !due {
-		return
+		return jobNotDue
 	}
 	done, err := p.store.NotificationRunFinished(job.Kind, teamID, periodKey)
 	if err != nil {
 		p.API.LogError("Failed to check a scheduled notification run", "kind", job.Kind, "team_id", teamID, "error", err.Error())
-		return
+		return jobFailed
 	}
 	if done {
-		return
+		return jobNotDue
 	}
 	if err := job.Run(p, teamID, periodKey); err != nil {
 		p.API.LogError("Scheduled notification job failed; the next cycle tries again", "kind", job.Kind, "team_id", teamID, "error", err.Error())
-		return
+		return jobFailed
 	}
 	if err := p.store.FinishNotificationRun(job.Kind, teamID, periodKey, now.UnixMilli()); err != nil {
 		p.API.LogError("Failed to record a scheduled notification run", "kind", job.Kind, "team_id", teamID, "error", err.Error())
 	}
+	return jobRan
 }
