@@ -11,6 +11,7 @@ import Combobox from './combobox';
 import type {ComboboxOption} from './combobox';
 import Icon from './icons';
 import {rewardManagerChoices} from './reward_manager_fields';
+import {SubmitHint, submitHintFor} from './submit_hint';
 
 import {awardScope} from '../awards/format';
 
@@ -264,6 +265,7 @@ const AwardModal = (props: Props) => {
             maxLength: max,
             value: draft[field],
             'aria-invalid': Boolean(error) || undefined,
+            'aria-required': field === 'name' || undefined,
             'aria-describedby': describedBy(`${fieldID(field)}-count`, Boolean(error) && errorID(field)),
         };
         return (
@@ -616,6 +618,10 @@ const AwardModal = (props: Props) => {
                     </div>
                 </Modal.Body>
                 <Modal.Footer>
+                    <SubmitHint
+                        form='award'
+                        show={invalid && !props.saving}
+                    />
                     <button
                         type='button'
                         className='btn btn-tertiary'
@@ -630,6 +636,7 @@ const AwardModal = (props: Props) => {
                         type='submit'
                         className='btn btn-primary'
                         disabled={invalid || props.saving}
+                        aria-describedby={submitHintFor('award', invalid && !props.saving)}
                     >
                         {props.saving && intl.formatMessage({id: 'rr.settings.saving', defaultMessage: 'Saving…'})}
                         {!props.saving && program && intl.formatMessage({id: 'rr.awards.form.save', defaultMessage: 'Save'})}

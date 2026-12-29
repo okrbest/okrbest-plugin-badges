@@ -908,6 +908,12 @@
 }
 
 // The add and edit dialog renders outside .RecognitionAdmin, in the host modal layer.
+// What an off submit button waits for, on a line of its own above the buttons.
+.RecognitionAdmin__submitHint {
+    margin: 0 0 var(--okr-space-2, 8px);
+    text-align: left;
+}
+
 .RecognitionAdmin__modal {
     .modal-content {
         border-radius: 8px;

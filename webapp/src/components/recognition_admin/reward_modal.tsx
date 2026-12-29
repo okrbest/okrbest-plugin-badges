@@ -6,6 +6,7 @@ import {Modal} from 'components/utils/dialog';
 import type {Reward, RewardInput, RewardLimitPeriod} from 'types/recognition';
 
 import Icon from './icons';
+import {SubmitHint, submitHintFor} from './submit_hint';
 
 // Field limits match the server (specs/018-reward-redemption/data-model.md, rr_rewards).
 export const REWARD_NAME_MAX = 64;
@@ -212,6 +213,7 @@ const RewardModal = (props: Props) => {
             maxLength: max,
             value,
             'aria-invalid': Boolean(error) || undefined,
+            'aria-required': field === 'name' || undefined,
             'aria-describedby': describedBy(countID, Boolean(help) && helpID, Boolean(error) && errorID(field)),
         };
         return (
@@ -590,6 +592,10 @@ const RewardModal = (props: Props) => {
                     </div>
                 </Modal.Body>
                 <Modal.Footer>
+                    <SubmitHint
+                        form='reward'
+                        show={invalid && !props.saving}
+                    />
                     <button
                         type='button'
                         className='btn btn-tertiary'
@@ -604,6 +610,7 @@ const RewardModal = (props: Props) => {
                         type='submit'
                         className='btn btn-primary'
                         disabled={invalid || props.saving}
+                        aria-describedby={submitHintFor('reward', invalid && !props.saving)}
                     >
                         {props.saving && intl.formatMessage({id: 'rr.settings.saving', defaultMessage: 'Saving…'})}
                         {!props.saving && props.mode === 'add' && (

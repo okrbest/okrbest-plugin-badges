@@ -6,6 +6,7 @@ import {Modal} from 'components/utils/dialog';
 import type {CompanyValue} from 'types/recognition';
 
 import Icon from './icons';
+import {SubmitHint, submitHintFor} from './submit_hint';
 
 // Field limits match the server (data-model.md, rr_values).
 export const VALUE_NAME_MAX = 30;
@@ -157,6 +158,7 @@ const ValueModal = (props: Props) => {
                             <input
                                 id={ids.name}
                                 name={ids.name}
+                                aria-required='true'
                                 type='text'
                                 className='form-control'
                                 autoComplete='off'
@@ -281,6 +283,10 @@ const ValueModal = (props: Props) => {
                     </div>
                 </Modal.Body>
                 <Modal.Footer>
+                    <SubmitHint
+                        form='value'
+                        show={invalid && !props.saving}
+                    />
                     <button
                         type='button'
                         className='btn btn-tertiary'
@@ -295,6 +301,7 @@ const ValueModal = (props: Props) => {
                         type='submit'
                         className='btn btn-primary'
                         disabled={invalid || props.saving}
+                        aria-describedby={submitHintFor('value', invalid && !props.saving)}
                     >
                         {props.saving && intl.formatMessage({id: 'rr.settings.saving', defaultMessage: 'Saving…'})}
                         {!props.saving && props.mode === 'add' && (

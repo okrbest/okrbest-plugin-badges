@@ -6,6 +6,8 @@ import {Modal} from 'components/utils/dialog';
 
 import type {AdjustmentRequest, AdjustmentResult} from 'types/recognition';
 
+import {SubmitHint, submitHintFor} from './submit_hint';
+
 export type AdjustClient = {
     adjustPoints: (teamID: string, request: AdjustmentRequest) => Promise<AdjustmentResult>;
 };
@@ -151,6 +153,7 @@ export function AdjustDialog({client, teamID, person, balance, redeemable, onClo
                                 ref={amountRef}
                                 id={AMOUNT_ID}
                                 name='amount'
+                                aria-required='true'
                                 type='text'
                                 inputMode='numeric'
                                 autoComplete='off'
@@ -183,6 +186,7 @@ export function AdjustDialog({client, teamID, person, balance, redeemable, onClo
                             ref={reasonRef}
                             id={REASON_ID}
                             name='reason'
+                            aria-required='true'
                             className='form-control'
                             rows={3}
                             maxLength={MAX_REASON}
@@ -213,6 +217,10 @@ export function AdjustDialog({client, teamID, person, balance, redeemable, onClo
                     )}
                 </Modal.Body>
                 <Modal.Footer>
+                    <SubmitHint
+                        form='adjust'
+                        show={!sending && (!amountOk || !reasonOk)}
+                    />
                     <button
                         type='button'
                         className='btn btn-tertiary'
@@ -224,6 +232,7 @@ export function AdjustDialog({client, teamID, person, balance, redeemable, onClo
                         type='submit'
                         className='btn btn-primary'
                         disabled={sending || !amountOk || !reasonOk}
+                        aria-describedby={submitHintFor('adjust', !sending && (!amountOk || !reasonOk))}
                     >
                         {sending ? intl.formatMessage({id: 'rr.adjust.sending', defaultMessage: 'Adjusting…'}) : intl.formatMessage({id: 'rr.adjust.submit', defaultMessage: 'Adjust'})}
                     </button>

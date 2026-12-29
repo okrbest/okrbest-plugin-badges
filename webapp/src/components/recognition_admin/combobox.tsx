@@ -1,4 +1,8 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
+import {useIntl} from 'react-intl';
+
+// ENTER_WAIT_MS is how long Enter waits for the list of what was just typed.
+const ENTER_WAIT_MS = 400;
 
 export type ComboboxOption = {
     value: string;
@@ -24,6 +28,7 @@ type Props = {
 // Combobox is a text box with a list of choices that narrows as the user types
 // (WAI-ARIA combobox pattern with a listbox popup).
 const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onSelect, emptyText, describedBy, invalid, disabled}: Props) => {
+    const intl = useIntl();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
@@ -36,6 +41,15 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
             document.getElementById(`${id}-option-${active}`)?.scrollIntoView({block: 'nearest'});
         }
     }, [open, active, id]);
+
+    // typedAt is when the reader last typed and the list has not changed since: the list shown
+    // may be the one for the text before. Enter then waits, for a moment at most (a list that
+    // does not depend on what is typed never changes).
+    const typedAt = useRef(0);
+    useEffect(() => {
+        typedAt.current = 0;
+    }, [options]);
+    const listIsOld = () => typedAt.current !== 0 && Date.now() - typedAt.current < ENTER_WAIT_MS;
 
     const openList = () => {
         if (open) {
@@ -72,7 +86,9 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
         case 'Enter':
             if (open) {
                 e.preventDefault();
-                choose(active);
+                if (!listIsOld()) {
+                    choose(active);
+                }
             }
             break;
         case 'Escape':
@@ -89,6 +105,12 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
     };
 
     const showList = open && !disabled;
+
+    // How many choices the list holds, for someone who does not see it.
+    let countText = '';
+    if (showList) {
+        countText = options.length === 0 ? emptyText : intl.formatMessage({id: 'rr.combobox.count', defaultMessage: '{count, number} options'}, {count: options.length});
+    }
 
     return (
         <div className='RecognitionAdmin__combobox'>
@@ -115,9 +137,14 @@ const Combobox = ({id, selectedLabel, selectedValue, options, onQueryChange, onS
                     setOpen(true);
                     setQuery(e.target.value);
                     setActive(0);
+                    typedAt.current = Date.now();
                     onQueryChange(e.target.value);
                 }}
             />
+            <span
+                className='sr-only'
+                role='status'
+            >{countText}</span>
             <ul
                 id={listID}
                 role='listbox'
