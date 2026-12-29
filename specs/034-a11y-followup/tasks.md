@@ -22,10 +22,10 @@ description: "034 접근성 후속 수정 실행 태스크"
 - [X] T007 [US2] 결과 알림을 미리 있는 영역으로, 창이 사라진 뒤에(`values_tab.tsx`, `celebrations_tab.tsx`, `rewards_tab.tsx`, 카드 셋, `select_dialog.tsx`), 응원 확인(`cheer_modal.tsx`)
 - [X] T008 [US3] 폼: 꺼진 제출 버튼의 이유, 필수 표시, 콤보박스의 결과 수와 이른 Enter
 - [X] T009 [US4] 줄마다 반복되는 버튼의 이름, 15분 뒤 사라지는 버튼, 주별 값, 축하 표의 줄 머리, 잘린 글
-- [ ] T010 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
-- [ ] T011 독립 코드 리뷰와 web-design-guidelines 검토를 받는다. Critical·Important는 회귀 시험으로 고친다
-- [ ] T012 로컬 서버에서 고친 흐름을 키보드로 지난다(배포와 SQL은 사용자 승인 뒤). 시험 데이터를 정리한다
-- [ ] T013 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
+- [X] T010 무변경 점검과 게이트: 보호 파일 diff 없음, `make check-style`·`make test`·`make dist`
+- [X] T011 독립 코드 리뷰와 web-design-guidelines 검토를 받는다. Critical·Important는 회귀 시험으로 고친다
+- [X] T012 로컬 서버에서 고친 흐름을 키보드로 지난다(배포와 SQL은 사용자 승인 뒤). 시험 데이터를 정리한다
+- [X] T013 speckit-converge로 수렴을 확인하고 SC 결과를 verification.md에 적는다
 - [ ] T014 문서를 갱신한다: `spec-docs/recognition/accessibility.md`(2~5절), `HANDOFF.md`, `03-roadmap.md`
 - [ ] T015 finishing-a-development-branch로 마무리하고 사용자 승인 뒤 push·PR을 한다
 
