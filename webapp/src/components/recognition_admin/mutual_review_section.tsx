@@ -3,6 +3,8 @@ import {RecognitionApiError} from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {rowAction} from 'components/utils/row_action';
+
 import type {MutualPair, MutualPairsPage, MutualRecognition, MutualRecognitionsPage} from 'types/recognition';
 
 import CardLink from './card_link';
@@ -351,6 +353,7 @@ const PairRow = ({client, teamID, pair, nameFor, onReview, onStale}: RowProps) =
                     <button
                         type='button'
                         className='btn btn-tertiary'
+                        aria-label={rowAction(intl, {id: 'rr.reviews.review', defaultMessage: 'Mark as reviewed'}, intl.formatMessage({id: 'rr.reviews.pair', defaultMessage: '{a} and {b}'}, {a, b}))}
                         onClick={(e) => onReview(e.currentTarget)}
                     >
                         {intl.formatMessage({id: 'rr.reviews.review', defaultMessage: 'Mark as reviewed'})}

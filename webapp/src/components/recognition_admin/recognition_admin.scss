@@ -483,6 +483,11 @@
         color: rgba(var(--center-channel-color-rgb), 0.72);
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
+
+        // Opened with its button (components/utils/clamped.tsx).
+        &.is-open {
+            display: block;
+        }
     }
 
     &__valueActions {
@@ -709,6 +714,15 @@
             padding: var(--okr-space-1, 4px) var(--okr-space-2, 8px);
             border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
             vertical-align: middle;
+        }
+
+        // The cell that names its row reads as a header and looks like the other cells.
+        tbody th {
+            padding: var(--okr-space-1, 4px) var(--okr-space-2, 8px);
+            border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+            font-weight: 400;
+            vertical-align: middle;
+            color: inherit;
         }
 
         .RecognitionAdmin__personNote {
@@ -1639,6 +1653,18 @@
     flex-direction: column;
     gap: var(--okr-space-1, 4px);
     width: 100%; // capped inline at 42px a column
+
+    // The numbers behind the bars, to open when the bars carry no labels.
+    &__values {
+        margin-top: var(--okr-space-2, 8px);
+
+        summary {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 20px;
+            cursor: pointer;
+        }
+    }
 
     &__plot {
         display: flex;

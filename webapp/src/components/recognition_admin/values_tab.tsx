@@ -7,6 +7,7 @@ import {useSelector} from 'react-redux';
 import {getEmojiMap} from 'selectors';
 
 import {Held, Notice} from 'components/utils/announcer';
+import {Clamped} from 'components/utils/clamped';
 import RenderEmoji from 'components/utils/emoji';
 
 import type {CompanyValue, CompanyValueList} from 'types/recognition';
@@ -126,7 +127,12 @@ export const ValuesList = (props: ListProps) => {
                                 <span className='RecognitionAdmin__valueEmoji'>{v.emoji && props.renderEmoji(v.emoji)}</span>
                                 <div className='RecognitionAdmin__valueText'>
                                     <span className='RecognitionAdmin__valueName'>{v.name}</span>
-                                    {v.description && <span className='RecognitionAdmin__valueDescription'>{v.description}</span>}
+                                    {v.description && (
+                                        <Clamped
+                                            text={v.description}
+                                            className='RecognitionAdmin__valueDescription'
+                                        />
+                                    )}
                                 </div>
                             </li>
                         ))}
@@ -155,7 +161,10 @@ export const ValuesList = (props: ListProps) => {
                             <span className='RecognitionAdmin__valueEmoji'>{props.renderEmoji(e.emoji)}</span>
                             <div className='RecognitionAdmin__valueText'>
                                 <span className='RecognitionAdmin__valueName'>{e.name}</span>
-                                <span className='RecognitionAdmin__valueDescription'>{e.description}</span>
+                                <Clamped
+                                    text={e.description}
+                                    className='RecognitionAdmin__valueDescription'
+                                />
                             </div>
                             <div className='RecognitionAdmin__valueActions'>
                                 <button
@@ -215,7 +224,12 @@ export const ValuesList = (props: ListProps) => {
                             <span className='RecognitionAdmin__valueEmoji'>{v.emoji && props.renderEmoji(v.emoji)}</span>
                             <div className='RecognitionAdmin__valueText'>
                                 <span className='RecognitionAdmin__valueName'>{v.name}</span>
-                                {v.description && <span className='RecognitionAdmin__valueDescription'>{v.description}</span>}
+                                {v.description && (
+                                    <Clamped
+                                        text={v.description}
+                                        className='RecognitionAdmin__valueDescription'
+                                    />
+                                )}
                             </div>
                             <div className='RecognitionAdmin__valueActions'>
                                 <span className='RecognitionAdmin__valueState'>

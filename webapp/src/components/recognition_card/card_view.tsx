@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import {useAnnouncer} from 'components/utils/announcer';
@@ -106,6 +106,9 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
         }
         wasEditable.current = editable;
     }, [editable, announce, intl]);
+
+    // The two buttons are the same on every card; each points at its card's headline.
+    const headlineID = useId();
     const [confirming, setConfirming] = useState(false);
     const cancelButton = useRef<HTMLButtonElement>(null);
     const returnFocus = useRef(false);
@@ -122,6 +125,7 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
             <button
                 type='button'
                 className='RecognitionCard__textButton'
+                aria-describedby={headlineID}
                 onClick={onEdit}
             >
                 {intl.formatMessage({id: 'rr.card.edit', defaultMessage: 'Edit'})}
@@ -130,6 +134,7 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
                 ref={cancelButton}
                 type='button'
                 className='RecognitionCard__textButton'
+                aria-describedby={headlineID}
                 onClick={() => setConfirming(true)}
             >
                 {intl.formatMessage({id: 'rr.card.cancel', defaultMessage: 'Cancel'})}
@@ -148,7 +153,7 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
                     className='icon icon-star-outline'
                     aria-hidden='true'
                 />
-                <span>{headline}</span>
+                <span id={headlineID}>{headline}</span>
             </div>
             <p className='RecognitionCard__message'>{state.message}</p>
             {hasChips && (

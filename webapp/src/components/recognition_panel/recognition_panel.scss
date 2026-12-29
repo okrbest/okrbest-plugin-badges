@@ -487,6 +487,11 @@ a.RecognitionPanel__where:focus-visible {
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         color: rgba(var(--center-channel-color-rgb), 0.72);
+
+        // Opened with its button (components/utils/clamped.tsx).
+        &.is-open {
+            display: block;
+        }
     }
 
     &__facts,

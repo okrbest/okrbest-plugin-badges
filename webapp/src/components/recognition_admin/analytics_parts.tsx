@@ -92,6 +92,28 @@ const WEEK_CHART_MIN = 200;
 export const Weeks = ({weeks, format, maxLabel, caption, dateHeader, countHeader}: WeeksProps) => {
     const max = Math.max(...weeks.map((w) => w.count), 0);
     const labelled = weeks.length <= WEEK_LABELS_MAX;
+
+    // The numbers as a table. With few weeks each bar carries its number and the table is for
+    // screen readers only; with many, the bars carry none and anyone can open the table.
+    const numbers = (className: string) => (
+        <table className={className}>
+            <caption>{caption}</caption>
+            <thead>
+                <tr>
+                    <th scope='col'>{dateHeader}</th>
+                    <th scope='col'>{countHeader}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {weeks.map((w) => (
+                    <tr key={w.start}>
+                        <td>{w.date}</td>
+                        <td>{format(w.count)}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
     return (
         <>
             <div
@@ -122,23 +144,12 @@ export const Weeks = ({weeks, format, maxLabel, caption, dateHeader, countHeader
                     {weeks.length > 1 && <span>{weeks[weeks.length - 1].date}</span>}
                 </div>
             </div>
-            <table className='sr-only'>
-                <caption>{caption}</caption>
-                <thead>
-                    <tr>
-                        <th scope='col'>{dateHeader}</th>
-                        <th scope='col'>{countHeader}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {weeks.map((w) => (
-                        <tr key={w.start}>
-                            <td>{w.date}</td>
-                            <td>{format(w.count)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            {labelled ? numbers('sr-only') : (
+                <details className='AnalyticsWeeks__values'>
+                    <summary>{caption}</summary>
+                    {numbers('RecognitionAdmin__table')}
+                </details>
+            )}
         </>
     );
 };

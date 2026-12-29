@@ -3,7 +3,9 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import {Held} from 'components/utils/announcer';
+import {Clamped} from 'components/utils/clamped';
 import {Loading} from 'components/utils/loading';
+import {rowAction} from 'components/utils/row_action';
 
 import type {MyPoints, Redemption, RedemptionList, RedemptionStatus, Reward, RewardList} from 'types/recognition';
 
@@ -228,7 +230,12 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
                 <span className='RewardsTab__thumb'>{thumb(r)}</span>
                 <div className='RewardsTab__text'>
                     <span className='RewardsTab__name'>{r.name}</span>
-                    {r.description && <span className='RewardsTab__description'>{r.description}</span>}
+                    {r.description && (
+                        <Clamped
+                            text={r.description}
+                            className='RewardsTab__description'
+                        />
+                    )}
                     {line && <span className='RewardsTab__facts'>{line}</span>}
                 </div>
                 <span className='RewardsTab__price'>{points(r.price)}</span>
@@ -239,6 +246,7 @@ export function RewardsTab({client, teamId, renderEmoji}: Props) {
                         <button
                             type='button'
                             className='RewardsTab__redeem'
+                            aria-label={rowAction(intl, {id: 'rr.redeem.request', defaultMessage: 'Redeem'}, r.name)}
                             onClick={(e) => {
                                 opener.current = e.currentTarget;
                                 setAnnouncement('');

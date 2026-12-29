@@ -292,11 +292,8 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
         );
     } else if (load.status === 'failed') {
         content = (
-            <div
-                className='FeedbackTab__state'
-                role='alert'
-            >
-                <p>{intl.formatMessage({id: 'rr.feedback.tab.failed', defaultMessage: "Couldn't load feedback."})}</p>
+            <div className='FeedbackTab__state'>
+                <p role='alert'>{intl.formatMessage({id: 'rr.feedback.tab.failed', defaultMessage: "Couldn't load feedback."})}</p>
                 <button
                     type='button'
                     className='RecognitionList__retry'

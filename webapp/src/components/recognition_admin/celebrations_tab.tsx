@@ -311,7 +311,7 @@ export const CelebrationsView = (props: ViewProps) => {
                     <tbody>
                         {members.map((m) => (
                             <tr key={m.user_id}>
-                                <td>{person(m.user_id)}</td>
+                                <th scope='row'>{person(m.user_id)}</th>
                                 <td>{m.birthday ? birthdayText(intl, m.birthday) : <Missing/>}</td>
                                 <td className='RecognitionAdmin__tableNumber'>{m.hire_date ?? <Missing/>}</td>
                                 <td className='RecognitionAdmin__tableAction'>
