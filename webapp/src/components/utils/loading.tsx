@@ -9,6 +9,9 @@ export const Loading = ({label}: {label: string}) => {
     const announce = useAnnounce();
     useEffect(() => {
         announce(label);
+
+        // When the part is read, the words go: a status that is over must not stay to be found.
+        return () => announce('');
     }, [announce, label]);
     return <span className='RecognitionLoading sr-only'>{label}</span>;
 };

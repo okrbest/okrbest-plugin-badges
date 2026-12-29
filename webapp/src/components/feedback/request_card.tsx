@@ -1,5 +1,5 @@
 import type Client from 'client/api';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
@@ -27,8 +27,7 @@ type Props = {
 // request as it opens (specs/025-peer-feedback/contracts/ui.md §4). It has the celebration card's
 // frame, and shows the message when the request cannot be read.
 export function FeedbackRequestCard({post, client, onAnswer}: Props) {
-    const root = useRef<HTMLElement>(null);
-    useKeepFocus(root);
+    const root = useKeepFocus();
     const intl = useIntl();
     const id = String(post.props?.rr_feedback_request_id ?? '');
     const teamID = String(post.props?.rr_feedback_team_id ?? '');

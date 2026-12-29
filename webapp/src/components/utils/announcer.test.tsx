@@ -134,16 +134,17 @@ describe('announcing around a dialog', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => {
         ui?.unmount();
-        document.querySelectorAll('.modal').forEach((m) => m.remove());
+        document.body.classList.remove('modal-open');
+        document.querySelectorAll('[role="dialog"]').forEach((m) => m.remove());
         jest.useRealTimers();
     });
 
     const region = () => ui.container.querySelector('[role="status"]') as HTMLElement;
+
+    // The host marks the page while a modal hides it; that mark is what the announcer waits on.
     const dialog = () => {
-        const m = document.createElement('div');
-        m.className = 'modal';
-        document.body.appendChild(m);
-        return m;
+        document.body.classList.add('modal-open');
+        return {remove: () => document.body.classList.remove('modal-open')};
     };
     const pass = (ms: number) => act(() => {
         jest.advanceTimersByTime(ms);
@@ -191,12 +192,47 @@ describe('announcing around a dialog', () => {
         expect(region().textContent).toBe('저장했어요');
     });
 
+    // The host keeps some dialog-like elements on the page for good (the mobile sidebar); they
+    // hide nothing and must not hold anything back.
+    test('an element that only calls itself a dialog holds nothing back', () => {
+        const side = document.createElement('div');
+        side.setAttribute('role', 'dialog');
+        side.setAttribute('aria-label', '옆 메뉴');
+        document.body.appendChild(side);
+        ui = mountUI(
+            <AnnouncerProvider>
+                <Announce text='저장했어요'/>
+            </AnnouncerProvider>,
+        );
+        expect(region().textContent).toBe('저장했어요');
+    });
+
+    // What is already so when a part is drawn is not news: it is there at once, dialog or not.
+    test('text that is there from the start is not held back', () => {
+        dialog();
+        ui = mountUI(<Own text='응답했어요'/>);
+        expect(ui.container.querySelector('p')?.textContent).toBe('응답했어요');
+    });
+
+    test('loading is taken out of the region when it ends', () => {
+        const Screen = ({loading}: {loading: boolean}) => (
+            <AnnouncerProvider>
+                {loading && <Loading label='불러오는 중…'/>}
+            </AnnouncerProvider>
+        );
+        ui = mountUI(<Screen loading={true}/>);
+        expect(region().textContent).toBe('불러오는 중…');
+        ui.show(<Screen loading={false}/>);
+        expect(region().textContent).toBe('');
+    });
+
     const Own = ({text}: {text: string}) => <p aria-live='polite'>{useAfterDialogs(text)}</p>;
 
-    test('a region a part keeps itself holds its text back the same way', () => {
-        const m = dialog();
-        ui = mountUI(<Own text='리워드를 신청했어요'/>);
+    test('a region a part keeps itself holds a change back the same way', () => {
+        ui = mountUI(<Own text=''/>);
         const own = () => ui.container.querySelector('p')?.textContent;
+        const m = dialog();
+        ui.show(<Own text='리워드를 신청했어요'/>);
         expect(own()).toBe('');
         m.remove();
         pass(400);

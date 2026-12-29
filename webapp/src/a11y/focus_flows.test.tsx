@@ -92,6 +92,40 @@ describe('focus is not lost', () => {
         }
     });
 
+    // Going between the first-time steps and the tabs: the focus goes to the tab panel, and to
+    // the title of the steps on the way back (US1 scenario 5).
+    test('recognition settings: the steps end and the focus is on the tab panel; reopened, on their title', async () => {
+        const steps = (
+            <section aria-labelledby='rr-setup-title'>
+                <h2 id='rr-setup-title'>{'칭찬 시작하기'}</h2>
+                <button id='later'>{'나중에 하기'}</button>
+            </section>
+        );
+        const withSteps = (on: boolean) => (
+            <AdminView
+                teamDisplayName='개발팀'
+                channelsPath='/dev'
+                status='ready'
+                tab='settings'
+                onTabChange={jest.fn()}
+                onRetry={jest.fn()}
+                settingsPanel={<button id='reopen'>{'시작하기 화면 열기'}</button>}
+                valuesPanel={null}
+                setupPanel={on ? steps : undefined}
+            />
+        );
+        ui = mountUI(withSteps(true));
+        act(() => (document.getElementById('later') as HTMLElement).focus());
+        ui.show(withSteps(false));
+        await settle();
+        expect(document.activeElement?.getAttribute('role')).toBe('tabpanel');
+
+        act(() => (document.getElementById('reopen') as HTMLElement).focus());
+        ui.show(withSteps(true));
+        await settle();
+        expect(document.activeElement?.id).toBe('rr-setup-title');
+    });
+
     // The screen has one status region, there from the start, and loading is said through it
     // (FR-002, FR-003).
     test('recognition settings: loading is said through the region of the screen', async () => {

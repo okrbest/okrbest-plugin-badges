@@ -1,4 +1,4 @@
-import React, {useRef} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {navigateTo} from 'utils/history';
 
@@ -53,11 +53,31 @@ const TAB_LABELS: Record<AdminTab, {id: string; defaultMessage: string}> = {
 const tabID = (tab: AdminTab) => `rr-admin-tab-${tab}`;
 const PANEL_ID = 'rr-admin-panel';
 
+// The title of the first-time steps (setup_wizard.tsx).
+const SETUP_TITLE_ID = 'rr-setup-title';
+
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
 const AdminScreen = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, awardsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel, analyticsPanel, setupPanel}: Props) => {
-    const root = useRef<HTMLElement>(null);
-    useKeepFocus(root);
+    const root = useKeepFocus();
+
+    // Going between the first-time steps and the tabs replaces the whole screen under the
+    // focus: it goes to the tab panel, and to the title of the steps on the way back.
+    const hasSteps = Boolean(setupPanel) && status === 'ready';
+    const hadSteps = useRef(hasSteps);
+    useEffect(() => {
+        if (hadSteps.current === hasSteps) {
+            return;
+        }
+        hadSteps.current = hasSteps;
+        const target = hasSteps ? document.getElementById(SETUP_TITLE_ID) : document.getElementById(PANEL_ID);
+        if (target) {
+            if (!target.hasAttribute('tabindex')) {
+                target.setAttribute('tabindex', '-1');
+            }
+            target.focus({preventScroll: true});
+        }
+    }, [hasSteps]);
     const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, awards: null, rewards: null, redemptions: null, settlement: null, points: null, analytics: null});
 
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {

@@ -11,7 +11,9 @@ export function focusInside(place: HTMLElement | null | undefined): boolean {
     }
     const first = place.querySelector<HTMLElement>(CONTROLS);
     const target = first ?? place;
-    target.focus();
+
+    // Without scrolling: the focus goes back near where the reader was, and the page stays.
+    target.focus({preventScroll: true});
     return document.activeElement === target;
 }
 

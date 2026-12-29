@@ -1,4 +1,4 @@
-import React, {act, useRef, useState} from 'react';
+import React, {act, useState} from 'react';
 
 import {useKeepFocus} from './keep_focus';
 
@@ -27,8 +27,7 @@ describe('useKeepFocus', () => {
     };
 
     const Screen = ({children}: {children: React.ReactNode}) => {
-        const root = useRef<HTMLDivElement>(null);
-        useKeepFocus(root);
+        const root = useKeepFocus();
         return (
             <div
                 ref={root}
@@ -199,5 +198,92 @@ describe('useKeepFocus', () => {
         act(() => (document.getElementById('elsewhere') as HTMLElement).blur());
         await settle();
         expect(document.activeElement).toBe(document.body);
+    });
+
+    // The reader let go of the focus inside the screen (clicked an empty spot): what held it
+    // may go away later, and the focus must not come back on its own.
+    test('does not take the focus back after the reader let go of it here', async () => {
+        ui = mountUI(<Screen><List pages={2}/></Screen>);
+        const more = document.getElementById('more') as HTMLElement;
+        act(() => more.focus());
+        act(() => more.blur());
+        await settle();
+        act(() => more.click());
+        await settle();
+        expect(document.getElementById('more')).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    test('"show more" pressed again on the last page goes to the first row of that page', async () => {
+        ui = mountUI(<Screen><List pages={3}/></Screen>);
+        await press('more');
+        expect(active()).toBe('more');
+        await press('more');
+        expect(document.getElementById('more')).toBeNull();
+        expect(document.activeElement?.textContent).toBe('줄 5');
+    });
+
+    const Rows = () => {
+        const [rows, setRows] = useState(['a', 'b', 'c', 'd']);
+        return (
+            <ul>
+                {rows.map((r) => (
+                    <li key={r}>
+                        <button
+                            id={`drop-${r}`}
+                            onClick={() => setRows(rows.filter((x) => x !== r))}
+                        >{`지우기 ${r}`}</button>
+                    </li>
+                ))}
+            </ul>
+        );
+    };
+
+    test('a row that goes away leaves the focus on the row that took its place, or the last one', async () => {
+        ui = mountUI(<Screen><Rows/></Screen>);
+        await press('drop-c');
+        expect(active()).toBe('drop-d');
+        await press('drop-d');
+        expect(active()).toBe('drop-b');
+    });
+
+    const Late = () => {
+        const root = useKeepFocus();
+        const [ready, setReady] = useState(false);
+        if (!ready) {
+            return (
+                <button
+                    id='load'
+                    onClick={() => setReady(true)}
+                >{'불러오기'}</button>
+            );
+        }
+        return (
+            <div ref={root}><List pages={2}/></div>
+        );
+    };
+
+    test('a screen that is drawn later is watched from then on', async () => {
+        ui = mountUI(<Late/>);
+        act(() => (document.getElementById('load') as HTMLElement).click());
+        await settle();
+        await press('more');
+        expect(document.activeElement?.textContent).toBe('줄 3');
+    });
+
+    test('puts the focus back without scrolling the page', async () => {
+        ui = mountUI(<Screen><List pages={2}/></Screen>);
+        const spy = jest.spyOn(HTMLElement.prototype, 'focus');
+        try {
+            const more = document.getElementById('more') as HTMLElement;
+            act(() => more.focus());
+            spy.mockClear();
+            act(() => more.click());
+            await settle();
+            expect(spy).toHaveBeenCalled();
+            expect(spy.mock.calls.every((c) => (c[0] as FocusOptions | undefined)?.preventScroll === true)).toBe(true);
+        } finally {
+            spy.mockRestore();
+        }
     });
 });

@@ -1,4 +1,4 @@
-import React, {useRef} from 'react';
+import React from 'react';
 import {useIntl} from 'react-intl';
 
 import {AnnouncerScreen} from 'components/utils/announcer';
@@ -27,8 +27,7 @@ type Props = {
 // below it, which leaves the header line to five tabs (specs/012-org-adapter/contracts/ui.md).
 function PanelScreen({tab, showDepartment = false, showPoints = false, showRewards = false, showAwards = false, onSelect, onCompose, children, region}: Props & {region: React.ReactNode}) {
     const intl = useIntl();
-    const root = useRef<HTMLDivElement>(null);
-    useKeepFocus(root);
+    const root = useKeepFocus();
     return (
         <div
             ref={root}

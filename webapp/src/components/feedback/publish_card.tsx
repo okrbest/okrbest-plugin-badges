@@ -25,8 +25,7 @@ type Props = {
 // the feedback as it opens (specs/025-peer-feedback/contracts/ui.md §4). Its buttons decide at
 // once. It shows the message when the feedback cannot be read.
 export function FeedbackPublishCard({post, client}: Props) {
-    const root = useRef<HTMLElement>(null);
-    useKeepFocus(root);
+    const root = useKeepFocus();
     const intl = useIntl();
     const id = String(post.props?.rr_feedback_id ?? '');
     const teamID = String(post.props?.rr_feedback_team_id ?? '');

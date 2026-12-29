@@ -86,8 +86,7 @@ function PointsChip({points, each}: {points: number; each: boolean}) {
 // CardView draws a recognition. It holds no state; the container fetches and the footer
 // controls act.
 export function CardView({state, currentUserId, cosign, actions, below, onEdit, onCancel, variant = 'card', context}: Props) {
-    const root = useRef<HTMLElement>(null);
-    useKeepFocus(root);
+    const root = useKeepFocus();
     const intl = useIntl();
     const headline = useHeadline(state, currentUserId);
 

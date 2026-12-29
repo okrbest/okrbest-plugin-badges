@@ -5,9 +5,11 @@ import React, {createContext, useCallback, useContext, useEffect, useMemo, useRe
 // its text changes: a region that appears together with its text is often not read
 // (specs/034-a11y-followup FR-003).
 
-// While a dialog is up, the host hides the page behind it from the reader, and it stays hidden
-// until the dialog has finished closing. What is said meanwhile is lost, so it waits.
-const DIALOGS = '.modal, [role="dialog"]';
+// While a modal is up, the host hides the page behind it from the reader, and it stays hidden
+// until the modal has finished closing. What is said meanwhile is lost, so it waits. The mark
+// to go by is the one the host puts on the page for that time; elements that only call
+// themselves dialogs (the host keeps some on the page for good) hide nothing.
+const pageHidden = () => document.body.classList.contains('modal-open');
 const DIALOG_CHECK_MS = 100;
 const DIALOG_SETTLE_MS = 100;
 const DIALOG_WAIT_MS = 5000;
@@ -15,7 +17,7 @@ const DIALOG_WAIT_MS = 5000;
 // afterDialogs runs the function now when no dialog is up; otherwise once the dialogs are gone
 // (or, when one stays, after a few seconds anyway). It returns a way to call it off.
 export function afterDialogs(run: () => void): () => void {
-    if (!document.querySelector(DIALOGS)) {
+    if (!pageHidden()) {
         run();
         return () => undefined;
     }
@@ -23,7 +25,7 @@ export function afterDialogs(run: () => void): () => void {
     let timer: ReturnType<typeof setTimeout>;
     const look = () => {
         waited += DIALOG_CHECK_MS;
-        if (!document.querySelector(DIALOGS)) {
+        if (!pageHidden()) {
             timer = setTimeout(run, DIALOG_SETTLE_MS);
         } else if (waited >= DIALOG_WAIT_MS) {
             run();
@@ -38,10 +40,16 @@ export function afterDialogs(run: () => void): () => void {
 // useAfterDialogs gives the text back once no dialog hides the page: for a part that keeps a
 // status region of its own.
 export function useAfterDialogs(text: string): string {
-    // Drawn with the text from the start when nothing hides the page, as it would be without
-    // this.
-    const [shown, setShown] = useState(() => (typeof document === 'undefined' || !document.querySelector(DIALOGS) ? text : ''));
-    useEffect(() => afterDialogs(() => setShown(text)), [text]);
+    // What is so when the part is drawn is not news: it is there at once. Only a change waits.
+    const [shown, setShown] = useState(text);
+    const first = useRef(true);
+    useEffect(() => {
+        if (first.current) {
+            first.current = false;
+            return undefined;
+        }
+        return afterDialogs(() => setShown(text));
+    }, [text]);
     return shown;
 }
 

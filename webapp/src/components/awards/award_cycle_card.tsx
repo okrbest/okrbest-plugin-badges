@@ -29,8 +29,7 @@ type Props = {
 // viewer's own nomination or vote (specs/023-award-programs/contracts/ui.md §3,
 // specs/024-award-voting/contracts/ui.md §3). It has the celebration card's frame.
 export function AwardCycleCard({post, teamID, currentUserID, client}: Props) {
-    const root = useRef<HTMLElement>(null);
-    useKeepFocus(root);
+    const root = useKeepFocus();
     const intl = useIntl();
     const id = String(post.props?.rr_award_cycle_id ?? '');
     const [cycle, setCycle] = useState<AwardCycle | null>(null);

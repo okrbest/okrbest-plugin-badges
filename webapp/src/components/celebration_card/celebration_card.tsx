@@ -1,4 +1,4 @@
-import React, {useRef} from 'react';
+import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
@@ -75,8 +75,7 @@ const cardText = {
 };
 
 export function CelebrationCard({post, username, viewer, onCheer, justSent = false}: Props) {
-    const root = useRef<HTMLElement>(null);
-    useKeepFocus(root);
+    const root = useKeepFocus();
     const intl = useIntl();
     const celebration = celebrationOf(post);
     if (!celebration || !username) {
