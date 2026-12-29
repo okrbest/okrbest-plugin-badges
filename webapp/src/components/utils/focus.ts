@@ -1,6 +1,7 @@
 // Where the focus goes when what held it is gone (specs/034-a11y-followup FR-001).
 
-const CONTROLS = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const OFF = ':not([disabled]):not([tabindex="-1"])';
+const CONTROLS = ['a[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea', '[tabindex]'].map((c) => c + OFF).join(', ');
 
 // focusInside puts the focus on the first control inside the place, or on the place itself
 // when it has none (the place then needs tabindex -1). It says whether the focus moved there.

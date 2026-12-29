@@ -13,11 +13,11 @@ description: "034 접근성 후속 수정 실행 태스크"
 - 로컬 서버 주소·토큰·계정은 파일과 커밋에 쓰지 않는다
 - 로컬 서버 배포와 SQL 쓰기, push, PR, 반영은 각각 사용자 승인 뒤에 한다
 
-- [ ] T001 worktree와 기준선, 항목별 조사 결과를 `specs/034-a11y-followup/research.md`에 적는다
-- [ ] T002 공용 조각: `webapp/src/components/utils/announcer.tsx`, `loading.tsx`, `focus.ts`와 시험
-- [ ] T003 [US1] 포커스: 밖에서 연 피드백 창(`feedback/feedback_tab.tsx`)
-- [ ] T004 [US1] 포커스: "더 보기"와 "다시 시도"(패널의 목록·포인트·리워드, 칭찬 관리의 탭들)
-- [ ] T005 [US1] 포커스: 처음 교환 신청(`recognition_panel/rewards_tab.tsx`), 시작하기 ↔ 탭(`recognition_admin/index.tsx`, `admin_view.tsx`)
+- [X] T001 worktree와 기준선, 항목별 조사 결과를 `specs/034-a11y-followup/research.md`에 적는다
+- [X] T002 공용 조각: `webapp/src/components/utils/announcer.tsx`, `loading.tsx`, `focus.ts`와 시험
+- [X] T003 [US1] 포커스: 밖에서 연 피드백 창(`feedback/feedback_tab.tsx`)
+- [X] T004 [US1] 포커스: "더 보기"와 "다시 시도"(패널의 목록·포인트·리워드, 칭찬 관리의 탭들)
+- [X] T005 [US1] 포커스: 처음 교환 신청(`recognition_panel/rewards_tab.tsx`), 시작하기 ↔ 탭(`recognition_admin/index.tsx`, `admin_view.tsx`)
 - [ ] T006 [US2] 불러오는 중을 상태 글자로(탭과 목록)
 - [ ] T007 [US2] 결과 알림을 미리 있는 영역으로, 창이 사라진 뒤에(`values_tab.tsx`, `celebrations_tab.tsx`, `rewards_tab.tsx`, 카드 셋, `select_dialog.tsx`), 응원 확인(`cheer_modal.tsx`)
 - [ ] T008 [US3] 폼: 꺼진 제출 버튼의 이유, 필수 표시, 콤보박스의 결과 수와 이른 Enter

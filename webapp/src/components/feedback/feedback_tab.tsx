@@ -2,6 +2,8 @@ import type Client from 'client/api';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
+import {focusInside, focusLost} from 'components/utils/focus';
+
 import type {PendingFeedback} from 'types/general';
 import type {FeedbackItem, FeedbackMyRequest, FeedbackTab as TabData, FeedbackToAnswer} from 'types/recognition';
 
@@ -42,6 +44,7 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
     const opener = useRef<HTMLElement | null>(null);
     const told = useRef<HTMLParagraphElement>(null);
     const focusNext = useRef<HTMLElement | null>(null);
+    const root = useRef<HTMLDivElement>(null);
 
     const read = useCallback(async () => {
         generation.current += 1;
@@ -80,13 +83,24 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
     }, [pending, load.status, onPendingDone]);
 
     // The dialog keeps the focus while it is there, so it moves once the dialog is gone.
+    // A dialog opened from outside the panel (a card, a post menu) may have nowhere to go back
+    // to: the focus then goes into the tab instead of falling to the page.
+    const hadDialog = useRef(false);
     useEffect(() => {
-        if (!dialog && focusNext.current) {
+        if (dialog) {
+            hadDialog.current = true;
+            return;
+        }
+        if (focusNext.current) {
             if (focusNext.current.isConnected) {
                 focusNext.current.focus();
             }
             focusNext.current = null;
         }
+        if (hadDialog.current && focusLost()) {
+            focusInside(root.current);
+        }
+        hadDialog.current = false;
     }, [dialog]);
 
     const open = (next: Dialog) => {
@@ -313,7 +327,10 @@ export function FeedbackTab({client, teamID, currentUserID, siteURL, navigate, p
     }
 
     return (
-        <div className='AwardsTab FeedbackTab'>
+        <div
+            ref={root}
+            className='AwardsTab FeedbackTab'
+        >
             <p
                 ref={told}
                 className='AwardsTab__notice'

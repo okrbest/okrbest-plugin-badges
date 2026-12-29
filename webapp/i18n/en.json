@@ -175,6 +175,7 @@
     "rr.card.cancel_do": "Cancel recognition",
     "rr.card.cancel_error": "The recognition was not cancelled. Try again in a moment.",
     "rr.card.cancel_keep": "Keep it",
+    "rr.card.edit_ended": "The 15 minutes to edit or cancel have passed.",
     "rr.card.edit": "Edit",
     "rr.panel.title": "Recognition",
     "rr.notify.leader_nudge.help": "Sent to leaders only. Every other Monday, it lists teammates who have not been recognized.",

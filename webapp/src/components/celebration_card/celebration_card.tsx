@@ -1,7 +1,9 @@
-import React from 'react';
+import React, {useRef} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
+
+import {useKeepFocus} from 'components/utils/keep_focus';
 
 import './celebration_card.scss';
 
@@ -68,6 +70,8 @@ const cardText = {
 };
 
 export function CelebrationCard({post, username, viewer, onCheer}: Props) {
+    const root = useRef<HTMLElement>(null);
+    useKeepFocus(root);
     const intl = useIntl();
     const celebration = celebrationOf(post);
     if (!celebration || !username) {
@@ -100,6 +104,7 @@ export function CelebrationCard({post, username, viewer, onCheer}: Props) {
     }
     return (
         <article
+            ref={root}
             className='CelebrationCard'
             aria-label={headline}
         >

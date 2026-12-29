@@ -175,6 +175,7 @@
     "rr.card.cancel_do": "칭찬 취소",
     "rr.card.cancel_error": "칭찬을 취소하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     "rr.card.cancel_keep": "그대로 두기",
+    "rr.card.edit_ended": "보낸 지 15분이 지나 이제 수정하거나 취소할 수 없어요.",
     "rr.card.edit": "수정",
     "rr.panel.title": "칭찬",
     "rr.notify.leader_nudge.help": "리더에게만 가요. 격주 월요일에 칭찬을 받지 못한 팀원을 알려 줘요.",

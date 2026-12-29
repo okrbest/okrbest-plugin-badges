@@ -1,6 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 
+import {useAnnouncer} from 'components/utils/announcer';
+import {useKeepFocus} from 'components/utils/keep_focus';
+
 import type {Badge} from 'types/badges';
 import type {RecognitionCardState} from 'types/recognition';
 
@@ -83,6 +86,8 @@ function PointsChip({points, each}: {points: number; each: boolean}) {
 // CardView draws a recognition. It holds no state; the container fetches and the footer
 // controls act.
 export function CardView({state, currentUserId, cosign, actions, below, onEdit, onCancel, variant = 'card', context}: Props) {
+    const root = useRef<HTMLElement>(null);
+    useKeepFocus(root);
     const intl = useIntl();
     const headline = useHeadline(state, currentUserId);
 
@@ -90,6 +95,17 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
     const points = state.recipients[0]?.points ?? (state.award?.bonus_points || null);
     const hasChips = state.values.length > 0 || state.badge !== null || points !== null;
     const editable = useBefore(state.viewer.editable_until) && state.sender.id === currentUserId && Boolean(onEdit && onCancel);
+
+    // When the time to edit ends the two buttons go away. That is said, since nothing else
+    // tells someone who does not see the card; the focus is kept by useKeepFocus.
+    const [said, announce] = useAnnouncer();
+    const wasEditable = useRef(editable);
+    useEffect(() => {
+        if (wasEditable.current && !editable) {
+            announce(intl.formatMessage({id: 'rr.card.edit_ended', defaultMessage: 'The 15 minutes to edit or cancel have passed.'}));
+        }
+        wasEditable.current = editable;
+    }, [editable, announce, intl]);
     const [confirming, setConfirming] = useState(false);
     const cancelButton = useRef<HTMLButtonElement>(null);
     const returnFocus = useRef(false);
@@ -122,6 +138,7 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
     );
     return (
         <article
+            ref={root}
             className={variant === 'item' ? 'RecognitionCard RecognitionCard--item' : 'RecognitionCard'}
             aria-label={headline}
         >
@@ -197,6 +214,7 @@ export function CardView({state, currentUserId, cosign, actions, below, onEdit, 
                 </div>
             )}
             {below}
+            {state.sender.id === currentUserId && Boolean(onEdit && onCancel) && said}
         </article>
     );
 }

@@ -4,6 +4,8 @@ import {useIntl} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
 
+import {useKeepFocus} from 'components/utils/keep_focus';
+
 import type {AwardCycle} from 'types/recognition';
 
 import {awardDay, awardScope} from './format';
@@ -26,6 +28,8 @@ type Props = {
 // viewer's own nomination or vote (specs/023-award-programs/contracts/ui.md §3,
 // specs/024-award-voting/contracts/ui.md §3). It has the celebration card's frame.
 export function AwardCycleCard({post, teamID, currentUserID, client}: Props) {
+    const root = useRef<HTMLElement>(null);
+    useKeepFocus(root);
     const intl = useIntl();
     const id = String(post.props?.rr_award_cycle_id ?? '');
     const [cycle, setCycle] = useState<AwardCycle | null>(null);
@@ -102,6 +106,7 @@ export function AwardCycleCard({post, teamID, currentUserID, client}: Props) {
 
     return (
         <article
+            ref={root}
             className='CelebrationCard'
             aria-label={headline}
         >

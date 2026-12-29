@@ -1,5 +1,7 @@
-import React from 'react';
+import React, {useRef} from 'react';
 import {useIntl} from 'react-intl';
+
+import {useKeepFocus} from 'components/utils/keep_focus';
 
 import type {PanelTab} from 'types/general';
 
@@ -24,8 +26,13 @@ type Props = {
 // below it, which leaves the header line to five tabs (specs/012-org-adapter/contracts/ui.md).
 export function Panel({tab, showDepartment = false, showPoints = false, showRewards = false, showAwards = false, onSelect, onCompose, children}: Props) {
     const intl = useIntl();
+    const root = useRef<HTMLDivElement>(null);
+    useKeepFocus(root);
     return (
-        <div className='RecognitionPanel'>
+        <div
+            ref={root}
+            className='RecognitionPanel'
+        >
             <div className='RecognitionPanel__header'>
                 <PanelTabs
                     tab={tab}

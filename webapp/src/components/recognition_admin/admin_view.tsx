@@ -2,6 +2,8 @@ import React, {useRef} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {navigateTo} from 'utils/history';
 
+import {useKeepFocus} from 'components/utils/keep_focus';
+
 import Icon from './icons';
 import {ADMIN_TABS} from './tabs';
 import type {AdminTab} from './tabs';
@@ -52,6 +54,8 @@ const PANEL_ID = 'rr-admin-panel';
 // AdminView is the frame of the recognition admin screen: title, tabs and the panel
 // for the selected tab. It follows the WAI-ARIA tabs pattern with a roving tab stop.
 const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onRetry, settingsPanel, valuesPanel, tabs = ADMIN_TABS, celebrationsPanel, awardsPanel, rewardsPanel, redemptionsPanel, settlementPanel, pointsPanel, analyticsPanel, setupPanel}: Props) => {
+    const root = useRef<HTMLElement>(null);
+    useKeepFocus(root);
     const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({settings: null, values: null, celebrations: null, awards: null, rewards: null, redemptions: null, settlement: null, points: null, analytics: null});
 
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -165,7 +169,10 @@ const AdminView = ({teamDisplayName, channelsPath, status, tab, onTabChange, onR
     }
 
     return (
-        <main className='RecognitionAdmin'>
+        <main
+            ref={root}
+            className='RecognitionAdmin'
+        >
             <div className='RecognitionAdmin__inner'>
                 <a
                     className='RecognitionAdmin__back'

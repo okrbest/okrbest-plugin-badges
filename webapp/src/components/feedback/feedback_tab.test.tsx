@@ -153,6 +153,19 @@ describe('feedback tab', () => {
         expect(onPendingDone).toHaveBeenCalledTimes(1);
     });
 
+    // Opened from a card or a post menu, there may be no place to go back to: the focus then
+    // goes into the tab instead of falling to the page (specs/034-a11y-followup FR-001).
+    test('closing a dialog that was opened from outside leaves the focus in the tab', async () => {
+        client.getFeedback.mockResolvedValue(feedbackTab());
+        await mount({kind: 'give'});
+        expect(ui.container.querySelector('#rr-feedback-give-person')).not.toBeNull();
+        click(ui.buttonNamed('취소'));
+        await flush();
+        expect(ui.container.querySelector('#rr-feedback-give-person')).toBeNull();
+        expect(document.activeElement).not.toBe(document.body);
+        expect(ui.container.contains(document.activeElement)).toBe(true);
+    });
+
     test('says where each feedback stands on going public, with the card when it is out', async () => {
         const navigate = jest.fn();
         client.getFeedback.mockResolvedValue(feedbackTab({
